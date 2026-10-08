@@ -1,0 +1,2 @@
+# Keep git hooks with LF line endings so they also run on Windows
+.husky/* text eol=lf
