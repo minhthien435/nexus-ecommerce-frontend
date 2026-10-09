@@ -13,9 +13,21 @@ export default function ToastProvider({ children }) {
   const dismiss = useCallback((id) => setToasts((list) => list.filter((t) => t.id !== id)), [])
 
   const showToast = useCallback(
-    ({ type = 'success', title, message }) => {
+    (payload, argMessage) => {
       const id = crypto.randomUUID()
-      setToasts((list) => [...list.slice(-2), { id, type, title, message }])
+      let toastItem = { type: 'success', title: '', message: '' }
+
+      if (typeof payload === 'string') {
+        if (argMessage) {
+          toastItem = { type: payload, title: argMessage, message: '' }
+        } else {
+          toastItem = { type: 'success', title: payload, message: '' }
+        }
+      } else if (payload && typeof payload === 'object') {
+        toastItem = { ...toastItem, ...payload }
+      }
+
+      setToasts((list) => [...list.slice(-2), { id, ...toastItem }])
       setTimeout(() => dismiss(id), TOAST_DURATION_MS)
     },
     [dismiss],
