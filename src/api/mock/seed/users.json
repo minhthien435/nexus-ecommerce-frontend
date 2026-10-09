@@ -1,0 +1,107 @@
+[
+  {
+    "id": "usr-001",
+    "email": "buyer@nexus.vn",
+    "password": "Buyer@123",
+    "fullName": "Nguyễn Minh",
+    "phoneNumber": "0987654321",
+    "identityNumber": "079201001234",
+    "gender": "MALE",
+    "dateOfBirth": "2001-05-14",
+    "address": "Số 1 Võ Văn Ngân, TP. Thủ Đức, TP. Hồ Chí Minh",
+    "avatarUrl": "/mock-images/avatar-minh.jpg",
+    "roles": [
+      "BUYER"
+    ],
+    "status": "ACTIVE",
+    "reputationScore": 72,
+    "trustLevel": "STANDARD",
+    "failedLoginAttempts": 0,
+    "lockedUntil": null,
+    "createdAt": "2026-10-01T08:00:00.000Z"
+  },
+  {
+    "id": "usr-002",
+    "email": "seller@nexus.vn",
+    "password": "Seller@123",
+    "fullName": "Trần Thị Hoa",
+    "phoneNumber": "0912345678",
+    "identityNumber": "001199004567",
+    "gender": "FEMALE",
+    "dateOfBirth": "1990-11-02",
+    "address": "12 Hàng Gai, Hoàn Kiếm, Hà Nội",
+    "avatarUrl": null,
+    "roles": [
+      "SELLER"
+    ],
+    "status": "ACTIVE",
+    "reputationScore": 91,
+    "trustLevel": "TRUSTED",
+    "failedLoginAttempts": 0,
+    "lockedUntil": null,
+    "createdAt": "2026-09-15T08:00:00.000Z"
+  },
+  {
+    "id": "usr-003",
+    "email": "admin@nexus.vn",
+    "password": "Admin@123",
+    "fullName": "Lê Quốc Admin",
+    "phoneNumber": "0909000111",
+    "identityNumber": "079188000111",
+    "gender": "MALE",
+    "dateOfBirth": "1988-01-20",
+    "address": "Bitexco Financial Tower, Quận 1, TP. Hồ Chí Minh",
+    "avatarUrl": null,
+    "roles": [
+      "ADMIN"
+    ],
+    "status": "ACTIVE",
+    "reputationScore": 100,
+    "trustLevel": "VERIFIED_ELITE",
+    "failedLoginAttempts": 0,
+    "lockedUntil": null,
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "usr-004",
+    "email": "support@nexus.vn",
+    "password": "Support@123",
+    "fullName": "Phạm Thu Support",
+    "phoneNumber": "0933222111",
+    "identityNumber": "079195222111",
+    "gender": "FEMALE",
+    "dateOfBirth": "1995-07-08",
+    "address": "Quận 3, TP. Hồ Chí Minh",
+    "avatarUrl": null,
+    "roles": [
+      "SUPPORT_STAFF"
+    ],
+    "status": "ACTIVE",
+    "reputationScore": 100,
+    "trustLevel": "VERIFIED_ELITE",
+    "failedLoginAttempts": 0,
+    "lockedUntil": null,
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "usr-005",
+    "email": "suspended@nexus.vn",
+    "password": "Buyer@123",
+    "fullName": "Võ Văn Bị Khóa",
+    "phoneNumber": "0977888999",
+    "identityNumber": "079199888999",
+    "gender": "MALE",
+    "dateOfBirth": "1999-03-03",
+    "address": "Đà Nẵng",
+    "avatarUrl": null,
+    "roles": [
+      "BUYER"
+    ],
+    "status": "SUSPENDED",
+    "reputationScore": 25,
+    "trustLevel": "UNTRUSTED",
+    "failedLoginAttempts": 0,
+    "lockedUntil": null,
+    "createdAt": "2026-09-20T08:00:00.000Z"
+  }
+]
