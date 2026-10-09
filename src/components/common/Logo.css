@@ -1,0 +1,19 @@
+.nexus-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  color: var(--color-brand);
+}
+
+.nexus-mark {
+  display: block;
+  flex-shrink: 0;
+}
+
+.nexus-logo__text {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}

@@ -1,0 +1,392 @@
+[
+  {
+    "id": "auc-001",
+    "status": "LIVE",
+    "product": {
+      "name": "Rolex Submariner Date 126610LN Full Box & Papers 2023",
+      "slug": "rolex-submariner-126610ln-2023",
+      "imageUrl": "/mock-images/rolex-submariner.jpg",
+      "categoryId": "cat-mechanical"
+    },
+    "seller": {
+      "id": "seller-01",
+      "shopName": "Saigon Watch Co.",
+      "trustLevel": "VERIFIED_ELITE",
+      "reputationScore": 98
+    },
+    "startPrice": 220000000,
+    "currentPrice": 285000000,
+    "bidStep": 1000000,
+    "minNextBid": 286000000,
+    "bidCount": 42,
+    "bidderCount": 42,
+    "highestBidderMasked": "T***n",
+    "isSpotlight": false,
+    "startsInMinutes": null,
+    "endsInMinutes": 5
+  },
+  {
+    "id": "auc-002",
+    "status": "LIVE",
+    "product": {
+      "name": "Leica M6 Classic 35mm Rangefinder Camera Mint Condition",
+      "slug": "leica-m6-classic-mint",
+      "imageUrl": "/mock-images/leica-m6.jpg",
+      "categoryId": "cat-cameras"
+    },
+    "seller": {
+      "id": "seller-07",
+      "shopName": "Leica Corner Hanoi",
+      "trustLevel": "VERIFIED_ELITE",
+      "reputationScore": 94
+    },
+    "startPrice": 22000000,
+    "currentPrice": 34500000,
+    "bidStep": 500000,
+    "minNextBid": 35000000,
+    "bidCount": 28,
+    "bidderCount": 13,
+    "highestBidderMasked": "H***g",
+    "isSpotlight": false,
+    "startsInMinutes": null,
+    "endsInMinutes": 9
+  },
+  {
+    "id": "auc-003",
+    "status": "LIVE",
+    "product": {
+      "name": "Antique Huế Carved Mother-of-Pearl Royal Tray 19th C.",
+      "slug": "hue-mother-of-pearl-royal-tray",
+      "imageUrl": "/mock-images/hue-mother-of-pearl-tray.jpg",
+      "categoryId": "cat-antiques"
+    },
+    "seller": {
+      "id": "seller-06",
+      "shopName": "Hue Heritage Craft",
+      "trustLevel": "STANDARD",
+      "reputationScore": 76
+    },
+    "startPrice": 4500000,
+    "currentPrice": 8900000,
+    "bidStep": 100000,
+    "minNextBid": 9000000,
+    "bidCount": 19,
+    "bidderCount": 8,
+    "highestBidderMasked": "L***n",
+    "isSpotlight": false,
+    "startsInMinutes": null,
+    "endsInMinutes": 14
+  },
+  {
+    "id": "auc-004",
+    "status": "LIVE",
+    "product": {
+      "name": "Rare Da Lat Arabica Micro-lot Green Coffee Lot 50kg SCA 88+",
+      "slug": "dalat-arabica-microlot-50kg",
+      "imageUrl": "/mock-images/arabica-dalat.jpg",
+      "categoryId": "cat-coffee-beans"
+    },
+    "seller": {
+      "id": "seller-03",
+      "shopName": "Highland Organics VN",
+      "trustLevel": "TRUSTED",
+      "reputationScore": 92
+    },
+    "startPrice": 12000000,
+    "currentPrice": 18500000,
+    "bidStep": 200000,
+    "minNextBid": 18700000,
+    "bidCount": 15,
+    "bidderCount": 6,
+    "highestBidderMasked": "P***c",
+    "isSpotlight": false,
+    "startsInMinutes": null,
+    "endsInMinutes": 22
+  },
+  {
+    "id": "auc-005",
+    "status": "LIVE",
+    "product": {
+      "name": "Vintage Seiko 6139 'Pogue' Automatic Chronograph 1974",
+      "slug": "seiko-6139-pogue-1974",
+      "imageUrl": "/mock-images/seiko-6139-pogue.jpg",
+      "categoryId": "cat-chronograph"
+    },
+    "seller": {
+      "id": "seller-01",
+      "shopName": "Saigon Watch Co.",
+      "trustLevel": "VERIFIED_ELITE",
+      "reputationScore": 98
+    },
+    "startPrice": 9000000,
+    "currentPrice": 14200000,
+    "bidStep": 100000,
+    "minNextBid": 14300000,
+    "bidCount": 34,
+    "bidderCount": 15,
+    "highestBidderMasked": "N***h",
+    "isSpotlight": true,
+    "startsInMinutes": null,
+    "endsInMinutes": 18
+  },
+  {
+    "id": "auc-006",
+    "status": "LIVE",
+    "product": {
+      "name": "Omega Speedmaster Professional 1969 Pre-Moon",
+      "slug": "omega-speedmaster-1969",
+      "imageUrl": "/mock-images/omega-speedmaster-1969.jpg",
+      "categoryId": "cat-chronograph"
+    },
+    "seller": {
+      "id": "seller-01",
+      "shopName": "Saigon Watch Co.",
+      "trustLevel": "VERIFIED_ELITE",
+      "reputationScore": 98
+    },
+    "startPrice": 95000000,
+    "currentPrice": 126000000,
+    "bidStep": 500000,
+    "minNextBid": 126500000,
+    "bidCount": 29,
+    "bidderCount": 11,
+    "highestBidderMasked": "Q***g",
+    "isSpotlight": false,
+    "startsInMinutes": null,
+    "endsInMinutes": 65
+  },
+  {
+    "id": "auc-007",
+    "status": "LIVE",
+    "product": {
+      "name": "King Seiko 5626-7000 Hi-Beat Automatic",
+      "slug": "king-seiko-5626-hi-beat",
+      "imageUrl": "/mock-images/king-seiko-5626.jpg",
+      "categoryId": "cat-mechanical"
+    },
+    "seller": {
+      "id": "seller-01",
+      "shopName": "Saigon Watch Co.",
+      "trustLevel": "VERIFIED_ELITE",
+      "reputationScore": 98
+    },
+    "startPrice": 12000000,
+    "currentPrice": 15600000,
+    "bidStep": 100000,
+    "minNextBid": 15700000,
+    "bidCount": 12,
+    "bidderCount": 5,
+    "highestBidderMasked": "D***y",
+    "isSpotlight": false,
+    "startsInMinutes": null,
+    "endsInMinutes": 33
+  },
+  {
+    "id": "auc-008",
+    "status": "LIVE",
+    "product": {
+      "name": "Heuer Carrera Chronograph Manual Wind 1970s",
+      "slug": "heuer-carrera-chrono-1970",
+      "imageUrl": "/mock-images/heuer-carrera.jpg",
+      "categoryId": "cat-chronograph"
+    },
+    "seller": {
+      "id": "seller-01",
+      "shopName": "Saigon Watch Co.",
+      "trustLevel": "VERIFIED_ELITE",
+      "reputationScore": 98
+    },
+    "startPrice": 70000000,
+    "currentPrice": 84500000,
+    "bidStep": 500000,
+    "minNextBid": 85000000,
+    "bidCount": 17,
+    "bidderCount": 6,
+    "highestBidderMasked": "V***t",
+    "isSpotlight": false,
+    "startsInMinutes": null,
+    "endsInMinutes": 120
+  },
+  {
+    "id": "auc-009",
+    "status": "LIVE",
+    "product": {
+      "name": "Grand Seiko 61GS Hi-Beat 36000 Vintage",
+      "slug": "grand-seiko-61gs-hi-beat",
+      "imageUrl": "/mock-images/grand-seiko-61gs.jpg",
+      "categoryId": "cat-mechanical"
+    },
+    "seller": {
+      "id": "seller-01",
+      "shopName": "Saigon Watch Co.",
+      "trustLevel": "VERIFIED_ELITE",
+      "reputationScore": 98
+    },
+    "startPrice": 38000000,
+    "currentPrice": 44200000,
+    "bidStep": 200000,
+    "minNextBid": 44400000,
+    "bidCount": 9,
+    "bidderCount": 4,
+    "highestBidderMasked": "K***a",
+    "isSpotlight": false,
+    "startsInMinutes": null,
+    "endsInMinutes": 48
+  },
+  {
+    "id": "auc-010",
+    "status": "LIVE",
+    "product": {
+      "name": "Stax SR-Lambda Vintage Electrostatic Earspeakers",
+      "slug": "stax-sr-lambda-vintage",
+      "imageUrl": "/mock-images/stax-sr-lambda.jpg",
+      "categoryId": "cat-headphones"
+    },
+    "seller": {
+      "id": "seller-05",
+      "shopName": "AudioPro Vietnam",
+      "trustLevel": "TRUSTED",
+      "reputationScore": 89
+    },
+    "startPrice": 9500000,
+    "currentPrice": 12100000,
+    "bidStep": 100000,
+    "minNextBid": 12200000,
+    "bidCount": 14,
+    "bidderCount": 6,
+    "highestBidderMasked": "B***o",
+    "isSpotlight": false,
+    "startsInMinutes": null,
+    "endsInMinutes": 80
+  },
+  {
+    "id": "auc-011",
+    "status": "LIVE",
+    "product": {
+      "name": "Citizen Bullhead 8110 Panda Dial Chronograph",
+      "slug": "citizen-bullhead-8110-panda",
+      "imageUrl": "/mock-images/citizen-bullhead.jpg",
+      "categoryId": "cat-chronograph"
+    },
+    "seller": {
+      "id": "seller-01",
+      "shopName": "Saigon Watch Co.",
+      "trustLevel": "VERIFIED_ELITE",
+      "reputationScore": 98
+    },
+    "startPrice": 6500000,
+    "currentPrice": 8050000,
+    "bidStep": 50000,
+    "minNextBid": 8100000,
+    "bidCount": 19,
+    "bidderCount": 8,
+    "highestBidderMasked": "M***i",
+    "isSpotlight": false,
+    "startsInMinutes": null,
+    "endsInMinutes": 2
+  },
+  {
+    "id": "auc-012",
+    "status": "UPCOMING",
+    "product": {
+      "name": "Omega Constellation Pie Pan Automatic 1966",
+      "slug": "omega-constellation-pie-pan",
+      "imageUrl": "/mock-images/omega-constellation.jpg",
+      "categoryId": "cat-mechanical"
+    },
+    "seller": {
+      "id": "seller-01",
+      "shopName": "Saigon Watch Co.",
+      "trustLevel": "VERIFIED_ELITE",
+      "reputationScore": 98
+    },
+    "startPrice": 32000000,
+    "currentPrice": 32000000,
+    "bidStep": 200000,
+    "minNextBid": 32000000,
+    "bidCount": 0,
+    "bidderCount": 0,
+    "highestBidderMasked": null,
+    "isSpotlight": false,
+    "startsInMinutes": 90,
+    "endsInMinutes": 1530
+  },
+  {
+    "id": "auc-013",
+    "status": "UPCOMING",
+    "product": {
+      "name": "Rolex Datejust 16014 Linen Dial 1984",
+      "slug": "rolex-datejust-16014",
+      "imageUrl": "/mock-images/rolex-datejust-16014.jpg",
+      "categoryId": "cat-mechanical"
+    },
+    "seller": {
+      "id": "seller-01",
+      "shopName": "Saigon Watch Co.",
+      "trustLevel": "VERIFIED_ELITE",
+      "reputationScore": 98
+    },
+    "startPrice": 85000000,
+    "currentPrice": 85000000,
+    "bidStep": 500000,
+    "minNextBid": 85000000,
+    "bidCount": 0,
+    "bidderCount": 0,
+    "highestBidderMasked": null,
+    "isSpotlight": false,
+    "startsInMinutes": 300,
+    "endsInMinutes": 1740
+  },
+  {
+    "id": "auc-014",
+    "status": "UPCOMING",
+    "product": {
+      "name": "Seiko Turtle 6309-7040 Vintage Diver",
+      "slug": "seiko-turtle-6309-7040",
+      "imageUrl": "/mock-images/seiko-turtle-6309.jpg",
+      "categoryId": "cat-mechanical"
+    },
+    "seller": {
+      "id": "seller-01",
+      "shopName": "Saigon Watch Co.",
+      "trustLevel": "VERIFIED_ELITE",
+      "reputationScore": 98
+    },
+    "startPrice": 7500000,
+    "currentPrice": 7500000,
+    "bidStep": 50000,
+    "minNextBid": 7500000,
+    "bidCount": 0,
+    "bidderCount": 0,
+    "highestBidderMasked": null,
+    "isSpotlight": false,
+    "startsInMinutes": 45,
+    "endsInMinutes": 1485
+  },
+  {
+    "id": "auc-015",
+    "status": "ENDED",
+    "product": {
+      "name": "Leica M6 TTL 0.72 Black Chrome",
+      "slug": "leica-m6-ttl-black",
+      "imageUrl": "/mock-images/leica-m6.jpg",
+      "categoryId": "cat-cameras"
+    },
+    "seller": {
+      "id": "seller-07",
+      "shopName": "Leica Corner Hanoi",
+      "trustLevel": "VERIFIED_ELITE",
+      "reputationScore": 94
+    },
+    "startPrice": 30000000,
+    "currentPrice": 41800000,
+    "bidStep": 500000,
+    "minNextBid": 42300000,
+    "bidCount": 37,
+    "bidderCount": 12,
+    "highestBidderMasked": "T***h",
+    "isSpotlight": false,
+    "startsInMinutes": null,
+    "endsInMinutes": -60
+  }
+]

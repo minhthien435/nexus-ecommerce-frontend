@@ -1,93 +1,146 @@
-# Nexus-ecommerce-frontend
+# Nexus E-commerce Frontend
 
+Frontend của Nexus: sàn thương mại điện tử kèm đấu giá trực tuyến. Dùng React 19, Vite và React Router 7, viết bằng JavaScript, style bằng CSS thuần với design token.
 
+## Chạy dự án
 
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://git.fsoft-academy.edu.vn/hcm26_cpl_nodejs_01/team4/nexus-ecommerce-frontend.git
-git branch -M main
-git push -uf origin main
+```bash
+npm install
+cp .env.example .env.local   # Windows: copy .env.example .env.local
+npm run dev                  # http://localhost:5173
 ```
 
-## Integrate with your tools
+Mặc định app chạy với **mock API**, không cần Backend. Tài khoản demo và cách dùng mockapi.io xem ở [src/api/mock/README.md](src/api/mock/README.md).
 
-- [ ] [Set up project integrations](https://git.fsoft-academy.edu.vn/hcm26_cpl_nodejs_01/team4/nexus-ecommerce-frontend/-/settings/integrations)
+| Lệnh | Việc |
+|---|---|
+| `npm run dev` | Chạy dev server |
+| `npm run build` | Build production vào `dist/` |
+| `npm run preview` | Chạy thử bản build |
+| `npm run lint` | Kiểm tra code bằng oxlint (tự chạy trước mỗi commit) |
 
-## Collaborate with your team
+## Cấu trúc thư mục
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+```
+src/
+├── api/                    ← TOÀN BỘ việc gọi API nằm ở đây, không để ở chỗ khác
+│   ├── index.js            ← cửa vào duy nhất: import { authApi, landingApi } from '@/api'
+│   ├── endpoints.js        ← mọi URL endpoint
+│   ├── auth.api.js         ← gọi BE thật, mỗi module BE một file
+│   ├── landing.api.js
+│   ├── client/             ← http client (gắn token, tự refresh khi 401), ApiError, tokenStore
+│   └── mock/               ← bản mock của từng module + dữ liệu seed
+├── app/                    ← App.jsx và router.jsx (khai báo route)
+├── assets/                 ← ảnh, icon import trong code
+├── components/
+│   ├── common/             ← component dùng chung: Logo, PagePlaceholder...
+│   ├── layout/             ← MainLayout, AuthLayout, Header, Footer
+│   ├── landing/            ← các section của Landing Page
+│   └── auth/               ← form và thành phần của Login / Register / Forgot password
+├── constants/              ← ROUTES và các hằng số khác
+├── contexts/               ← React Context (AuthProvider)
+├── hooks/                  ← custom hook: useAuth, useCountdown...
+├── pages/                  ← mỗi route một trang, chỉ ghép các component lại
+│   ├── landing/
+│   ├── auth/
+│   └── errors/
+├── styles/index.css        ← design token (màu, font, bo góc) + style chung (.btn, .container...)
+├── utils/                  ← hàm thuần: format giá, đồng hồ, validators
+└── main.jsx
+public/mock-images/         ← ảnh sản phẩm cho mock data
+```
 
-## Test and Deploy
+## Quy tắc gọi API (bắt buộc)
 
-Use the built-in continuous integration in GitLab.
+1. **Component, page, hook không gọi `fetch` hay `axios` trực tiếp.** Mọi lời gọi đi qua `@/api`:
+   ```js
+   import { authApi, ApiError } from '@/api'
+   ```
+2. **Không viết cứng URL.** Mọi đường dẫn nằm trong [src/api/endpoints.js](src/api/endpoints.js).
+3. **Mỗi module Backend có 2 file cùng tên hàm và cùng kiểu trả về:**
+   - `api/xxx.api.js` gọi BE thật
+   - `api/mock/xxx.mock.js` trả dữ liệu giả
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+   Chọn bản nào là việc của `api/index.js`, theo biến `VITE_API_MODE`.
+4. **Kiểu trả về thống nhất:**
+   - Hàm trả **dữ liệu đã bóc envelope** (`res.data`), không trả cả `{ success, data }`.
+   - Danh sách trả `{ items, meta }`.
+   - Lỗi ném ra `ApiError` có `statusCode`, `errorCode`, `message` và `fieldErrors`. `fieldErrors` có dạng `{ email: '...' }`, dùng để gắn lỗi vào form.
+5. **Access token chỉ nằm trong bộ nhớ** (`tokenStore`), không lưu vào localStorage. Refresh token do BE gửi qua HTTP-Only cookie. Phần gắn token và tự refresh khi gặp 401 đã có sẵn trong `api/client/http.js`.
 
-***
+### Thêm một API mới
 
-# Editing this README
+Ví dụ module `cart`:
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+1. Thêm URL vào `ENDPOINTS.cart` trong `endpoints.js`.
+2. Tạo `api/cart.api.js`, mỗi endpoint một hàm:
+   ```js
+   export async function getMyCart() {
+     const { data } = await http.get(ENDPOINTS.cart.root)
+     return data
+   }
+   ```
+3. Tạo `api/mock/cart.mock.js` với **đúng tên hàm đó**, dùng `resource()` và `mockDelay()` trong `api/mock/store.js`.
+4. Đăng ký trong `api/index.js`:
+   ```js
+   export const cartApi = pick(cartMock, cartReal)
+   ```
+5. Ở component: `import { cartApi } from '@/api'`.
 
-## Suggestions for a good README
+## Quy tắc code
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+- **Đặt tên file:**
+  - Component: `PascalCase.jsx`, CSS đi kèm cùng tên (`HeroSection.jsx` + `HeroSection.css`).
+  - Hook: `useXxx.js`.
+  - Các file khác: `camelCase.js`.
+- **Import bằng alias `@/`** (trỏ tới `src/`), ví dụ `import { ROUTES } from '@/constants/routes'`. Tránh `../../..`.
+- **Không viết cứng đường dẫn trang**, dùng `ROUTES.login`, `ROUTES.product(slug)`... Chuyển trang bằng `<Link>` hoặc `useNavigate()` của `react-router`.
+- **CSS:**
+  - Dùng biến trong `styles/index.css` (`var(--color-action)`, `var(--radius)`...), không viết cứng mã màu.
+  - Class đặt theo tên component: `.hero__title`, `.site-header__nav`.
+  - Nút dùng class có sẵn: `.btn .btn-primary`, `.btn-secondary`, `.btn-sm`.
+- **Design** theo `design.md` và các màn hình Stitch:
+  - Flat, không gradient, không glass, không shadow lớn.
+  - Bo góc 4px, font Inter.
+  - Giá hiển thị bằng `formatVND()`.
+- **Mỗi màn hình có đủ trạng thái loading, rỗng và lỗi.**
+- **Responsive 3 mức:** desktop 1440px, tablet 768px, mobile 375px.
 
-## Name
-Choose a self-explaining name for your project.
+### Thêm trang mới
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+1. Thêm đường dẫn vào `constants/routes.js`.
+2. Tạo `pages/<nhóm>/<Tên>Page.jsx`. Trang chỉ ghép các component, logic để trong component hoặc hook.
+3. Khai báo route trong `app/router.jsx`, dưới `MainLayout` hoặc `AuthLayout`.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+### Trạng thái đăng nhập
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+```js
+import { useAuth } from '@/hooks/useAuth'
+const { user, status, login, logout } = useAuth() // status: 'loading' | 'authenticated' | 'guest'
+```
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+`login()` và `logout()` đã gọi API và cập nhật trạng thái cho toàn app. Header tự đổi giữa nút "Log in / Register" và "Hi, tên / Log out".
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+## Git
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+- **Commit theo Conventional Commits** (commitlint sẽ chặn nếu sai). Ví dụ:
+  ```
+  feat(auth): add register form
+  fix(landing): countdown not stopping at zero
+  ```
+  Các type hợp lệ: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+- **Trước mỗi commit, husky tự chạy `npm run lint`.**
+- **Tên nhánh** (đề xuất): `feature/issue-<số>-<mô-tả-ngắn>`, ví dụ `feature/issue-1-register`. Tạo Merge Request vào `main`.
+- **Không commit `.env.local`.**
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+## Sprint 1: ai làm ở đâu
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+| Issue | Việc | File bắt đầu |
+|---|---|---|
+| 1 | Đăng ký | `pages/auth/RegisterPage.jsx`, form trong `components/auth/`, gọi `authApi.register`, validate bằng `utils/validators.js` |
+| 2 | Đăng xuất | `logout()` trong `contexts/AuthProvider.jsx` (đã có), nút ở `components/layout/Header.jsx` |
+| 3 | Đăng nhập | `pages/auth/LoginPage.jsx`, dùng `login()` từ `useAuth()` |
+| 4 | Quên mật khẩu | `pages/auth/ForgotPasswordPage.jsx`, gọi `authApi.forgotPassword` → `verifyResetOtp` → `resetPassword` |
+| 5 | Landing Page | `pages/landing/LandingPage.jsx` + các section trong `components/landing/`, gọi `landingApi` |
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Trong mỗi file trang đã có comment TODO ghi rõ API cần gọi và các lỗi cần xử lý.

@@ -1,0 +1,159 @@
+[
+  {
+    "id": "cat-handicrafts",
+    "name": "Handicrafts",
+    "slug": "handicrafts",
+    "icon": "palette",
+    "productCount": 1240,
+    "children": [
+      {
+        "id": "cat-ceramics",
+        "name": "Ceramics",
+        "slug": "ceramics"
+      },
+      {
+        "id": "cat-lacquerware",
+        "name": "Lacquerware",
+        "slug": "lacquerware"
+      },
+      {
+        "id": "cat-rattan-bamboo",
+        "name": "Rattan & Bamboo",
+        "slug": "rattan-bamboo"
+      }
+    ]
+  },
+  {
+    "id": "cat-electronics",
+    "name": "Electronics",
+    "slug": "electronics",
+    "icon": "devices",
+    "productCount": 3580,
+    "children": [
+      {
+        "id": "cat-headphones",
+        "name": "Headphones",
+        "slug": "headphones"
+      },
+      {
+        "id": "cat-earbuds",
+        "name": "True Wireless Earbuds",
+        "slug": "earbuds"
+      },
+      {
+        "id": "cat-keyboards",
+        "name": "Keyboards",
+        "slug": "keyboards"
+      }
+    ]
+  },
+  {
+    "id": "cat-watches",
+    "name": "Vintage Watches",
+    "slug": "vintage-watches",
+    "icon": "watch",
+    "productCount": 860,
+    "children": [
+      {
+        "id": "cat-mechanical",
+        "name": "Mechanical",
+        "slug": "mechanical"
+      },
+      {
+        "id": "cat-chronograph",
+        "name": "Chronograph",
+        "slug": "chronograph"
+      }
+    ]
+  },
+  {
+    "id": "cat-coffee-tea",
+    "name": "Coffee & Tea",
+    "slug": "coffee-tea",
+    "icon": "coffee",
+    "productCount": 2150,
+    "children": [
+      {
+        "id": "cat-coffee-beans",
+        "name": "Coffee Beans",
+        "slug": "coffee-beans"
+      },
+      {
+        "id": "cat-brewing",
+        "name": "Brewing Tools",
+        "slug": "brewing-tools"
+      }
+    ]
+  },
+  {
+    "id": "cat-apparel",
+    "name": "Traditional Apparel",
+    "slug": "traditional-apparel",
+    "icon": "checkroom",
+    "productCount": 940,
+    "children": [
+      {
+        "id": "cat-ao-dai",
+        "name": "Áo Dài",
+        "slug": "ao-dai"
+      },
+      {
+        "id": "cat-hats",
+        "name": "Hats & Accessories",
+        "slug": "hats-accessories"
+      }
+    ]
+  },
+  {
+    "id": "cat-collectibles",
+    "name": "Collectibles",
+    "slug": "collectibles",
+    "icon": "diamond",
+    "productCount": 510,
+    "children": [
+      {
+        "id": "cat-cameras",
+        "name": "Film Cameras",
+        "slug": "film-cameras"
+      },
+      {
+        "id": "cat-antiques",
+        "name": "Antiques",
+        "slug": "antiques"
+      }
+    ]
+  },
+  {
+    "id": "cat-home",
+    "name": "Home Goods",
+    "slug": "home-goods",
+    "icon": "chair",
+    "productCount": 1780,
+    "children": [
+      {
+        "id": "cat-lighting",
+        "name": "Lighting",
+        "slug": "lighting"
+      },
+      {
+        "id": "cat-storage",
+        "name": "Storage",
+        "slug": "storage"
+      }
+    ]
+  },
+  {
+    "id": "cat-books-art",
+    "name": "Books & Art",
+    "slug": "books-art",
+    "icon": "auto_stories",
+    "productCount": 430,
+    "children": [
+      {
+        "id": "cat-stationery",
+        "name": "Stationery",
+        "slug": "stationery"
+      }
+    ]
+  }
+]
