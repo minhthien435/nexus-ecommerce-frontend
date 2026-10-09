@@ -50,6 +50,7 @@ src/
 ├── utils/                  ← hàm thuần: format giá, đồng hồ, validators
 └── main.jsx
 public/mock-images/         ← ảnh sản phẩm cho mock data
+public/videos/              ← video hero đã nén (MP4 + WebM + ảnh poster)
 ```
 
 ## Quy tắc gọi API (bắt buộc)
