@@ -52,7 +52,7 @@ Mỗi module API có 2 bản cùng tên hàm và cùng kiểu trả về:
    VITE_MOCKAPI_URL=https://<project>.mockapi.io/api/v1
    VITE_MOCKAPI_RESOURCES=users,products
    ```
-   Resource nào không có trong danh sách thì vẫn đọc seed trong repo. Sửa `.env.local` xong phải tắt và chạy lại `npm run dev`.
+   Resource nào không có trong danh sách thì vẫn đọc seed trong repo. Nếu resource trên mockapi đặt tên khác, ghi dạng `users:user` (tên trong code : tên trên mockapi). Project hiện tại của team dùng `VITE_MOCKAPI_RESOURCES=users:user,products`. Sửa `.env.local` xong phải tắt và chạy lại `npm run dev`.
 
 > ⚠️ Project mockapi.io ai có link cũng đọc được, và mật khẩu trong mock lưu dạng chữ thường. **Không nhập mật khẩu thật** khi test.
 
