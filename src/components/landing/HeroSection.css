@@ -305,15 +305,9 @@
 .spotlight__timer {
   text-align: right;
 }
-.countdown-chip {
-  display: inline-block;
+.spotlight__countdown {
   padding: 3px 8px;
-  border-radius: var(--radius);
-  background: var(--color-amber);
-  color: var(--color-amber-text);
   font-size: 15px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 .spotlight__meta {
   margin: 0;
@@ -391,7 +385,12 @@
     flex: 1;
   }
   .hero__stats {
-    gap: 20px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .hero__stat {
+    font-size: 12px;
   }
   .hero__stat strong {
     font-size: 18px;

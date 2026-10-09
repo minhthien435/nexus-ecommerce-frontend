@@ -17,3 +17,12 @@ export function formatCountdown(totalSeconds) {
   const s = totalSeconds % 60
   return [h, m, s].map((n) => String(n).padStart(2, '0')).join(':')
 }
+
+// Dạng ngắn cho thẻ đấu giá: 3725 -> "01h 02m", 522 -> "08m 42s"
+export function formatCountdownShort(totalSeconds) {
+  const h = Math.floor(totalSeconds / 3600)
+  const m = Math.floor((totalSeconds % 3600) / 60)
+  const s = totalSeconds % 60
+  const pad = (n) => String(n).padStart(2, '0')
+  return h > 0 ? `${pad(h)}h ${pad(m)}m` : `${pad(m)}m ${pad(s)}s`
+}

@@ -3,14 +3,17 @@ import { Link } from 'react-router'
 import { landingApi } from '@/api'
 import { ROUTES } from '@/constants/routes'
 import { useCountdown } from '@/hooks/useCountdown'
-import { formatCompact, formatCountdown, formatVND } from '@/utils/format'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+import CountdownChip from '@/components/auction/CountdownChip'
+import { formatCompact, formatVND } from '@/utils/format'
+import HeroVideo from './HeroVideo'
 import './HeroSection.css'
 
 const SIMULATED_BID_INTERVAL_MS = 9000
 const BID_TOAST_MS = 3500
 // Đường sáng cam chạy vòng quanh các sản phẩm trên stage
 const STAGE_PATH = 'M70 70 C 220 10, 380 10, 520 60 S 600 300, 500 400 S 200 470, 90 390 S -10 150, 70 70'
-const MASKED_BIDDERS =['N***h', 'T***n', 'H***g', 'L***n', 'P***c', 'M***i', 'Q***g']
+const MASKED_BIDDERS = ['N***h', 'T***n', 'H***g', 'L***n', 'P***c', 'M***i', 'Q***g']
 
 const TRUST_LABEL = {
   VERIFIED_ELITE: 'Verified Elite',
@@ -21,14 +24,10 @@ const TRUST_LABEL = {
 
 export default function HeroSection() {
   const [stats, setStats] = useState(null)
-  const [floatingProducts, setFloatingProducts] = useState([])
+  const reducedMotion = usePrefersReducedMotion()
 
   useEffect(() => {
     landingApi.getPlatformStats().then(setStats).catch(() => setStats(null))
-    landingApi
-      .getFeaturedProducts({ limit: 3 })
-      .then(({ items }) => setFloatingProducts(items))
-      .catch(() => setFloatingProducts([]))
   }, [])
 
   return (
@@ -63,20 +62,37 @@ export default function HeroSection() {
           </ul>
         </div>
 
-        <div className="hero__stage">
-          <svg className="hero__path" viewBox="0 0 600 460" preserveAspectRatio="none" aria-hidden="true">
-            <path d={STAGE_PATH} pathLength="1000" />
-            <path className="hero__path-pulse" d={STAGE_PATH} pathLength="1000" />
-          </svg>
-
-          {floatingProducts.map((product, index) => (
-            <FloatingProduct key={product.id} product={product} index={index} />
-          ))}
-
-          <SpotlightAuction />
-        </div>
+        {/* Người dùng bật giảm chuyển động: hiện thẻ đấu giá tĩnh thay cho video */}
+        {reducedMotion ? <HeroStage /> : <HeroVideo />}
       </div>
     </section>
+  )
+}
+
+// Phương án không có video: thẻ đấu giá nổi bật + vài sản phẩm nổi bên cạnh
+function HeroStage() {
+  const [floatingProducts, setFloatingProducts] = useState([])
+
+  useEffect(() => {
+    landingApi
+      .getFeaturedProducts({ limit: 3 })
+      .then(({ items }) => setFloatingProducts(items))
+      .catch(() => setFloatingProducts([]))
+  }, [])
+
+  return (
+    <div className="hero__stage">
+      <svg className="hero__path" viewBox="0 0 600 460" preserveAspectRatio="none" aria-hidden="true">
+        <path d={STAGE_PATH} pathLength="1000" />
+        <path className="hero__path-pulse" d={STAGE_PATH} pathLength="1000" />
+      </svg>
+
+      {floatingProducts.map((product, index) => (
+        <FloatingProduct key={product.id} product={product} index={index} />
+      ))}
+
+      <SpotlightAuction />
+    </div>
   )
 }
 
@@ -212,7 +228,7 @@ function SpotlightAuction() {
           </div>
           <div className="spotlight__timer" aria-live="off">
             <span className="spotlight__label">Ends in</span>
-            <span className="countdown-chip">{formatCountdown(remaining)}</span>
+            <CountdownChip endTime={auction.endTime} className="spotlight__countdown" />
           </div>
         </div>
 

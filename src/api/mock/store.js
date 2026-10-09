@@ -14,11 +14,13 @@ import trendingKeywords from './seed/trendingKeywords.json'
 const SEEDS = { users, products, auctions, categories, sellers, trendingKeywords, passwordResets: [] }
 
 const MOCKAPI_URL = (import.meta.env.VITE_MOCKAPI_URL || '').replace(/\/+$/, '')
-const REMOTE_RESOURCES = new Set(
+// "users,products" hoặc "users:user,products" (tên trong code : tên resource trên mockapi.io)
+const REMOTE_RESOURCES = new Map(
   (import.meta.env.VITE_MOCKAPI_RESOURCES || '')
     .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean),
+    .map((entry) => entry.split(':').map((s) => s.trim()))
+    .filter(([name]) => name)
+    .map(([name, remoteName]) => [name, remoteName || name]),
 )
 const DELAY_MS = Number(import.meta.env.VITE_MOCK_DELAY_MS ?? 400)
 const STORAGE_PREFIX = 'nexus-mock:'
@@ -105,7 +107,7 @@ function remoteResource(name) {
 }
 
 export function resource(name) {
-  return MOCKAPI_URL && REMOTE_RESOURCES.has(name) ? remoteResource(name) : localResource(name)
+  return MOCKAPI_URL && REMOTE_RESOURCES.has(name) ? remoteResource(REMOTE_RESOURCES.get(name)) : localResource(name)
 }
 
 // Xóa dữ liệu local đã ghi, quay về seed ban đầu. Gọi trong console: window.__resetMock()

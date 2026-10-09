@@ -4,7 +4,8 @@ import { ROUTES } from '@/constants/routes'
 
 // Issue 3: Đăng nhập. Dùng login() từ useAuth() (đã gọi authApi.login + getMe),
 // bắt ApiError để hiện lỗi: 401 UNAUTHORIZED, 401 ACCOUNT_TEMPORARILY_LOCKED, 403 FORBIDDEN.
-// Đăng nhập xong điều hướng về ROUTES.home. Tài khoản demo: xem src/api/mock/README.md
+// Đăng nhập xong: nếu có location.state.from (bị chuyển tới đây khi bấm Place bid) thì quay lại trang đó,
+// không thì về ROUTES.home. Tài khoản demo: xem src/api/mock/README.md
 export default function LoginPage() {
   return (
     <PagePlaceholder title="Log in" issue="Issue 3">
