@@ -23,26 +23,36 @@ Mỗi module API có 2 bản cùng tên hàm và cùng kiểu trả về:
 
 ## Tạo resource trên mockapi.io
 
+> Gói free của mockapi.io chỉ cho **2 resource** mỗi project, và **phải khai báo kiểu cho từng field trong Schema** thì dữ liệu dán vào mới giữ đủ trường. Team đang dùng `users` + `products`; các resource còn lại app tự đọc seed trong repo.
+
 1. Tạo project trên https://mockapi.io, đặt API prefix là `/api/v1`.
-2. Tạo các resource có tên **đúng y** như sau, mỗi resource dán dữ liệu từ file seed tương ứng:
+2. Tạo 2 resource có tên **đúng y** như sau. Ở phần **Schema**, thêm từng field với kiểu tương ứng (cột giữa chọn kiểu, **không** để `Faker.js`). Field `id` giữ mặc định.
 
-   | Resource | File seed | Ghi chú |
-   |---|---|---|
-   | `users` | `api/mock/seed/users.json` | Nên đưa lên mockapi.io để team dùng chung tài khoản |
-   | `products` | `api/mock/seed/products.json` | |
-   | `auctions` | `api/mock/seed/auctions.json` | |
-   | `categories` | `api/mock/seed/categories.json` | Có thể để local |
-   | `sellers` | `api/mock/seed/sellers.json` | Có thể để local |
-   | `trendingKeywords` | `api/mock/seed/trendingKeywords.json` | Có thể để local |
+   **`users`** (dán `api/mock/seed/users.json`)
 
-   Cách dán: mở resource, chọn **Data**, xóa dữ liệu mẫu, dán toàn bộ nội dung file JSON, rồi lưu.
-3. Mở thử `https://<project>.mockapi.io/api/v1/users` trên trình duyệt. **Kiểm tra các field còn đủ** (ví dụ `password`, `roles`, `seller`, `product`). Nếu bị mất field, thêm field đó vào Schema của resource rồi dán lại.
-4. Điền vào `.env.local`:
+   | Kiểu | Field |
+   |---|---|
+   | String | `email`, `password`, `fullName`, `phoneNumber`, `identityNumber`, `gender`, `dateOfBirth`, `address`, `avatarUrl`, `status`, `trustLevel`, `lockedUntil`, `createdAt` |
+   | Array | `roles` |
+   | Number | `reputationScore`, `failedLoginAttempts` |
+
+   **`products`** (dán `api/mock/seed/products.json`)
+
+   | Kiểu | Field |
+   |---|---|
+   | String | `slug`, `name`, `imageUrl`, `categoryId`, `status`, `createdAt` |
+   | Number | `price`, `originalPrice`, `discountPercent`, `rating`, `reviewCount`, `soldCount`, `availableQuantity`, `dealSoldPercent` |
+   | Boolean | `freeShipping`, `isFeatured`, `isDeal`, `isNew` |
+   | Object | `seller` |
+
+   Cách dán: mở resource, chọn **Data**, xóa dữ liệu mẫu, dán toàn bộ nội dung file JSON, rồi lưu. mockapi có thể đổi `id` thành `1`, `2`, `3`..., code không phụ thuộc dạng id nên không sao.
+3. Mở thử `https://<project>.mockapi.io/api/v1/users` và `.../products` trên trình duyệt, kiểm tra các field còn đủ (ví dụ `roles`, `seller.shopName`). Thiếu field nào thì thêm vào Schema rồi dán lại.
+4. Điền vào `.env.local` (mỗi người tự tạo, dùng chung một URL):
    ```
    VITE_MOCKAPI_URL=https://<project>.mockapi.io/api/v1
-   VITE_MOCKAPI_RESOURCES=users,products,auctions
+   VITE_MOCKAPI_RESOURCES=users,products
    ```
-   Resource nào không có trong danh sách thì vẫn đọc seed trong repo. Gói free của mockapi.io giới hạn số resource, nên chỉ đưa lên những resource cần dùng chung.
+   Resource nào không có trong danh sách thì vẫn đọc seed trong repo. Sửa `.env.local` xong phải tắt và chạy lại `npm run dev`.
 
 > ⚠️ Project mockapi.io ai có link cũng đọc được, và mật khẩu trong mock lưu dạng chữ thường. **Không nhập mật khẩu thật** khi test.
 
