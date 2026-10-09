@@ -48,10 +48,10 @@ export default function Header() {
         </form>
 
         <nav className="site-header__nav">
-          <Link to={ROUTES.auctions} className="site-header__live">
+          <a href={`${ROUTES.home}#auctions`} className="site-header__live">
             <span className="live-dot" />
             Live Auctions
-          </Link>
+          </a>
 
           {status === 'authenticated' ? (
             <>

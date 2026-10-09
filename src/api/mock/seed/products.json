@@ -478,7 +478,7 @@
       "trustLevel": "TRUSTED",
       "reputationScore": 89
     },
-    "isFeatured": false,
+    "isFeatured": true,
     "isDeal": false,
     "isNew": false,
     "dealSoldPercent": null,
@@ -532,7 +532,7 @@
       "trustLevel": "TRUSTED",
       "reputationScore": 89
     },
-    "isFeatured": false,
+    "isFeatured": true,
     "isDeal": false,
     "isNew": false,
     "dealSoldPercent": null,
@@ -559,7 +559,7 @@
       "trustLevel": "TRUSTED",
       "reputationScore": 89
     },
-    "isFeatured": false,
+    "isFeatured": true,
     "isDeal": false,
     "isNew": false,
     "dealSoldPercent": null,

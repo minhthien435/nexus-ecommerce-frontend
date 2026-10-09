@@ -33,13 +33,15 @@ src/
 ├── app/                    ← App.jsx và router.jsx (khai báo route)
 ├── assets/                 ← ảnh, icon import trong code
 ├── components/
-│   ├── common/             ← component dùng chung: Logo, PagePlaceholder...
+│   ├── common/             ← dùng chung: Logo, Section (tiêu đề + trạng thái lỗi/rỗng), PagePlaceholder
 │   ├── layout/             ← MainLayout, AuthLayout, Header, Footer
 │   ├── landing/            ← các section của Landing Page
+│   ├── product/            ← ProductCard (+ skeleton)
+│   ├── auction/            ← AuctionCard, CountdownChip
 │   └── auth/               ← form và thành phần của Login / Register / Forgot password
 ├── constants/              ← ROUTES và các hằng số khác
-├── contexts/               ← React Context (AuthProvider)
-├── hooks/                  ← custom hook: useAuth, useCountdown...
+├── contexts/               ← React Context (AuthProvider, ToastProvider)
+├── hooks/                  ← custom hook: useAuth, useToast, useAsync, useCountdown, useShopActions
 ├── pages/                  ← mỗi route một trang, chỉ ghép các component lại
 │   ├── landing/
 │   ├── auth/
@@ -111,6 +113,29 @@ Ví dụ module `cart`:
 1. Thêm đường dẫn vào `constants/routes.js`.
 2. Tạo `pages/<nhóm>/<Tên>Page.jsx`. Trang chỉ ghép các component, logic để trong component hoặc hook.
 3. Khai báo route trong `app/router.jsx`, dưới `MainLayout` hoặc `AuthLayout`.
+
+### Gọi API trong component
+
+```js
+import { landingApi } from '@/api'
+import { useAsync } from '@/hooks/useAsync'
+
+const { data, error, loading, reload } = useAsync(() => landingApi.getAuctions({ limit: 5 }), [])
+```
+
+Mỗi danh sách cần đủ 3 trạng thái: skeleton khi `loading`, `<SectionError onRetry={reload} />` khi lỗi, `<SectionEmpty />` khi rỗng. Xem mẫu ở `components/landing/LiveAuctionsSection.jsx`.
+
+### Thông báo (toast)
+
+```js
+import { useToast } from '@/hooks/useToast'
+const { showToast } = useToast()
+showToast({ type: 'success', title: 'Account created', message: 'Welcome to Nexus' }) // type: success | error | info
+```
+
+### Icon
+
+Dùng Material Symbols: `<span className="material-symbols-outlined">gavel</span>`. Để trang nhẹ, `index.html` chỉ tải các icon đang dùng: thêm icon mới thì thêm tên vào tham số `icon_names` (giữ thứ tự a-z).
 
 ### Trạng thái đăng nhập
 

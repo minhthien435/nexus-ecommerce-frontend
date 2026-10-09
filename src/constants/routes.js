@@ -11,6 +11,7 @@ export const ROUTES = {
   auctions: '/auctions',
   auction: (id) => `/auctions/${id}`,
   cart: '/cart',
+  shop: (id) => `/shop/${id}`,
   checkout: '/checkout',
 
   account: {
@@ -22,4 +23,9 @@ export const ROUTES = {
   seller: '/seller',
   admin: '/admin',
   support: '/support',
+
+  help: '/help',
+  about: '/about',
+  terms: '/terms',
+  privacy: '/privacy',
 }

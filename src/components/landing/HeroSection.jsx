@@ -3,7 +3,8 @@ import { Link } from 'react-router'
 import { landingApi } from '@/api'
 import { ROUTES } from '@/constants/routes'
 import { useCountdown } from '@/hooks/useCountdown'
-import { formatCompact, formatCountdown, formatVND } from '@/utils/format'
+import CountdownChip from '@/components/auction/CountdownChip'
+import { formatCompact, formatVND } from '@/utils/format'
 import './HeroSection.css'
 
 const SIMULATED_BID_INTERVAL_MS = 9000
@@ -212,7 +213,7 @@ function SpotlightAuction() {
           </div>
           <div className="spotlight__timer" aria-live="off">
             <span className="spotlight__label">Ends in</span>
-            <span className="countdown-chip">{formatCountdown(remaining)}</span>
+            <CountdownChip endTime={auction.endTime} className="spotlight__countdown" />
           </div>
         </div>
 

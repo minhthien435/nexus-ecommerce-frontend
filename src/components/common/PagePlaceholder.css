@@ -27,3 +27,15 @@
   margin-bottom: 20px;
   color: var(--color-text-secondary);
 }
+
+.coming-soon {
+  display: flex;
+  justify-content: center;
+  padding: 64px 16px;
+}
+.coming-soon code {
+  padding: 1px 6px;
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  font-size: 13px;
+}

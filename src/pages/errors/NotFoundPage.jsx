@@ -2,9 +2,9 @@ import PagePlaceholder from '@/components/common/PagePlaceholder'
 
 export default function NotFoundPage() {
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', padding: '64px 16px' }}>
+    <div className="coming-soon">
       <PagePlaceholder title="Page not found">
-        <p>Trang này chưa có hoặc đường dẫn không đúng.</p>
+        <p>This page does not exist or the link is incorrect.</p>
       </PagePlaceholder>
     </div>
   )
