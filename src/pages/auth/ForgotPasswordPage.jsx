@@ -5,6 +5,7 @@ import * as Yup from 'yup'
 import { authApi } from '@/api'
 import { ROUTES } from '@/constants/routes'
 import { useToast } from '@/hooks/useToast'
+import Logo from '@/components/common/Logo'
 import './ForgotPasswordPage.css'
 import './ForgotPasswordForm.css'
 
@@ -101,39 +102,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="forgot-password-page">
-      {/* Left 50%: Brand Panel (Desktop & Tablet) */}
-      <section className="forgot-password-page__brand">
-        <div>
-          <h2 className="forgot-password-page__headline">
-            Khôi phục<br />tài khoản của bạn.
-          </h2>
-          <p className="forgot-password-page__lead">
-            Chỉ với vài bước đơn giản, bạn có thể lấy lại quyền truy cập vào tài khoản Nexus E-commerce.
-          </p>
-          <ul className="forgot-password-page__points">
-            <li className="forgot-password-page__point">
-              <div className="forgot-password-page__point-icon">✉️</div>
-              <div>
-                <h3 className="forgot-password-page__point-title">Bảo mật qua Email</h3>
-                <p className="forgot-password-page__point-text">
-                  Mã OTP 6 số sẽ được gửi an toàn đến email bạn đã đăng ký.
-                </p>
-              </div>
-            </li>
-            <li className="forgot-password-page__point">
-              <div className="forgot-password-page__point-icon">🔒</div>
-              <div>
-                <h3 className="forgot-password-page__point-title">Mật khẩu mới an toàn</h3>
-                <p className="forgot-password-page__point-text">
-                  Hãy đảm bảo mật khẩu mới của bạn có đủ chữ hoa, chữ thường và số.
-                </p>
-              </div>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      {/* Right 50%: Form */}
+      {/* Left 50%: Form */}
       <section className="forgot-password-page__form">
         <div className="forgot-password-form">
           {step === 1 && (
@@ -286,6 +255,11 @@ export default function ForgotPasswordPage() {
             </p>
           </div>
         </div>
+      </section>
+
+      {/* Right 50%: Brand Panel (Desktop & Tablet) */}
+      <section className="forgot-password-page__brand">
+        <Logo size={160} />
       </section>
     </div>
   )

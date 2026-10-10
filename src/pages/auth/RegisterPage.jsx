@@ -27,8 +27,8 @@ export default function RegisterPage() {
       .required('Vui lòng nhập số điện thoại'),
     password: Yup.string()
       .matches(
-        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/,
-        'Mật khẩu tối thiểu 8 ký tự, gồm chữ hoa, chữ thường và số'
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*]).{8,}$/,
+        'Mật khẩu tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt (!@#$%^&*)'
       )
       .required('Vui lòng nhập mật khẩu'),
     confirmPassword: Yup.string()
@@ -55,7 +55,7 @@ export default function RegisterPage() {
       })
       navigate(ROUTES.login)
     } catch (error) {
-      if (error.fieldErrors) {
+      if (Object.keys(error.fieldErrors ?? {}).length > 0) {
         setErrors(error.fieldErrors)
       } else {
         setApiError(error.message || 'Đã xảy ra lỗi khi đăng ký.')
