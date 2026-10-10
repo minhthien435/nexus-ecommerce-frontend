@@ -4,8 +4,8 @@
 
 export const PATTERNS = {
   email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-  // Ít nhất 8 ký tự, có chữ hoa, chữ thường và số
-  password: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/,
+  // BR-01 §1.1: Tối thiểu 8 ký tự, bắt buộc chứa ít nhất 1 chữ hoa, 1 chữ thường, 1 chữ số và 1 ký tự đặc biệt (!@#$%^&*)
+  password: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*]).{8,}$/,
   // Số di động Việt Nam: 0 hoặc +84, đầu số 3/5/7/8/9, tổng 10 số
   phoneNumber: /^(0|\+84)(3|5|7|8|9)\d{8}$/,
   identityNumber: /^\d{12}$/,
@@ -24,7 +24,7 @@ function checkEmail(email, errors) {
 function checkPassword(field, value, errors) {
   if (!value) errors.push(rule(field, 'isNotEmpty', 'Vui lòng nhập mật khẩu'))
   else if (!PATTERNS.password.test(value))
-    errors.push(rule(field, 'isStrongPassword', 'Mật khẩu tối thiểu 8 ký tự, gồm chữ hoa, chữ thường và số'))
+    errors.push(rule(field, 'isStrongPassword', 'Mật khẩu tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt (!@#$%^&*)'))
 }
 
 export function validateRegister(body = {}) {
