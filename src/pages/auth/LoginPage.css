@@ -20,7 +20,7 @@
   display: none;
   flex: 1 1 50%;
   flex-direction: column;
-  padding: 32px;
+  padding: 32px; align-items: center; justify-content: center;
   background: var(--color-brand);
   color: #fff;
 }
@@ -95,4 +95,23 @@
   .login-page__form {
     padding: 40px;
   }
+}
+
+/* Override Logo color and add animation */
+.login-page__brand .nexus-logo {
+  color: #ffffff;
+  flex-direction: column;
+  gap: 24px;
+  animation: logoFloat 6s ease-in-out infinite;
+  text-decoration: none;
+}
+
+.login-page__brand .nexus-logo__text {
+  font-size: 48px;
+}
+
+@keyframes logoFloat {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-12px); }
+  100% { transform: translateY(0px); }
 }

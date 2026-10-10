@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router'
 import { useAuth } from '@/hooks/useAuth'
 import { ROUTES } from '@/constants/routes'
 import LoginForm from '@/components/auth/LoginForm'
+import Logo from '@/components/common/Logo'
 import './LoginPage.css'
 
 function resolveRedirectPath(from) {
@@ -48,46 +49,7 @@ export default function LoginPage() {
     <div className="login-page">
       {/* Left 50%: Brand Panel (Desktop & Tablet) */}
       <section className="login-page__brand">
-        <div>
-          <h2 className="login-page__headline">
-            Shop smart.
-            <br />
-            Bid at the right price.
-          </h2>
-          <p className="login-page__lead">
-            Access thousands of live auctions, authentic goods, and seamless real-time bidding.
-          </p>
-
-          <ul className="login-page__points">
-            <li className="login-page__point">
-              <div className="login-page__point-icon">🔨</div>
-              <div>
-                <h3 className="login-page__point-title">Transparent auctions</h3>
-                <p className="login-page__point-text">
-                  Fair live bidding with synchronized countdowns and verified bid ledgers.
-                </p>
-              </div>
-            </li>
-            <li className="login-page__point">
-              <div className="login-page__point-icon">🛡️</div>
-              <div>
-                <h3 className="login-page__point-title">Trusted sellers</h3>
-                <p className="login-page__point-text">
-                  100% verified merchants with escrow buyer protection on every checkout.
-                </p>
-              </div>
-            </li>
-            <li className="login-page__point">
-              <div className="login-page__point-icon">📦</div>
-              <div>
-                <h3 className="login-page__point-title">Fast delivery</h3>
-                <p className="login-page__point-text">
-                  Rapid domestic fulfillment with live shipping tracking.
-                </p>
-              </div>
-            </li>
-          </ul>
-        </div>
+        <Logo size={160} />
       </section>
 
       {/* Right 50%: Login Form */}
