@@ -123,33 +123,63 @@ export async function login(body) {
 
   const user = await findUserByEmail(body.email)
   // Sai email hay sai mật khẩu đều báo chung một lỗi (BMAD STORY-S1-04 AC-1)
-  const invalid = unauthorized('Email hoặc mật khẩu không đúng')
+  const invalid = unauthorized('Invalid email or password')
   if (!user) throw invalid
 
-  if (user.lockedUntil && new Date(user.lockedUntil) > new Date()) {
-    // Mã lỗi này chưa có trong API doc, cần BE xác nhận
-    throw new ApiError({
-      statusCode: 401,
-      errorCode: 'ACCOUNT_TEMPORARILY_LOCKED',
-      message: `Tài khoản tạm khóa do đăng nhập sai quá ${MAX_LOGIN_ATTEMPTS} lần. Thử lại sau ${LOCK_MINUTES} phút.`,
-      data: { lockedUntil: user.lockedUntil },
-    })
+  // 3. Khi lockedUntil đã qua thời điểm hiện tại: tự mở khóa (xóa lockedUntil, đặt failedLoginAttempts = 0)
+  // 4. Khi đang bị khóa: nhập đúng hay sai mật khẩu vẫn báo khóa kèm thời gian còn lại
+  if (user.lockedUntil) {
+    const lockTime = new Date(user.lockedUntil)
+    if (lockTime > new Date()) {
+      const remainingSeconds = Math.max(1, Math.ceil((lockTime.getTime() - Date.now()) / 1000))
+      throw new ApiError({
+        statusCode: 401,
+        errorCode: 'ACCOUNT_TEMPORARILY_LOCKED',
+        message: `Your account has been temporarily locked due to ${MAX_LOGIN_ATTEMPTS} failed login attempts.`,
+        data: { lockedUntil: user.lockedUntil, remainingSeconds },
+      })
+    } else {
+      // Đã hết thời gian khóa -> tự mở khóa
+      await users.update(user.id, { failedLoginAttempts: 0, lockedUntil: null })
+      user.failedLoginAttempts = 0
+      user.lockedUntil = null
+    }
   }
 
+  // 1 & 2. Sai mật khẩu: ném ApiError 401 với errorCode UNAUTHORIZED, tăng failedLoginAttempts mỗi lần sai.
+  // 3. Sai lần thứ 5: đặt lockedUntil = hiện tại + 15 phút, ném ngay ACCOUNT_TEMPORARILY_LOCKED
   if (user.password !== body.password) {
     const attempts = (user.failedLoginAttempts ?? 0) + 1
     const locked = attempts >= MAX_LOGIN_ATTEMPTS
+    const lockedUntil = locked ? new Date(Date.now() + LOCK_MINUTES * 60_000).toISOString() : null
     await users.update(user.id, {
       failedLoginAttempts: locked ? 0 : attempts,
-      lockedUntil: locked ? new Date(Date.now() + LOCK_MINUTES * 60_000).toISOString() : null,
+      lockedUntil,
     })
+    if (locked) {
+      throw new ApiError({
+        statusCode: 401,
+        errorCode: 'ACCOUNT_TEMPORARILY_LOCKED',
+        message: `Your account has been temporarily locked due to ${MAX_LOGIN_ATTEMPTS} failed login attempts.`,
+        data: { lockedUntil, remainingSeconds: LOCK_MINUTES * 60 },
+      })
+    }
     throw invalid
   }
 
-  if (user.status !== 'ACTIVE')
-    throw new ApiError({ statusCode: 403, errorCode: 'FORBIDDEN', message: 'Tài khoản đã bị khóa, vui lòng liên hệ hỗ trợ' })
+  // 6. status SUSPENDED: ném ApiError 403 với errorCode FORBIDDEN
+  if (user.status !== 'ACTIVE') {
+    throw new ApiError({
+      statusCode: 403,
+      errorCode: 'FORBIDDEN',
+      message: 'Your account has been suspended. Please contact support.',
+    })
+  }
 
-  if (user.failedLoginAttempts || user.lockedUntil) await users.update(user.id, { failedLoginAttempts: 0, lockedUntil: null })
+  // 5. Đăng nhập thành công: reset failedLoginAttempts về 0
+  if (user.failedLoginAttempts || user.lockedUntil) {
+    await users.update(user.id, { failedLoginAttempts: 0, lockedUntil: null })
+  }
 
   writeSession(user.id)
   return {
