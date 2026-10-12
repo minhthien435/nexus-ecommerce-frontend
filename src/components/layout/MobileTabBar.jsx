@@ -2,6 +2,7 @@ import { NavLink } from 'react-router'
 import Icon from '@/components/common/Icon'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
+import { useAuthModal } from '@/hooks/useAuthModal'
 import { cn } from '@/utils/cn'
 
 const ITEM = 'flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium'
@@ -9,12 +10,16 @@ const ITEM = 'flex flex-col items-center justify-center gap-0.5 text-[11px] font
 // Thanh tab cố định ở cuối màn hình, chỉ hiện trên mobile (stitch-setup.md 4.1 Home)
 export default function MobileTabBar() {
   const { status } = useAuth()
+  const { openModal } = useAuthModal()
+
   const tabs = [
     { to: ROUTES.home, icon: 'home', label: 'Home', end: true },
     // Link tới section trên trang chủ: dùng <a> thường để không bị tính là đang ở tab Home
     { href: `${ROUTES.home}#auctions`, icon: 'gavel', label: 'Auctions' },
     { to: ROUTES.cart, icon: 'shopping_cart', label: 'Cart' },
-    { to: status === 'authenticated' ? ROUTES.account.profile : ROUTES.login, icon: 'person', label: 'Account' },
+    status === 'authenticated'
+      ? { to: ROUTES.account.profile, icon: 'person', label: 'Account' }
+      : { onClick: () => openModal('login'), icon: 'person', label: 'Account' },
   ]
 
   return (
@@ -29,11 +34,26 @@ export default function MobileTabBar() {
             {tab.label}
           </>
         )
-        return tab.href ? (
-          <a key={tab.label} href={tab.href} className={cn(ITEM, 'text-muted')}>
-            {content}
-          </a>
-        ) : (
+        if (tab.href) {
+          return (
+            <a key={tab.label} href={tab.href} className={cn(ITEM, 'text-muted')}>
+              {content}
+            </a>
+          )
+        }
+        if (tab.onClick) {
+          return (
+            <button
+              key={tab.label}
+              type="button"
+              onClick={tab.onClick}
+              className={cn(ITEM, 'text-muted cursor-pointer')}
+            >
+              {content}
+            </button>
+          )
+        }
+        return (
           <NavLink
             key={tab.label}
             to={tab.to}

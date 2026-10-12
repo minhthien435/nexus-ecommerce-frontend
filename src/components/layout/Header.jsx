@@ -4,11 +4,13 @@ import { landingApi } from '@/api'
 import Logo from '@/components/common/Logo'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
+import { useAuthModal } from '@/hooks/useAuthModal'
 import { useToast } from '@/hooks/useToast'
 
 export default function Header() {
   const [keywords, setKeywords] = useState([])
   const { user, status, logout } = useAuth()
+  const { openModal } = useAuthModal()
   const { showToast } = useToast()
   const navigate = useNavigate()
 
@@ -16,15 +18,14 @@ export default function Header() {
     landingApi.getTrendingKeywords().then(setKeywords).catch(() => setKeywords([]))
   }, [])
 
-  // Issue 2: đăng xuất xong báo cho người dùng rồi về trang Login.
-  // logout() luôn xoá phiên ở FE kể cả khi API lỗi, nên vẫn báo đã đăng xuất.
+  // Đăng xuất: xóa phiên, hiện toast và chuyển hẳn về Landing Page ('/')
   const handleLogout = async () => {
     const name = user?.fullName
     try {
       await logout()
     } finally {
       showToast({ type: 'success', title: 'You have been logged out', message: name ? `See you again, ${name}!` : '' })
-      navigate(ROUTES.login)
+      navigate(ROUTES.landing, { replace: true })
     }
   }
 
@@ -81,18 +82,26 @@ export default function Header() {
           {status === 'authenticated' ? (
             <>
               <span className="max-w-40 truncate font-medium max-md:hidden">Hi, {user.fullName}</span>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
+              <button type="button" className="btn btn-secondary btn-sm cursor-pointer" onClick={handleLogout}>
                 Log out
               </button>
             </>
           ) : (
             <>
-              <Link to={ROUTES.login} className="btn btn-secondary btn-sm">
+              <button
+                type="button"
+                onClick={() => openModal('login')}
+                className="btn btn-secondary btn-sm cursor-pointer"
+              >
                 Log in
-              </Link>
-              <Link to={ROUTES.register} className="btn btn-primary btn-sm">
+              </button>
+              <button
+                type="button"
+                onClick={() => openModal('register')}
+                className="btn btn-primary btn-sm cursor-pointer"
+              >
                 Register
-              </Link>
+              </button>
             </>
           )}
         </nav>

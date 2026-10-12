@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import Logo from '@/components/common/Logo'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
+import { useAuthModal } from '@/hooks/useAuthModal'
 
 // Menu nhảy tới các phần trong landing page
 const NAV = [
@@ -13,6 +14,7 @@ const NAV = [
 // Header của landing page: không có thanh tìm kiếm (việc mua sắm nằm ở Home page)
 export default function LandingHeader() {
   const { status } = useAuth()
+  const { openModal } = useAuthModal()
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-surface">
@@ -35,12 +37,20 @@ export default function LandingHeader() {
             </Link>
           ) : (
             <>
-              <Link to={ROUTES.login} className="btn btn-secondary btn-sm">
+              <button
+                type="button"
+                onClick={() => openModal('login')}
+                className="btn btn-secondary btn-sm cursor-pointer"
+              >
                 Log in
-              </Link>
-              <Link to={ROUTES.register} className="btn btn-primary btn-sm">
+              </button>
+              <button
+                type="button"
+                onClick={() => openModal('register')}
+                className="btn btn-primary btn-sm cursor-pointer"
+              >
                 Register
-              </Link>
+              </button>
             </>
           )}
         </div>
