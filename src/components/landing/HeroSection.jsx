@@ -21,13 +21,9 @@ const ANTI_SNIPING_MAX_EXTENSIONS = 10
 const STAGE_PATH = 'M70 70 C 220 10, 380 10, 520 60 S 600 300, 500 400 S 200 470, 90 390 S -10 150, 70 70'
 const MASKED_BIDDERS = ['N***h', 'T***n', 'H***g', 'L***n', 'P***c', 'M***i', 'Q***g']
 
+// Hero của landing page. Số liệu nền tảng nằm ở StatsSection ngay bên dưới.
 export default function HeroSection() {
-  const [stats, setStats] = useState(null)
   const reducedMotion = usePrefersReducedMotion()
-
-  useEffect(() => {
-    landingApi.getPlatformStats().then(setStats).catch(() => setStats(null))
-  }, [])
 
   return (
     <section className="border-b border-line bg-surface" aria-labelledby="hero-title">
@@ -49,19 +45,15 @@ export default function HeroSection() {
             fast nationwide delivery.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <a href="#products" className="btn btn-primary h-11 flex-1 px-6 text-[15px] sm:flex-none">
-              Explore Products
-            </a>
-            <a href="#auctions" className="btn btn-secondary h-11 flex-1 px-6 text-[15px] sm:flex-none">
+            <Link to={ROUTES.home} className="btn btn-primary h-11 flex-1 px-6 text-[15px] sm:flex-none">
+              Explore Marketplace
+            </Link>
+            {/* Link có #hash sang trang khác: dùng <a> để trình duyệt cuộn tới đúng mục */}
+            <a href={`${ROUTES.home}#auctions`} className="btn btn-secondary h-11 flex-1 px-6 text-[15px] sm:flex-none">
               <span className="live-dot" />
               Live Auctions
             </a>
           </div>
-          <ul className="mt-8 mb-0 grid list-none grid-cols-3 gap-3 border-t border-line p-0 pt-6 sm:flex sm:flex-wrap sm:gap-8">
-            <Stat value={stats && `${stats.verifiedSellers.toLocaleString('en-US')}+`} label="Verified sellers" />
-            <Stat value={stats && `${stats.dailyLiveAuctions.toLocaleString('en-US')}+`} label="Daily live auctions" />
-            <Stat value={stats && `${stats.escrowProtectedPercent}%`} label="Escrow protected" />
-          </ul>
         </div>
 
         {/* Người dùng bật giảm chuyển động: hiện thẻ đấu giá tĩnh thay cho video */}
@@ -71,18 +63,6 @@ export default function HeroSection() {
   )
 }
 
-function Stat({ value, label }) {
-  return (
-    <li className="flex flex-col gap-0.5 text-xs text-muted sm:text-[13px]">
-      {value ? (
-        <strong className="text-lg font-bold text-ink sm:text-[22px]">{value}</strong>
-      ) : (
-        <span className="skeleton h-7 w-[72px]" />
-      )}
-      <span>{label}</span>
-    </li>
-  )
-}
 
 // Phương án không có video: thẻ đấu giá nổi bật + vài sản phẩm nổi bên cạnh
 function HeroStage() {

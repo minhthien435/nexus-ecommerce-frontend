@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import AuthLayout from '@/components/layout/AuthLayout'
+import LandingLayout from '@/components/layout/LandingLayout'
 import MainLayout from '@/components/layout/MainLayout'
 import { ROUTES } from '@/constants/routes'
 import ForgotPasswordPage from '@/pages/auth/ForgotPasswordPage'
@@ -7,6 +8,7 @@ import LoginPage from '@/pages/auth/LoginPage'
 import RegisterPage from '@/pages/auth/RegisterPage'
 import ComingSoonPage from '@/pages/errors/ComingSoonPage'
 import NotFoundPage from '@/pages/errors/NotFoundPage'
+import HomePage from '@/pages/home/HomePage'
 import LandingPage from '@/pages/landing/LandingPage'
 
 // Các trang có trong sitemap nhưng thuộc sprint sau, tạm hiện "Coming soon".
@@ -32,9 +34,14 @@ const PLANNED_PATHS = [
 // Thêm trang mới: tạo file trong pages/, thêm path vào constants/routes.js, rồi khai báo ở đây.
 export const router = createBrowserRouter([
   {
+    // Landing page: header không có thanh tìm kiếm, có dải thông báo chạy chữ
+    element: <LandingLayout />,
+    children: [{ path: ROUTES.landing, element: <LandingPage /> }],
+  },
+  {
     element: <MainLayout />,
     children: [
-      { path: ROUTES.home, element: <LandingPage /> },
+      { path: ROUTES.home, element: <HomePage /> },
       ...PLANNED_PATHS.map((path) => ({ path, element: <ComingSoonPage /> })),
       { path: '*', element: <NotFoundPage /> },
     ],

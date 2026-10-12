@@ -4,19 +4,28 @@ import { landingApi } from '@/api'
 import Logo from '@/components/common/Logo'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
+import { useToast } from '@/hooks/useToast'
 
 export default function Header() {
   const [keywords, setKeywords] = useState([])
   const { user, status, logout } = useAuth()
+  const { showToast } = useToast()
   const navigate = useNavigate()
 
   useEffect(() => {
     landingApi.getTrendingKeywords().then(setKeywords).catch(() => setKeywords([]))
   }, [])
 
+  // Issue 2: đăng xuất xong báo cho người dùng rồi về trang Login.
+  // logout() luôn xoá phiên ở FE kể cả khi API lỗi, nên vẫn báo đã đăng xuất.
   const handleLogout = async () => {
-    await logout()
-    navigate(ROUTES.login)
+    const name = user?.fullName
+    try {
+      await logout()
+    } finally {
+      showToast({ type: 'success', title: 'You have been logged out', message: name ? `See you again, ${name}!` : '' })
+      navigate(ROUTES.login)
+    }
   }
 
   return (

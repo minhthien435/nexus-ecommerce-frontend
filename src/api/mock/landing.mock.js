@@ -95,5 +95,5 @@ export async function getTrendingKeywords() {
 // Số liệu ở hero. Chưa có endpoint.
 export async function getPlatformStats() {
   await mockDelay(150)
-  return { verifiedSellers: 10000, dailyLiveAuctions: 1200, escrowProtectedPercent: 100 }
+  return { verifiedSellers: 10000, dailyLiveAuctions: 1200, escrowProtectedPercent: 100, provincesDelivered: 63 }
 }

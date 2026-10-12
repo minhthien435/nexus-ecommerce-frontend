@@ -53,6 +53,7 @@
   --animate-float: float 6s ease-in-out infinite;
   --animate-path-pulse: path-pulse 7s linear infinite;
   --animate-price-flash: price-flash 900ms ease-out;
+  --animate-marquee: marquee 40s linear infinite;
 
   @keyframes live-pulse {
     50% {
@@ -73,6 +74,12 @@
   @keyframes path-pulse {
     to {
       stroke-dashoffset: -1000;
+    }
+  }
+  /* Dải chữ chạy: nội dung được nhân đôi, chạy hết một nửa thì lặp lại liền mạch */
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
     }
   }
   @keyframes price-flash {

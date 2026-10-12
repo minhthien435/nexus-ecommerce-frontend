@@ -33,9 +33,10 @@ src/
 ├── app/                    ← App.jsx và router.jsx (khai báo route)
 ├── assets/                 ← ảnh, icon import trong code
 ├── components/
-│   ├── common/             ← dùng chung: Logo, Section (tiêu đề + trạng thái lỗi/rỗng), PagePlaceholder
-│   ├── layout/             ← MainLayout, AuthLayout, Header, Footer
-│   ├── landing/            ← các section của Landing Page
+│   ├── common/             ← dùng chung: Logo, Icon, Badge, Marquee (dải chạy chữ), Section, PagePlaceholder
+│   ├── layout/             ← LandingLayout, MainLayout, AuthLayout, Header, Footer, MobileTabBar
+│   ├── landing/            ← các phần của Landing page (hero, banner trượt, dải chạy chữ, tính năng...)
+│   ├── home/               ← các mục của Home page (đấu giá, sản phẩm, flash deals, người bán...)
 │   ├── product/            ← ProductCard (+ skeleton)
 │   ├── auction/            ← AuctionCard, CountdownChip
 │   └── auth/               ← form và thành phần của Login / Register / Forgot password
@@ -43,7 +44,8 @@ src/
 ├── contexts/               ← React Context (AuthProvider, ToastProvider)
 ├── hooks/                  ← custom hook: useAuth, useToast, useAsync, useCountdown, useShopActions
 ├── pages/                  ← mỗi route một trang, chỉ ghép các component lại
-│   ├── landing/
+│   ├── landing/            ← "/" giới thiệu Nexus (khách chưa đăng nhập)
+│   ├── home/               ← "/home" trang mua sắm (đăng nhập xong về đây)
 │   ├── auth/
 │   └── errors/
 ├── styles/index.css        ← cấu hình Tailwind: design token (màu, font, mốc màn hình) + class chung (.btn, .container, .icon...)
@@ -128,7 +130,7 @@ import { useAsync } from '@/hooks/useAsync'
 const { data, error, loading, reload } = useAsync(() => landingApi.getAuctions({ limit: 5 }), [])
 ```
 
-Mỗi danh sách cần đủ 3 trạng thái: skeleton khi `loading`, `<SectionError onRetry={reload} />` khi lỗi, `<SectionEmpty />` khi rỗng. Xem mẫu ở `components/landing/LiveAuctionsSection.jsx`.
+Mỗi danh sách cần đủ 3 trạng thái: skeleton khi `loading`, `<SectionError onRetry={reload} />` khi lỗi, `<SectionEmpty />` khi rỗng. Xem mẫu ở `components/home/LiveAuctionsSection.jsx`.
 
 ### Thông báo (toast)
 
@@ -182,6 +184,6 @@ const { user, status, login, logout } = useAuth() // status: 'loading' | 'authen
 | 2 | Đăng xuất | `logout()` trong `contexts/AuthProvider.jsx` (đã có), nút ở `components/layout/Header.jsx` |
 | 3 | Đăng nhập | `pages/auth/LoginPage.jsx`, dùng `login()` từ `useAuth()` |
 | 4 | Quên mật khẩu | `pages/auth/ForgotPasswordPage.jsx`, gọi `authApi.forgotPassword` → `verifyResetOtp` → `resetPassword` |
-| 5 | Landing Page | `pages/landing/LandingPage.jsx` + các section trong `components/landing/`, gọi `landingApi` |
+| 5 | Landing page + Home page | `pages/landing/LandingPage.jsx` (`/`, layout `LandingLayout`) và `pages/home/HomePage.jsx` (`/home`, layout `MainLayout`), các phần trong `components/landing/` và `components/home/`, gọi `landingApi` |
 
 Trong mỗi file trang đã có comment TODO ghi rõ API cần gọi và các lỗi cần xử lý.

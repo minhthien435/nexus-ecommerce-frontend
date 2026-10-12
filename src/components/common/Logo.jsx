@@ -19,10 +19,10 @@ export function LogoMark({ size = 32, className }) {
 
 // Giữ class "nexus-logo" và "nexus-logo__text": trang Login / Forgot password dùng 2 class này
 // để đổi logo sang màu trắng và chữ to trên khối màu cam (LoginPage.css, ForgotPasswordPage.css).
-export default function Logo({ size = 32 }) {
+export default function Logo({ size = 32, to = ROUTES.home }) {
   return (
     <Link
-      to={ROUTES.home}
+      to={to}
       className="nexus-logo inline-flex shrink-0 items-center gap-2 text-brand"
       aria-label="Nexus home"
     >
