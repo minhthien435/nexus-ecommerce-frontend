@@ -8,8 +8,8 @@ import { authApi, landingApi } from '@/api'
 
 Mỗi module API có 2 bản cùng tên hàm và cùng kiểu trả về:
 
-- `api/mock/*.mock.js`: dữ liệu giả, giả lập đúng response và mã lỗi của API doc
-- `api/*.api.js`: gọi Backend thật
+- `api/mock/*.mock.ts`: dữ liệu giả, giả lập đúng response và mã lỗi của API doc
+- `api/*.api.ts`: gọi Backend thật
 
 Đổi giữa hai bản bằng `VITE_API_MODE` trong `.env.local`. Code component không phải sửa.
 
@@ -85,7 +85,7 @@ Mỗi module API có 2 bản cùng tên hàm và cùng kiểu trả về:
 
 ⚠️ = BE chưa thiết kế, đây là API đề xuất. Mock không gửi email: OTP được in ra console và trả về trong `devOtp`.
 
-Luật validate nằm ở `utils/validators.js`, form có thể dùng lại để báo lỗi ngay khi nhập.
+Luật validate nằm ở `utils/validators.ts`, form có thể dùng lại để báo lỗi ngay khi nhập.
 
 Bắt lỗi trong form:
 
@@ -116,7 +116,7 @@ Các hàm trả danh sách đều có dạng `{ items, meta }` với `meta` gi�
 
 Thời gian đấu giá trong seed lưu dạng "còn X phút" (`endsInMinutes`), mock tự đổi ra `endTime` tính từ lúc mở trang, nên đồng hồ đếm ngược lúc nào cũng chạy. Phiên hết giờ sẽ chuyển sang `ENDED`; tải lại trang để bắt đầu lại.
 
-Định dạng giá và đồng hồ: `utils/format.js` (`formatVND`, `formatCountdown`, `secondsUntil`).
+Định dạng giá và đồng hồ: `utils/format.ts` (`formatVND`, `formatCountdown`, `secondsUntil`).
 
 ## Làm mới dữ liệu local
 

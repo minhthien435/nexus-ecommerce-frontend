@@ -1,0 +1,140 @@
+import { Link } from 'react-router'
+import Badge from '@/components/common/Badge'
+import Icon from '@/components/common/Icon'
+import { ROUTES } from '@/constants/routes'
+import { cn } from '@/utils/cn'
+import { formatCompact, formatVND } from '@/utils/format'
+import { isOutOfStock } from '@/utils/product'
+import type { Product } from '@/types'
+
+interface ProductCardProps {
+  product: Product
+  variant?: 'default' | 'deal' | 'new'
+  onAddToCart?: (product: Product) => void
+}
+
+const CARD =
+  'flex h-full min-w-0 flex-col overflow-hidden rounded border border-line bg-surface transition-colors duration-200 hover:border-action'
+
+// Thẻ sản phẩm. variant:
+//  - default: giá, đánh giá, đã bán, freeship, nút Add to cart
+//  - deal:    thanh "% đã bán" và số còn lại (Flash Deals)
+//  - new:     nhãn NEW, tên shop (New Arrivals)
+export default function ProductCard({ product, variant = 'default', onAddToCart }: ProductCardProps) {
+  const href = ROUTES.product(product.slug)
+  const soldOut = isOutOfStock(product)
+  const lowStock = !soldOut && product.availableQuantity <= 10
+
+  return (
+    <article className={CARD}>
+      <Link to={href} className="relative block aspect-square bg-white">
+        <img
+          src={product.imageUrl}
+          alt={product.name}
+          loading="lazy"
+          width="300"
+          height="300"
+          className={cn('size-full object-cover', soldOut && 'opacity-50')}
+        />
+        {variant === 'new' ? (
+          <Badge variant="new" className="absolute top-2 left-2">
+            NEW
+          </Badge>
+        ) : (
+          product.discountPercent > 0 && (
+            <span className="absolute top-2 left-2 rounded bg-price px-1.5 py-0.5 text-xs font-bold text-white">
+              -{product.discountPercent}%
+            </span>
+          )
+        )}
+        {soldOut && (
+          <span className="absolute inset-x-0 bottom-0 bg-ink/80 py-1 text-center text-xs font-semibold text-white">
+            Out of stock
+          </span>
+        )}
+      </Link>
+
+      <div className="flex flex-1 flex-col gap-1.5 p-3">
+        {variant === 'new' && (
+          <p className="m-0 truncate text-xs text-muted">
+            {product.seller.shopName} · <span className="text-success">Verified</span>
+          </p>
+        )}
+
+        <Link to={href} className="line-clamp-2 min-h-[2.8em] text-[13px] leading-[1.4] hover:text-action">
+          {product.name}
+        </Link>
+
+        {variant === 'default' && (
+          <p className="m-0 text-xs text-muted">
+            <span className="mr-0.5 text-amber" aria-hidden="true">
+              ★
+            </span>
+            {product.rating.toFixed(1)} · {formatCompact(product.soldCount)} sold
+          </p>
+        )}
+
+        <p className="m-0 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+          <strong className="text-base font-semibold text-price">{formatVND(product.price)}</strong>
+          {variant !== 'new' && product.originalPrice != null && product.originalPrice > product.price && (
+            <s className="text-xs text-muted">{formatVND(product.originalPrice)}</s>
+          )}
+        </p>
+
+        {variant === 'deal' && (
+          <div className="mt-auto flex flex-col gap-1">
+            <div
+              className="h-1.5 overflow-hidden rounded-full bg-brand-tint"
+              role="progressbar"
+              aria-valuenow={product.dealSoldPercent ?? 0}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Sold"
+            >
+              <span className="block h-full bg-brand" style={{ width: `${product.dealSoldPercent}%` }} />
+            </div>
+            <p className="m-0 flex justify-between text-xs text-muted">
+              <span>{product.dealSoldPercent}% sold</span>
+              <span className={cn((lowStock || soldOut) && 'font-semibold text-price')}>
+                {soldOut ? 'Sold out' : lowStock ? `Only ${product.availableQuantity} left` : `${product.availableQuantity} left`}
+              </span>
+            </p>
+          </div>
+        )}
+
+        {variant === 'default' && product.freeShipping && (
+          <p className="m-0 flex items-center gap-1 text-xs text-success">
+            <Icon name="local_shipping" className="text-[16px]" />
+            Free shipping
+          </p>
+        )}
+
+        {variant !== 'deal' && (
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm mt-auto w-full"
+            disabled={soldOut}
+            onClick={() => onAddToCart?.(product)}
+          >
+            <Icon name="add_shopping_cart" className="text-[18px]" />
+            {soldOut ? 'Out of stock' : 'Add to cart'}
+          </button>
+        )}
+      </div>
+    </article>
+  )
+}
+
+export function ProductCardSkeleton() {
+  return (
+    <div className={CARD} aria-hidden="true">
+      <div className="skeleton aspect-square rounded-none" />
+      <div className="flex flex-1 flex-col gap-1.5 p-3">
+        <div className="skeleton h-3.5" />
+        <div className="skeleton h-3.5 w-[70%]" />
+        <div className="skeleton mt-1 h-5 w-1/2" />
+        <div className="skeleton mt-auto h-8" />
+      </div>
+    </div>
+  )
+}
