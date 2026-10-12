@@ -23,7 +23,7 @@ const users = resource('users')
 const passwordResets = resource('passwordResets')
 
 const validationError = (errors) =>
-  new ApiError({ statusCode: 400, errorCode: 'VALIDATION_ERROR', message: 'Dữ liệu đầu vào không hợp lệ', errors })
+  new ApiError({ statusCode: 400, errorCode: 'VALIDATION_ERROR', message: 'Invalid input data', errors })
 
 const normalizeEmail = (email) => email.trim().toLowerCase()
 
@@ -65,7 +65,7 @@ const writeSession = (userId) =>
   localStorage.setItem(SESSION_KEY, JSON.stringify({ userId, expiresAt: Date.now() + REFRESH_TTL_MS }))
 const clearSession = () => localStorage.removeItem(SESSION_KEY)
 
-const unauthorized = (message = 'Phiên đăng nhập đã hết hạn') =>
+const unauthorized = (message = 'Session has expired') =>
   new ApiError({ statusCode: 401, errorCode: 'UNAUTHORIZED', message })
 
 async function currentUserOrThrow() {
@@ -86,11 +86,11 @@ export async function register(body) {
   const email = normalizeEmail(body.email)
   const conflicts = []
   if (all.some((u) => u.email.toLowerCase() === email))
-    conflicts.push({ field: 'email', rule: 'unique', message: 'Email đã được đăng ký' })
+    conflicts.push({ field: 'email', rule: 'unique', message: 'Email is already registered' })
   if (all.some((u) => u.phoneNumber === body.phoneNumber))
-    conflicts.push({ field: 'phoneNumber', rule: 'unique', message: 'Số điện thoại đã được đăng ký' })
+    conflicts.push({ field: 'phoneNumber', rule: 'unique', message: 'Phone number is already registered' })
   if (body.identityNumber && all.some((u) => u.identityNumber === body.identityNumber))
-    conflicts.push({ field: 'identityNumber', rule: 'unique', message: 'CCCD đã được đăng ký' })
+    conflicts.push({ field: 'identityNumber', rule: 'unique', message: 'Identity number is already registered' })
   if (conflicts.length)
     throw new ApiError({ statusCode: 409, errorCode: 'RESOURCE_ALREADY_EXISTS', message: conflicts[0].message, errors: conflicts })
 
@@ -238,7 +238,7 @@ export async function forgotPassword(body) {
 
   const user = await findUserByEmail(body.email)
   // SRS §3.1.1: email không tồn tại thì báo cho người dùng
-  if (!user) throw new ApiError({ statusCode: 404, errorCode: 'RESOURCE_NOT_FOUND', message: 'Email chưa được đăng ký' })
+  if (!user) throw new ApiError({ statusCode: 404, errorCode: 'RESOURCE_NOT_FOUND', message: 'Email is not registered' })
 
   const otp = String(Math.floor(100000 + Math.random() * 900000))
   await passwordResets.create({
@@ -250,7 +250,7 @@ export async function forgotPassword(body) {
     used: false,
   })
   // Mock không gửi email thật: in OTP ra console và trả về devOtp để test
-  console.info(`[mock] OTP đặt lại mật khẩu cho ${user.email}: ${otp}`)
+  console.info(`[mock] OTP reset code for ${user.email}: ${otp}`)
   return { email: user.email, expiresIn: OTP_TTL_SECONDS, devOtp: otp }
 }
 
@@ -267,9 +267,9 @@ export async function verifyResetOtp(body) {
 
   const reset = await latestReset((r) => r.email === normalizeEmail(body.email) && !r.used)
   if (!reset || reset.otp !== body.otp)
-    throw validationError([{ field: 'otp', rule: 'match', message: 'Mã OTP không đúng' }])
+    throw validationError([{ field: 'otp', rule: 'match', message: 'Incorrect OTP code' }])
   if (new Date(reset.expiresAt) < new Date())
-    throw new ApiError({ statusCode: 422, errorCode: 'UNPROCESSABLE_ENTITY', message: 'Mã OTP đã hết hạn, vui lòng gửi lại' })
+    throw new ApiError({ statusCode: 422, errorCode: 'UNPROCESSABLE_ENTITY', message: 'OTP has expired, please request a new one' })
 
   const resetToken = crypto.randomUUID()
   await passwordResets.update(reset.id, { resetToken })
@@ -284,13 +284,13 @@ export async function resetPassword(body) {
 
   const reset = await latestReset((r) => r.resetToken === body.resetToken && !r.used)
   if (!reset || new Date(reset.expiresAt) < new Date())
-    throw new ApiError({ statusCode: 422, errorCode: 'UNPROCESSABLE_ENTITY', message: 'Liên kết đặt lại mật khẩu đã hết hạn' })
+    throw new ApiError({ statusCode: 422, errorCode: 'UNPROCESSABLE_ENTITY', message: 'Password reset link has expired' })
 
   const user = await users.get(reset.userId)
-  if (!user) throw new ApiError({ statusCode: 404, errorCode: 'RESOURCE_NOT_FOUND', message: 'Không tìm thấy tài khoản' })
+  if (!user) throw new ApiError({ statusCode: 404, errorCode: 'RESOURCE_NOT_FOUND', message: 'User account not found' })
   // SRS: mật khẩu mới không được trùng mật khẩu hiện tại
   if (user.password === body.newPassword)
-    throw validationError([{ field: 'newPassword', rule: 'notSameAsOld', message: 'Mật khẩu mới phải khác mật khẩu hiện tại' }])
+    throw validationError([{ field: 'newPassword', rule: 'notSameAsOld', message: 'New password must be different from current password' }])
 
   await users.update(user.id, { password: body.newPassword, failedLoginAttempts: 0, lockedUntil: null })
   await passwordResets.update(reset.id, { used: true })

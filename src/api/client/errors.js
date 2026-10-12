@@ -1,6 +1,5 @@
-// Lỗi chuẩn theo envelope của API doc (§1.3.C). Cả mock và BE thật đều ném ApiError.
 export class ApiError extends Error {
-  constructor({ statusCode = 500, errorCode = 'INTERNAL_SERVER_ERROR', message = 'Đã có lỗi xảy ra', errors = [], data = null } = {}) {
+  constructor({ statusCode = 500, errorCode = 'INTERNAL_SERVER_ERROR', message = 'An error occurred', errors = [], data = null } = {}) {
     super(message)
     this.name = 'ApiError'
     this.statusCode = statusCode

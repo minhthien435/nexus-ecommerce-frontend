@@ -4,14 +4,13 @@ import { useAuth } from '@/hooks/useAuth'
 import { ROUTES } from '@/constants/routes'
 import LoginForm from '@/components/auth/LoginForm'
 import Logo from '@/components/common/Logo'
-import './LoginPage.css'
 
 function resolveRedirectPath(from) {
   if (!from) return ROUTES.home
 
   const path = typeof from === 'string' ? from : from?.pathname || ROUTES.home
 
-  // Chặn redirect về chính các trang auth (tránh lặp vô tận) và URL ngoài độc hại
+  // Chặn redirect về chính các trang auth và URL ngoài độc hại
   if (
     path === ROUTES.login ||
     path === ROUTES.register ||
@@ -39,22 +38,24 @@ export default function LoginPage() {
 
   if (status === 'loading') {
     return (
-      <div className="login-page__loading">
+      <div className="my-12 text-center text-text-secondary">
         <p>Checking session...</p>
       </div>
     )
   }
 
   return (
-    <div className="login-page">
-      {/* Left 50%: Brand Panel (Desktop & Tablet) */}
-      <section className="login-page__brand">
-        <Logo size={160} />
+    <div className="flex w-full max-w-[960px] mx-auto overflow-hidden border border-border rounded bg-surface shadow-xs">
+      {/* Left 50%: Login Form */}
+      <section className="flex flex-1 items-center justify-center p-6 md:p-10">
+        <LoginForm />
       </section>
 
-      {/* Right 50%: Login Form */}
-      <section className="login-page__form">
-        <LoginForm />
+      {/* Right 50%: Brand Panel (Desktop & Tablet) */}
+      <section className="hidden md:flex flex-1 flex-col items-center justify-center p-8 bg-brand text-white">
+        <div className="flex flex-col items-center gap-6 animate-float">
+          <Logo size={160} className="text-white flex-col gap-6" />
+        </div>
       </section>
     </div>
   )

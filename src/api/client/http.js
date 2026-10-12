@@ -49,7 +49,7 @@ async function request(path, { method = 'GET', params, body, headers, auth = tru
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError({ statusCode: 0, errorCode: 'NETWORK_ERROR', message: 'Không kết nối được máy chủ' })
+    throw new ApiError({ statusCode: 0, errorCode: 'NETWORK_ERROR', message: 'Could not connect to server' })
   }
 
   const payload = await res.json().catch(() => null)

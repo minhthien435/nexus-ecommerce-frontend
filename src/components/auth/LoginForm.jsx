@@ -4,7 +4,8 @@ import { Formik, Form, Field, ErrorMessage } from 'formik'
 import * as Yup from 'yup'
 import { useAuth } from '@/hooks/useAuth'
 import { ROUTES } from '@/constants/routes'
-import './LoginForm.css'
+import { getEmailDomainError } from '@/utils/validators'
+import EmailSuggestions from '@/components/common/EmailSuggestions'
 
 function formatCountdown(seconds) {
   const m = Math.floor(seconds / 60)
@@ -18,7 +19,6 @@ export default function LoginForm() {
   const [alertError, setAlertError] = useState(null)
   const [lockoutRemaining, setLockoutRemaining] = useState(null)
 
-  // Countdown timer cho trường hợp tài khoản bị tạm khóa 15 phút (BR-01 §1.2)
   useEffect(() => {
     if (!lockoutRemaining || lockoutRemaining <= 0) return
 
@@ -40,6 +40,11 @@ export default function LoginForm() {
     email: Yup.string()
       .trim()
       .email('Please enter a valid email address')
+      .test('valid-email-domain', function (val) {
+        const err = getEmailDomainError(val, 'en')
+        if (err) return this.createError({ message: err })
+        return true
+      })
       .required('Email is required'),
     password: Yup.string()
       .required('Password is required'),
@@ -55,7 +60,6 @@ export default function LoginForm() {
     try {
       await login({ email: values.email.trim(), password: values.password })
     } catch (error) {
-      // 1. ACCOUNT_TEMPORARILY_LOCKED: hiện thông báo khóa kèm đếm ngược mm:ss và vô hiệu hóa nút
       if (error?.errorCode === 'ACCOUNT_TEMPORARILY_LOCKED') {
         let seconds = 15 * 60
         if (typeof error?.data?.remainingSeconds === 'number') {
@@ -66,16 +70,12 @@ export default function LoginForm() {
         }
         setLockoutRemaining(seconds)
         setAlertError(error.message || 'Your account has been temporarily locked due to 5 failed login attempts.')
-      // 2. 403: tài khoản bị khóa
       } else if (error?.statusCode === 403 || error?.errorCode === 'FORBIDDEN') {
         setAlertError('Your account has been suspended. Please contact support.')
-      // 3. 401 UNAUTHORIZED: hiện banner role="alert" với thông báo chung
       } else if (error?.statusCode === 401 || error?.errorCode === 'UNAUTHORIZED') {
         setAlertError('Invalid email or password.')
-      // 4. fieldErrors có phần tử (Object.keys > 0)
       } else if (Object.keys(error?.fieldErrors ?? {}).length > 0) {
         setErrors(error.fieldErrors)
-      // 5. Còn lại dùng error.message
       } else {
         setAlertError(error?.message || 'An unexpected error occurred. Please try again.')
       }
@@ -85,18 +85,18 @@ export default function LoginForm() {
   }
 
   return (
-    <div className="login-form">
-      <h1 className="login-form__title">Log in</h1>
-      <p className="login-form__subtitle">
+    <div className="w-full max-w-[400px]">
+      <h1 className="text-2xl font-bold text-text mb-2">Log in</h1>
+      <p className="text-sm text-text-secondary mb-6 leading-normal">
         Welcome back! Enter your details to access your account and bids.
       </p>
 
       {alertError && (
-        <div className="login-form__alert" role="alert">
+        <div className="flex items-start justify-between gap-3 p-3.5 mb-5 rounded bg-red-50 border border-red-200 text-red-700 text-sm" role="alert">
           <div>
-            <p>{alertError}</p>
+            <p className="m-0">{alertError}</p>
             {lockoutRemaining > 0 && (
-              <p className="login-form__countdown">
+              <p className="mt-1 font-semibold">
                 Try again in: {formatCountdown(lockoutRemaining)}
               </p>
             )}
@@ -104,7 +104,7 @@ export default function LoginForm() {
           {!lockoutRemaining && (
             <button
               type="button"
-              className="login-form__alert-close"
+              className="text-lg leading-none text-red-700 hover:text-red-900 cursor-pointer"
               onClick={() => setAlertError(null)}
               aria-label="Dismiss error"
             >
@@ -119,54 +119,73 @@ export default function LoginForm() {
         validationSchema={validationSchema}
         onSubmit={handleSubmit}
       >
-        {({ isSubmitting, errors, touched }) => (
-          <Form className="login-form__form">
-            <div className="login-form__field">
-              <label htmlFor="email">Email address</label>
+        {({ isSubmitting, errors, touched, values, setFieldValue }) => (
+          <Form className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="email" className="text-sm font-semibold text-text">Email address</label>
               <Field
                 type="email"
                 id="email"
                 name="email"
-                className={`login-form__input ${touched.email && errors.email ? 'is-invalid' : ''}`}
+                list="login-email-suggestions"
+                className={`w-full h-10 px-3 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action ${
+                  touched.email && errors.email ? 'border-danger' : 'border-border'
+                }`}
                 placeholder="name@example.com"
                 autoComplete="email"
               />
-              <ErrorMessage name="email" component="div" className="login-form__error" />
+              <EmailSuggestions
+                value={values.email}
+                onChange={(val) => setFieldValue('email', val)}
+                datalistId="login-email-suggestions"
+                lang="en"
+              />
+              <ErrorMessage name="email" component="div" className="text-xs text-danger font-medium" />
             </div>
 
-            <div className="login-form__field login-form__password">
-              <div className="login-form__label-row">
-                <label htmlFor="password">Password</label>
-                <Link to={ROUTES.forgotPassword} className="login-form__link">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <label htmlFor="password" className="text-sm font-semibold text-text">Password</label>
+                <Link to={ROUTES.forgotPassword} className="text-xs font-semibold text-action hover:underline">
                   Forgot password?
                 </Link>
               </div>
-              <div style={{ position: 'relative' }}>
+              <div className="relative">
                 <Field
                   type={showPassword ? 'text' : 'password'}
                   id="password"
                   name="password"
-                  className={`login-form__input login-form__input--has-toggle ${
-                    touched.password && errors.password ? 'is-invalid' : ''
+                  className={`w-full h-10 pl-3 pr-10 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action ${
+                    touched.password && errors.password ? 'border-danger' : 'border-border'
                   }`}
                   placeholder="Enter your password"
                   autoComplete="current-password"
                 />
                 <button
                   type="button"
-                  className="login-form__toggle"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text cursor-pointer"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
-                  {showPassword ? 'Hide' : 'Show'}
+                  {showPassword ? (
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  )}
                 </button>
               </div>
-              <ErrorMessage name="password" component="div" className="login-form__error" />
+              <ErrorMessage name="password" component="div" className="text-xs text-danger font-medium" />
             </div>
 
             <button
               type="submit"
-              className="btn btn-primary login-form__submit"
+              className="btn btn-primary w-full mt-2"
               disabled={isSubmitting || lockoutRemaining > 0}
             >
               {lockoutRemaining > 0
@@ -179,10 +198,10 @@ export default function LoginForm() {
         )}
       </Formik>
 
-      <div className="login-form__footer">
-        <p>
+      <div className="mt-6 pt-5 border-t border-border text-center text-sm text-text-secondary">
+        <p className="m-0">
           No account yet?{' '}
-          <Link to={ROUTES.register} className="login-form__link login-form__link--strong">
+          <Link to={ROUTES.register} className="text-action font-semibold hover:underline">
             Register
           </Link>
         </p>
