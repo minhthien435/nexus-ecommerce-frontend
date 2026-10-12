@@ -4,7 +4,6 @@ import { landingApi } from '@/api'
 import Logo from '@/components/common/Logo'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
-import './Header.css'
 
 export default function Header() {
   const [keywords, setKeywords] = useState([])
@@ -21,13 +20,22 @@ export default function Header() {
   }
 
   return (
-    <header className="site-header">
-      <div className="container site-header__inner">
+    <header className="sticky top-0 z-20 border-b border-line bg-surface">
+      <div className="container flex min-h-[72px] items-center gap-6 py-2.5 max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-2">
         <Logo />
 
-        <form className="site-search" role="search" onSubmit={(e) => e.preventDefault()}>
-          <div className="site-search__box">
-            <input type="search" placeholder="Search products, auctions, sellers..." aria-label="Search" />
+        <form
+          className="max-w-[560px] flex-1 max-sm:order-3 max-sm:max-w-none max-sm:basis-full"
+          role="search"
+          onSubmit={(e) => e.preventDefault()}
+        >
+          <div className="flex gap-1 rounded border-2 border-brand p-[3px]">
+            <input
+              type="search"
+              placeholder="Search products, auctions, sellers..."
+              aria-label="Search"
+              className="h-8 min-w-0 flex-1 border-0 bg-transparent px-2.5 [font:inherit] outline-none"
+            />
             <button type="submit" className="btn btn-primary btn-sm" aria-label="Search">
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2.2" />
@@ -36,10 +44,15 @@ export default function Header() {
             </button>
           </div>
           {keywords.length > 0 && (
-            <div className="site-search__trending">
+            // Từ khóa nào không đủ chỗ thì rớt xuống dòng 2 và bị ẩn, không bị cắt giữa chữ
+            <div className="mt-1 flex h-[18px] flex-wrap gap-x-3 overflow-hidden text-xs leading-[18px] text-muted max-md:hidden">
               <span>Trending:</span>
               {keywords.map((keyword) => (
-                <Link key={keyword} to={`${ROUTES.search}?keyword=${encodeURIComponent(keyword)}`}>
+                <Link
+                  key={keyword}
+                  to={`${ROUTES.search}?keyword=${encodeURIComponent(keyword)}`}
+                  className="whitespace-nowrap hover:text-action"
+                >
                   {keyword}
                 </Link>
               ))}
@@ -47,15 +60,18 @@ export default function Header() {
           )}
         </form>
 
-        <nav className="site-header__nav">
-          <a href={`${ROUTES.home}#auctions`} className="site-header__live">
+        <nav className="ml-auto flex items-center gap-2">
+          <a
+            href={`${ROUTES.home}#auctions`}
+            className="mr-2 inline-flex items-center gap-1.5 font-semibold transition-colors duration-200 hover:text-action max-md:hidden"
+          >
             <span className="live-dot" />
             Live Auctions
           </a>
 
           {status === 'authenticated' ? (
             <>
-              <span className="site-header__user">Hi, {user.fullName}</span>
+              <span className="max-w-40 truncate font-medium max-md:hidden">Hi, {user.fullName}</span>
               <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
                 Log out
               </button>

@@ -1,6 +1,6 @@
 # Nexus E-commerce Frontend
 
-Frontend của Nexus: sàn thương mại điện tử kèm đấu giá trực tuyến. Dùng React 19, Vite và React Router 7, viết bằng JavaScript, style bằng CSS thuần với design token.
+Frontend của Nexus: sàn thương mại điện tử kèm đấu giá trực tuyến. Dùng React 19, Vite và React Router 7, viết bằng JavaScript, style bằng **Tailwind CSS v4** với design token của dự án.
 
 ## Chạy dự án
 
@@ -39,14 +39,14 @@ src/
 │   ├── product/            ← ProductCard (+ skeleton)
 │   ├── auction/            ← AuctionCard, CountdownChip
 │   └── auth/               ← form và thành phần của Login / Register / Forgot password
-├── constants/              ← ROUTES và các hằng số khác
+├── constants/              ← ROUTES, business.js (quy tắc nghiệp vụ BR-01..BR-05: role, cấp uy tín, trạng thái)
 ├── contexts/               ← React Context (AuthProvider, ToastProvider)
 ├── hooks/                  ← custom hook: useAuth, useToast, useAsync, useCountdown, useShopActions
 ├── pages/                  ← mỗi route một trang, chỉ ghép các component lại
 │   ├── landing/
 │   ├── auth/
 │   └── errors/
-├── styles/index.css        ← design token (màu, font, bo góc) + style chung (.btn, .container...)
+├── styles/index.css        ← cấu hình Tailwind: design token (màu, font, mốc màn hình) + class chung (.btn, .container, .icon...)
 ├── utils/                  ← hàm thuần: format giá, đồng hồ, validators
 └── main.jsx
 public/mock-images/         ← ảnh sản phẩm cho mock data
@@ -93,15 +93,19 @@ Ví dụ module `cart`:
 ## Quy tắc code
 
 - **Đặt tên file:**
-  - Component: `PascalCase.jsx`, CSS đi kèm cùng tên (`HeroSection.jsx` + `HeroSection.css`).
+  - Component: `PascalCase.jsx`. Style viết thẳng bằng class Tailwind trong JSX, không tạo file `.css` riêng.
   - Hook: `useXxx.js`.
   - Các file khác: `camelCase.js`.
 - **Import bằng alias `@/`** (trỏ tới `src/`), ví dụ `import { ROUTES } from '@/constants/routes'`. Tránh `../../..`.
 - **Không viết cứng đường dẫn trang**, dùng `ROUTES.login`, `ROUTES.product(slug)`... Chuyển trang bằng `<Link>` hoặc `useNavigate()` của `react-router`.
-- **CSS:**
-  - Dùng biến trong `styles/index.css` (`var(--color-action)`, `var(--radius)`...), không viết cứng mã màu.
-  - Class đặt theo tên component: `.hero__title`, `.site-header__nav`.
-  - Nút dùng class có sẵn: `.btn .btn-primary`, `.btn-secondary`, `.btn-sm`.
+- **Style bằng Tailwind CSS v4** (cấu hình trong `styles/index.css`, không có `tailwind.config.js`):
+  - Dùng màu của dự án, không viết cứng mã màu: `bg-brand`, `bg-action`, `text-price`, `bg-amber`, `text-ink` (chữ chính), `text-muted` (chữ phụ), `border-line` (viền), `bg-canvas` (nền trang), `bg-surface`, `text-success`, `text-danger`.
+  - Bo góc 4px: `rounded`. Viền: `border border-line` (Tailwind v4 mặc định viền màu chữ, nên luôn ghi màu viền).
+  - Mốc màn hình mobile-first: `xs` > 480px, `sm` > 640px (tablet), `md` > 900px, `lg` > 1100px (desktop). Ví dụ `grid-cols-2 sm:grid-cols-4 lg:grid-cols-5`.
+  - Nút: `btn btn-primary`, `btn btn-secondary`, thêm `btn-sm` cho nút nhỏ. Khung nội dung: `container`.
+  - Ghép class có điều kiện bằng `cn()` trong `utils/cn.js`: `cn('rounded border', active && 'border-action')`.
+  - Component dùng chung: `Section`, `CardGrid`, `SectionLink`, `SectionEmpty`, `SectionError` (common/Section.jsx), `Badge`, `Icon`, `ProductCard`, `AuctionCard`, `CountdownChip`.
+  - Không bật preflight (reset CSS) của Tailwind để các trang còn dùng file `.css` (Login, Register, Forgot password) không bị đổi giao diện. Các biến cũ `var(--color-text)`, `var(--radius)`... vẫn dùng được.
 - **Design** theo `design.md` và các màn hình Stitch:
   - Flat, không gradient, không glass, không shadow lớn.
   - Bo góc 4px, font Inter.
@@ -136,7 +140,18 @@ showToast({ type: 'success', title: 'Account created', message: 'Welcome to Nexu
 
 ### Icon
 
-Dùng Material Symbols: `<span className="material-symbols-outlined">gavel</span>`. Để trang nhẹ, `index.html` chỉ tải các icon đang dùng: thêm icon mới thì thêm tên vào tham số `icon_names` (giữ thứ tự a-z).
+Dùng component `Icon`: `<Icon name="gavel" className="text-[18px] text-action" />` (chỉnh cỡ bằng `text-[..px]`). Để trang nhẹ, `index.html` chỉ tải các icon đang dùng: thêm icon mới thì thêm tên vào tham số `icon_names` (giữ thứ tự a-z).
+
+### Quy tắc nghiệp vụ (business-rules-nexus.docx)
+
+Các quy tắc FE cần dùng nằm trong `constants/business.js`, không gõ cứng chuỗi ở component:
+
+- **Role (BR-01):** `BUYER`, `SELLER`, `STAFF`, `ADMIN`. Chỉ `BUYER` được đặt giá.
+- **Cấp uy tín (BR-02):** `VIP` (90–100), `TRUSTED` (80–89), `STANDARD` (50–79, tối đa 20.000.000₫/phiên), `RESTRICTED` (30–49, tối đa 5.000.000₫/phiên), `UNTRUSTED` (0–29, cấm đấu giá). Kiểm tra bằng `checkBidEligibility(user, amount)`.
+- **Trạng thái sản phẩm (BR-03):** `ACTIVE`, `OUT_OF_STOCK` (vẫn hiện, khoá nút mua), `DRAFT` và `ARCHIVED` (ẩn với người mua). Xem `utils/product.js`.
+- **Trạng thái đấu giá (BR-05):** `SCHEDULED`, `LIVE`, `PAUSED`, `ENDED`, `SETTLED`, `FAILED`.
+
+FE kiểm tra để báo lỗi sớm cho người dùng; BE vẫn là nơi kiểm tra cuối cùng.
 
 ### Trạng thái đăng nhập
 

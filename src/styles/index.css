@@ -1,145 +1,213 @@
-/* Design token lấy từ design.md của Stitch */
-:root {
-  --color-brand: #f26a21;
+/*
+ * Tailwind CSS v4. Không dùng preflight (reset mặc định của Tailwind) để không làm thay đổi
+ * giao diện các trang đang viết bằng CSS thường (Login, Register, Forgot password).
+ * Lớp nền tối giản nằm trong @layer base bên dưới.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/*
+ * Design token lấy từ design.md của Stitch. Mỗi token dùng được 2 cách:
+ *   class Tailwind:  bg-brand, text-action, text-price, border-line, text-muted, bg-canvas...
+ *   biến CSS:        var(--color-brand), var(--color-action)...
+ * "static" để mọi biến luôn có mặt, kể cả khi chưa class nào dùng tới.
+ */
+@theme static {
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Các cỡ chữ text-xs ... text-2xl giữ chiều cao dòng 1.5 như phần còn lại của trang (body) */
+  --text-xs--line-height: 1.5;
+  --text-sm--line-height: 1.5;
+  --text-base--line-height: 1.5;
+  --text-lg--line-height: 1.5;
+  --text-xl--line-height: 1.5;
+  --text-2xl--line-height: 1.5;
+
+  /* Mốc màn hình (mobile-first): xs > 480px, sm > 640px (tablet), md > 900px, lg > 1100px (desktop) */
+  --breakpoint-xs: 481px;
+  --breakpoint-sm: 641px;
+  --breakpoint-md: 901px;
+  --breakpoint-lg: 1101px;
+
+  --color-brand: #f26a21; /* cam thương hiệu, cho mảng màu lớn */
   --color-brand-tint: #fff4ed;
   --color-brand-line: #fdd5bf;
-  --color-action: #c2410c;
+  --color-action: #c2410c; /* nút bấm, chữ cam nhỏ */
   --color-action-hover: #9a3412;
-  --color-price: #dc2626;
-  --color-amber: #f59e0b;
-  --color-amber-text: #1f2937;
+  --color-price: #dc2626; /* giá, giảm giá */
+  --color-amber: #f59e0b; /* chip đếm ngược đấu giá */
+  --color-amber-ink: #1f2937;
   --color-amber-on-white: #b45309;
-  --color-bg: #f5f5f5;
+  --color-canvas: #f5f5f5; /* nền trang */
   --color-surface: #ffffff;
-  --color-border: #e5e7eb;
-  --color-text: #111827;
-  --color-text-secondary: #6b7280;
+  --color-line: #e5e7eb; /* viền 1px */
+  --color-ink: #111827; /* chữ chính */
+  --color-muted: #6b7280; /* chữ phụ */
   --color-success: #16a34a;
   --color-danger: #dc2626;
 
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --animate-live-pulse: live-pulse 1.6s ease-in-out infinite;
+  --animate-skeleton: live-pulse 1.4s ease-in-out infinite;
+  --animate-toast-in: toast-in 180ms ease-out;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-path-pulse: path-pulse 7s linear infinite;
+  --animate-price-flash: price-flash 900ms ease-out;
+
+  @keyframes live-pulse {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  @keyframes float {
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+  @keyframes path-pulse {
+    to {
+      stroke-dashoffset: -1000;
+    }
+  }
+  @keyframes price-flash {
+    from {
+      background: #fef3c7;
+    }
+  }
+}
+
+/* Tên biến cũ, các file .css hiện có (trang Auth) vẫn đang dùng. Không xoá. */
+:root {
+  --color-text: var(--color-ink);
+  --color-text-secondary: var(--color-muted);
+  --color-border: var(--color-line);
+  --color-bg: var(--color-canvas);
+  --color-amber-text: var(--color-amber-ink);
   --radius: 4px;
   --space: 8px;
   --transition: 180ms ease;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--color-text);
-  background: var(--color-bg);
-  -webkit-font-smoothing: antialiased;
-}
-
-img {
-  display: block;
-  max-width: 100%;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-button {
-  font: inherit;
-  cursor: pointer;
-}
-
-.container {
-  width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 16px;
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 20px;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition:
-    background-color var(--transition),
-    border-color var(--transition),
-    color var(--transition);
-}
-.btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-.btn-primary {
-  background: var(--color-action);
-  color: #fff;
-}
-.btn-primary:hover:not(:disabled) {
-  background: var(--color-action-hover);
-}
-.btn-secondary {
-  background: var(--color-surface);
-  border-color: var(--color-border);
-  color: var(--color-text);
-}
-.btn-secondary:hover:not(:disabled) {
-  border-color: var(--color-action);
-  color: var(--color-action);
-}
-.btn-sm {
-  height: 32px;
-  padding: 0 12px;
-  font-size: 13px;
-}
-
-.live-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-danger);
-  flex-shrink: 0;
-  animation: live-pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes live-pulse {
-  50% {
-    opacity: 0.35;
-  }
-}
-
-.skeleton {
-  background: var(--color-border);
-  border-radius: var(--radius);
-  animation: live-pulse 1.4s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
+@layer base {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--color-ink);
+    background: var(--color-canvas);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  img {
+    display: block;
+    max-width: 100%;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
-html {
-  scroll-behavior: smooth;
+/*
+ * Class dùng chung cho cả trang viết bằng Tailwind lẫn trang viết bằng CSS thường.
+ * Nằm trong @layer components nên class Tailwind (ví dụ "btn h-11") ghi đè được.
+ */
+/*
+ * Ghi đè utility "container" có sẵn của Tailwind (vốn đổi max-width theo từng mốc màn hình)
+ * bằng khung nội dung của dự án: rộng tối đa 1280px, lề 16px.
+ */
+@utility container {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 16px;
 }
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+
+@layer components {
+  .btn {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded border border-transparent px-5 text-sm font-semibold whitespace-nowrap transition-colors duration-200;
+  }
+  .btn:disabled {
+    @apply cursor-not-allowed opacity-40;
+  }
+  .btn-primary {
+    @apply bg-action text-white;
+  }
+  .btn-primary:hover:not(:disabled) {
+    @apply bg-action-hover;
+  }
+  .btn-secondary {
+    @apply border-line bg-surface text-ink;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    @apply border-action text-action;
+  }
+  .btn-sm {
+    @apply h-8 px-3 text-[13px];
+  }
+
+  .live-dot {
+    @apply size-2 shrink-0 animate-live-pulse rounded-full bg-danger;
+  }
+
+  .skeleton {
+    @apply animate-skeleton rounded bg-line;
+  }
+
+  /*
+   * Icon Material Symbols (font tải trong index.html). Dùng class "icon" thay cho
+   * "material-symbols-outlined" của Google: CSS của Google nằm ngoài layer nên luôn đè class
+   * Tailwind, còn "icon" nằm trong layer nên chỉnh cỡ bằng text-[18px]... được. Xem components/common/Icon.jsx
+   */
+  .icon {
+    display: inline-block;
+    font-family: 'Material Symbols Outlined';
+    font-size: 24px;
+    font-style: normal;
+    font-weight: normal;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    font-feature-settings: 'liga';
+    -webkit-font-smoothing: antialiased;
   }
 }

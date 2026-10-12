@@ -2,6 +2,7 @@
 import { ApiError } from '../client/errors'
 import { mockDelay, resource } from './store'
 import { paginate, sortItems } from './query'
+import { isVisibleToBuyers } from '@/utils/product'
 
 // Seed lưu thời gian dạng "còn X phút" để đồng hồ đếm ngược luôn chạy khi demo.
 // Mốc tính là lúc mở trang.
@@ -14,6 +15,11 @@ function toAuction({ startsInMinutes, endsInMinutes, ...auction }) {
   const startTime = startsInMinutes == null ? null : minutesFromStart(startsInMinutes)
   const status = auction.status === 'LIVE' && new Date(endTime) <= new Date() ? 'ENDED' : auction.status
   return { ...auction, status, startTime, endTime }
+}
+
+// BR-03.1: người mua chỉ thấy sản phẩm ACTIVE và OUT_OF_STOCK (ẩn DRAFT, ARCHIVED)
+async function visibleProducts() {
+  return (await resource('products').all()).filter(isVisibleToBuyers)
 }
 
 async function allCategories() {
@@ -45,7 +51,7 @@ export async function getSpotlightAuction() {
 // GET /catalog/products?isFeatured&categoryId&page&limit
 export async function getFeaturedProducts({ categoryId, page = 1, limit = 10 } = {}) {
   await mockDelay()
-  let products = (await resource('products').all()).filter((p) => p.isFeatured)
+  let products = (await visibleProducts()).filter((p) => p.isFeatured)
   if (categoryId) {
     const ids = await categoryIdsOf(categoryId)
     products = products.filter((p) => ids.has(p.categoryId))
@@ -56,14 +62,14 @@ export async function getFeaturedProducts({ categoryId, page = 1, limit = 10 } =
 // Flash deals kèm giờ kết thúc chung. Chưa có endpoint.
 export async function getFlashDeals({ page = 1, limit = 4 } = {}) {
   await mockDelay()
-  const deals = (await resource('products').all()).filter((p) => p.isDeal)
+  const deals = (await visibleProducts()).filter((p) => p.isDeal)
   return { ...paginate(sortItems(deals, 'discount'), { page, limit }), endTime: minutesFromStart(FLASH_SALE_ENDS_IN_MINUTES) }
 }
 
 // GET /catalog/products?sort=newest
 export async function getNewArrivals({ page = 1, limit = 4 } = {}) {
   await mockDelay()
-  const products = (await resource('products').all()).filter((p) => p.isNew)
+  const products = (await visibleProducts()).filter((p) => p.isNew)
   return paginate(sortItems(products, 'newest'), { page, limit })
 }
 

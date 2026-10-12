@@ -16,7 +16,7 @@
     "seller": {
       "id": "seller-02",
       "shopName": "Bát Tràng Master Kiln",
-      "trustLevel": "VERIFIED_ELITE",
+      "trustLevel": "VIP",
       "reputationScore": 97
     },
     "isFeatured": true,
@@ -43,7 +43,7 @@
     "seller": {
       "id": "seller-03",
       "shopName": "Highland Organics VN",
-      "trustLevel": "TRUSTED",
+      "trustLevel": "VIP",
       "reputationScore": 92
     },
     "isFeatured": true,
@@ -70,7 +70,7 @@
     "seller": {
       "id": "seller-04",
       "shopName": "Hanoi Silk Heritage",
-      "trustLevel": "TRUSTED",
+      "trustLevel": "VIP",
       "reputationScore": 95
     },
     "isFeatured": true,
@@ -151,7 +151,7 @@
     "seller": {
       "id": "seller-03",
       "shopName": "Highland Organics VN",
-      "trustLevel": "TRUSTED",
+      "trustLevel": "VIP",
       "reputationScore": 92
     },
     "isFeatured": true,
@@ -232,7 +232,7 @@
     "seller": {
       "id": "seller-03",
       "shopName": "Highland Organics VN",
-      "trustLevel": "TRUSTED",
+      "trustLevel": "VIP",
       "reputationScore": 92
     },
     "isFeatured": false,
@@ -367,7 +367,7 @@
     "seller": {
       "id": "seller-03",
       "shopName": "Highland Organics VN",
-      "trustLevel": "TRUSTED",
+      "trustLevel": "VIP",
       "reputationScore": 92
     },
     "isFeatured": false,
@@ -394,7 +394,7 @@
     "seller": {
       "id": "seller-04",
       "shopName": "Hanoi Silk Heritage",
-      "trustLevel": "TRUSTED",
+      "trustLevel": "VIP",
       "reputationScore": 95
     },
     "isFeatured": false,
@@ -550,7 +550,7 @@
     "rating": 4.6,
     "reviewCount": 88,
     "soldCount": 150,
-    "availableQuantity": 8,
+    "availableQuantity": 0,
     "freeShipping": true,
     "categoryId": "cat-earbuds",
     "seller": {
@@ -563,7 +563,7 @@
     "isDeal": false,
     "isNew": false,
     "dealSoldPercent": null,
-    "status": "ACTIVE",
+    "status": "OUT_OF_STOCK",
     "createdAt": "2026-07-19T09:00:00.000Z"
   },
   {
@@ -586,11 +586,11 @@
       "trustLevel": "TRUSTED",
       "reputationScore": 89
     },
-    "isFeatured": false,
+    "isFeatured": true,
     "isDeal": false,
     "isNew": false,
     "dealSoldPercent": null,
-    "status": "ACTIVE",
+    "status": "ARCHIVED",
     "createdAt": "2026-07-23T09:00:00.000Z"
   },
   {
@@ -637,14 +637,14 @@
     "seller": {
       "id": "seller-01",
       "shopName": "Saigon Watch Co.",
-      "trustLevel": "VERIFIED_ELITE",
+      "trustLevel": "VIP",
       "reputationScore": 98
     },
     "isFeatured": false,
     "isDeal": false,
-    "isNew": false,
+    "isNew": true,
     "dealSoldPercent": null,
-    "status": "ACTIVE",
+    "status": "DRAFT",
     "createdAt": "2026-06-12T09:00:00.000Z"
   }
 ]

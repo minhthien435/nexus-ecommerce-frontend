@@ -1,12 +1,12 @@
 import { Link } from 'react-router'
 import { ROUTES } from '@/constants/routes'
-import './Logo.css'
+import { cn } from '@/utils/cn'
 
 // Biểu tượng Nexus, vector hoá từ file logo gốc (THUC_TAP/logo/nexus-logo-goc.jpg)
-export function LogoMark({ size = 32, className = '' }) {
+export function LogoMark({ size = 32, className }) {
   return (
     <svg
-      className={`nexus-mark ${className}`}
+      className={cn('block shrink-0', className)}
       viewBox="0 0 89.1 100"
       height={size}
       width={Math.round((size * 89.1) / 100)}
@@ -17,11 +17,17 @@ export function LogoMark({ size = 32, className = '' }) {
   )
 }
 
+// Giữ class "nexus-logo" và "nexus-logo__text": trang Login / Forgot password dùng 2 class này
+// để đổi logo sang màu trắng và chữ to trên khối màu cam (LoginPage.css, ForgotPasswordPage.css).
 export default function Logo({ size = 32 }) {
   return (
-    <Link to={ROUTES.home} className="nexus-logo" aria-label="Nexus home">
+    <Link
+      to={ROUTES.home}
+      className="nexus-logo inline-flex shrink-0 items-center gap-2 text-brand"
+      aria-label="Nexus home"
+    >
       <LogoMark size={size} />
-      <span className="nexus-logo__text">Nexus</span>
+      <span className="nexus-logo__text text-2xl leading-none font-bold tracking-[-0.02em]">Nexus</span>
     </Link>
   )
 }

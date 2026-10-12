@@ -1,7 +1,7 @@
-import { Link } from 'react-router'
 import { landingApi } from '@/api'
 import AuctionCard from '@/components/auction/AuctionCard'
-import Section, { SectionEmpty, SectionError } from '@/components/common/Section'
+import Badge from '@/components/common/Badge'
+import Section, { CardGrid, SectionEmpty, SectionError, SectionLink } from '@/components/common/Section'
 import { ProductCardSkeleton } from '@/components/product/ProductCard'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
@@ -18,36 +18,29 @@ export default function LiveAuctionsSection() {
       id="auctions"
       title="Live Auctions"
       badge={
-        <span className="badge badge--live">
-          <span className="live-dot" style={{ background: '#fff' }} />
+        <Badge variant="live">
+          <span className="live-dot bg-white" />
           LIVE NOW
-        </span>
+        </Badge>
       }
-      action={
-        <Link to={ROUTES.auctions} className="section-link">
-          View all{data ? ` (${data.meta.totalItems})` : ''}
-          <span className="material-symbols-outlined" aria-hidden="true">
-            arrow_forward
-          </span>
-        </Link>
-      }
+      action={<SectionLink to={ROUTES.auctions}>View all{data ? ` (${data.meta.totalItems})` : ''}</SectionLink>}
     >
       {error ? (
         <SectionError error={error} onRetry={reload} />
       ) : loading && !data ? (
-        <div className="card-grid">
+        <CardGrid>
           {Array.from({ length: LIMIT }, (_, i) => (
             <ProductCardSkeleton key={i} />
           ))}
-        </div>
+        </CardGrid>
       ) : data.items.length === 0 ? (
         <SectionEmpty icon="gavel" message="No live auctions right now. Check back soon!" />
       ) : (
-        <div className="card-grid">
+        <CardGrid>
           {data.items.map((auction) => (
             <AuctionCard key={auction.id} auction={auction} onPlaceBid={placeBid} />
           ))}
-        </div>
+        </CardGrid>
       )}
     </Section>
   )

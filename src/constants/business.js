@@ -1,0 +1,89 @@
+// Quy tắc nghiệp vụ dùng ở FE, theo THUC_TAP/business-rules-nexus.docx (BR-NEXUS-V1.0).
+// FE chỉ dùng để hiển thị và chặn sớm cho người dùng dễ hiểu; BE vẫn là nơi kiểm tra cuối cùng.
+
+// BR-01.4: vai trò
+export const ROLES = {
+  BUYER: 'BUYER',
+  SELLER: 'SELLER',
+  STAFF: 'STAFF',
+  ADMIN: 'ADMIN',
+}
+
+// BR-02.1: cấp uy tín theo điểm (0–100, tài khoản mới 50 điểm).
+// maxBidAmount: hạn mức giá thầu mỗi phiên (null = không giới hạn ở FE), canBid: có được đấu giá không.
+export const TRUST_LEVELS = {
+  VIP: {
+    label: 'VIP',
+    minScore: 90,
+    canBid: true,
+    maxBidAmount: null,
+    badgeClass: 'bg-amber-100 text-amber-800',
+  },
+  TRUSTED: {
+    label: 'Trusted',
+    minScore: 80,
+    canBid: true,
+    maxBidAmount: null,
+    badgeClass: 'bg-green-100 text-green-700',
+  },
+  STANDARD: {
+    label: 'Standard',
+    minScore: 50,
+    canBid: true,
+    maxBidAmount: 20_000_000,
+    badgeClass: 'bg-canvas text-muted',
+  },
+  RESTRICTED: {
+    label: 'Restricted',
+    minScore: 30,
+    canBid: true,
+    maxBidAmount: 5_000_000, // kèm đặt cọc trước 20%
+    badgeClass: 'bg-orange-100 text-orange-700',
+  },
+  UNTRUSTED: {
+    label: 'Untrusted',
+    minScore: 0,
+    canBid: false,
+    maxBidAmount: 0,
+    badgeClass: 'bg-red-100 text-red-700',
+  },
+}
+
+// Điểm uy tín -> mã cấp (VIP, TRUSTED, ...)
+export function trustLevelOf(score) {
+  return Object.entries(TRUST_LEVELS).find(([, level]) => score >= level.minScore)?.[0] ?? 'UNTRUSTED'
+}
+
+// BR-02.1: người dùng có được đặt giá ở mức `amount` không. Trả về { allowed, reason }.
+export function checkBidEligibility(user, amount) {
+  const levelKey = user?.trustLevel ?? trustLevelOf(user?.reputationScore ?? 0)
+  const level = TRUST_LEVELS[levelKey] ?? TRUST_LEVELS.UNTRUSTED
+  if (!level.canBid) {
+    return { allowed: false, reason: 'Your trust level does not allow bidding (reputation below 30).' }
+  }
+  if (level.maxBidAmount != null && amount > level.maxBidAmount) {
+    return {
+      allowed: false,
+      reason: `${level.label} accounts can bid up to ${level.maxBidAmount.toLocaleString('vi-VN')}₫ per auction.`,
+    }
+  }
+  return { allowed: true, reason: null }
+}
+
+// BR-03.1: trạng thái sản phẩm
+export const PRODUCT_STATUS = {
+  DRAFT: 'DRAFT',
+  ACTIVE: 'ACTIVE',
+  OUT_OF_STOCK: 'OUT_OF_STOCK',
+  ARCHIVED: 'ARCHIVED',
+}
+
+// BR-05.1: trạng thái phiên đấu giá
+export const AUCTION_STATUS = {
+  SCHEDULED: 'SCHEDULED',
+  LIVE: 'LIVE',
+  PAUSED: 'PAUSED',
+  ENDED: 'ENDED',
+  SETTLED: 'SETTLED',
+  FAILED: 'FAILED',
+}

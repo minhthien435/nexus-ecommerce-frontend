@@ -1,17 +1,23 @@
 import { Link } from 'react-router'
 import { ROUTES } from '@/constants/routes'
-import './PagePlaceholder.css'
 
 // Khung tạm cho trang chưa làm. Người nhận issue xóa component này và dựng giao diện thật.
 export default function PagePlaceholder({ title, issue, children }) {
   return (
-    <section className="page-placeholder">
-      {issue && <span className="page-placeholder__issue">{issue}</span>}
-      <h1>{title}</h1>
-      <div className="page-placeholder__body">{children}</div>
+    <section className="w-full max-w-[480px] rounded border border-dashed border-line bg-surface p-8 text-center">
+      {issue && (
+        <span className="inline-block rounded bg-brand-tint px-2 py-0.5 text-xs font-semibold text-action">{issue}</span>
+      )}
+      <h1 className="my-2 text-2xl font-bold">{title}</h1>
+      <div className="mb-5 text-muted">{children}</div>
       <Link to={ROUTES.home} className="btn btn-secondary btn-sm">
         Back to home
       </Link>
     </section>
   )
+}
+
+// Khung căn giữa trang cho PagePlaceholder (dùng ở trang 404 và Coming soon)
+export function PlaceholderPage({ children }) {
+  return <div className="flex justify-center px-4 py-16">{children}</div>
 }

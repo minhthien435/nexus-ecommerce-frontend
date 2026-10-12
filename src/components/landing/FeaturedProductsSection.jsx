@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { landingApi } from '@/api'
-import Section, { SectionEmpty, SectionError } from '@/components/common/Section'
+import Section, { CardGrid, SectionEmpty, SectionError, SectionLink } from '@/components/common/Section'
 import ProductCard, { ProductCardSkeleton } from '@/components/product/ProductCard'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useShopActions } from '@/hooks/useShopActions'
-import './FeaturedProductsSection.css'
+import { cn } from '@/utils/cn'
 
 const LIMIT = 10
 // Các tab lọc theo danh mục gốc (id trong seed categories.json / API categories)
@@ -31,46 +30,52 @@ export default function FeaturedProductsSection() {
       id="products"
       title="Featured Products"
       aside={
-        <div className="tabs" role="tablist" aria-label="Filter by category">
-          {TABS.map((tab) => (
-            <button
-              key={tab.label}
-              type="button"
-              role="tab"
-              aria-selected={categoryId === tab.id}
-              className={`tabs__item${categoryId === tab.id ? ' is-active' : ''}`}
-              onClick={() => setCategoryId(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div
+          className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] max-sm:w-full [&::-webkit-scrollbar]:hidden"
+          role="tablist"
+          aria-label="Filter by category"
+        >
+          {TABS.map((tab) => {
+            const active = categoryId === tab.id
+            return (
+              <button
+                key={tab.label}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={cn(
+                  'h-[30px] shrink-0 rounded border px-3 text-[13px] font-medium transition-colors duration-200',
+                  active
+                    ? 'border-action bg-action text-white'
+                    : 'border-line bg-surface text-muted hover:border-action hover:text-action',
+                )}
+                onClick={() => setCategoryId(tab.id)}
+              >
+                {tab.label}
+              </button>
+            )
+          })}
         </div>
       }
-      action={
-        <Link to={ROUTES.search} className="section-link">
-          View all
-          <span className="material-symbols-outlined" aria-hidden="true">
-            arrow_forward
-          </span>
-        </Link>
-      }
+      action={<SectionLink to={ROUTES.search}>View all</SectionLink>}
     >
       {error ? (
         <SectionError error={error} onRetry={reload} />
       ) : loading && !data ? (
-        <div className="card-grid">
+        <CardGrid>
           {Array.from({ length: LIMIT }, (_, i) => (
             <ProductCardSkeleton key={i} />
           ))}
-        </div>
+        </CardGrid>
       ) : data.items.length === 0 ? (
         <SectionEmpty message="No featured products in this category yet." />
       ) : (
-        <div className={`card-grid${loading ? ' is-refreshing' : ''}`} aria-busy={loading}>
+        // Đang đổi tab: giữ danh sách cũ, làm mờ nhẹ cho tới khi có dữ liệu mới
+        <CardGrid className={cn('transition-opacity duration-200', loading && 'opacity-50')} aria-busy={loading}>
           {data.items.map((product) => (
             <ProductCard key={product.id} product={product} onAddToCart={addToCart} />
           ))}
-        </div>
+        </CardGrid>
       )}
     </Section>
   )

@@ -11,7 +11,7 @@
     "seller": {
       "id": "seller-01",
       "shopName": "Saigon Watch Co.",
-      "trustLevel": "VERIFIED_ELITE",
+      "trustLevel": "VIP",
       "reputationScore": 98
     },
     "startPrice": 220000000,
@@ -37,7 +37,7 @@
     "seller": {
       "id": "seller-07",
       "shopName": "Leica Corner Hanoi",
-      "trustLevel": "VERIFIED_ELITE",
+      "trustLevel": "VIP",
       "reputationScore": 94
     },
     "startPrice": 22000000,
@@ -89,7 +89,7 @@
     "seller": {
       "id": "seller-03",
       "shopName": "Highland Organics VN",
-      "trustLevel": "TRUSTED",
+      "trustLevel": "VIP",
       "reputationScore": 92
     },
     "startPrice": 12000000,
@@ -115,7 +115,7 @@
     "seller": {
       "id": "seller-01",
       "shopName": "Saigon Watch Co.",
-      "trustLevel": "VERIFIED_ELITE",
+      "trustLevel": "VIP",
       "reputationScore": 98
     },
     "startPrice": 9000000,
@@ -141,7 +141,7 @@
     "seller": {
       "id": "seller-01",
       "shopName": "Saigon Watch Co.",
-      "trustLevel": "VERIFIED_ELITE",
+      "trustLevel": "VIP",
       "reputationScore": 98
     },
     "startPrice": 95000000,
@@ -167,7 +167,7 @@
     "seller": {
       "id": "seller-01",
       "shopName": "Saigon Watch Co.",
-      "trustLevel": "VERIFIED_ELITE",
+      "trustLevel": "VIP",
       "reputationScore": 98
     },
     "startPrice": 12000000,
@@ -193,7 +193,7 @@
     "seller": {
       "id": "seller-01",
       "shopName": "Saigon Watch Co.",
-      "trustLevel": "VERIFIED_ELITE",
+      "trustLevel": "VIP",
       "reputationScore": 98
     },
     "startPrice": 70000000,
@@ -219,7 +219,7 @@
     "seller": {
       "id": "seller-01",
       "shopName": "Saigon Watch Co.",
-      "trustLevel": "VERIFIED_ELITE",
+      "trustLevel": "VIP",
       "reputationScore": 98
     },
     "startPrice": 38000000,
@@ -271,7 +271,7 @@
     "seller": {
       "id": "seller-01",
       "shopName": "Saigon Watch Co.",
-      "trustLevel": "VERIFIED_ELITE",
+      "trustLevel": "VIP",
       "reputationScore": 98
     },
     "startPrice": 6500000,
@@ -287,7 +287,7 @@
   },
   {
     "id": "auc-012",
-    "status": "UPCOMING",
+    "status": "SCHEDULED",
     "product": {
       "name": "Omega Constellation Pie Pan Automatic 1966",
       "slug": "omega-constellation-pie-pan",
@@ -297,7 +297,7 @@
     "seller": {
       "id": "seller-01",
       "shopName": "Saigon Watch Co.",
-      "trustLevel": "VERIFIED_ELITE",
+      "trustLevel": "VIP",
       "reputationScore": 98
     },
     "startPrice": 32000000,
@@ -313,7 +313,7 @@
   },
   {
     "id": "auc-013",
-    "status": "UPCOMING",
+    "status": "SCHEDULED",
     "product": {
       "name": "Rolex Datejust 16014 Linen Dial 1984",
       "slug": "rolex-datejust-16014",
@@ -323,7 +323,7 @@
     "seller": {
       "id": "seller-01",
       "shopName": "Saigon Watch Co.",
-      "trustLevel": "VERIFIED_ELITE",
+      "trustLevel": "VIP",
       "reputationScore": 98
     },
     "startPrice": 85000000,
@@ -339,7 +339,7 @@
   },
   {
     "id": "auc-014",
-    "status": "UPCOMING",
+    "status": "SCHEDULED",
     "product": {
       "name": "Seiko Turtle 6309-7040 Vintage Diver",
       "slug": "seiko-turtle-6309-7040",
@@ -349,7 +349,7 @@
     "seller": {
       "id": "seller-01",
       "shopName": "Saigon Watch Co.",
-      "trustLevel": "VERIFIED_ELITE",
+      "trustLevel": "VIP",
       "reputationScore": 98
     },
     "startPrice": 7500000,
@@ -375,7 +375,7 @@
     "seller": {
       "id": "seller-07",
       "shopName": "Leica Corner Hanoi",
-      "trustLevel": "VERIFIED_ELITE",
+      "trustLevel": "VIP",
       "reputationScore": 94
     },
     "startPrice": 30000000,

@@ -1,7 +1,10 @@
 import { NavLink } from 'react-router'
+import Icon from '@/components/common/Icon'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
-import './MobileTabBar.css'
+import { cn } from '@/utils/cn'
+
+const ITEM = 'flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium'
 
 // Thanh tab cố định ở cuối màn hình, chỉ hiện trên mobile (stitch-setup.md 4.1 Home)
 export default function MobileTabBar() {
@@ -15,22 +18,28 @@ export default function MobileTabBar() {
   ]
 
   return (
-    <nav className="mobile-tabbar" aria-label="Main">
+    <nav
+      className="fixed inset-x-0 bottom-0 z-30 grid h-[60px] grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden"
+      aria-label="Main"
+    >
       {tabs.map((tab) => {
         const content = (
           <>
-            <span className="material-symbols-outlined" aria-hidden="true">
-              {tab.icon}
-            </span>
+            <Icon name={tab.icon} className="text-[22px]" />
             {tab.label}
           </>
         )
         return tab.href ? (
-          <a key={tab.label} href={tab.href} className="mobile-tabbar__item">
+          <a key={tab.label} href={tab.href} className={cn(ITEM, 'text-muted')}>
             {content}
           </a>
         ) : (
-          <NavLink key={tab.label} to={tab.to} end={tab.end} className="mobile-tabbar__item">
+          <NavLink
+            key={tab.label}
+            to={tab.to}
+            end={tab.end}
+            className={({ isActive }) => cn(ITEM, isActive ? 'text-action' : 'text-muted')}
+          >
             {content}
           </NavLink>
         )
