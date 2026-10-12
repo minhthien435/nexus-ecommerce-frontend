@@ -1,5 +1,3 @@
-import './PasswordStrength.css'
-
 const checkRules = {
   hasMinLength: (pw) => (pw ? pw.length >= 8 : false),
   hasUpperCase: (pw) => /[A-Z]/.test(pw || ''),
@@ -21,7 +19,8 @@ export default function PasswordStrength({ value = '' }) {
 
   let level = 0
   let label = ''
-  let statusClass = ''
+  let textClass = ''
+  let barClass = ''
 
   if (!value) {
     level = 0
@@ -29,42 +28,47 @@ export default function PasswordStrength({ value = '' }) {
   } else if (passedCount <= 2) {
     level = 1
     label = 'Yếu'
-    statusClass = 'is-weak'
+    textClass = 'text-danger'
+    barClass = 'bg-danger'
   } else if (passedCount <= 4) {
     level = 2
     label = 'Trung bình'
-    statusClass = 'is-medium'
+    textClass = 'text-amber-on-white'
+    barClass = 'bg-amber-on-white'
   } else {
     level = 3
     label = 'Mạnh'
-    statusClass = 'is-strong'
+    textClass = 'text-success'
+    barClass = 'bg-success'
   }
 
   return (
-    <div className="password-strength">
+    <div className="mt-2">
       {Boolean(value) && (
-        <div className="password-strength__meter-container">
-          <div className="password-strength__header">
-            <span className="password-strength__label">Độ mạnh mật khẩu:</span>
-            <span className={`password-strength__value ${statusClass}`}>{label}</span>
+        <div className="mb-2">
+          <div className="flex items-center justify-between text-xs mb-1">
+            <span className="text-muted">Độ mạnh mật khẩu:</span>
+            <span className={`font-semibold ${textClass}`}>{label}</span>
           </div>
-          <div className="password-strength__bars" aria-hidden="true">
-            <div className={`password-strength__bar ${level >= 1 ? statusClass : ''}`} />
-            <div className={`password-strength__bar ${level >= 2 ? statusClass : ''}`} />
-            <div className={`password-strength__bar ${level >= 3 ? statusClass : ''}`} />
+          <div className="grid grid-cols-3 gap-1 h-1" aria-hidden="true">
+            <div className={`rounded-xs transition-colors duration-200 ${level >= 1 ? barClass : 'bg-line'}`} />
+            <div className={`rounded-xs transition-colors duration-200 ${level >= 2 ? barClass : 'bg-line'}`} />
+            <div className={`rounded-xs transition-colors duration-200 ${level >= 3 ? barClass : 'bg-line'}`} />
           </div>
         </div>
       )}
 
-      <ul className="password-strength__rules" aria-label="Yêu cầu mật khẩu">
+      <ul className="list-none p-2.5 m-0 flex flex-col gap-1 bg-surface border border-line rounded text-xs leading-tight" aria-label="Yêu cầu mật khẩu">
         {RULES.map((rule) => {
           const isMet = checkRules[rule.key](value)
           return (
             <li
               key={rule.key}
-              className={`password-strength__rule ${isMet ? 'is-met' : 'is-unmet'}`}
+              className={`flex items-center gap-1.5 transition-colors duration-200 ${
+                isMet ? 'text-success font-medium' : 'text-muted'
+              }`}
             >
-              <span className="password-strength__icon" aria-hidden="true">
+              <span className="w-3 inline-flex justify-center font-bold" aria-hidden="true">
                 {isMet ? '✓' : '•'}
               </span>
               <span>{rule.label}</span>
