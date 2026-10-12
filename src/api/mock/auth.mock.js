@@ -55,15 +55,32 @@ function decodeAccessToken(token) {
 
 const readSession = () => {
   try {
-    const session = JSON.parse(localStorage.getItem(SESSION_KEY))
+    const rawLocal = localStorage.getItem(SESSION_KEY)
+    const rawSession = sessionStorage.getItem(SESSION_KEY)
+    const raw = rawLocal || rawSession
+    if (!raw) return null
+    const session = JSON.parse(raw)
     return session && session.expiresAt > Date.now() ? session : null
   } catch {
     return null
   }
 }
-const writeSession = (userId) =>
-  localStorage.setItem(SESSION_KEY, JSON.stringify({ userId, expiresAt: Date.now() + REFRESH_TTL_MS }))
-const clearSession = () => localStorage.removeItem(SESSION_KEY)
+
+const writeSession = (userId, rememberMe = true) => {
+  const data = JSON.stringify({ userId, expiresAt: Date.now() + REFRESH_TTL_MS })
+  if (rememberMe) {
+    localStorage.setItem(SESSION_KEY, data)
+    sessionStorage.removeItem(SESSION_KEY)
+  } else {
+    sessionStorage.setItem(SESSION_KEY, data)
+    localStorage.removeItem(SESSION_KEY)
+  }
+}
+
+const clearSession = () => {
+  localStorage.removeItem(SESSION_KEY)
+  sessionStorage.removeItem(SESSION_KEY)
+}
 
 const unauthorized = (message = 'Session has expired') =>
   new ApiError({ statusCode: 401, errorCode: 'UNAUTHORIZED', message })
@@ -181,7 +198,7 @@ export async function login(body) {
     await users.update(user.id, { failedLoginAttempts: 0, lockedUntil: null })
   }
 
-  writeSession(user.id)
+  writeSession(user.id, body.rememberMe !== false)
   return {
     accessToken: issueAccessToken(user),
     expiresIn: ACCESS_TOKEN_TTL_SECONDS,

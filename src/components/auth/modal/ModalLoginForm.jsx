@@ -49,10 +49,20 @@ export default function ModalLoginForm({ onSuccess }) {
     password: Yup.string().required('Password is required'),
   })
 
+  const initialValues = {
+    email: '',
+    password: '',
+    rememberMe: true,
+  }
+
   const handleSubmit = async (values, { setSubmitting, setErrors }) => {
     setAlertError(null)
     try {
-      await login({ email: values.email.trim(), password: values.password })
+      await login({
+        email: values.email.trim(),
+        password: values.password,
+        rememberMe: values.rememberMe,
+      })
       if (onSuccess) onSuccess()
     } catch (error) {
       if (error?.errorCode === 'ACCOUNT_TEMPORARILY_LOCKED') {
@@ -112,7 +122,7 @@ export default function ModalLoginForm({ onSuccess }) {
       )}
 
       <Formik
-        initialValues={{ email: '', password: '' }}
+        initialValues={initialValues}
         validationSchema={validationSchema}
         onSubmit={handleSubmit}
       >
@@ -142,17 +152,10 @@ export default function ModalLoginForm({ onSuccess }) {
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1.5">
+              <div className="mb-1.5">
                 <label htmlFor="modal-password" className="text-sm font-medium text-text">
                   Password
                 </label>
-                <button
-                  type="button"
-                  onClick={() => setView('forgot-password')}
-                  className="text-xs font-semibold text-action hover:underline cursor-pointer bg-transparent border-0 p-0"
-                >
-                  Forgot password?
-                </button>
               </div>
               <div className="relative">
                 <Field
@@ -187,9 +190,30 @@ export default function ModalLoginForm({ onSuccess }) {
               <ErrorMessage name="password" component="div" className="mt-1 text-xs text-danger font-medium" />
             </div>
 
+            {/* Remember Me Checkbox & Forgot Password Link */}
+            <div className="flex items-center justify-between pt-0.5">
+              <label htmlFor="modal-rememberMe" className="flex items-center gap-2 text-sm text-text-secondary cursor-pointer select-none hover:text-text">
+                <Field
+                  type="checkbox"
+                  id="modal-rememberMe"
+                  name="rememberMe"
+                  className="h-4 w-4 rounded border-border text-action accent-action focus:ring-action/20 cursor-pointer"
+                />
+                <span>Remember me</span>
+              </label>
+
+              <button
+                type="button"
+                onClick={() => setView('forgot-password')}
+                className="text-xs font-semibold text-action hover:underline cursor-pointer bg-transparent border-0 p-0"
+              >
+                Forgot password?
+              </button>
+            </div>
+
             <button
               type="submit"
-              className="btn btn-primary w-full h-11 text-base font-semibold shadow-xs cursor-pointer"
+              className="btn btn-primary w-full h-11 text-base font-semibold shadow-xs cursor-pointer mt-2"
               disabled={isSubmitting || lockoutRemaining > 0}
             >
               {lockoutRemaining > 0
