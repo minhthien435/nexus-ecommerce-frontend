@@ -149,7 +149,7 @@ export default function ModalLoginForm({ onSuccess }) {
                 <button
                   type="button"
                   onClick={() => setView('forgot-password')}
-                  className="text-xs font-semibold text-action hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-action hover:underline cursor-pointer bg-transparent border-0 p-0"
                 >
                   Forgot password?
                 </button>
@@ -167,7 +167,7 @@ export default function ModalLoginForm({ onSuccess }) {
                 />
                 <button
                   type="button"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text cursor-pointer p-1"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text cursor-pointer p-1 bg-transparent border-0 flex items-center justify-center"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
@@ -207,7 +207,7 @@ export default function ModalLoginForm({ onSuccess }) {
         <button
           type="button"
           onClick={() => setView('register')}
-          className="text-action font-semibold hover:underline cursor-pointer ml-1"
+          className="text-action font-semibold hover:underline cursor-pointer ml-1 bg-transparent border-0 p-0"
         >
           Create one now
         </button>

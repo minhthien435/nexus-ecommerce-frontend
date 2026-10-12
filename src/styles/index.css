@@ -135,6 +135,9 @@
   button {
     font: inherit;
     cursor: pointer;
+    background: transparent;
+    border: none;
+    padding: 0;
   }
 
   @media (prefers-reduced-motion: reduce) {

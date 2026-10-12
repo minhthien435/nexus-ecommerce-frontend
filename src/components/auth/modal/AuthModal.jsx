@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuthModal } from '@/hooks/useAuthModal'
 import { ROUTES } from '@/constants/routes'
-import Logo from '@/components/common/Logo'
+import { LogoMark } from '@/components/common/Logo'
 import ModalLoginForm from './ModalLoginForm'
 import ModalRegisterForm from './ModalRegisterForm'
 import ModalForgotPassword from './ModalForgotPassword'
@@ -88,7 +88,10 @@ export default function AuthModal() {
           <div className="absolute -bottom-12 -left-12 h-44 w-44 rounded-full bg-white/5 blur-2xl" />
 
           <div className="relative z-10 flex flex-col items-center text-center gap-6">
-            <Logo size={140} className="text-white" />
+            <div className="text-white flex flex-col items-center gap-4">
+              <LogoMark size={110} className="text-white drop-shadow-md" />
+              <span className="text-3xl font-extrabold tracking-tight text-white drop-shadow-xs">Nexus</span>
+            </div>
             <div>
               <h3 className="text-xl font-bold tracking-tight text-white m-0">Nexus Marketplace</h3>
               <p className="mt-2 text-xs text-white/80 max-w-[220px] leading-relaxed">

@@ -222,7 +222,7 @@ export default function ModalForgotPassword() {
             <button
               type="button"
               onClick={() => setView('login')}
-              className="text-action font-semibold hover:underline cursor-pointer ml-1"
+              className="text-action font-semibold hover:underline cursor-pointer ml-1 bg-transparent border-0 p-0"
             >
               Back to sign in
             </button>
@@ -407,7 +407,7 @@ export default function ModalForgotPassword() {
                     />
                     <button
                       type="button"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text cursor-pointer p-1"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text cursor-pointer p-1 bg-transparent border-0 flex items-center justify-center"
                       onClick={() => setShowPassword(!showPassword)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
@@ -447,7 +447,7 @@ export default function ModalForgotPassword() {
                     />
                     <button
                       type="button"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text cursor-pointer p-1"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text cursor-pointer p-1 bg-transparent border-0 flex items-center justify-center"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                       aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                     >
