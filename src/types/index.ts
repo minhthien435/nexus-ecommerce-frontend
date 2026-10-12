@@ -1,0 +1,237 @@
+// Kiểu dữ liệu dùng chung của Nexus, theo api-docs-nexus-specification.md và seed mock.
+// Component, hook, API đều import kiểu từ đây: import type { Product } from '@/types'
+
+// ---- Giá trị liệt kê (business-rules-nexus.docx) ----
+
+/** BR-01.4: vai trò */
+export type Role = 'BUYER' | 'SELLER' | 'STAFF' | 'ADMIN'
+/** BR-02.1: cấp uy tín theo điểm */
+export type TrustLevelKey = 'VIP' | 'TRUSTED' | 'STANDARD' | 'RESTRICTED' | 'UNTRUSTED'
+/** BR-03.1: trạng thái sản phẩm */
+export type ProductStatus = 'DRAFT' | 'ACTIVE' | 'OUT_OF_STOCK' | 'ARCHIVED'
+/** BR-05.1: trạng thái phiên đấu giá */
+export type AuctionStatus = 'SCHEDULED' | 'LIVE' | 'PAUSED' | 'ENDED' | 'SETTLED' | 'FAILED'
+export type UserStatus = 'ACTIVE' | 'SUSPENDED'
+export type Gender = 'MALE' | 'FEMALE' | 'OTHER'
+
+// ---- Envelope phản hồi của API (API doc §1.3) ----
+
+/** Một lỗi theo field trong envelope lỗi */
+export interface FieldError {
+  field: string
+  rule: string
+  message: string
+}
+
+/** meta phân trang (API doc §1.3.B) */
+export interface PaginationMeta {
+  page: number
+  limit: number
+  totalItems: number
+  totalPages: number
+  hasNextPage: boolean
+  hasPrevPage: boolean
+}
+
+export interface ApiEnvelope<T> {
+  success: boolean
+  statusCode: number
+  message: string
+  data: T
+  meta?: PaginationMeta
+  errorCode?: string
+  errors?: FieldError[]
+}
+
+/** Danh sách đã tách khỏi envelope: { items, meta } */
+export interface Paginated<T> {
+  items: T[]
+  meta: PaginationMeta
+}
+
+export interface PageParams {
+  page?: number
+  limit?: number
+}
+
+// ---- Người dùng ----
+
+export interface User {
+  id: string
+  email: string
+  fullName: string
+  phoneNumber: string
+  identityNumber: string | null
+  gender: Gender | null
+  dateOfBirth: string | null
+  address: string | null
+  avatarUrl: string | null
+  roles: Role[]
+  status: UserStatus
+  reputationScore: number
+  trustLevel: TrustLevelKey
+  createdAt: string
+}
+
+/** User rút gọn trả về khi đăng nhập (API doc §3.1) */
+export type LoginUser = Pick<User, 'id' | 'email' | 'fullName' | 'roles' | 'status'>
+
+// ---- Catalog ----
+
+/** Người bán rút gọn gắn trong sản phẩm, phiên đấu giá */
+export interface SellerSummary {
+  id: string
+  shopName: string
+  trustLevel: TrustLevelKey
+  reputationScore: number
+}
+
+export interface Seller extends SellerSummary {
+  initials: string
+  avatarUrl: string | null
+  positiveRate: number
+  rating: number
+  reviewCount: number
+  responseRate: string
+  location: string
+  badge: string
+  isTrusted: boolean
+}
+
+export interface Product {
+  id: string
+  slug: string
+  name: string
+  imageUrl: string
+  price: number
+  originalPrice: number | null
+  discountPercent: number
+  rating: number
+  reviewCount: number
+  soldCount: number
+  availableQuantity: number
+  freeShipping: boolean
+  categoryId: string
+  seller: SellerSummary
+  isFeatured: boolean
+  isDeal: boolean
+  isNew: boolean
+  /** Phần trăm đã bán của flash deal (thanh tiến độ) */
+  dealSoldPercent: number | null
+  status: ProductStatus
+  createdAt: string
+}
+
+export interface Category {
+  id: string
+  name: string
+  slug: string
+  /** Tên icon Material Symbols */
+  icon?: string
+  productCount?: number
+  children?: Category[]
+}
+
+// ---- Đấu giá ----
+
+export interface AuctionProduct {
+  name: string
+  slug: string
+  imageUrl: string
+  categoryId: string
+}
+
+export interface Auction {
+  id: string
+  status: AuctionStatus
+  product: AuctionProduct
+  seller: SellerSummary
+  startPrice: number
+  currentPrice: number
+  bidStep: number
+  minNextBid: number
+  bidCount: number
+  bidderCount: number
+  /** Tên người dẫn đầu đã che, ví dụ "T***n" */
+  highestBidderMasked: string | null
+  isSpotlight: boolean
+  /** ISO time, null nếu phiên đã bắt đầu */
+  startTime: string | null
+  endTime: string
+}
+
+// ---- Landing / Home ----
+
+export interface FlashDeals extends Paginated<Product> {
+  /** Giờ kết thúc chung của đợt flash sale */
+  endTime: string
+}
+
+export interface PlatformStats {
+  verifiedSellers: number
+  dailyLiveAuctions: number
+  escrowProtectedPercent: number
+  provincesDelivered: number
+}
+
+// ---- Auth (API doc §3.1 + luồng quên mật khẩu đề xuất) ----
+
+export interface RegisterBody {
+  email: string
+  password: string
+  confirmPassword?: string
+  fullName: string
+  phoneNumber: string
+  identityNumber?: string | null
+  gender?: Gender | null
+  dateOfBirth?: string | null
+  address?: string | null
+}
+
+export type RegisterResult = Pick<User, 'id' | 'email' | 'fullName' | 'roles'>
+
+export interface LoginBody {
+  email: string
+  password: string
+  /** Ghi nhớ đăng nhập (mặc định true) */
+  rememberMe?: boolean
+}
+
+export interface LoginResult {
+  accessToken: string
+  expiresIn: number
+  user: LoginUser
+}
+
+export interface RefreshResult {
+  accessToken: string
+  expiresIn: number
+}
+
+export interface ForgotPasswordBody {
+  email: string
+}
+
+export interface ForgotPasswordResult {
+  email: string
+  expiresIn: number
+  /** Chỉ có ở chế độ mock: mã OTP để test vì không gửi email thật */
+  devOtp?: string
+}
+
+export interface VerifyOtpBody {
+  email: string
+  otp: string
+}
+
+export interface ResetPasswordBody {
+  resetToken: string
+  newPassword: string
+  confirmPassword?: string
+}
+
+/** Dữ liệu kèm lỗi ACCOUNT_TEMPORARILY_LOCKED */
+export interface AccountLockedData {
+  lockedUntil: string | null
+  remainingSeconds: number
+}

@@ -1,0 +1,16 @@
+import { createContext } from 'react'
+import type { LoginBody, User } from '@/types'
+
+/** 'loading' (đang khôi phục phiên) | 'authenticated' | 'guest' */
+export type AuthStatus = 'loading' | 'authenticated' | 'guest'
+
+export interface AuthContextValue {
+  user: User | null
+  status: AuthStatus
+  login: (credentials: LoginBody) => Promise<User>
+  logout: () => Promise<void>
+  refreshUser: () => Promise<User>
+}
+
+// Giá trị: { user, status, login, logout, refreshUser }. Dùng qua hook useAuth().
+export const AuthContext = createContext<AuthContextValue | null>(null)

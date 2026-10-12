@@ -1,0 +1,63 @@
+// TOÀN BỘ đường dẫn API của Nexus nằm ở đây, theo api-docs-nexus-specification.md.
+// Không viết cứng URL ở chỗ khác. BE đổi đường dẫn thì chỉ sửa file này.
+// Các URL đều tương đối với VITE_API_BASE_URL (mặc định /api/v1).
+
+export const ENDPOINTS = {
+  auth: {
+    register: '/auth/register',
+    login: '/auth/login',
+    refresh: '/auth/refresh',
+    logout: '/auth/logout',
+    me: '/auth/me',
+    // TODO: BE chưa thiết kế 3 endpoint quên mật khẩu, đây là đề xuất (Issue 4)
+    forgotPassword: '/auth/forgot-password',
+    verifyResetOtp: '/auth/verify-reset-otp',
+    resetPassword: '/auth/reset-password',
+  },
+
+  users: {
+    profile: '/users/profile',
+    changePassword: '/users/change-password',
+    addresses: '/users/addresses',
+    address: (id: string) => `/users/addresses/${id}`,
+  },
+
+  catalog: {
+    categories: '/catalog/categories',
+    products: '/catalog/products',
+    product: (slug: string) => `/catalog/products/${slug}`,
+  },
+
+  cart: {
+    root: '/commerce/cart',
+    items: '/commerce/cart/items',
+    item: (variantId: string) => `/commerce/cart/items/${variantId}`,
+  },
+
+  orders: {
+    checkout: '/commerce/orders/checkout',
+  },
+
+  auction: {
+    sessions: '/auction/sessions',
+    session: (sessionId: string) => `/auction/sessions/${sessionId}`,
+    bids: (sessionId: string) => `/auction/sessions/${sessionId}/bids`,
+  },
+
+  fulfillment: {
+    track: (trackingCode: string) => `/fulfillment/shipments/track/${trackingCode}`,
+    refunds: '/fulfillment/refunds',
+  },
+
+  notifications: {
+    list: '/notifications',
+    read: (id: string) => `/notifications/${id}/read`,
+    readAll: '/notifications/read-all',
+  },
+
+  admin: {
+    analyticsOverview: '/admin/analytics/overview',
+    penalize: (userId: string) => `/admin/users/${userId}/penalize`,
+    auditLogs: '/admin/audit-logs',
+  },
+} as const
