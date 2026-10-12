@@ -1,18 +1,17 @@
 import { Outlet } from 'react-router'
 import Logo from '@/components/common/Logo'
-import './AuthLayout.css'
+import { ROUTES } from '@/constants/routes'
 
 // Khung cho Login / Register / Forgot password: chỉ có logo, không có header đầy đủ.
-// Người làm Issue 1, 3, 4 có thể đổi sang bố cục chia đôi như bản Stitch.
 export default function AuthLayout() {
   return (
-    <div className="auth-layout">
-      <header className="auth-layout__header">
+    <div className="flex min-h-screen flex-col">
+      <header className="flex h-16 items-center border-b border-line bg-surface">
         <div className="container">
-          <Logo />
+          <Logo to={ROUTES.landing} />
         </div>
       </header>
-      <main className="auth-layout__main">
+      <main className="flex flex-1 items-center justify-center px-4 py-8">
         <Outlet />
       </main>
     </div>

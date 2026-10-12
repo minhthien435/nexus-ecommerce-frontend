@@ -1,7 +1,10 @@
 // Mọi đường dẫn trang của FE. Dùng ROUTES.xxx thay vì viết cứng chuỗi '/login'.
 // Danh sách đầy đủ theo sitemap trong stitch-setup.md (A4); trang nào chưa làm thì để sẵn.
 export const ROUTES = {
-  home: '/',
+  // Landing page giới thiệu Nexus (khách chưa đăng nhập). Đã đăng nhập thì tự chuyển sang home.
+  landing: '/',
+  // Home page mua sắm: các mục đấu giá, sản phẩm, flash deals... Đăng nhập xong cũng về đây.
+  home: '/home',
   login: '/login',
   register: '/register',
   forgotPassword: '/forgot-password',

@@ -4,7 +4,6 @@
     "shopName": "Saigon Watch Co.",
     "initials": "SW",
     "avatarUrl": "/mock-images/avatar-watchmaker.jpg",
-    "trustLevel": "VERIFIED_ELITE",
     "reputationScore": 98,
     "positiveRate": 99.8,
     "rating": 4.9,
@@ -12,14 +11,14 @@
     "responseRate": "98% within 5m",
     "location": "TP. Hồ Chí Minh",
     "badge": "Tier 1 Trusted",
-    "isTrusted": true
+    "isTrusted": true,
+    "trustLevel": "VIP"
   },
   {
     "id": "seller-02",
     "shopName": "Bát Tràng Master Kiln",
     "initials": "BT",
     "avatarUrl": null,
-    "trustLevel": "VERIFIED_ELITE",
     "reputationScore": 97,
     "positiveRate": 99.4,
     "rating": 5,
@@ -27,14 +26,14 @@
     "responseRate": "100% within 15m",
     "location": "Hà Nội",
     "badge": "Gold Merchant",
-    "isTrusted": true
+    "isTrusted": true,
+    "trustLevel": "VIP"
   },
   {
     "id": "seller-03",
     "shopName": "Highland Organics VN",
     "initials": "HO",
     "avatarUrl": null,
-    "trustLevel": "TRUSTED",
     "reputationScore": 92,
     "positiveRate": 98.9,
     "rating": 4.9,
@@ -42,14 +41,14 @@
     "responseRate": "100% within 10m",
     "location": "Đắk Lắk",
     "badge": "Gold Merchant",
-    "isTrusted": true
+    "isTrusted": true,
+    "trustLevel": "VIP"
   },
   {
     "id": "seller-04",
     "shopName": "Hanoi Silk Heritage",
     "initials": "HS",
     "avatarUrl": null,
-    "trustLevel": "TRUSTED",
     "reputationScore": 95,
     "positiveRate": 99.7,
     "rating": 5,
@@ -57,14 +56,14 @@
     "responseRate": "99% within 20m",
     "location": "Hà Nội",
     "badge": "Gold Merchant",
-    "isTrusted": true
+    "isTrusted": true,
+    "trustLevel": "VIP"
   },
   {
     "id": "seller-05",
     "shopName": "AudioPro Vietnam",
     "initials": "AP",
     "avatarUrl": null,
-    "trustLevel": "TRUSTED",
     "reputationScore": 89,
     "positiveRate": 98.5,
     "rating": 4.8,
@@ -72,14 +71,14 @@
     "responseRate": "97% within 30m",
     "location": "TP. Hồ Chí Minh",
     "badge": "Verified",
-    "isTrusted": false
+    "isTrusted": false,
+    "trustLevel": "TRUSTED"
   },
   {
     "id": "seller-06",
     "shopName": "Hue Heritage Craft",
     "initials": "HH",
     "avatarUrl": null,
-    "trustLevel": "STANDARD",
     "reputationScore": 76,
     "positiveRate": 97.2,
     "rating": 4.7,
@@ -87,14 +86,14 @@
     "responseRate": "95% within 1h",
     "location": "Huế",
     "badge": "Verified",
-    "isTrusted": false
+    "isTrusted": false,
+    "trustLevel": "STANDARD"
   },
   {
     "id": "seller-07",
     "shopName": "Leica Corner Hanoi",
     "initials": "LC",
     "avatarUrl": null,
-    "trustLevel": "VERIFIED_ELITE",
     "reputationScore": 94,
     "positiveRate": 99.1,
     "rating": 4.9,
@@ -102,6 +101,7 @@
     "responseRate": "99% within 10m",
     "location": "Hà Nội",
     "badge": "Tier 1 Trusted",
-    "isTrusted": false
+    "isTrusted": false,
+    "trustLevel": "VIP"
   }
 ]

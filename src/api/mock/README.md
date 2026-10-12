@@ -63,7 +63,8 @@ Mỗi module API có 2 bản cùng tên hàm và cùng kiểu trả về:
 | buyer@nexus.vn | Buyer@123 | BUYER | |
 | seller@nexus.vn | Seller@123 | SELLER | |
 | admin@nexus.vn | Admin@123 | ADMIN | |
-| support@nexus.vn | Support@123 | SUPPORT_STAFF | |
+| support@nexus.vn | Support@123 | STAFF | |
+| restricted@nexus.vn | Buyer@123 | BUYER | 35 điểm (RESTRICTED): chỉ đặt giá phiên dưới 5.000.000₫ (BR-02) |
 | suspended@nexus.vn | Buyer@123 | BUYER | Bị khóa, đăng nhập sẽ báo 403 |
 
 ## Danh sách hàm
@@ -102,7 +103,7 @@ try {
 | Hàm | Endpoint | Ghi chú |
 |---|---|---|
 | `getSpotlightAuction()` | chưa có | Phiên nổi bật ở hero |
-| `getAuctions({ status, page, limit, sort })` | `GET /auction/sessions` | `status`: LIVE / UPCOMING / ENDED |
+| `getAuctions({ status, page, limit, sort })` | `GET /auction/sessions` | `status`: LIVE / SCHEDULED / ENDED (BR-05.1) |
 | `getFeaturedProducts({ categoryId, page, limit })` | `GET /catalog/products` | Lọc theo danh mục gốc, gồm cả danh mục con |
 | `getFlashDeals({ limit })` | chưa có | Trả thêm `endTime` cho đồng hồ flash sale |
 | `getNewArrivals({ limit })` | `GET /catalog/products?sort=newest` | |

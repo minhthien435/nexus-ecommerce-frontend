@@ -1,6 +1,6 @@
-import { Link } from 'react-router'
 import { landingApi } from '@/api'
-import Section, { SectionEmpty, SectionError } from '@/components/common/Section'
+import Badge from '@/components/common/Badge'
+import Section, { CardGrid, SectionEmpty, SectionError, SectionLink } from '@/components/common/Section'
 import ProductCard, { ProductCardSkeleton } from '@/components/product/ProductCard'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
@@ -16,32 +16,25 @@ export default function NewArrivalsSection() {
     <Section
       id="new-arrivals"
       title="New Arrivals"
-      badge={<span className="badge badge--new">JUST IN</span>}
-      action={
-        <Link to={`${ROUTES.search}?sort=newest`} className="section-link">
-          View all new
-          <span className="material-symbols-outlined" aria-hidden="true">
-            arrow_forward
-          </span>
-        </Link>
-      }
+      badge={<Badge variant="new">JUST IN</Badge>}
+      action={<SectionLink to={`${ROUTES.search}?sort=newest`}>View all new</SectionLink>}
     >
       {error ? (
         <SectionError error={error} onRetry={reload} />
       ) : loading && !data ? (
-        <div className="card-grid card-grid--4">
+        <CardGrid columns={4}>
           {Array.from({ length: LIMIT }, (_, i) => (
             <ProductCardSkeleton key={i} />
           ))}
-        </div>
+        </CardGrid>
       ) : data.items.length === 0 ? (
         <SectionEmpty message="No new arrivals this week." />
       ) : (
-        <div className="card-grid card-grid--4">
+        <CardGrid columns={4}>
           {data.items.map((product) => (
             <ProductCard key={product.id} product={product} variant="new" onAddToCart={addToCart} />
           ))}
-        </div>
+        </CardGrid>
       )}
     </Section>
   )

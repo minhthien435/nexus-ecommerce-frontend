@@ -1,14 +1,27 @@
 import { useCountdown } from '@/hooks/useCountdown'
+import { cn } from '@/utils/cn'
 import { formatCountdown, formatCountdownShort } from '@/utils/format'
-import './CountdownChip.css'
+
+const SIZES = {
+  sm: 'px-2 py-0.5 text-xs',
+  md: 'px-2 py-0.5 text-[13px]',
+  lg: 'px-2 py-[3px] text-[15px]',
+}
 
 // Chip vàng đếm ngược. short: "08m 42s" cho thẻ nhỏ, mặc định "00:08:42".
 // Theo design.md: chỉ đổi số, không có hiệu ứng chuyển động.
-export default function CountdownChip({ endTime, short = false, className = '' }) {
+export default function CountdownChip({ endTime, short = false, size = 'md', className }) {
   const remaining = useCountdown(endTime)
   const ended = remaining === 0
   return (
-    <span className={`countdown-chip${ended ? ' countdown-chip--ended' : ''} ${className}`}>
+    <span
+      className={cn(
+        'inline-block rounded font-bold whitespace-nowrap tabular-nums',
+        SIZES[size],
+        ended ? 'bg-line text-muted' : 'bg-amber text-amber-ink',
+        className,
+      )}
+    >
       {ended ? 'Ended' : short ? formatCountdownShort(remaining) : formatCountdown(remaining)}
     </span>
   )

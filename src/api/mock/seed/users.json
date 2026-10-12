@@ -15,10 +15,10 @@
     ],
     "status": "ACTIVE",
     "reputationScore": 72,
-    "trustLevel": "STANDARD",
     "failedLoginAttempts": 0,
     "lockedUntil": null,
-    "createdAt": "2026-10-01T08:00:00.000Z"
+    "createdAt": "2026-10-01T08:00:00.000Z",
+    "trustLevel": "STANDARD"
   },
   {
     "id": "usr-002",
@@ -36,10 +36,10 @@
     ],
     "status": "ACTIVE",
     "reputationScore": 91,
-    "trustLevel": "TRUSTED",
     "failedLoginAttempts": 0,
     "lockedUntil": null,
-    "createdAt": "2026-09-15T08:00:00.000Z"
+    "createdAt": "2026-09-15T08:00:00.000Z",
+    "trustLevel": "VIP"
   },
   {
     "id": "usr-003",
@@ -57,10 +57,10 @@
     ],
     "status": "ACTIVE",
     "reputationScore": 100,
-    "trustLevel": "VERIFIED_ELITE",
     "failedLoginAttempts": 0,
     "lockedUntil": null,
-    "createdAt": "2026-09-01T08:00:00.000Z"
+    "createdAt": "2026-09-01T08:00:00.000Z",
+    "trustLevel": "VIP"
   },
   {
     "id": "usr-004",
@@ -74,14 +74,14 @@
     "address": "Quận 3, TP. Hồ Chí Minh",
     "avatarUrl": null,
     "roles": [
-      "SUPPORT_STAFF"
+      "STAFF"
     ],
     "status": "ACTIVE",
     "reputationScore": 100,
-    "trustLevel": "VERIFIED_ELITE",
     "failedLoginAttempts": 0,
     "lockedUntil": null,
-    "createdAt": "2026-09-01T08:00:00.000Z"
+    "createdAt": "2026-09-01T08:00:00.000Z",
+    "trustLevel": "VIP"
   },
   {
     "id": "usr-005",
@@ -99,9 +99,30 @@
     ],
     "status": "SUSPENDED",
     "reputationScore": 25,
-    "trustLevel": "UNTRUSTED",
     "failedLoginAttempts": 0,
     "lockedUntil": null,
-    "createdAt": "2026-09-20T08:00:00.000Z"
+    "createdAt": "2026-09-20T08:00:00.000Z",
+    "trustLevel": "UNTRUSTED"
+  },
+  {
+    "id": "usr-006",
+    "email": "restricted@nexus.vn",
+    "password": "Buyer@123",
+    "fullName": "Đặng Thị Hạn Chế",
+    "phoneNumber": "0966111222",
+    "identityNumber": "079200111222",
+    "gender": "FEMALE",
+    "dateOfBirth": "2000-06-16",
+    "address": "Cần Thơ",
+    "avatarUrl": null,
+    "roles": [
+      "BUYER"
+    ],
+    "status": "ACTIVE",
+    "reputationScore": 35,
+    "failedLoginAttempts": 0,
+    "lockedUntil": null,
+    "createdAt": "2026-09-25T08:00:00.000Z",
+    "trustLevel": "RESTRICTED"
   }
 ]

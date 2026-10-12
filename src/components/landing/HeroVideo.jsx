@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import './HeroVideo.css'
+import Icon from '@/components/common/Icon'
 
 // Video giới thiệu Nexus (dựng bằng HyperFrames, file gốc ở THUC_TAP/video-restyle/nexus-studio-restyle.mp4).
 // Bản trong public/videos đã nén còn khoảng 2MB. Tự chạy, tắt tiếng, lặp lại; có nút dừng và bật tiếng.
@@ -8,6 +8,9 @@ const VIDEO = {
   mp4: '/videos/nexus-hero.mp4',
   poster: '/videos/nexus-hero-poster.jpg',
 }
+
+const CONTROL =
+  'grid size-9 place-items-center rounded border border-line bg-white/90 text-ink transition-colors duration-200 hover:border-action hover:text-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action'
 
 export default function HeroVideo() {
   const videoRef = useRef(null)
@@ -29,10 +32,10 @@ export default function HeroVideo() {
   }
 
   return (
-    <div className="hero-video">
+    <div className="relative mx-auto aspect-video w-full overflow-hidden rounded border border-line bg-canvas max-lg:max-w-[720px]">
       <video
         ref={videoRef}
-        className="hero-video__media"
+        className="block size-full object-cover"
         autoPlay
         muted
         loop
@@ -47,27 +50,23 @@ export default function HeroVideo() {
         <source src={VIDEO.mp4} type="video/mp4" />
       </video>
 
-      <div className="hero-video__controls">
+      <div className="absolute right-3 bottom-3 flex gap-2">
         <button
           type="button"
-          className="hero-video__btn"
+          className={CONTROL}
           onClick={togglePlay}
           aria-label={playing ? 'Pause video' : 'Play video'}
         >
-          <span className="material-symbols-outlined" aria-hidden="true">
-            {playing ? 'pause' : 'play_arrow'}
-          </span>
+          <Icon name={playing ? 'pause' : 'play_arrow'} className="text-[20px]" />
         </button>
         <button
           type="button"
-          className="hero-video__btn"
+          className={CONTROL}
           onClick={toggleSound}
           aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
           aria-pressed={!muted}
         >
-          <span className="material-symbols-outlined" aria-hidden="true">
-            {muted ? 'volume_off' : 'volume_up'}
-          </span>
+          <Icon name={muted ? 'volume_off' : 'volume_up'} className="text-[20px]" />
         </button>
       </div>
     </div>

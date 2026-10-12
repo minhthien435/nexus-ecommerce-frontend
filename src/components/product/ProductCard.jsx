@@ -1,7 +1,13 @@
 import { Link } from 'react-router'
+import Badge from '@/components/common/Badge'
+import Icon from '@/components/common/Icon'
 import { ROUTES } from '@/constants/routes'
+import { cn } from '@/utils/cn'
 import { formatCompact, formatVND } from '@/utils/format'
-import './ProductCard.css'
+import { isOutOfStock } from '@/utils/product'
+
+const CARD =
+  'flex h-full min-w-0 flex-col overflow-hidden rounded border border-line bg-surface transition-colors duration-200 hover:border-action'
 
 // Thẻ sản phẩm. variant:
 //  - default: giá, đánh giá, đã bán, freeship, nút Add to cart
@@ -9,70 +15,89 @@ import './ProductCard.css'
 //  - new:     nhãn NEW, tên shop (New Arrivals)
 export default function ProductCard({ product, variant = 'default', onAddToCart }) {
   const href = ROUTES.product(product.slug)
-  const lowStock = product.availableQuantity <= 10
+  const soldOut = isOutOfStock(product)
+  const lowStock = !soldOut && product.availableQuantity <= 10
 
   return (
-    <article className={`product-card product-card--${variant}`}>
-      <Link to={href} className="product-card__media">
-        <img src={product.imageUrl} alt={product.name} loading="lazy" width="300" height="300" />
+    <article className={CARD}>
+      <Link to={href} className="relative block aspect-square bg-white">
+        <img
+          src={product.imageUrl}
+          alt={product.name}
+          loading="lazy"
+          width="300"
+          height="300"
+          className={cn('size-full object-cover', soldOut && 'opacity-50')}
+        />
         {variant === 'new' ? (
-          <span className="badge badge--new product-card__badge">NEW</span>
+          <Badge variant="new" className="absolute top-2 left-2">
+            NEW
+          </Badge>
         ) : (
-          product.discountPercent > 0 && <span className="product-card__discount">-{product.discountPercent}%</span>
+          product.discountPercent > 0 && (
+            <span className="absolute top-2 left-2 rounded bg-price px-1.5 py-0.5 text-xs font-bold text-white">
+              -{product.discountPercent}%
+            </span>
+          )
+        )}
+        {soldOut && (
+          <span className="absolute inset-x-0 bottom-0 bg-ink/80 py-1 text-center text-xs font-semibold text-white">
+            Out of stock
+          </span>
         )}
       </Link>
 
-      <div className="product-card__body">
+      <div className="flex flex-1 flex-col gap-1.5 p-3">
         {variant === 'new' && (
-          <p className="product-card__shop">
-            {product.seller.shopName} · <span>Verified</span>
+          <p className="m-0 truncate text-xs text-muted">
+            {product.seller.shopName} · <span className="text-success">Verified</span>
           </p>
         )}
 
-        <Link to={href} className="product-card__title">
+        <Link to={href} className="line-clamp-2 min-h-[2.8em] text-[13px] leading-[1.4] hover:text-action">
           {product.name}
         </Link>
 
         {variant === 'default' && (
-          <p className="product-card__rating">
-            <span className="product-card__star" aria-hidden="true">
+          <p className="m-0 text-xs text-muted">
+            <span className="mr-0.5 text-amber" aria-hidden="true">
               ★
             </span>
             {product.rating.toFixed(1)} · {formatCompact(product.soldCount)} sold
           </p>
         )}
 
-        <p className="product-card__price">
-          <strong>{formatVND(product.price)}</strong>
-          {variant !== 'new' && product.originalPrice > product.price && <s>{formatVND(product.originalPrice)}</s>}
+        <p className="m-0 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+          <strong className="text-base font-semibold text-price">{formatVND(product.price)}</strong>
+          {variant !== 'new' && product.originalPrice > product.price && (
+            <s className="text-xs text-muted">{formatVND(product.originalPrice)}</s>
+          )}
         </p>
 
         {variant === 'deal' && (
-          <div className="product-card__deal">
+          <div className="mt-auto flex flex-col gap-1">
             <div
-              className="product-card__progress"
+              className="h-1.5 overflow-hidden rounded-full bg-brand-tint"
               role="progressbar"
               aria-valuenow={product.dealSoldPercent}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-label="Sold"
             >
-              <span style={{ width: `${product.dealSoldPercent}%` }} />
+              <span className="block h-full bg-brand" style={{ width: `${product.dealSoldPercent}%` }} />
             </div>
-            <p>
+            <p className="m-0 flex justify-between text-xs text-muted">
               <span>{product.dealSoldPercent}% sold</span>
-              <span className={lowStock ? 'is-low' : ''}>
-                {lowStock ? `Only ${product.availableQuantity} left` : `${product.availableQuantity} left`}
+              <span className={cn((lowStock || soldOut) && 'font-semibold text-price')}>
+                {soldOut ? 'Sold out' : lowStock ? `Only ${product.availableQuantity} left` : `${product.availableQuantity} left`}
               </span>
             </p>
           </div>
         )}
 
         {variant === 'default' && product.freeShipping && (
-          <p className="product-card__shipping">
-            <span className="material-symbols-outlined" aria-hidden="true">
-              local_shipping
-            </span>
+          <p className="m-0 flex items-center gap-1 text-xs text-success">
+            <Icon name="local_shipping" className="text-[16px]" />
             Free shipping
           </p>
         )}
@@ -80,13 +105,12 @@ export default function ProductCard({ product, variant = 'default', onAddToCart 
         {variant !== 'deal' && (
           <button
             type="button"
-            className="btn btn-secondary btn-sm product-card__cta"
+            className="btn btn-secondary btn-sm mt-auto w-full"
+            disabled={soldOut}
             onClick={() => onAddToCart?.(product)}
           >
-            <span className="material-symbols-outlined" aria-hidden="true">
-              add_shopping_cart
-            </span>
-            Add to cart
+            <Icon name="add_shopping_cart" className="text-[18px]" />
+            {soldOut ? 'Out of stock' : 'Add to cart'}
           </button>
         )}
       </div>
@@ -96,13 +120,13 @@ export default function ProductCard({ product, variant = 'default', onAddToCart 
 
 export function ProductCardSkeleton() {
   return (
-    <div className="product-card" aria-hidden="true">
-      <div className="skeleton product-card__skeleton-media" />
-      <div className="product-card__body">
-        <div className="skeleton" style={{ height: 14 }} />
-        <div className="skeleton" style={{ height: 14, width: '70%' }} />
-        <div className="skeleton" style={{ height: 20, width: '50%', marginTop: 4 }} />
-        <div className="skeleton" style={{ height: 32, marginTop: 'auto' }} />
+    <div className={CARD} aria-hidden="true">
+      <div className="skeleton aspect-square rounded-none" />
+      <div className="flex flex-1 flex-col gap-1.5 p-3">
+        <div className="skeleton h-3.5" />
+        <div className="skeleton h-3.5 w-[70%]" />
+        <div className="skeleton mt-1 h-5 w-1/2" />
+        <div className="skeleton mt-auto h-8" />
       </div>
     </div>
   )
