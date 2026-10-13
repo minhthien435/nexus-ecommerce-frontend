@@ -1,12 +1,20 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Formik, Form, Field, ErrorMessage, type FormikHelpers } from 'formik'
 import * as Yup from 'yup'
+import ReCAPTCHA from 'react-google-recaptcha'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
-import { getEmailDomainError } from '@/utils/validators'
-import EmailSuggestions from '@/components/common/EmailSuggestions'
 import { toApiError } from '@/api'
 import type { AccountLockedData } from '@/types'
+import { getEmailDomainError } from '@/utils/validators'
+import EmailSuggestions from '@/components/common/EmailSuggestions'
+
+const RECAPTCHA_SITE_KEY =
+  import.meta.env.VITE_RECAPTCHA_SITE_KEY || '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI'
+
+interface ModalLoginFormProps {
+  onSuccess?: () => void
+}
 
 interface LoginValues {
   email: string
@@ -20,12 +28,17 @@ function formatCountdown(seconds: number) {
   return `${m}:${s < 10 ? '0' : ''}${s}`
 }
 
-export default function ModalLoginForm({ onSuccess }: { onSuccess?: () => void }) {
-  const { login } = useAuth()
+export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
   const { setView } = useAuthModal()
+  const { login } = useAuth()
   const [showPassword, setShowPassword] = useState(false)
   const [alertError, setAlertError] = useState<string | null>(null)
   const [lockoutRemaining, setLockoutRemaining] = useState<number | null>(null)
+
+  // --- Approach B: State & Ref riêng cho reCAPTCHA v2 ---
+  const recaptchaRef = useRef<ReCAPTCHA | null>(null)
+  const [captchaVerified, setCaptchaVerified] = useState(false)
+  const [captchaError, setCaptchaError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!lockoutRemaining || lockoutRemaining <= 0) return
@@ -44,6 +57,20 @@ export default function ModalLoginForm({ onSuccess }: { onSuccess?: () => void }
     return () => clearInterval(timer)
   }, [lockoutRemaining])
 
+  const handleCaptchaChange = (token: string | null) => {
+    if (token) {
+      setCaptchaVerified(true)
+      setCaptchaError(null)
+    } else {
+      setCaptchaVerified(false)
+    }
+  }
+
+  const handleCaptchaExpired = () => {
+    setCaptchaVerified(false)
+    setCaptchaError('reCAPTCHA verification has expired. Please verify again.')
+  }
+
   const validationSchema = Yup.object().shape({
     email: Yup.string()
       .trim()
@@ -57,7 +84,7 @@ export default function ModalLoginForm({ onSuccess }: { onSuccess?: () => void }
     password: Yup.string().required('Password is required'),
   })
 
-  const initialValues = {
+  const initialValues: LoginValues = {
     email: '',
     password: '',
     rememberMe: true,
@@ -65,14 +92,32 @@ export default function ModalLoginForm({ onSuccess }: { onSuccess?: () => void }
 
   const handleSubmit = async (values: LoginValues, { setSubmitting, setErrors }: FormikHelpers<LoginValues>) => {
     setAlertError(null)
+    setCaptchaError(null)
+
+    // Lấy captchaToken trực tiếp từ ref
+    const captchaToken = recaptchaRef.current?.getValue()
+    if (!captchaToken) {
+      setCaptchaError('Please confirm you are not a robot')
+      setSubmitting(false)
+      return
+    }
+
     try {
       await login({
         email: values.email.trim(),
         password: values.password,
         rememberMe: values.rememberMe,
+        captchaToken,
       })
+      // Đăng nhập thành công -> reset captcha
+      recaptchaRef.current?.reset()
+      setCaptchaVerified(false)
       if (onSuccess) onSuccess()
     } catch (e) {
+      // Đăng nhập thất bại -> BẮT BUỘC reset captcha để bắt buộc người dùng tick lại
+      recaptchaRef.current?.reset()
+      setCaptchaVerified(false)
+
       const error = toApiError(e)
       if (error?.errorCode === 'ACCOUNT_TEMPORARILY_LOCKED') {
         let seconds = 15 * 60
@@ -221,10 +266,33 @@ export default function ModalLoginForm({ onSuccess }: { onSuccess?: () => void }
               </button>
             </div>
 
+            {/* reCAPTCHA v2 Component: căn giữa, viền, background nhẹ */}
+            <div className="flex flex-col gap-1.5 my-1">
+              <div className="flex justify-center">
+                <ReCAPTCHA
+                  ref={recaptchaRef}
+                  sitekey={RECAPTCHA_SITE_KEY}
+                  hl="en"
+                  onChange={handleCaptchaChange}
+                  onExpired={handleCaptchaExpired}
+                />
+              </div>
+              {captchaError && (
+                <div className="text-xs text-danger font-medium text-center" role="alert">
+                  {captchaError}
+                </div>
+              )}
+            </div>
+
+            {/* Nút Sign In: disabled khi !captchaVerified */}
             <button
               type="submit"
-              className="btn btn-primary w-full h-11 text-base font-semibold shadow-xs cursor-pointer mt-2"
-              disabled={isSubmitting || (lockoutRemaining ?? 0) > 0}
+              className={`btn w-full h-11 text-base font-semibold shadow-xs transition-colors ${
+                !captchaVerified || isSubmitting || (lockoutRemaining ?? 0) > 0
+                  ? '!bg-gray-400 !cursor-not-allowed text-white opacity-90'
+                  : 'btn-primary cursor-pointer'
+              }`}
+              disabled={!captchaVerified || isSubmitting || (lockoutRemaining ?? 0) > 0}
             >
               {(lockoutRemaining ?? 0) > 0
                 ? `Try again in ${formatCountdown(lockoutRemaining ?? 0)}`

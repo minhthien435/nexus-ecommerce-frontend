@@ -164,6 +164,17 @@ export async function register(body: RegisterBody): Promise<RegisterResult> {
 // POST /auth/login
 export async function login(body: LoginBody): Promise<LoginResult> {
   await mockDelay()
+
+  // --- Kiểm tra captchaToken (Tương thích ngược & An toàn cho Team) ---
+  if (body.captchaToken === null || body.captchaToken === '') {
+    throw new ApiError({
+      statusCode: 400,
+      errorCode: 'VALIDATION_ERROR',
+      message: 'Captcha verification required',
+    })
+  } else if (body.captchaToken === undefined) {
+    console.warn('[MOCK WARNING] Hàm login nên truyền thêm captchaToken trong tương lai gần')
+  }
   const errors = validateLogin(body)
   if (errors.length) throw validationError(errors)
 

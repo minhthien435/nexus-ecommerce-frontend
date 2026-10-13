@@ -193,6 +193,8 @@ export type RegisterResult = Pick<User, 'id' | 'email' | 'fullName' | 'roles'>
 export interface LoginBody {
   email: string
   password: string
+  /** Mã token xác thực từ reCAPTCHA v2 */
+  captchaToken?: string
   /** Ghi nhớ đăng nhập (mặc định true) */
   rememberMe?: boolean
 }
