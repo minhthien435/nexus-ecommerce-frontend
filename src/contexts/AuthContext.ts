@@ -8,6 +8,7 @@ export interface AuthContextValue {
   user: User | null
   status: AuthStatus
   login: (credentials: LoginBody) => Promise<User>
+  loginWithGoogle: (credential: string) => Promise<User>
   logout: () => Promise<void>
   refreshUser: () => Promise<User>
 }

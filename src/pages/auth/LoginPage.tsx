@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router'
 import { useAuth } from '@/hooks/useAuth'
 import { ROUTES } from '@/constants/routes'
 import LoginForm from '@/components/auth/LoginForm'
-import Logo from '@/components/common/Logo'
+import { LogoMark } from '@/components/common/Logo'
 
 function resolveRedirectPath(from: unknown): string {
   if (!from) return ROUTES.home
@@ -46,18 +46,24 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex w-full max-w-[960px] mx-auto overflow-hidden border border-border rounded bg-surface shadow-xs">
-      {/* Left 50%: Login Form */}
-      <section className="flex flex-1 items-center justify-center p-6 md:p-10">
-        <LoginForm />
-      </section>
-
-      {/* Right 50%: Brand Panel (Desktop & Tablet) */}
-      <section className="hidden md:flex flex-1 flex-col items-center justify-center p-8 bg-brand text-white">
-        <div className="flex flex-col items-center gap-6 animate-float">
-          <Logo size={160} className="text-white flex-col gap-6" />
+    <div className="flex flex-col items-center w-full max-w-[500px] mx-auto animate-fade-in my-6">
+      {/* Centered Login Card */}
+      <div className="w-full rounded-2xl border border-line bg-surface text-text shadow-xl p-6 sm:p-8">
+        {/* Logo Badge inside card at the top */}
+        <div className="flex flex-col items-center mb-5">
+          <div className="flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-stone-900 border border-stone-800 text-white shadow-xs select-none">
+            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-white shadow-2xs">
+              <LogoMark size={14} />
+            </div>
+            <div className="flex flex-col text-left leading-tight">
+              <span className="text-xs font-bold tracking-wider text-white uppercase">NEXUS</span>
+              <span className="text-[8px] font-semibold tracking-widest text-stone-300 uppercase">ECOMMERCE &amp; AUCTION</span>
+            </div>
+          </div>
         </div>
-      </section>
+
+        <LoginForm />
+      </div>
     </div>
   )
 }

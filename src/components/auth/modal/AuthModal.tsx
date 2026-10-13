@@ -55,54 +55,47 @@ export default function AuthModal() {
         aria-hidden="true"
       />
 
-      {/* Centered Modal Container: Rounded Rectangle with Border, Shadow, Auto-scroll */}
+      {/* Centered Modal Card Container */}
       <div
-        className="relative z-10 flex w-full max-w-[960px] max-h-[90vh] overflow-hidden rounded-2xl border border-line bg-surface text-text shadow-2xl animate-fade-in"
-        onClick={(e) => e.stopPropagation()}
+        className={`relative z-10 flex flex-col w-full my-auto animate-fade-in transition-all duration-200 ${
+          view === 'register' ? 'max-w-[600px]' : 'max-w-[500px]'
+        }`}
       >
-        {/* Close Button */}
-        <button
-          type="button"
-          onClick={closeModal}
-          className="absolute right-4 top-4 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-surface-secondary text-text-secondary hover:text-text hover:bg-line transition-colors cursor-pointer"
-          aria-label="Close dialog"
+        <div
+          className="relative w-full rounded-2xl border border-line bg-surface text-text shadow-2xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto"
+          onClick={(e) => e.stopPropagation()}
         >
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
+          {/* Close Button */}
+          <button
+            type="button"
+            onClick={closeModal}
+            className="absolute right-4 top-4 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-surface-secondary text-text-secondary hover:text-text hover:bg-line transition-colors cursor-pointer"
+            aria-label="Close dialog"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
 
-        {/* Left Area: Dynamic Form with Auto-scroll protection */}
-        <div className="flex-1 overflow-y-auto p-6 sm:p-10 max-h-[90vh]">
+          {/* Logo Badge inside popup at the top */}
+          <div className="flex flex-col items-center mb-5">
+            <div className="flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-stone-900 border border-stone-800 text-white shadow-xs select-none">
+              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-white shadow-2xs">
+                <LogoMark size={14} />
+              </div>
+              <div className="flex flex-col text-left leading-tight">
+                <span className="text-xs font-bold tracking-wider text-white uppercase">NEXUS</span>
+                <span className="text-[8px] font-semibold tracking-widest text-stone-300 uppercase">ECOMMERCE &amp; AUCTION</span>
+              </div>
+            </div>
+          </div>
+
           {view === 'login' && <ModalLoginForm onSuccess={handleAuthSuccess} />}
           {view === 'register' && <ModalRegisterForm onSuccess={handleAuthSuccess} />}
           {(view === 'forgot-password' || view === 'verify-otp' || view === 'reset-password') && (
             <ModalForgotPassword />
           )}
-        </div>
-
-        {/* Right Area: Brand Showcase Panel (Desktop/Tablet) */}
-        <div className="hidden md:flex w-[40%] flex-col items-center justify-center bg-brand text-white p-8 relative overflow-hidden select-none">
-          <div className="absolute -top-12 -right-12 h-44 w-44 rounded-full bg-white/5 blur-2xl" />
-          <div className="absolute -bottom-12 -left-12 h-44 w-44 rounded-full bg-white/5 blur-2xl" />
-
-          <div className="relative z-10 flex flex-col items-center text-center gap-6">
-            <div className="text-white flex flex-col items-center gap-4">
-              <LogoMark size={110} className="text-white drop-shadow-md" />
-              <span className="text-3xl font-extrabold tracking-tight text-white drop-shadow-xs">Nexus</span>
-            </div>
-            <div>
-              <h3 className="text-xl font-bold tracking-tight text-white m-0">Nexus Marketplace</h3>
-              <p className="mt-2 text-xs text-white/80 max-w-[220px] leading-relaxed">
-                Vietnam&apos;s premier platform for transparent live auctions and verified commerce.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs text-white/90">
-              <span className="live-dot" />
-              <span>Real-time bidding &amp; verified sellers</span>
-            </div>
-          </div>
         </div>
       </div>
     </div>

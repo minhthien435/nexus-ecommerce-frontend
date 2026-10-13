@@ -38,6 +38,14 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     return me
   }, [])
 
+  const loginWithGoogle = useCallback(async (credential: string) => {
+    await authApi.loginWithGoogle(credential)
+    const me = await authApi.getMe()
+    setUser(me)
+    setStatus('authenticated')
+    return me
+  }, [])
+
   // Issue 2: gọi API logout rồi xóa trạng thái ở FE, kể cả khi API lỗi
   const logout = useCallback(async () => {
     try {
@@ -54,7 +62,10 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     return me
   }, [])
 
-  const value = useMemo(() => ({ user, status, login, logout, refreshUser }), [user, status, login, logout, refreshUser])
+  const value = useMemo(
+    () => ({ user, status, login, loginWithGoogle, logout, refreshUser }),
+    [user, status, login, loginWithGoogle, logout, refreshUser],
+  )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

@@ -26,6 +26,12 @@ export async function login(body: LoginBody) {
   return data
 }
 
+export async function loginWithGoogle(credential: string) {
+  const { data } = await http.post<LoginResult>(ENDPOINTS.auth.googleLogin, { credential }, { auth: false })
+  tokenStore.set(data.accessToken)
+  return data
+}
+
 export async function refresh() {
   const { data } = await http.post<RefreshResult>(ENDPOINTS.auth.refresh, undefined, { auth: false })
   tokenStore.set(data.accessToken)

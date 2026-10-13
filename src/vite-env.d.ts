@@ -8,6 +8,7 @@ interface ImportMetaEnv {
   readonly VITE_MOCKAPI_URL?: string
   readonly VITE_MOCKAPI_RESOURCES?: string
   readonly VITE_MOCK_DELAY_MS?: string
+  readonly VITE_GOOGLE_CLIENT_ID?: string
 }
 
 interface ImportMeta {

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Formik, Form, Field, ErrorMessage, type FormikHelpers } from 'formik'
 import * as Yup from 'yup'
 import ReCAPTCHA from 'react-google-recaptcha'
+import { GoogleLogin } from '@react-oauth/google'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
 import { toApiError } from '@/api'
@@ -30,15 +31,30 @@ function formatCountdown(seconds: number) {
 
 export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
   const { setView } = useAuthModal()
-  const { login } = useAuth()
+  // ✅ Gộp lại: lấy cả login và loginWithGoogle
+  const { login, loginWithGoogle } = useAuth()
+
   const [showPassword, setShowPassword] = useState(false)
   const [alertError, setAlertError] = useState<string | null>(null)
   const [lockoutRemaining, setLockoutRemaining] = useState<number | null>(null)
 
-  // --- Approach B: State & Ref riêng cho reCAPTCHA v2 ---
+  // ✅ Giữ lại reCAPTCHA State & Ref của bạn
   const recaptchaRef = useRef<ReCAPTCHA | null>(null)
   const [captchaVerified, setCaptchaVerified] = useState(false)
   const [captchaError, setCaptchaError] = useState<string | null>(null)
+
+  // ✅ Giữ lại Google Login Handler của đồng đội
+  const handleGoogleSuccess = async (credentialResponse: { credential?: string }) => {
+    if (!credentialResponse.credential) return
+    setAlertError(null)
+    try {
+      await loginWithGoogle(credentialResponse.credential)
+      if (onSuccess) onSuccess()
+    } catch (e) {
+      const error = toApiError(e)
+      setAlertError(error?.message || 'Failed to sign in with Google.')
+    }
+  }
 
   useEffect(() => {
     if (!lockoutRemaining || lockoutRemaining <= 0) return
@@ -131,7 +147,7 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
         setLockoutRemaining(seconds)
         setAlertError(
           error.message ||
-            'Account is temporarily locked due to too many failed attempts. Please try again later.'
+          'Account is temporarily locked due to too many failed attempts. Please try again later.'
         )
       } else if (Object.keys(error?.fieldErrors ?? {}).length > 0) {
         setErrors(error.fieldErrors)
@@ -145,10 +161,10 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
 
   return (
     <div className="w-full">
-      <div className="mb-6">
-        <h2 className="text-2xl font-bold tracking-tight text-text">Sign In</h2>
-        <p className="mt-1 text-sm text-text-secondary">
-          Welcome back! Please enter your details to continue.
+      <div className="mb-5 text-center">
+        <h2 className="text-2xl font-bold tracking-tight text-text">Login</h2>
+        <p className="mt-1 text-xs sm:text-sm text-text-secondary">
+          Welcome back! Enter your credentials to continue.
         </p>
       </div>
 
@@ -156,7 +172,7 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
         <div
           role="alert"
           aria-live="polite"
-          className="mb-4 flex items-start gap-3 rounded-lg border border-danger/30 bg-danger/10 p-3.5 text-sm text-danger"
+          className="mb-4 flex items-start gap-3 rounded-xl border border-danger/30 bg-danger/10 p-3 text-xs sm:text-sm text-danger"
         >
           <svg className="h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor">
             <path
@@ -184,18 +200,31 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
         {({ isSubmitting, touched, errors, values, setFieldValue }) => (
           <Form className="space-y-4" noValidate>
             <div>
-              <label htmlFor="modal-email" className="block text-sm font-medium text-text mb-1.5">
-                Email Address
+              <label htmlFor="modal-email" className="block text-xs font-semibold tracking-wider text-text-secondary uppercase mb-1.5">
+                USERNAME
               </label>
               <div className="relative">
+                <svg
+                  className="text-text-secondary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
                 <Field
                   type="email"
                   id="modal-email"
                   name="email"
-                  className={`w-full h-11 px-3.5 border rounded-lg text-sm bg-surface text-text transition-all outline-hidden focus:ring-2 focus:ring-action/20 focus:border-action ${
-                    touched.email && errors.email ? 'border-danger' : 'border-border'
-                  }`}
-                  placeholder="name@example.com"
+                  className={`w-full h-11 pl-10 pr-3.5 border rounded-xl text-sm bg-surface text-text placeholder:text-text-secondary/50 transition-all outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand ${touched.email && errors.email ? 'border-danger' : 'border-border'
+                    }`}
+                  placeholder="buyer@nexus.vn"
                   autoComplete="email"
                 />
               </div>
@@ -207,20 +236,40 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
             </div>
 
             <div>
-              <div className="mb-1.5">
-                <label htmlFor="modal-password" className="text-sm font-medium text-text">
-                  Password
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="modal-password" className="text-xs font-semibold tracking-wider text-text-secondary uppercase">
+                  PASSWORD
                 </label>
+                <button
+                  type="button"
+                  onClick={() => setView('forgot-password')}
+                  className="text-xs font-semibold text-brand hover:underline cursor-pointer bg-transparent border-0 p-0"
+                >
+                  Forgot Password?
+                </button>
               </div>
               <div className="relative">
+                <svg
+                  className="text-text-secondary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
                 <Field
                   type={showPassword ? 'text' : 'password'}
                   id="modal-password"
                   name="password"
-                  className={`w-full h-11 pl-3.5 pr-10 border rounded-lg text-sm bg-surface text-text transition-all outline-hidden focus:ring-2 focus:ring-action/20 focus:border-action ${
-                    touched.password && errors.password ? 'border-danger' : 'border-border'
-                  }`}
-                  placeholder="Enter your password"
+                  className={`w-full h-11 pl-10 pr-10 border rounded-xl text-sm bg-surface text-text placeholder:text-text-secondary/50 transition-all outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand ${touched.password && errors.password ? 'border-danger' : 'border-border'
+                    }`}
+                  placeholder="••••••••"
                   autoComplete="current-password"
                 />
                 <button
@@ -245,28 +294,20 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
               <ErrorMessage name="password" component="div" className="mt-1 text-xs text-danger font-medium" />
             </div>
 
-            {/* Remember Me Checkbox & Forgot Password Link */}
-            <div className="flex items-center justify-between pt-0.5">
-              <label htmlFor="modal-rememberMe" className="flex items-center gap-2 text-sm text-text-secondary cursor-pointer select-none hover:text-text">
-                <Field
-                  type="checkbox"
-                  id="modal-rememberMe"
-                  name="rememberMe"
-                  className="h-4 w-4 rounded border-border text-action accent-action focus:ring-action/20 cursor-pointer"
-                />
-                <span>Remember me</span>
+            {/* Keep me signed in Checkbox */}
+            <div className="flex items-center gap-2 pt-0.5">
+              <Field
+                type="checkbox"
+                id="modal-rememberMe"
+                name="rememberMe"
+                className="h-4 w-4 rounded border-border text-brand accent-brand focus:ring-brand/20 cursor-pointer"
+              />
+              <label htmlFor="modal-rememberMe" className="text-xs sm:text-sm text-text-secondary cursor-pointer select-none hover:text-text">
+                Keep me signed in
               </label>
-
-              <button
-                type="button"
-                onClick={() => setView('forgot-password')}
-                className="text-xs font-semibold text-action hover:underline cursor-pointer bg-transparent border-0 p-0"
-              >
-                Forgot password?
-              </button>
             </div>
 
-            {/* reCAPTCHA v2 Component: căn giữa, viền, background nhẹ */}
+            {/* ✅ reCAPTCHA v2 Component của bạn */}
             <div className="flex flex-col gap-1.5 my-1">
               <div className="flex justify-center">
                 <ReCAPTCHA
@@ -284,34 +325,53 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
               )}
             </div>
 
-            {/* Nút Sign In: disabled khi !captchaVerified */}
+            {/* ✅ Nút LOGIN: Gộp style của đồng đội + logic disabled !captchaVerified của bạn */}
             <button
               type="submit"
-              className={`btn w-full h-11 text-base font-semibold shadow-xs transition-colors ${
-                !captchaVerified || isSubmitting || (lockoutRemaining ?? 0) > 0
-                  ? '!bg-gray-400 !cursor-not-allowed text-white opacity-90'
-                  : 'btn-primary cursor-pointer'
-              }`}
+              className={`w-full h-11 sm:h-12 bg-brand hover:bg-[#e05610] text-white font-bold text-sm tracking-wider uppercase rounded-xl shadow-xs cursor-pointer mt-3 transition-colors flex items-center justify-center ${!captchaVerified || isSubmitting || (lockoutRemaining ?? 0) > 0
+                ? '!bg-gray-400 !cursor-not-allowed opacity-60'
+                : ''
+                }`}
               disabled={!captchaVerified || isSubmitting || (lockoutRemaining ?? 0) > 0}
             >
               {(lockoutRemaining ?? 0) > 0
                 ? `Try again in ${formatCountdown(lockoutRemaining ?? 0)}`
                 : isSubmitting
                   ? 'Signing in...'
-                  : 'Sign In'}
+                  : 'LOGIN'}
             </button>
           </Form>
         )}
       </Formik>
 
-      <div className="mt-6 pt-5 border-t border-border text-center text-sm text-text-secondary">
-        Don&apos;t have an account?{' '}
+      {/* OR Divider */}
+      <div className="relative my-4 flex items-center justify-center">
+        <div className="border-t border-border w-full" />
+        <span className="bg-surface px-3 text-[11px] font-semibold tracking-wider text-text-secondary uppercase absolute">
+          OR
+        </span>
+      </div>
+
+      {/* ✅ Google OAuth Login Button của đồng đội */}
+      <div className="flex justify-center w-full [&>div]:w-full [&_iframe]:!w-full [&_iframe]:!max-w-full">
+        <GoogleLogin
+          onSuccess={handleGoogleSuccess}
+          onError={() => setAlertError('Google sign in failed. Please try again.')}
+          shape="pill"
+          theme="outline"
+          width="100%"
+        />
+      </div>
+
+      {/* Footer: Register Link */}
+      <div className="mt-5 pt-4 border-t border-border/60 text-center text-xs sm:text-sm text-text-secondary">
+        No account yet?{' '}
         <button
           type="button"
           onClick={() => setView('register')}
-          className="text-action font-semibold hover:underline cursor-pointer ml-1 bg-transparent border-0 p-0"
+          className="text-brand font-semibold hover:underline cursor-pointer ml-1 bg-transparent border-0 p-0"
         >
-          Create one now
+          Register Now
         </button>
       </div>
     </div>
