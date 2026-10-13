@@ -18,6 +18,7 @@ import type {
 import { ApiError } from '../client/errors'
 import { tokenStore } from '../client/tokenStore'
 import { mockDelay, resource, type PasswordResetRecord, type UserRecord } from './store'
+import { jwtDecode } from 'jwt-decode'
 import {
   validateForgotPassword,
   validateLogin,
@@ -228,6 +229,63 @@ export async function login(body: LoginBody): Promise<LoginResult> {
   }
 
   writeSession(user.id, body.rememberMe !== false)
+  return {
+    accessToken: issueAccessToken(user),
+    expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+    user: { id: user.id, email: user.email, fullName: user.fullName, roles: user.roles, status: user.status },
+  }
+}
+
+interface GoogleJwtPayload {
+  email: string
+  name?: string
+  picture?: string
+  sub: string
+}
+
+// POST /auth/google — mock Google login
+export async function loginWithGoogle(credential: string): Promise<LoginResult> {
+  await mockDelay()
+  let payload: GoogleJwtPayload = {
+    email: 'google.user@example.com',
+    name: 'Google User',
+    sub: 'google-sub-id',
+  }
+  try {
+    payload = jwtDecode<GoogleJwtPayload>(credential)
+  } catch {
+    // fallback if credential cannot be parsed
+  }
+
+  let user = await findUserByEmail(payload.email)
+  if (!user) {
+    user = await users.create({
+      email: payload.email,
+      fullName: payload.name || 'Google User',
+      password: '',
+      phoneNumber: '',
+      identityNumber: '',
+      address: '',
+      gender: 'OTHER',
+      dateOfBirth: '2000-01-01',
+      avatarUrl: payload.picture || '/mock-images/avatar-minh.jpg',
+      roles: ['BUYER'],
+      status: 'ACTIVE',
+      trustLevel: 'STANDARD',
+      reputationScore: 50,
+      failedLoginAttempts: 0,
+      lockedUntil: null,
+      createdAt: new Date().toISOString(),
+    })
+  } else if (user.status !== 'ACTIVE') {
+    throw new ApiError({
+      statusCode: 403,
+      errorCode: 'FORBIDDEN',
+      message: 'Your account has been suspended. Please contact support.',
+    })
+  }
+
+  writeSession(user.id, true)
   return {
     accessToken: issueAccessToken(user),
     expiresIn: ACCESS_TOKEN_TTL_SECONDS,

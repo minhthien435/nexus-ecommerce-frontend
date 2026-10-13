@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { Formik, Form, Field, ErrorMessage, type FormikHelpers } from 'formik'
 import * as Yup from 'yup'
+import { GoogleLogin } from '@react-oauth/google'
 import { useAuth } from '@/hooks/useAuth'
 import { ROUTES } from '@/constants/routes'
 import { getEmailDomainError } from '@/utils/validators'
@@ -21,10 +22,23 @@ function formatCountdown(seconds: number) {
 }
 
 export default function LoginForm() {
-  const { login } = useAuth()
+  const { login, loginWithGoogle } = useAuth()
+  const navigate = useNavigate()
   const [showPassword, setShowPassword] = useState(false)
   const [alertError, setAlertError] = useState<string | null>(null)
   const [lockoutRemaining, setLockoutRemaining] = useState<number | null>(null)
+
+  const handleGoogleSuccess = async (credentialResponse: { credential?: string }) => {
+    if (!credentialResponse.credential) return
+    setAlertError(null)
+    try {
+      await loginWithGoogle(credentialResponse.credential)
+      navigate(ROUTES.home)
+    } catch (e) {
+      const error = toApiError(e)
+      setAlertError(error?.message || 'Failed to sign in with Google.')
+    }
+  }
 
   useEffect(() => {
     if (!lockoutRemaining || lockoutRemaining <= 0) return
@@ -94,26 +108,39 @@ export default function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-[400px]">
-      <h1 className="text-2xl font-bold text-text mb-2">Log in</h1>
-      <p className="text-sm text-text-secondary mb-6 leading-normal">
-        Welcome back! Enter your details to access your account and bids.
-      </p>
+    <div className="w-full">
+      <div className="mb-5 text-center">
+        <h2 className="text-2xl font-bold tracking-tight text-text">Login</h2>
+        <p className="mt-1 text-xs sm:text-sm text-text-secondary">
+          Welcome back! Enter your credentials to continue.
+        </p>
+      </div>
 
       {alertError && (
-        <div className="flex items-start justify-between gap-3 p-3.5 mb-5 rounded bg-red-50 border border-red-200 text-red-700 text-sm" role="alert">
-          <div>
-            <p className="m-0">{alertError}</p>
+        <div
+          role="alert"
+          aria-live="polite"
+          className="mb-4 flex items-start gap-3 rounded-xl border border-danger/30 bg-danger/10 p-3 text-xs sm:text-sm text-danger"
+        >
+          <svg className="h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+            <path
+              fillRule="evenodd"
+              d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+              clipRule="evenodd"
+            />
+          </svg>
+          <div className="flex-1">
+            <p className="font-medium">{alertError}</p>
             {lockoutRemaining != null && lockoutRemaining > 0 && (
-              <p className="mt-1 font-semibold">
-                Try again in: {formatCountdown(lockoutRemaining ?? 0)}
+              <p className="mt-0.5 text-xs opacity-90">
+                Try again in: <strong>{formatCountdown(lockoutRemaining ?? 0)}</strong>
               </p>
             )}
           </div>
           {!lockoutRemaining && (
             <button
               type="button"
-              className="text-lg leading-none text-red-700 hover:text-red-900 cursor-pointer"
+              className="text-lg leading-none text-danger hover:opacity-80 cursor-pointer bg-transparent border-0"
               onClick={() => setAlertError(null)}
               aria-label="Dismiss error"
             >
@@ -129,91 +156,157 @@ export default function LoginForm() {
         onSubmit={handleSubmit}
       >
         {({ isSubmitting, errors, touched, values, setFieldValue }) => (
-          <Form className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="email" className="text-sm font-semibold text-text">Email address</label>
-              <Field
-                type="email"
-                id="email"
-                name="email"
-                list="login-email-suggestions"
-                className={`w-full h-10 px-3 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action ${
-                  touched.email && errors.email ? 'border-danger' : 'border-border'
-                }`}
-                placeholder="name@example.com"
-                autoComplete="email"
-              />
+          <Form className="space-y-4" noValidate>
+            <div>
+              <label htmlFor="email" className="block text-xs font-semibold tracking-wider text-text-secondary uppercase mb-1.5">
+                USERNAME
+              </label>
+              <div className="relative">
+                <svg
+                  className="text-text-secondary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <Field
+                  type="email"
+                  id="email"
+                  name="email"
+                  className={`w-full h-11 pl-10 pr-3.5 border rounded-xl text-sm bg-surface text-text placeholder:text-text-secondary/50 transition-all outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand ${
+                    touched.email && errors.email ? 'border-danger' : 'border-border'
+                  }`}
+                  placeholder="buyer@nexus.vn"
+                  autoComplete="email"
+                />
+              </div>
               <EmailSuggestions
                 value={values.email}
                 onChange={(val) => setFieldValue('email', val)}
                 datalistId="login-email-suggestions"
                 lang="en"
               />
-              <ErrorMessage name="email" component="div" className="text-xs text-danger font-medium" />
+              <ErrorMessage name="email" component="div" className="mt-1 text-xs text-danger font-medium" />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <label htmlFor="password" className="text-sm font-semibold text-text">Password</label>
-                <Link to={ROUTES.forgotPassword} className="text-xs font-semibold text-action hover:underline">
-                  Forgot password?
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="password" className="text-xs font-semibold tracking-wider text-text-secondary uppercase">
+                  PASSWORD
+                </label>
+                <Link to={ROUTES.forgotPassword} className="text-xs font-semibold text-brand hover:underline cursor-pointer">
+                  Forgot Password?
                 </Link>
               </div>
               <div className="relative">
+                <svg
+                  className="text-text-secondary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
                 <Field
                   type={showPassword ? 'text' : 'password'}
                   id="password"
                   name="password"
-                  className={`w-full h-10 pl-3 pr-10 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action ${
+                  className={`w-full h-11 pl-10 pr-10 border rounded-xl text-sm bg-surface text-text placeholder:text-text-secondary/50 transition-all outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand ${
                     touched.password && errors.password ? 'border-danger' : 'border-border'
                   }`}
-                  placeholder="Enter your password"
+                  placeholder="••••••••"
                   autoComplete="current-password"
                 />
                 <button
                   type="button"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text cursor-pointer p-1 bg-transparent border-0 flex items-center justify-center"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? (
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
                       <line x1="1" y1="1" x2="23" y2="23" />
                     </svg>
                   ) : (
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                       <circle cx="12" cy="12" r="3" />
                     </svg>
                   )}
                 </button>
               </div>
-              <ErrorMessage name="password" component="div" className="text-xs text-danger font-medium" />
+              <ErrorMessage name="password" component="div" className="mt-1 text-xs text-danger font-medium" />
             </div>
 
+            {/* Keep me signed in Checkbox */}
+            <div className="flex items-center gap-2 pt-0.5">
+              <input
+                type="checkbox"
+                id="rememberMe"
+                name="rememberMe"
+                defaultChecked
+                className="h-4 w-4 rounded border-border text-brand accent-brand focus:ring-brand/20 cursor-pointer"
+              />
+              <label htmlFor="rememberMe" className="text-xs sm:text-sm text-text-secondary cursor-pointer select-none hover:text-text">
+                Keep me signed in
+              </label>
+            </div>
+
+            {/* Big Orange LOGIN Button */}
             <button
               type="submit"
-              className="btn btn-primary w-full mt-2"
+              className="w-full h-11 sm:h-12 bg-brand hover:bg-[#e05610] text-white font-bold text-sm tracking-wider uppercase rounded-xl shadow-xs cursor-pointer mt-3 transition-colors flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed"
               disabled={isSubmitting || (lockoutRemaining ?? 0) > 0}
             >
               {(lockoutRemaining ?? 0) > 0
                 ? `Try again in ${formatCountdown(lockoutRemaining ?? 0)}`
                 : isSubmitting
-                  ? 'Logging in...'
-                  : 'Log in'}
+                  ? 'Signing in...'
+                  : 'LOGIN'}
             </button>
           </Form>
         )}
       </Formik>
 
-      <div className="mt-6 pt-5 border-t border-border text-center text-sm text-text-secondary">
-        <p className="m-0">
-          No account yet?{' '}
-          <Link to={ROUTES.register} className="text-action font-semibold hover:underline">
-            Register
-          </Link>
-        </p>
+      {/* OR Divider */}
+      <div className="relative my-4 flex items-center justify-center">
+        <div className="border-t border-border w-full" />
+        <span className="bg-surface px-3 text-[11px] font-semibold tracking-wider text-text-secondary uppercase absolute">
+          OR
+        </span>
+      </div>
+
+      {/* Google OAuth Login Button */}
+      <div className="flex justify-center w-full [&>div]:w-full [&_iframe]:!w-full [&_iframe]:!max-w-full">
+        <GoogleLogin
+          onSuccess={handleGoogleSuccess}
+          onError={() => setAlertError('Google sign in failed. Please try again.')}
+          shape="pill"
+          theme="outline"
+          width="100%"
+        />
+      </div>
+
+      {/* Footer: Register Link (Without "view without account") */}
+      <div className="mt-5 pt-4 border-t border-border/60 text-center text-xs sm:text-sm text-text-secondary">
+        No account yet?{' '}
+        <Link to={ROUTES.register} className="text-brand font-semibold hover:underline cursor-pointer ml-1">
+          Register Now
+        </Link>
       </div>
     </div>
   )
