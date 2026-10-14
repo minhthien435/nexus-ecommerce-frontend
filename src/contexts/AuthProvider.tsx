@@ -3,6 +3,10 @@ import { authApi } from '@/api'
 import type { LoginBody, User } from '@/types'
 import { AuthContext, type AuthStatus } from './AuthContext'
 
+// Khôi phục phiên đúng MỘT lần mỗi lần tải trang. Ở chế độ dev, StrictMode chạy effect 2 lần;
+// nếu gọi restoreSession 2 lần sẽ gửi 2 yêu cầu refresh cùng một token và BE huỷ cả phiên.
+let sessionRestore: Promise<User | null> | null = null
+
 // Giữ trạng thái đăng nhập cho toàn app.
 // status: 'loading' (đang khôi phục phiên) | 'authenticated' | 'guest'
 export default function AuthProvider({ children }: { children: ReactNode }) {
@@ -11,7 +15,8 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true
-    authApi.restoreSession().then((me) => {
+    sessionRestore ??= authApi.restoreSession()
+    sessionRestore.then((me) => {
       if (!active) return
       setUser(me)
       setStatus(me ? 'authenticated' : 'guest')

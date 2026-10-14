@@ -1,4 +1,4 @@
-import type { ApiEnvelope } from '@/types'
+import type { ApiEnvelope, RefreshResult } from '@/types'
 import { ApiError } from './errors'
 import { tokenStore } from './tokenStore'
 import { ENDPOINTS } from '../endpoints'
@@ -21,15 +21,30 @@ export interface RequestOptions {
 
 type MethodOptions = Omit<RequestOptions, 'method' | 'body'>
 
-let refreshing: Promise<boolean> | null = null
+let refreshing: Promise<ApiEnvelope<RefreshResult>> | null = null
 
-// Gọi /auth/refresh một lần duy nhất dù nhiều request cùng dính 401
+/**
+ * Gọi /auth/refresh, nhưng KHÔNG BAO GIỜ gửi 2 yêu cầu cùng lúc: ai gọi trong lúc đang có yêu cầu dở
+ * thì dùng chung kết quả. BE xoay vòng refresh token (mỗi token dùng 1 lần) và coi token cũ bị gửi lại là
+ * bị đánh cắp, huỷ cả phiên. Hai yêu cầu song song (mở trang + request dính 401, nhiều request cùng dính 401,
+ * StrictMode chạy effect 2 lần) sẽ làm mất phiên ở lần mở trang sau.
+ */
+export function refreshSession() {
+  refreshing ??= request<RefreshResult>(ENDPOINTS.auth.refresh, {
+    method: 'POST',
+    auth: false,
+    retry: false,
+  }).finally(() => {
+    refreshing = null
+  })
+  return refreshing
+}
+
+// Request dính 401: làm mới access token rồi thử lại. Hết phiên thì báo cho AuthProvider.
 function refreshAccessToken() {
-  refreshing ??= fetch(`${BASE_URL}${ENDPOINTS.auth.refresh}`, { method: 'POST', credentials: 'include' })
-    .then(async (res) => {
-      const payload = (await res.json().catch(() => null)) as ApiEnvelope<{ accessToken: string }> | null
-      if (!res.ok || !payload?.success) throw ApiError.from(payload, res.status)
-      tokenStore.set(payload.data.accessToken)
+  return refreshSession()
+    .then(({ data }) => {
+      tokenStore.set(data.accessToken)
       return true
     })
     .catch(() => {
@@ -37,10 +52,6 @@ function refreshAccessToken() {
       window.dispatchEvent(new CustomEvent('auth:expired'))
       return false
     })
-    .finally(() => {
-      refreshing = null
-    })
-  return refreshing
 }
 
 function buildUrl(path: string, params?: QueryParams) {

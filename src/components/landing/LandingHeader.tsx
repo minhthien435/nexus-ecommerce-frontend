@@ -31,7 +31,10 @@ export default function LandingHeader() {
           </Link>
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          {status === 'authenticated' ? (
+          {status === 'loading' ? (
+            // Đang kiểm tra phiên: chưa biết là khách hay đã đăng nhập, không hiện nút Log in để tránh nhấp nháy
+            <span className="skeleton h-8 w-[150px]" aria-hidden="true" />
+          ) : status === 'authenticated' ? (
             <Link to={ROUTES.home} className="btn btn-primary btn-sm">
               Go to marketplace
             </Link>

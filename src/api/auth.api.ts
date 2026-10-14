@@ -12,7 +12,7 @@ import type {
   VerifyOtpBody,
 } from '@/types'
 import { ApiError } from './client/errors'
-import { http } from './client/http'
+import { http, refreshSession } from './client/http'
 import { tokenStore } from './client/tokenStore'
 import { ENDPOINTS } from './endpoints'
 
@@ -50,8 +50,9 @@ export async function loginWithGoogle(credential: string) {
   return data
 }
 
-export async function refresh() {
-  const { data } = await http.post<RefreshResult>(ENDPOINTS.auth.refresh, undefined, { auth: false })
+// Dùng chung một yêu cầu refresh với http client (không bao giờ gửi 2 yêu cầu song song, xem refreshSession)
+export async function refresh(): Promise<RefreshResult> {
+  const { data } = await refreshSession()
   tokenStore.set(data.accessToken)
   return data
 }

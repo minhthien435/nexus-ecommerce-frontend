@@ -79,7 +79,10 @@ export default function Header() {
             Live Auctions
           </a>
 
-          {status === 'authenticated' ? (
+          {status === 'loading' ? (
+            // Đang kiểm tra phiên: chưa biết là khách hay đã đăng nhập, không hiện nút Log in để tránh nhấp nháy
+            <span className="skeleton h-8 w-[150px]" aria-hidden="true" />
+          ) : status === 'authenticated' ? (
             <>
               <span className="max-w-40 truncate font-medium max-md:hidden">Hi, {user?.fullName}</span>
               <button type="button" className="btn btn-secondary btn-sm cursor-pointer" onClick={handleLogout}>
