@@ -205,7 +205,7 @@ export default function LoginForm() {
           <Form className="space-y-4" noValidate>
             <div>
               <label htmlFor="email" className="block text-xs font-semibold tracking-wider text-text-secondary uppercase mb-1.5">
-                USERNAME
+                EMAIL
               </label>
               <div className="relative">
                 <svg
@@ -219,8 +219,8 @@ export default function LoginForm() {
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 >
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                  <polyline points="22,6 12,13 2,6" />
                 </svg>
                 <Field
                   type="email"
@@ -228,7 +228,7 @@ export default function LoginForm() {
                   name="email"
                   className={`w-full h-11 pl-10 pr-3.5 border rounded-xl text-sm bg-surface text-text placeholder:text-text-secondary/50 transition-all outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand ${touched.email && errors.email ? 'border-danger' : 'border-border'
                     }`}
-                  placeholder="buyer@nexus.vn"
+                  placeholder="email@gmail.com"
                   autoComplete="email"
                 />
               </div>

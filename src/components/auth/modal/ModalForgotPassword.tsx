@@ -236,19 +236,6 @@ export default function ModalForgotPassword() {
                   {isSubmitting ? 'SENDING CODE...' : 'SEND VERIFICATION CODE'}
                 </button>
 
-                {/* Link to Enter code directly */}
-                <div className="text-center pt-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAlertError(null)
-                      setView('verify-otp')
-                    }}
-                    className="text-xs sm:text-sm text-text-secondary hover:text-brand cursor-pointer transition-colors bg-transparent border-0 p-0"
-                  >
-                    Already have a code? <span className="font-semibold text-brand">Enter it now &gt;</span>
-                  </button>
-                </div>
               </Form>
             )}
           </Formik>
@@ -504,19 +491,31 @@ export default function ModalForgotPassword() {
                   {isSubmitting ? 'RESETTING PASSWORD...' : 'RESET PASSWORD'}
                 </button>
 
-                {/* Back to Email link */}
-                <div className="text-center pt-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAlertError(null)
-                      setView('forgot-password')
-                    }}
-                    className="text-xs sm:text-sm text-text-secondary hover:text-text cursor-pointer transition-colors bg-transparent border-0 p-0"
+                {/* Back to Email button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAlertError(null)
+                    setView('forgot-password')
+                  }}
+                  disabled={isSubmitting}
+                  className="group w-full h-11 sm:h-12 border border-border hover:border-brand/60 bg-surface hover:bg-brand-tint/30 text-text hover:text-brand font-semibold text-sm rounded-xl shadow-xs cursor-pointer mt-2.5 transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  <svg
+                    className="w-4 h-4 text-text-secondary group-hover:text-brand transition-all group-hover:-translate-x-0.5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
                   >
-                    ← Back to Email
-                  </button>
-                </div>
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                    />
+                  </svg>
+                  <span>Back to Email</span>
+                </button>
               </Form>
             )}
           </Formik>

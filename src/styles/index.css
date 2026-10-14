@@ -221,3 +221,19 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+/* Tắt nút xem mật khẩu mặc định của Edge / IE / WebKit để không bị 2 con mắt */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+input::-webkit-credentials-auto-fill-button,
+input::-webkit-contacts-auto-fill-button {
+  visibility: hidden !important;
+  pointer-events: none !important;
+  position: absolute !important;
+  right: 0 !important;
+}

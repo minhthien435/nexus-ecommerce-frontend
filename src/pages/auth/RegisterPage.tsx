@@ -110,7 +110,7 @@ export default function RegisterPage() {
                     type="text"
                     id="fullName"
                     name="fullName"
-                    className={`w-full h-10 px-3 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action ${
+                    className={`w-full h-10 px-3 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action [&::-ms-reveal]:hidden [&::-ms-clear]:hidden ${
                       touched.fullName && errors.fullName ? 'border-danger' : 'border-border'
                     }`}
                     placeholder="Enter your full name"
@@ -126,7 +126,7 @@ export default function RegisterPage() {
                     id="email"
                     name="email"
                     list="register-email-suggestions"
-                    className={`w-full h-10 px-3 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action ${
+                    className={`w-full h-10 px-3 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action [&::-ms-reveal]:hidden [&::-ms-clear]:hidden ${
                       touched.email && errors.email ? 'border-danger' : 'border-border'
                     }`}
                     placeholder="name@example.com"
@@ -147,7 +147,7 @@ export default function RegisterPage() {
                     type="tel"
                     id="phoneNumber"
                     name="phoneNumber"
-                    className={`w-full h-10 px-3 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action ${
+                    className={`w-full h-10 px-3 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action [&::-ms-reveal]:hidden [&::-ms-clear]:hidden ${
                       touched.phoneNumber && errors.phoneNumber ? 'border-danger' : 'border-border'
                     }`}
                     placeholder="e.g. 0912345678"
@@ -163,7 +163,7 @@ export default function RegisterPage() {
                       type={showPassword ? 'text' : 'password'}
                       id="password"
                       name="password"
-                      className={`w-full h-10 pl-3 pr-10 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action ${
+                      className={`w-full h-10 pl-3 pr-10 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action [&::-ms-reveal]:hidden [&::-ms-clear]:hidden ${
                         touched.password && errors.password ? 'border-danger' : 'border-border'
                       }`}
                       placeholder="Create a password"
@@ -198,7 +198,7 @@ export default function RegisterPage() {
                       type={showConfirmPassword ? 'text' : 'password'}
                       id="confirmPassword"
                       name="confirmPassword"
-                      className={`w-full h-10 pl-3 pr-10 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action ${
+                      className={`w-full h-10 pl-3 pr-10 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action [&::-ms-reveal]:hidden [&::-ms-clear]:hidden ${
                         touched.confirmPassword && errors.confirmPassword ? 'border-danger' : 'border-border'
                       }`}
                       placeholder="Confirm your password"
