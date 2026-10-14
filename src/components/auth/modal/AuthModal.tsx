@@ -86,7 +86,7 @@ export default function AuthModal() {
               </div>
               <div className="flex flex-col text-left leading-tight">
                 <span className="text-xs font-bold tracking-wider text-white uppercase">NEXUS</span>
-                <span className="text-[8px] font-semibold tracking-widest text-stone-300 uppercase">ECOMMERCE &amp; AUCTION</span>
+                <span className="text-[8px] font-semibold tracking-widest text-stone-300 uppercase">ECOMMERCE</span>
               </div>
             </div>
           </div>
