@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react'
 import { Link } from 'react-router'
+import { toApiError } from '@/api'
 import { cn } from '@/utils/cn'
 import Icon from './Icon'
 
@@ -95,7 +96,7 @@ const STATE_BOX = 'flex flex-col items-center gap-2 rounded border border-dashed
 
 // Thông báo lỗi kèm nút thử lại, dùng khi gọi API thất bại
 export function SectionError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
-  const message = error instanceof Error ? error.message : null
+  const message = error ? toApiError(error).message : null
   return (
     <div className={STATE_BOX} role="alert">
       <Icon name="error" className="text-[32px] text-danger" />

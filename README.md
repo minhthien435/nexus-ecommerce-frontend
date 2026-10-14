@@ -108,6 +108,10 @@ Ví dụ module `cart`:
   - Không dùng `any`. Lỗi bắt trong `catch` có kiểu `unknown`, đổi sang `ApiError` bằng `toApiError(e)` từ `@/api`.
   - Form Formik: khai báo kiểu giá trị form (`interface LoginValues`) và dùng `FormikHelpers<LoginValues>` cho hàm submit.
   - Chạy `npm run typecheck` trước khi tạo Merge Request.
+- **Không bao giờ hiện lỗi kỹ thuật ra giao diện** (ví dụ `property phoneNumber should not exist`, lỗi 500, stack trace):
+  - Lỗi trong `catch` luôn đổi bằng `toApiError(e)` rồi hiện `error.message` hoặc `error.fieldErrors`. Hai giá trị này đã được lọc trong `api/client/errors.ts`.
+  - Không hiện `error.detail`, `e.message` của lỗi JavaScript hay nguyên payload từ server. Câu gốc chỉ in ra console khi chạy dev.
+  - Trang bị lỗi lúc chạy sẽ hiện `RouteErrorPage` (đã gắn `errorElement` trong router), không hiện màn hình lỗi mặc định.
 - **Import bằng alias `@/`** (trỏ tới `src/`), ví dụ `import { ROUTES } from '@/constants/routes'`. Tránh `../../..`.
 - **Không viết cứng đường dẫn trang**, dùng `ROUTES.login`, `ROUTES.product(slug)`... Chuyển trang bằng `<Link>` hoặc `useNavigate()` của `react-router`.
 - **Style bằng Tailwind CSS v4** (cấu hình trong `styles/index.css`, không có `tailwind.config.js`):

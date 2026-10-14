@@ -8,6 +8,7 @@ import LoginPage from '@/pages/auth/LoginPage'
 import RegisterPage from '@/pages/auth/RegisterPage'
 import ComingSoonPage from '@/pages/errors/ComingSoonPage'
 import NotFoundPage from '@/pages/errors/NotFoundPage'
+import RouteErrorPage from '@/pages/errors/RouteErrorPage'
 import HomePage from '@/pages/home/HomePage'
 import LandingPage from '@/pages/landing/LandingPage'
 
@@ -36,10 +37,12 @@ export const router = createBrowserRouter([
   {
     // Landing page: header không có thanh tìm kiếm, có dải thông báo chạy chữ
     element: <LandingLayout />,
+    errorElement: <RouteErrorPage />,
     children: [{ path: ROUTES.landing, element: <LandingPage /> }],
   },
   {
     element: <MainLayout />,
+    errorElement: <RouteErrorPage />,
     children: [
       { path: ROUTES.home, element: <HomePage /> },
       ...PLANNED_PATHS.map((path) => ({ path, element: <ComingSoonPage /> })),
@@ -48,6 +51,7 @@ export const router = createBrowserRouter([
   },
   {
     element: <AuthLayout />,
+    errorElement: <RouteErrorPage />,
     children: [
       { path: ROUTES.login, element: <LoginPage /> },
       { path: ROUTES.register, element: <RegisterPage /> },

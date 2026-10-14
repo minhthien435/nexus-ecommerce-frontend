@@ -145,11 +145,11 @@ function remoteResource<T extends { id: string }>(name: string): Resource<T> {
         headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
       })
     } catch {
-      throw new ApiError({ statusCode: 503, errorCode: 'MOCK_UNAVAILABLE', message: 'Không gọi được mockapi.io' })
+      throw new ApiError({ statusCode: 503, errorCode: 'MOCK_UNAVAILABLE', message: 'Could not connect to the server. Please try again.' })
     }
     // mockapi.io trả 404 cho cả "không có bản ghi" lẫn danh sách rỗng
     if (res.status === 404) return null
-    if (!res.ok) throw new ApiError({ statusCode: res.status, message: `mockapi.io lỗi ${res.status}` })
+    if (!res.ok) throw new ApiError({ statusCode: res.status, message: 'Could not load data. Please try again.' })
     return res.json() as Promise<R>
   }
 

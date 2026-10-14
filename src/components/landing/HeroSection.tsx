@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { landingApi } from '@/api'
+import { landingApi, toApiError } from '@/api'
 import CountdownChip from '@/components/auction/CountdownChip'
 import { TRUST_LEVELS } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
@@ -178,7 +178,7 @@ function SpotlightAuction() {
         setError(null)
         setAuction({ ...data, extensionCount: 0 })
       })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not load auction'))
+      .catch((e: unknown) => setError(toApiError(e).message))
   }, [])
 
   useEffect(load, [load])

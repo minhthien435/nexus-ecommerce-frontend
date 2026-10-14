@@ -15,6 +15,7 @@ type ErrorPayload = (Omit<Partial<ApiErrorInit>, 'message'> & { message?: string
 const FRIENDLY_MESSAGES = {
   validation: 'Some information is not valid. Please check the form and try again.',
   server: 'Something went wrong on our side. Please try again in a moment.',
+  unexpected: 'Something went wrong. Please try again.',
 } as const
 
 // Câu báo lỗi kỹ thuật của class-validator / NestJS / database, ví dụ "property phoneNumber should not exist"
@@ -35,16 +36,18 @@ export class ApiError extends Error {
   errors: FieldError[]
   data: unknown
   /** Câu lỗi gốc từ server, chỉ dùng để debug (console), không hiển thị cho người dùng */
-  detail: string | null = null
+  detail: string | null
 
   constructor({
     statusCode = 500,
     errorCode = 'INTERNAL_SERVER_ERROR',
-    message = 'An error occurred',
+    message = FRIENDLY_MESSAGES.unexpected,
     errors = [],
     data = null,
   }: ApiErrorInit = {}) {
-    super(message)
+    // Mọi ApiError (từ server, mock hay code) đều qua bước lọc này trước khi tới giao diện
+    super(toUserMessage(statusCode, message) ?? FRIENDLY_MESSAGES.unexpected)
+    this.detail = message
     this.name = 'ApiError'
     this.statusCode = statusCode
     this.errorCode = errorCode
@@ -83,8 +86,14 @@ export const isApiError = (error: unknown): error is ApiError => error instanceo
 /**
  * Đổi giá trị bắt được trong catch (kiểu unknown) thành ApiError để đọc statusCode, fieldErrors...
  *   catch (e) { const error = toApiError(e); setErrors(error.fieldErrors) }
+ * Lỗi không đến từ API (lỗi JavaScript, thư viện) KHÔNG đưa câu gốc ra giao diện: message là câu chung,
+ * câu gốc nằm trong detail và chỉ in ra console khi chạy dev.
  */
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error
-  return new ApiError({ message: error instanceof Error ? error.message : undefined })
+  // statusCode 0: lỗi phía trình duyệt, không phải lỗi máy chủ
+  const apiError = new ApiError({ statusCode: 0, errorCode: 'CLIENT_ERROR', message: FRIENDLY_MESSAGES.unexpected })
+  apiError.detail = error instanceof Error ? error.message : String(error)
+  if (import.meta.env.DEV) console.warn('[unexpected error]', error)
+  return apiError
 }
