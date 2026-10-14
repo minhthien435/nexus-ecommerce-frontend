@@ -15,8 +15,17 @@ import { http } from './client/http'
 import { tokenStore } from './client/tokenStore'
 import { ENDPOINTS } from './endpoints'
 
+// RegisterDto của BE chỉ nhận email, password, fullName, phone (tuỳ chọn, 10 chữ số) và bật forbidNonWhitelisted:
+// gửi thừa trường nào là bị từ chối. Form vẫn dùng phoneNumber, confirmPassword; đổi tên và bỏ trường thừa ở đây.
+// Xem THUC_TAP/Huong_dan_sua_loi_payload_dang_ky_FE_BE.docx
 export async function register(body: RegisterBody) {
-  const { data } = await http.post<RegisterResult>(ENDPOINTS.auth.register, body, { auth: false })
+  const payload = {
+    email: body.email.trim(),
+    password: body.password,
+    fullName: body.fullName.trim(),
+    ...(body.phoneNumber && { phone: body.phoneNumber }),
+  }
+  const { data } = await http.post<RegisterResult>(ENDPOINTS.auth.register, payload, { auth: false })
   return data
 }
 
