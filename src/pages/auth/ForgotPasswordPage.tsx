@@ -6,7 +6,7 @@ import { authApi, toApiError } from '@/api'
 import { ROUTES } from '@/constants/routes'
 import { useToast } from '@/hooks/useToast'
 import Logo from '@/components/common/Logo'
-import { getEmailDomainError } from '@/utils/validators'
+import { getEmailDomainError, PATTERNS } from '@/utils/validators'
 import EmailSuggestions from '@/components/common/EmailSuggestions'
 
 type EmailValues = { email: string }
@@ -176,7 +176,10 @@ export default function ForgotPasswordPage() {
               <Formik
                 initialValues={{ otp: '' }}
                 validationSchema={Yup.object({
-                  otp: Yup.string().trim().required('Please enter the OTP code'),
+                  otp: Yup.string()
+                    .trim()
+                    .matches(PATTERNS.otp, 'OTP code must be 6 digits')
+                    .required('Please enter the OTP code'),
                 })}
                 onSubmit={handleStep2}
               >
@@ -215,7 +218,8 @@ export default function ForgotPasswordPage() {
                 initialValues={{ newPassword: '', confirmPassword: '' }}
                 validationSchema={Yup.object({
                   newPassword: Yup.string()
-                    .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, 'Min 8 characters, with uppercase, lowercase, and numbers')
+                    // BR-01: cùng quy tắc mật khẩu với đăng ký và Backend
+                    .matches(PATTERNS.password, 'Min 8 characters, with uppercase, lowercase, number and special character (!@#$%^&*)')
                     .required('Please enter a new password'),
                   confirmPassword: Yup.string()
                     .oneOf([Yup.ref('newPassword')], 'Passwords do not match')

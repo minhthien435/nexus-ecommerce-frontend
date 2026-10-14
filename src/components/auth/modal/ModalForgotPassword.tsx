@@ -5,7 +5,7 @@ import { authApi, toApiError } from '@/api'
 import { useAuthModal } from '@/hooks/useAuthModal'
 import { useToast } from '@/hooks/useToast'
 import { useCountdown } from '@/hooks/useCountdown'
-import { getEmailDomainError } from '@/utils/validators'
+import { getEmailDomainError, PATTERNS } from '@/utils/validators'
 import EmailSuggestions from '@/components/common/EmailSuggestions'
 
 const RESEND_COOLDOWN_SECONDS = 60
@@ -329,9 +329,11 @@ export default function ModalForgotPassword() {
             validationSchema={Yup.object().shape({
               otp: Yup.string()
                 .trim()
+                .matches(PATTERNS.otp, 'Verification code must be 6 digits')
                 .required('Verification code is required'),
+              // BR-01: cùng quy tắc mật khẩu với đăng ký và Backend
               newPassword: Yup.string()
-                .min(6, 'Password must be at least 6 characters')
+                .matches(PATTERNS.password, 'Min 8 characters, with uppercase, lowercase, number and special character (!@#$%^&*)')
                 .required('New password is required'),
               confirmPassword: Yup.string()
                 .oneOf([Yup.ref('newPassword')], 'Passwords do not match')
