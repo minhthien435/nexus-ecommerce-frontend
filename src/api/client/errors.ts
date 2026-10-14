@@ -8,14 +8,34 @@ export interface ApiErrorInit {
   data?: unknown
 }
 
-/** Envelope lỗi do BE (hoặc mock) trả về, có thể thiếu field */
-type ErrorPayload = Partial<ApiErrorInit> | null | undefined
+/** Envelope lỗi do BE (hoặc mock) trả về, có thể thiếu field. NestJS trả message dạng mảng khi validate lỗi. */
+type ErrorPayload = (Omit<Partial<ApiErrorInit>, 'message'> & { message?: string | string[] }) | null | undefined
+
+// Thông báo hiện cho người dùng. Không bao giờ đưa nguyên văn lỗi kỹ thuật của server ra giao diện.
+const FRIENDLY_MESSAGES = {
+  validation: 'Some information is not valid. Please check the form and try again.',
+  server: 'Something went wrong on our side. Please try again in a moment.',
+} as const
+
+// Câu báo lỗi kỹ thuật của class-validator / NestJS / database, ví dụ "property phoneNumber should not exist"
+const TECHNICAL_PATTERN =
+  /should not exist|must be (a|an) |must not be empty|must be longer|must match|is not allowed|Cannot (read|find)|Internal server error|QueryFailedError|duplicate key|violates|undefined|null value|\bat \S+:\d+/i
+
+/** Chọn câu thông báo an toàn để hiển thị; câu gốc vẫn giữ trong `detail` để debug */
+function toUserMessage(statusCode: number, raw: string | string[] | undefined): string | undefined {
+  if (statusCode >= 500) return FRIENDLY_MESSAGES.server
+  if (Array.isArray(raw)) return FRIENDLY_MESSAGES.validation
+  if (raw && TECHNICAL_PATTERN.test(raw)) return FRIENDLY_MESSAGES.validation
+  return raw
+}
 
 export class ApiError extends Error {
   statusCode: number
   errorCode: string
   errors: FieldError[]
   data: unknown
+  /** Câu lỗi gốc từ server, chỉ dùng để debug (console), không hiển thị cho người dùng */
+  detail: string | null = null
 
   constructor({
     statusCode = 500,
@@ -33,18 +53,27 @@ export class ApiError extends Error {
   }
 
   static from(payload: ErrorPayload, fallbackStatus: number) {
-    return new ApiError({
-      statusCode: payload?.statusCode ?? fallbackStatus,
+    const statusCode = payload?.statusCode ?? fallbackStatus
+    const raw = payload?.message
+    const error = new ApiError({
+      statusCode,
       errorCode: payload?.errorCode,
-      message: payload?.message,
+      message: toUserMessage(statusCode, raw),
       errors: payload?.errors ?? [],
       data: payload?.data ?? null,
     })
+    error.detail = Array.isArray(raw) ? raw.join('; ') : (raw ?? null)
+    if (import.meta.env.DEV && error.detail && error.detail !== error.message) {
+      console.warn(`[api] ${statusCode} ${error.errorCode}: ${error.detail}`)
+    }
+    return error
   }
 
   // Lỗi theo field dạng { email: 'Email không đúng định dạng' } để đổ thẳng vào form
   get fieldErrors(): Record<string, string> {
-    return Object.fromEntries(this.errors.map((e) => [e.field, e.message]))
+    return Object.fromEntries(
+      this.errors.map((e) => [e.field, TECHNICAL_PATTERN.test(e.message) ? 'This value is not valid.' : e.message]),
+    )
   }
 }
 
