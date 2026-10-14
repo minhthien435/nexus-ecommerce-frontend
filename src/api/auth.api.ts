@@ -11,6 +11,7 @@ import type {
   User,
   VerifyOtpBody,
 } from '@/types'
+import { ApiError } from './client/errors'
 import { http } from './client/http'
 import { tokenStore } from './client/tokenStore'
 import { ENDPOINTS } from './endpoints'
@@ -25,8 +26,16 @@ export async function register(body: RegisterBody) {
     fullName: body.fullName.trim(),
     ...(body.phoneNumber && { phone: body.phoneNumber }),
   }
-  const { data } = await http.post<RegisterResult>(ENDPOINTS.auth.register, payload, { auth: false })
-  return data
+  try {
+    const { data } = await http.post<RegisterResult>(ENDPOINTS.auth.register, payload, { auth: false })
+    return data
+  } catch (error) {
+    // BE báo lỗi theo tên trường của BE (phone); đổi lại tên trường của form để lỗi hiện đúng dưới ô nhập
+    if (error instanceof ApiError) {
+      error.errors = error.errors.map((e) => (e.field === 'phone' ? { ...e, field: 'phoneNumber' } : e))
+    }
+    throw error
+  }
 }
 
 export async function login(body: LoginBody) {
