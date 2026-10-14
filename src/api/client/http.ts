@@ -30,14 +30,19 @@ let refreshing: Promise<ApiEnvelope<RefreshResult>> | null = null
  * StrictMode chạy effect 2 lần) sẽ làm mất phiên ở lần mở trang sau.
  */
 export function refreshSession() {
-  refreshing ??= request<RefreshResult>(ENDPOINTS.auth.refresh, {
-    method: 'POST',
-    auth: false,
-    retry: false,
-  }).finally(() => {
+  refreshing ??= runAcrossTabsOneAtATime(() =>
+    request<RefreshResult>(ENDPOINTS.auth.refresh, { method: 'POST', auth: false, retry: false }),
+  ).finally(() => {
     refreshing = null
   })
   return refreshing
+}
+
+// Nhiều tab mở cùng lúc cũng phải refresh lần lượt: tab sau chờ tab trước nhận xong cookie mới rồi mới gửi.
+// Web Locks API dùng chung giữa các tab cùng origin; trình duyệt cũ không có thì chạy thẳng.
+function runAcrossTabsOneAtATime<T>(task: () => Promise<T>): Promise<T> {
+  if (typeof navigator === 'undefined' || !navigator.locks) return task()
+  return navigator.locks.request('nexus-auth-refresh', task) as Promise<T>
 }
 
 // Request dính 401: làm mới access token rồi thử lại. Hết phiên thì báo cho AuthProvider.

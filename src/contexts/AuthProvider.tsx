@@ -7,6 +7,14 @@ import { AuthContext, type AuthStatus } from './AuthContext'
 // nếu gọi restoreSession 2 lần sẽ gửi 2 yêu cầu refresh cùng một token và BE huỷ cả phiên.
 let sessionRestore: Promise<User | null> | null = null
 
+// Chrome có thể tải trước trang khi người dùng đang gõ địa chỉ (prerender). Nếu khôi phục phiên lúc đó rồi
+// trang bị bỏ, BE đã xoay token mà trình duyệt chưa chắc nhận cookie mới. Đợi tới khi trang thật sự được mở.
+function whenPageIsShown(): Promise<void> {
+  const doc = document as Document & { prerendering?: boolean }
+  if (!doc.prerendering) return Promise.resolve()
+  return new Promise((resolve) => doc.addEventListener('prerenderingchange', () => resolve(), { once: true }))
+}
+
 // Giữ trạng thái đăng nhập cho toàn app.
 // status: 'loading' (đang khôi phục phiên) | 'authenticated' | 'guest'
 export default function AuthProvider({ children }: { children: ReactNode }) {
@@ -15,7 +23,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true
-    sessionRestore ??= authApi.restoreSession()
+    sessionRestore ??= whenPageIsShown().then(() => authApi.restoreSession())
     sessionRestore.then((me) => {
       if (!active) return
       setUser(me)
