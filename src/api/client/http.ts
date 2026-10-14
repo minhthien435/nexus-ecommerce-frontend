@@ -52,6 +52,17 @@ function buildUrl(path: string, params?: QueryParams) {
   return `${BASE_URL}${path}${query ? `?${query}` : ''}`
 }
 
+// Một số API của BE trả { success, data: { message, data } } (bọc 2 lớp) thay vì { success, message, data }
+// như API doc §1.3. Gỡ lớp thừa để code FE luôn đọc được `data` giống nhau.
+function unwrapNestedData(payload: ApiEnvelope<unknown>) {
+  const inner = payload.data as Record<string, unknown> | null
+  if (!inner || typeof inner !== 'object' || Array.isArray(inner)) return
+  const keys = Object.keys(inner)
+  if (!keys.includes('data') || !keys.every((k) => k === 'data' || k === 'message')) return
+  payload.message ??= inner.message as string
+  payload.data = inner.data
+}
+
 // Trả về nguyên envelope { success, statusCode, message, data, meta }; lỗi thì ném ApiError
 async function request<T>(
   path: string,
@@ -80,6 +91,7 @@ async function request<T>(
     if (await refreshAccessToken()) return request<T>(path, { method, params, body, headers, auth, retry: false })
   }
   if (!res.ok || payload?.success === false) throw ApiError.from(payload, res.status)
+  if (payload) unwrapNestedData(payload)
   // Phản hồi rỗng (ví dụ 204) thì payload là null, giữ nguyên hành vi cũ
   return payload as ApiEnvelope<T>
 }

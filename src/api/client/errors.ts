@@ -16,17 +16,27 @@ const FRIENDLY_MESSAGES = {
   validation: 'Some information is not valid. Please check the form and try again.',
   server: 'Something went wrong on our side. Please try again in a moment.',
   unexpected: 'Something went wrong. Please try again.',
+  401: 'Please sign in to continue.',
+  403: 'You do not have permission to do this.',
+  404: 'We could not find what you were looking for.',
 } as const
 
 // Câu báo lỗi kỹ thuật của class-validator / NestJS / database, ví dụ "property phoneNumber should not exist"
 const TECHNICAL_PATTERN =
   /should not exist|must be (a|an) |must not be empty|must be longer|must match|is not allowed|Cannot (read|find)|Internal server error|QueryFailedError|duplicate key|violates|undefined|null value|\bat \S+:\d+/i
 
+const HTTP_REASON_PATTERN =
+  /^(Unauthorized|Forbidden|Not Found|Bad Request|Conflict|Unprocessable Entity|Too Many Requests|w+Exception)$/i
+
 /** Chọn câu thông báo an toàn để hiển thị; câu gốc vẫn giữ trong `detail` để debug */
 function toUserMessage(statusCode: number, raw: string | string[] | undefined): string | undefined {
   if (statusCode >= 500) return FRIENDLY_MESSAGES.server
   if (Array.isArray(raw)) return FRIENDLY_MESSAGES.validation
   if (raw && TECHNICAL_PATTERN.test(raw)) return FRIENDLY_MESSAGES.validation
+  // Câu mặc định của HTTP ("Unauthorized", "Forbidden", "Not Found"...) cũng là câu kỹ thuật
+  if (raw && HTTP_REASON_PATTERN.test(raw.trim())) {
+    return FRIENDLY_MESSAGES[statusCode as 401 | 403 | 404] ?? FRIENDLY_MESSAGES.validation
+  }
   return raw
 }
 

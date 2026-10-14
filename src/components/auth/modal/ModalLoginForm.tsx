@@ -30,7 +30,7 @@ function formatCountdown(seconds: number) {
 }
 
 export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
-  const { setView } = useAuthModal()
+  const { setView, authData } = useAuthModal()
   // ✅ Gộp lại: lấy cả login và loginWithGoogle
   const { login, loginWithGoogle } = useAuth()
 
@@ -101,7 +101,8 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
   })
 
   const initialValues: LoginValues = {
-    email: '',
+    // Vừa đăng ký xong thì email được điền sẵn
+    email: authData.email ?? '',
     password: '',
     rememberMe: true,
   }

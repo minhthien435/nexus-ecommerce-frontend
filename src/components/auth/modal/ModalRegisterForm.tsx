@@ -20,8 +20,8 @@ interface RegisterValues {
 }
 
 export default function ModalRegisterForm({ onSuccess }: { onSuccess?: () => void }) {
-  const { login, loginWithGoogle } = useAuth()
-  const { setView } = useAuthModal()
+  const { loginWithGoogle } = useAuth()
+  const { setView, updateAuthData } = useAuthModal()
   const { showToast } = useToast()
   const [apiError, setApiError] = useState<string | null>(null)
   const [showPassword, setShowPassword] = useState(false)
@@ -89,11 +89,11 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: () => voi
       showToast({
         type: 'success',
         title: 'Account created successfully',
-        message: 'Welcome to Nexus! You are now logged in.',
+        message: 'Please sign in to continue.',
       })
-      // Auto-login newly registered account
-      await login({ email: values.email.trim(), password: values.password })
-      if (onSuccess) onSuccess()
+      // Không tự đăng nhập: BE bắt buộc captcha khi đăng nhập. Chuyển sang màn đăng nhập, điền sẵn email.
+      updateAuthData({ email: values.email.trim() })
+      setView('login')
     } catch (e) {
       const error = toApiError(e)
       if (Object.keys(error?.fieldErrors ?? {}).length > 0) {
