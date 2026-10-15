@@ -1,4 +1,5 @@
 import type { FieldError } from '@/types'
+import { toEnglish } from './messages'
 
 export interface ApiErrorInit {
   statusCode?: number
@@ -19,17 +20,22 @@ const FRIENDLY_MESSAGES = {
   401: 'Please sign in to continue.',
   403: 'You do not have permission to do this.',
   404: 'We could not find what you were looking for.',
+  comingSoon: 'Coming soon. This feature is not available yet.',
 } as const
+
+// NestJS trả "Cannot GET /api/v1/..." khi BE chưa có route đó: tính năng chưa làm, hiện "Coming soon"
+const ROUTE_NOT_FOUND = /^Cannot (GET|POST|PUT|PATCH|DELETE) \//
 
 // Câu báo lỗi kỹ thuật của class-validator / NestJS / database, ví dụ "property phoneNumber should not exist"
 const TECHNICAL_PATTERN =
   /should not exist|must be (a|an) |must not be empty|must be longer|must match|is not allowed|Cannot (read|find)|Internal server error|QueryFailedError|duplicate key|violates|undefined|null value|\bat \S+:\d+/i
 
 const HTTP_REASON_PATTERN =
-  /^(Unauthorized|Forbidden|Not Found|Bad Request|Conflict|Unprocessable Entity|Too Many Requests|w+Exception)$/i
+  /^(Unauthorized|Forbidden|Not Found|Bad Request|Conflict|Unprocessable Entity|Too Many Requests|\w+Exception)$/i
 
 /** Chọn câu thông báo an toàn để hiển thị; câu gốc vẫn giữ trong `detail` để debug */
 function toUserMessage(statusCode: number, raw: string | string[] | undefined): string | undefined {
+  if (statusCode === 404 && typeof raw === 'string' && ROUTE_NOT_FOUND.test(raw)) return FRIENDLY_MESSAGES.comingSoon
   if (statusCode >= 500) return FRIENDLY_MESSAGES.server
   if (Array.isArray(raw)) return FRIENDLY_MESSAGES.validation
   if (raw && TECHNICAL_PATTERN.test(raw)) return FRIENDLY_MESSAGES.validation
@@ -37,7 +43,8 @@ function toUserMessage(statusCode: number, raw: string | string[] | undefined): 
   if (raw && HTTP_REASON_PATTERN.test(raw.trim())) {
     return FRIENDLY_MESSAGES[statusCode as 401 | 403 | 404] ?? FRIENDLY_MESSAGES.validation
   }
-  return raw
+  // BE viết tiếng Việt, giao diện là tiếng Anh
+  return raw && toEnglish(raw, FRIENDLY_MESSAGES[statusCode as 401 | 403 | 404] ?? FRIENDLY_MESSAGES.validation)
 }
 
 export class ApiError extends Error {
@@ -63,6 +70,7 @@ export class ApiError extends Error {
     this.errorCode = errorCode
     this.errors = errors
     this.data = data
+    if (this.message === FRIENDLY_MESSAGES.comingSoon) this.errorCode = 'NOT_IMPLEMENTED'
   }
 
   static from(payload: ErrorPayload, fallbackStatus: number) {
@@ -85,10 +93,16 @@ export class ApiError extends Error {
   // Lỗi theo field dạng { email: 'Email không đúng định dạng' } để đổ thẳng vào form
   get fieldErrors(): Record<string, string> {
     return Object.fromEntries(
-      this.errors.map((e) => [e.field, TECHNICAL_PATTERN.test(e.message) ? 'This value is not valid.' : e.message]),
+      this.errors.map((e) => [
+        e.field,
+        TECHNICAL_PATTERN.test(e.message) ? 'This value is not valid.' : toEnglish(e.message, 'This value is not valid.'),
+      ]),
     )
   }
 }
+
+/** Tính năng gọi tới API mà BE chưa làm (route chưa có): giao diện nên hiện "Coming soon" thay vì báo lỗi */
+export const isComingSoon = (error: unknown) => error instanceof ApiError && error.errorCode === 'NOT_IMPLEMENTED'
 
 /** Kiểm tra một giá trị bắt được trong catch có phải ApiError không */
 export const isApiError = (error: unknown): error is ApiError => error instanceof ApiError

@@ -1,6 +1,6 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react'
 import { Link } from 'react-router'
-import { toApiError } from '@/api'
+import { isComingSoon, toApiError } from '@/api'
 import { cn } from '@/utils/cn'
 import Icon from './Icon'
 
@@ -95,7 +95,17 @@ export function CardGrid({ columns = 5, className, children, ...props }: CardGri
 const STATE_BOX = 'flex flex-col items-center gap-2 rounded border border-dashed border-line bg-surface px-4 py-10 text-center text-muted'
 
 // Thông báo lỗi kèm nút thử lại, dùng khi gọi API thất bại
+// Backend chưa làm API cho mục này thì hiện "Coming soon" thay vì báo lỗi
 export function SectionError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  if (isComingSoon(error)) {
+    return (
+      <div className={STATE_BOX}>
+        <Icon name="schedule" className="text-[32px] text-action" />
+        <p className="m-0 font-semibold text-ink">Coming soon</p>
+        <p className="m-0">This section will be available soon.</p>
+      </div>
+    )
+  }
   const message = error ? toApiError(error).message : null
   return (
     <div className={STATE_BOX} role="alert">

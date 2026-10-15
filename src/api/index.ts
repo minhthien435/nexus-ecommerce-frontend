@@ -20,6 +20,6 @@ const pick = <M extends object, R extends Partial<M>>(mock: M, real: R): M => (i
 export const authApi = pick(authMock, authReal)
 export const landingApi = pick(landingMock, landingReal)
 
-export { ApiError, isApiError, toApiError } from './client/errors'
+export { ApiError, isApiError, isComingSoon, toApiError } from './client/errors'
 export { tokenStore } from './client/tokenStore'
 export { ENDPOINTS } from './endpoints'
