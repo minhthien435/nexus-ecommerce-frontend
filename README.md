@@ -122,7 +122,7 @@ Ví dụ module `cart`:
   - Mốc màn hình mobile-first: `xs` > 480px, `sm` > 640px (tablet), `md` > 900px, `lg` > 1100px (desktop). Ví dụ `grid-cols-2 sm:grid-cols-4 lg:grid-cols-5`.
   - Khung nội dung: `page-container` (rộng tối đa 1280px, lề 16px). Class chung khác: `icon`, `skeleton`, `live-dot` (khai báo trong plugin của config).
   - Ghép class có điều kiện bằng `cn()` trong `lib/utils.ts`: `cn('rounded border', active && 'border-action')`. Class sau thắng class trước cùng loại.
-  - Component dùng chung: `Section`, `CardGrid`, `SectionLink`, `SectionEmpty`, `SectionError` (common/Section.tsx), `Badge`, `Icon`, `ProductCard`, `AuctionCard`, `CountdownChip`.
+  - Component dùng chung: `Section`, `CardGrid`, `SectionLink`, `SectionEmpty`, `SectionError` (common/Section.tsx), `Badge`, `Icon`, `ProductCard`, `AuctionCard`, `CountdownChip`, `Pagination`, `Breadcrumb`, `EmptyState` (xem [Component dùng chung](#component-dùng-chung) bên dưới).
   - Không bật preflight (reset CSS) của Tailwind; lớp nền tối giản (body, button, img...) nằm trong plugin của config.
 - **Component UI cơ bản dùng [shadcn/ui](https://ui.shadcn.com)** (nằm ở `components/ui`, cấu hình ở `components.json`):
   - Nút: `<Button>`, `<Button variant="secondary">`, `size="sm"` / `"lg"`. Bọc link: `<Button asChild><Link to={ROUTES.home}>Home</Link></Button>`.
@@ -134,6 +134,36 @@ Ví dụ module `cart`:
   - Giá hiển thị bằng `formatVND()`.
 - **Mỗi màn hình có đủ trạng thái loading, rỗng và lỗi.**
 - **Responsive 3 mức:** desktop 1440px, tablet 768px, mobile 375px.
+
+### Component dùng chung
+
+Nằm trong `components/common`, dựng trên shadcn/ui (`components/ui`). Dùng lại, không tự viết bản riêng.
+
+```tsx
+import Pagination from '@/components/common/Pagination'
+import Breadcrumb from '@/components/common/Breadcrumb'
+import EmptyState from '@/components/common/EmptyState'
+
+// Phân trang: nhận thẳng meta của API (page, totalPages, hasNextPage). Chỉ có 1 trang thì tự ẩn.
+<Pagination meta={data.meta} onPageChange={(page) => setParams({ ...params, page })} />
+
+// Đường dẫn trang: mục cuối là trang hiện tại, không cần `to`.
+<Breadcrumb items={[{ label: 'Home', to: ROUTES.home }, { label: 'Electronics', to: ROUTES.search }, { label: product.name }]} />
+
+// Không có dữ liệu: icon (Material Symbols), tiêu đề, mô tả và nút gợi ý (tuỳ chọn).
+<EmptyState
+  icon="search"
+  title="No products found"
+  description="Try a different keyword or clear the filters."
+  action={<Button variant="secondary" onClick={clearFilters}>Clear filters</Button>}
+/>
+```
+
+| Component | Props | Ghi chú |
+|---|---|---|
+| `Pagination` | `meta`, `onPageChange(page)`, `className?` | Hiện trang đầu, trang cuối và 1 trang mỗi bên trang hiện tại; mobile ẩn chữ Previous / Next |
+| `Breadcrumb` | `items: { label, to? }[]`, `className?` | Mục cuối cắt bớt chữ nếu quá dài |
+| `EmptyState` | `title`, `icon?`, `description?`, `action?`, `className?` | Cho cả trang hoặc khối lớn. Mục nhỏ trong Home dùng `SectionEmpty` |
 
 ### Thêm trang mới
 
