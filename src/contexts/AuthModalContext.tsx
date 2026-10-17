@@ -6,6 +6,8 @@ export type AuthModalView = 'login' | 'register' | 'forgot-password' | 'verify-o
 export interface AuthModalData {
   email?: string
   resetToken?: string
+  /** Trang cần quay lại sau khi đăng nhập thành công (mặc định về /home) */
+  redirectTo?: string
 }
 
 export interface AuthModalContextValue {

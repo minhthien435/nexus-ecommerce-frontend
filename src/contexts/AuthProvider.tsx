@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { authApi } from '@/api'
+import { useToast } from '@/hooks/useToast'
 import type { LoginBody, User } from '@/types'
 import { AuthContext, type AuthStatus } from './AuthContext'
 
@@ -20,6 +21,12 @@ function whenPageIsShown(): Promise<void> {
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [status, setStatus] = useState<AuthStatus>('loading')
+  const { showToast } = useToast()
+
+  const statusRef = useRef<AuthStatus>('loading')
+  useEffect(() => {
+    statusRef.current = status
+  }, [status])
 
   useEffect(() => {
     let active = true
@@ -32,6 +39,13 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
     // http client bắn sự kiện này khi refresh token hết hạn
     const handleExpired = () => {
+      if (statusRef.current === 'authenticated') {
+        showToast({
+          type: 'info',
+          title: 'Session expired',
+          message: 'Please log in again to continue.',
+        })
+      }
       setUser(null)
       setStatus('guest')
     }
@@ -40,7 +54,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       active = false
       window.removeEventListener('auth:expired', handleExpired)
     }
-  }, [])
+  }, [showToast])
 
   // Issue 3: form Login gọi hàm này. Lỗi (ApiError) được ném ra để form hiển thị.
   const login = useCallback(async (credentials: LoginBody) => {

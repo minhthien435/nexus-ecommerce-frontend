@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { landingApi } from '@/api'
 import Logo from '@/components/common/Logo'
+import Icon from '@/components/common/Icon'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
+import { useCart } from '@/hooks/useCart'
 import { useToast } from '@/hooks/useToast'
 
 export default function Header() {
@@ -12,6 +14,7 @@ export default function Header() {
   const { user, status, logout } = useAuth()
   const { openModal } = useAuthModal()
   const { showToast } = useToast()
+  const { totalItems } = useCart()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -78,6 +81,22 @@ export default function Header() {
             <span className="live-dot" />
             Live Auctions
           </a>
+
+          <Link
+            to={ROUTES.cart}
+            className="relative mr-1 inline-flex h-9 w-9 items-center justify-center rounded transition-colors duration-200 hover:text-action max-sm:hidden"
+            aria-label={totalItems > 0 ? `Cart, ${totalItems} ${totalItems === 1 ? 'item' : 'items'}` : 'Cart'}
+          >
+            <Icon name="shopping_cart" className="text-[24px]" />
+            {totalItems > 0 && (
+              <span
+                className="absolute -top-0.5 -right-1 min-w-[18px] rounded bg-danger px-1 text-center text-[11px] leading-[18px] font-bold text-white tabular-nums"
+                aria-hidden="true"
+              >
+                {totalItems > 99 ? '99+' : totalItems}
+              </span>
+            )}
+          </Link>
 
           {status === 'loading' ? (
             // Đang kiểm tra phiên: chưa biết là khách hay đã đăng nhập, không hiện nút Log in để tránh nhấp nháy

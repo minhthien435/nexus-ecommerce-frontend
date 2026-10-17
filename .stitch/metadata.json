@@ -1,0 +1,823 @@
+{
+  "projectId": "projects/13582879843496180688",
+  "stitchUrl": "https://stitch.withgoogle.com/projects/13582879843496180688",
+  "title": "Nexus",
+  "deviceType": "DESKTOP",
+  "lastSyncTime": "2026-10-16T12:47:45.577Z",
+  "theme": {
+    "font": "INTER",
+    "headlineFont": "INTER",
+    "bodyFont": "INTER",
+    "labelFont": "INTER",
+    "roundness": "ROUND_FOUR",
+    "customColor": "#f26a21",
+    "namedColors": {
+      "on_surface": "#1a1c1c",
+      "on_tertiary_fixed": "#001e2f",
+      "on_primary": "#ffffff",
+      "surface_variant": "#e2e2e2",
+      "background": "#f9f9f9",
+      "success": "#16A34A",
+      "tertiary_fixed_dim": "#8ccdff",
+      "tertiary_fixed": "#cae6ff",
+      "auction-amber-alt": "#B45309",
+      "on_background": "#1a1c1c",
+      "surface_dim": "#dadada",
+      "staff-sidebar": "#1F2937",
+      "canvas-bg": "#F5F5F5",
+      "on_surface_variant": "#594238",
+      "primary_fixed_dim": "#ffb596",
+      "error": "#ba1a1a",
+      "secondary_fixed_dim": "#ffb59d",
+      "outline": "#8c7166",
+      "surface_container_low": "#f3f3f3",
+      "on_secondary_fixed": "#390c00",
+      "inverse_on_surface": "#f1f1f1",
+      "border-color": "#E5E7EB",
+      "on_secondary_container": "#5d1900",
+      "on_primary_fixed": "#360f00",
+      "primary": "#a33e00",
+      "on_tertiary": "#ffffff",
+      "text-secondary": "#6B7280",
+      "text-primary": "#111827",
+      "on_error_container": "#93000a",
+      "secondary": "#ac3400",
+      "surface": "#f9f9f9",
+      "surface_container_high": "#e8e8e8",
+      "danger": "#DC2626",
+      "error_container": "#ffdad6",
+      "surface_container": "#eeeeee",
+      "on_tertiary_fixed_variant": "#004b6f",
+      "brand-orange": "#F26A21",
+      "inverse_primary": "#ffb596",
+      "surface_bright": "#f9f9f9",
+      "secondary_container": "#fd6b36",
+      "action-orange": "#C2410C",
+      "on_primary_container": "#511b00",
+      "primary_fixed": "#ffdbcd",
+      "outline_variant": "#e0c0b3",
+      "secondary_fixed": "#ffdbd0",
+      "warning": "#F59E0B",
+      "inverse_surface": "#2f3131",
+      "surface_tint": "#a33e00",
+      "on_tertiary_container": "#002f48",
+      "auction-amber": "#F59E0B",
+      "on_error": "#ffffff",
+      "primary_container": "#f26a21",
+      "surface-bg": "#FFFFFF",
+      "tertiary": "#006492",
+      "on_secondary_fixed_variant": "#832600",
+      "on_secondary": "#ffffff",
+      "price-red": "#DC2626",
+      "surface_container_lowest": "#ffffff",
+      "on_primary_fixed_variant": "#7c2e00",
+      "surface_container_highest": "#e2e2e2",
+      "tertiary_container": "#009ce1",
+      "auction-amber-text": "#1F2937"
+    },
+    "typography": {
+      "headline-md": {
+        "fontFamily": "Inter",
+        "fontSize": "20px",
+        "fontWeight": "700",
+        "lineHeight": "28px"
+      },
+      "body-semibold": {
+        "fontFamily": "Inter",
+        "fontSize": "14px",
+        "fontWeight": "600",
+        "lineHeight": "20px"
+      },
+      "headline-hero": {
+        "fontFamily": "Inter",
+        "fontSize": "60px",
+        "fontWeight": "700",
+        "lineHeight": "1.15"
+      },
+      "body": {
+        "fontFamily": "Inter",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "lineHeight": "20px"
+      },
+      "headline-lg": {
+        "fontFamily": "Inter",
+        "fontSize": "24px",
+        "fontWeight": "700",
+        "lineHeight": "32px"
+      },
+      "table": {
+        "fontFamily": "Inter",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "18px"
+      },
+      "label": {
+        "fontFamily": "Inter",
+        "fontSize": "12px",
+        "fontWeight": "500",
+        "lineHeight": "16px"
+      }
+    },
+    "spacing": {
+      "space-sm": "8px",
+      "space-xs": "4px",
+      "space-md": "12px",
+      "space-xl": "24px",
+      "space-lg": "16px",
+      "gutter": "8px",
+      "margin": "16px"
+    }
+  },
+  "screens": [
+    {
+      "id": "005d6a0c4adc4308bce3bbd4f069a008",
+      "label": "Nexus - Seller Center Inventory & Stock Ledger",
+      "sourceScreen": "projects/13582879843496180688/screens/e726fc39cf7a470f834f7dc7fd683158",
+      "width": 1280,
+      "height": 1253,
+      "x": 28366,
+      "y": 4960,
+      "hidden": false
+    },
+    {
+      "id": "02240a436edf493a847c17f067c5d16d",
+      "label": "Nexus - Admin Category Management & Taxonomy Tree",
+      "sourceScreen": "projects/13582879843496180688/screens/02240a436edf493a847c17f067c5d16d",
+      "width": 1280,
+      "height": 1312,
+      "x": 40799,
+      "y": 4944,
+      "hidden": false
+    },
+    {
+      "id": "07ed30195d0b416b801abb017c06e1c2",
+      "label": "Nexus - Admin User Management & Directory",
+      "sourceScreen": "projects/13582879843496180688/screens/07ed30195d0b416b801abb017c06e1c2",
+      "width": 1280,
+      "height": 871,
+      "x": 37689,
+      "y": 5006,
+      "hidden": false
+    },
+    {
+      "id": "08d99fa2daff4687a84620455d3bc040",
+      "label": "Nexus - Seller Center Auction Management & Live Bidding Console",
+      "sourceScreen": "projects/13582879843496180688/screens/08d99fa2daff4687a84620455d3bc040",
+      "width": 1280,
+      "height": 1087,
+      "x": 31477,
+      "y": 4949,
+      "hidden": false
+    },
+    {
+      "id": "09999f09b6464b5bb9c79dfd834cf9b1",
+      "label": "Nexus - Create Your Account",
+      "sourceScreen": "projects/13582879843496180688/screens/9dff7ed06c714db8bada9f4e0d0d0b7c",
+      "width": 1280,
+      "height": 1101,
+      "x": 5325,
+      "y": 4838,
+      "hidden": false
+    },
+    {
+      "id": "0be239edfedf4d1ca7fce99b693eb2a4",
+      "label": "Nexus - Support / User Lookup & Assistance",
+      "sourceScreen": "projects/13582879843496180688/screens/0be239edfedf4d1ca7fce99b693eb2a4",
+      "width": 1280,
+      "height": 1024,
+      "x": 50621,
+      "y": 5000,
+      "hidden": false
+    },
+    {
+      "id": "0ff4c81cb98145d7a96f422cb6ff3a73",
+      "label": "Nexus - Buyer Notifications Center",
+      "sourceScreen": "projects/13582879843496180688/screens/bf58453f710a4a29b2a0b8851a524f0c",
+      "width": 1280,
+      "height": 1306,
+      "x": 23815,
+      "y": 4873,
+      "hidden": false
+    },
+    {
+      "id": "10f48724359a41d98909f600d276a5f8",
+      "label": "Nexus - Seller Center Dashboard",
+      "sourceScreen": "projects/13582879843496180688/screens/c32b74080ed64cbe928deff887b07df3",
+      "width": 1280,
+      "height": 1668,
+      "x": 25295,
+      "y": 4913,
+      "hidden": false
+    },
+    {
+      "id": "195c11aa2cf3482f89f8204db6e7551a",
+      "label": "Nexus - Admin Live Auction Supervision & Force Interventions",
+      "sourceScreen": "projects/13582879843496180688/screens/195c11aa2cf3482f89f8204db6e7551a",
+      "width": 1280,
+      "height": 1534,
+      "x": 44063,
+      "y": 4981,
+      "hidden": false
+    },
+    {
+      "id": "1f7f8d0825b347399459c8f04975eed6",
+      "label": "Sony WH-1000XM5 wireless silver headphones on pure crisp white background, studio e-commerce product photography, clean shadow",
+      "sourceScreen": "projects/13582879843496180688/screens/1f7f8d0825b347399459c8f04975eed6",
+      "width": 512,
+      "height": 512,
+      "x": 576,
+      "y": 14660,
+      "hidden": false
+    },
+    {
+      "id": "20e2313bc7564872a5ef2c21e282cb93",
+      "label": "Nexus eCommerce & Live Auctions",
+      "sourceScreen": "projects/13582879843496180688/screens/20e2313bc7564872a5ef2c21e282cb93",
+      "width": 1280,
+      "height": 1024,
+      "x": 21212,
+      "y": 8845,
+      "hidden": false
+    },
+    {
+      "id": "24af44096b934a9794e063e2f4121b18",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/24af44096b934a9794e063e2f4121b18",
+      "width": 390,
+      "height": 884,
+      "y": 19988,
+      "hidden": false
+    },
+    {
+      "id": "28a2d6fd47d34c438f0717e69bfaf4bf",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/28a2d6fd47d34c438f0717e69bfaf4bf",
+      "width": 390,
+      "height": 884,
+      "y": 35948,
+      "hidden": false
+    },
+    {
+      "id": "2d22de8b94be4699a993295f9178ba81",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/2d22de8b94be4699a993295f9178ba81",
+      "width": 390,
+      "height": 884,
+      "y": 15428,
+      "hidden": false
+    },
+    {
+      "id": "2e29368182f348099d20881a346fd5c1",
+      "label": "Nexus - Admin Roles & Privilege Management Matrix",
+      "sourceScreen": "projects/13582879843496180688/screens/2e29368182f348099d20881a346fd5c1",
+      "width": 1280,
+      "height": 1024,
+      "x": 39231,
+      "y": 4949,
+      "hidden": false
+    },
+    {
+      "id": "322443d1048a4dbc8b1730da6c7f7c24",
+      "label": "Generating Screen...",
+      "sourceScreen": "projects/13582879843496180688/screens/3083aaedef1c431496687f815b00aaee",
+      "width": 1280,
+      "height": 3183,
+      "x": 6864,
+      "y": 216,
+      "hidden": false
+    },
+    {
+      "id": "32dd5c0b9c09436cbbe040ec8a60234a",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/32dd5c0b9c09436cbbe040ec8a60234a",
+      "width": 390,
+      "height": 884,
+      "y": 38228,
+      "hidden": false
+    },
+    {
+      "id": "34a082a8d51846559cb0fd95dfa129a0",
+      "label": "Generating Screen...",
+      "sourceScreen": "projects/13582879843496180688/screens/34a082a8d51846559cb0fd95dfa129a0",
+      "width": 1280,
+      "height": 3232,
+      "x": 2139,
+      "y": 303,
+      "hidden": false
+    },
+    {
+      "id": "3f9e104d2be7435ba6637763b1814efb",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/3f9e104d2be7435ba6637763b1814efb",
+      "width": 390,
+      "height": 884,
+      "y": 22268,
+      "hidden": false
+    },
+    {
+      "id": "40ffdbfda7ea4c8f84e3e9c20a81be6b",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/40ffdbfda7ea4c8f84e3e9c20a81be6b",
+      "width": 390,
+      "height": 884,
+      "y": 30248,
+      "hidden": false
+    },
+    {
+      "id": "41b2091061b640bea322e3db60539d8f",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/41b2091061b640bea322e3db60539d8f",
+      "width": 390,
+      "height": 884,
+      "y": 25688,
+      "hidden": false
+    },
+    {
+      "id": "456f08d391ff43529146e3f2f727c8c2",
+      "label": "Nexus - Admin Logs & Immutable Audit Ledger",
+      "sourceScreen": "projects/13582879843496180688/screens/456f08d391ff43529146e3f2f727c8c2",
+      "width": 1280,
+      "height": 1024,
+      "x": 49002,
+      "y": 4990,
+      "hidden": false
+    },
+    {
+      "id": "45d1c3250f814314b496e60ef77a9af4",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/45d1c3250f814314b496e60ef77a9af4",
+      "width": 390,
+      "height": 884,
+      "y": 34808,
+      "hidden": false
+    },
+    {
+      "id": "47071ec52aff46fe85bb0856d0c056f5",
+      "label": "Nexus - Payment Result Status Showcase (Success, Failed, Pending)",
+      "sourceScreen": "projects/13582879843496180688/screens/d9ebe2fe695049728dc082792dfd34d5",
+      "width": 1280,
+      "height": 1532,
+      "x": 14004,
+      "y": 4762,
+      "hidden": false
+    },
+    {
+      "id": "47f547b6fa0943e899756aa6cf1afb44",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/47f547b6fa0943e899756aa6cf1afb44",
+      "width": 390,
+      "height": 884,
+      "y": 39368,
+      "hidden": false
+    },
+    {
+      "id": "4af4259d56dd4dabaf4043b96a50296a",
+      "label": "Generating Screen...",
+      "sourceScreen": "projects/13582879843496180688/screens/47ec2cc8b37d49c5b68155977dd1d8be",
+      "width": 1280,
+      "height": 811,
+      "x": 6745,
+      "y": 4831,
+      "hidden": false
+    },
+    {
+      "id": "52d5256a0c6e496ca54362f7d288e52a",
+      "label": "Nexus - Support / User Trust & Reputation Dossier (Read-only)",
+      "sourceScreen": "projects/13582879843496180688/screens/52d5256a0c6e496ca54362f7d288e52a",
+      "width": 1280,
+      "height": 1024,
+      "x": 55459,
+      "y": 4981,
+      "hidden": false
+    },
+    {
+      "id": "5f3814fecd1348d3bdea33c9f817fdf4",
+      "label": "Nexus - Seller Center Reputation & Trust Management",
+      "sourceScreen": "projects/13582879843496180688/screens/5f3814fecd1348d3bdea33c9f817fdf4",
+      "width": 1280,
+      "height": 2361,
+      "x": 34538,
+      "y": 4913,
+      "hidden": false
+    },
+    {
+      "id": "60b0c1e7f92448c983e6f905ac9d3e6a",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/60b0c1e7f92448c983e6f905ac9d3e6a",
+      "width": 390,
+      "height": 884,
+      "y": 40508,
+      "hidden": false
+    },
+    {
+      "id": "6597f93b0ca04d7d9505edc8bd04e884",
+      "label": "Nexus - Admin Dashboard & System Health",
+      "sourceScreen": "projects/13582879843496180688/screens/6597f93b0ca04d7d9505edc8bd04e884",
+      "width": 1280,
+      "height": 1024,
+      "x": 36091,
+      "y": 4949,
+      "hidden": false
+    },
+    {
+      "id": "66c24d3ec4c94d8f993071a6a7582363",
+      "label": "Nexus - Admin System Configuration & Operational Settings",
+      "sourceScreen": "projects/13582879843496180688/screens/66c24d3ec4c94d8f993071a6a7582363",
+      "width": 1280,
+      "height": 2431,
+      "x": 47307,
+      "y": 4966,
+      "hidden": false
+    },
+    {
+      "id": "6b61a994f87f401a959496f734460db3",
+      "label": "Nexus - Order Detail & Tracking Management",
+      "sourceScreen": "projects/13582879843496180688/screens/6b61a994f87f401a959496f734460db3",
+      "width": 1460,
+      "height": 1720,
+      "x": 20463,
+      "y": 4838,
+      "hidden": false
+    },
+    {
+      "id": "6b817d2dc92e4381849d6381f40f5458",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/6b817d2dc92e4381849d6381f40f5458",
+      "width": 390,
+      "height": 884,
+      "y": 33668,
+      "hidden": false
+    },
+    {
+      "id": "6cc10f855eee4f1c98fbc5e7d4f2ce72",
+      "label": "Nexus - Support / Order Handling & Dispute Resolution",
+      "sourceScreen": "projects/13582879843496180688/screens/6cc10f855eee4f1c98fbc5e7d4f2ce72",
+      "width": 1280,
+      "height": 1024,
+      "x": 52201,
+      "y": 5025,
+      "hidden": false
+    },
+    {
+      "id": "751217773227397467",
+      "label": "Screen",
+      "sourceScreen": "projects/13582879843496180688/screens/751217773227397467",
+      "width": 390,
+      "height": 884,
+      "hidden": false
+    },
+    {
+      "id": "760201bde5c64aaab9248b8bd32afa39",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/760201bde5c64aaab9248b8bd32afa39",
+      "width": 390,
+      "height": 884,
+      "y": 17708,
+      "hidden": false
+    },
+    {
+      "id": "7d35270d524f491fb5a2cddfde938910",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/7d35270d524f491fb5a2cddfde938910",
+      "width": 390,
+      "height": 884,
+      "y": 32528,
+      "hidden": false
+    },
+    {
+      "id": "7db09d6a7b9f4a93acd29d6587f46cc9",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/7db09d6a7b9f4a93acd29d6587f46cc9",
+      "width": 390,
+      "height": 884,
+      "y": 37088,
+      "hidden": false
+    },
+    {
+      "id": "7e257e4aeaba4045afc45a78d8367e67",
+      "label": "Generating Screen...",
+      "sourceScreen": "projects/13582879843496180688/screens/7e257e4aeaba4045afc45a78d8367e67",
+      "width": 1280,
+      "height": 3260,
+      "x": 5228,
+      "y": 276,
+      "hidden": false
+    },
+    {
+      "id": "807e600dbcac44c681162aba4973f929",
+      "label": "Nexus - Support / Logs & Health Diagnostics",
+      "sourceScreen": "projects/13582879843496180688/screens/807e600dbcac44c681162aba4973f929",
+      "width": 1280,
+      "height": 1898,
+      "x": 57046,
+      "y": 4960,
+      "hidden": false
+    },
+    {
+      "id": "85aeaaffa20542f790b8fc4586792850",
+      "label": "Nexus - Seller Center Auction Management & Live Bidding Hub",
+      "sourceScreen": "projects/13582879843496180688/screens/85aeaaffa20542f790b8fc4586792850",
+      "width": 1280,
+      "height": 1045,
+      "x": 29820,
+      "y": 4981,
+      "hidden": false
+    },
+    {
+      "id": "8c651ca80565451ba432196894f39494",
+      "label": "Nexus - Product Detail Page & Live Auction Hybrid",
+      "sourceScreen": "projects/13582879843496180688/screens/d99e7b4a56ab46379a416b1e41c592a4",
+      "width": 1280,
+      "height": 2250,
+      "x": 6756,
+      "y": 6848,
+      "hidden": true
+    },
+    {
+      "id": "9115a0362021490fb8af2094be717e96",
+      "label": "Nexus - Buyer & Seller Login",
+      "sourceScreen": "projects/13582879843496180688/screens/d6c94baac83f41a8983db84f9bcb5684",
+      "width": 1280,
+      "height": 801,
+      "x": 3989,
+      "y": 4837,
+      "hidden": false
+    },
+    {
+      "id": "9576ba2ab90e4d3696a762d4b5fd1db1",
+      "label": "Nexus - Admin Reputation Governance & Sanction Controls",
+      "sourceScreen": "projects/13582879843496180688/screens/9576ba2ab90e4d3696a762d4b5fd1db1",
+      "width": 1280,
+      "height": 1495,
+      "x": 45673,
+      "y": 4990,
+      "hidden": false
+    },
+    {
+      "id": "9c8f7f480f534a12976b949d2420f0cd",
+      "label": "Generating Screen...",
+      "sourceScreen": "projects/13582879843496180688/screens/9c8f7f480f534a12976b949d2420f0cd",
+      "width": 1280,
+      "height": 2592,
+      "x": 3679,
+      "y": 259,
+      "hidden": false
+    },
+    {
+      "id": "a340333093304fabb051215eb4e6b817",
+      "label": "Nexus - Buyer Profile & Account Settings",
+      "sourceScreen": "projects/13582879843496180688/screens/24e42c58b31b4e55bba1c743941c93bb",
+      "width": 1351,
+      "height": 2553,
+      "x": 22369,
+      "y": 4865,
+      "hidden": false
+    },
+    {
+      "id": "assets_d703827becae4b0497fce66a03654a9f",
+      "label": "Screen",
+      "width": 960,
+      "height": 540,
+      "hidden": false
+    },
+    {
+      "id": "b4fc7955ec5e4c7f93b2e5ac25ea5173",
+      "label": "Nexus - Seller Center Order Management & Fulfillment",
+      "sourceScreen": "projects/13582879843496180688/screens/b4fc7955ec5e4c7f93b2e5ac25ea5173",
+      "width": 1280,
+      "height": 1024,
+      "x": 32996,
+      "y": 4966,
+      "hidden": false
+    },
+    {
+      "id": "b590d3dfcdb843baaad794c45c723094",
+      "label": "Nexus - UI Component Sheet & Token Reference",
+      "sourceScreen": "projects/13582879843496180688/screens/b590d3dfcdb843baaad794c45c723094",
+      "width": 1280,
+      "height": 4999,
+      "x": 58726,
+      "y": 4859,
+      "hidden": false
+    },
+    {
+      "id": "bcd7b74730b542338beab23cd0eef53a",
+      "label": "Nexus - Product Listing & Search Results",
+      "sourceScreen": "projects/13582879843496180688/screens/1f7d80284c964b8f9df8f8a84ab5fef3",
+      "width": 1280,
+      "height": 1531,
+      "x": 8217,
+      "y": 4816,
+      "hidden": false
+    },
+    {
+      "id": "be5b83c884c643f79658613fc4213143",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/be5b83c884c643f79658613fc4213143",
+      "width": 390,
+      "height": 884,
+      "y": 31388,
+      "hidden": false
+    },
+    {
+      "id": "c5affaa643c54e43b677b532cede8265",
+      "label": "Nexus - Admin Global Orders & Dispute Handling",
+      "sourceScreen": "projects/13582879843496180688/screens/c5affaa643c54e43b677b532cede8265",
+      "width": 1280,
+      "height": 1024,
+      "x": 42362,
+      "y": 4981,
+      "hidden": false
+    },
+    {
+      "id": "ccc558f33e4d4e6c84e6ef5e6a2a7f1c",
+      "label": "Nexus - Checkout & Payment Confirmation",
+      "sourceScreen": "projects/13582879843496180688/screens/bed6f3ccb6254ec7a203ac85d95c8fb8",
+      "width": 1280,
+      "height": 1596,
+      "x": 12575,
+      "y": 4738,
+      "hidden": false
+    },
+    {
+      "id": "ceadf30bbdc74893aae7a4f854e807ae",
+      "label": "Nexus - Product Detail Page & Live Auction Hybrid (100% English)",
+      "sourceScreen": "projects/13582879843496180688/screens/ceadf30bbdc74893aae7a4f854e807ae",
+      "width": 1280,
+      "height": 2439,
+      "x": 9694,
+      "y": 4802,
+      "hidden": false
+    },
+    {
+      "id": "d4e9f1d6de4842e3a286338fd098a70e",
+      "label": "Nexus - Support / Shipment Handling & Courier Intervention",
+      "sourceScreen": "projects/13582879843496180688/screens/d4e9f1d6de4842e3a286338fd098a70e",
+      "width": 1280,
+      "height": 1024,
+      "x": 53824,
+      "y": 5000,
+      "hidden": false
+    },
+    {
+      "id": "d93fb93cb57c40a0a8aa95013e121bf8",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/d93fb93cb57c40a0a8aa95013e121bf8",
+      "width": 390,
+      "height": 884,
+      "y": 29108,
+      "hidden": false
+    },
+    {
+      "id": "d9b8282a3eca47d4aa96d7e00cd4b834",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/d9b8282a3eca47d4aa96d7e00cd4b834",
+      "width": 390,
+      "height": 884,
+      "y": 24548,
+      "hidden": false
+    },
+    {
+      "id": "dbac86a518da41a5a369efaf9ee461e1",
+      "label": "Generating Screen...",
+      "sourceScreen": "projects/13582879843496180688/screens/bec16ec54bfc4c499a171ea137650368",
+      "width": 1280,
+      "height": 1408,
+      "x": 11098,
+      "y": 4805,
+      "hidden": false
+    },
+    {
+      "id": "dd69cd52fc314245b85f9d696154b001",
+      "label": "Nexus - Live Auction Detail & Bidding Console",
+      "sourceScreen": "projects/13582879843496180688/screens/a59be294f6cb42708939b3567e1e57db",
+      "width": 1280,
+      "height": 2564,
+      "x": 16887,
+      "y": 4798,
+      "hidden": false
+    },
+    {
+      "id": "de0fbf4c5ddc42398aa472ee619071a8",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/de0fbf4c5ddc42398aa472ee619071a8",
+      "width": 390,
+      "height": 884,
+      "y": 16568,
+      "hidden": false
+    },
+    {
+      "id": "e03157c7516c46d2ae9de20bb8bbab97",
+      "label": "Generating Screen...",
+      "sourceScreen": "projects/13582879843496180688/screens/5e5661e416384ec6a440a28881ca2e30",
+      "width": 1624,
+      "height": 2192,
+      "x": 18461,
+      "y": 4824,
+      "hidden": false
+    },
+    {
+      "id": "e3082e98f12a4fd68f12df794f6f72fb",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/e3082e98f12a4fd68f12df794f6f72fb",
+      "width": 390,
+      "height": 884,
+      "y": 23408,
+      "hidden": false
+    },
+    {
+      "id": "ece892dc251847eab338326ed62fb571",
+      "label": "Nexus - Live Auctions Listing & Status Showcase",
+      "sourceScreen": "projects/13582879843496180688/screens/b386b65dd8474cdbb3b2c3679fc07eb8",
+      "width": 1280,
+      "height": 1888,
+      "x": 15367,
+      "y": 4769,
+      "hidden": false
+    },
+    {
+      "id": "ed062f7b966c4de385a8ca7c6307765b",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/ed062f7b966c4de385a8ca7c6307765b",
+      "width": 390,
+      "height": 884,
+      "y": 21128,
+      "hidden": false
+    },
+    {
+      "id": "f2c3520154a54d1f80b37aae2cd231b8",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/f2c3520154a54d1f80b37aae2cd231b8",
+      "width": 390,
+      "height": 884,
+      "y": 18848,
+      "hidden": false
+    },
+    {
+      "id": "f2f39a9beecc4f7eae5b8c2ef7a5832b",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/f2f39a9beecc4f7eae5b8c2ef7a5832b",
+      "width": 390,
+      "height": 884,
+      "y": 41648,
+      "hidden": false
+    },
+    {
+      "id": "f36c041ffccd41e1b0636592e02c51bb",
+      "label": "High-end luxury vintage Seiko chronograph watch on pure crisp white background, studio e-commerce product photograph, sharp details",
+      "sourceScreen": "projects/13582879843496180688/screens/ea063b7358d74bf185203923c6fa48f4",
+      "width": 512,
+      "height": 514,
+      "y": 14660,
+      "hidden": false
+    },
+    {
+      "id": "f4fc2791570d4d67ba83a87498d48c99",
+      "label": "Nexus - Product Detail Page & Live Auction Hybrid (English)",
+      "sourceScreen": "projects/13582879843496180688/screens/f4fc2791570d4d67ba83a87498d48c99",
+      "width": 1280,
+      "height": 2250,
+      "x": 8261,
+      "y": 4789,
+      "hidden": true
+    },
+    {
+      "id": "fa445a60816a4ff0b853245bfb7a40b9",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/fa445a60816a4ff0b853245bfb7a40b9",
+      "width": 390,
+      "height": 884,
+      "y": 26828,
+      "hidden": false
+    },
+    {
+      "id": "fa523828a1e548a0841d2d222b490a44",
+      "label": "Nexus - Buyer / Product Detail (Sony WH-1000XM5)",
+      "sourceScreen": "projects/13582879843496180688/screens/fa523828a1e548a0841d2d222b490a44",
+      "width": 1280,
+      "height": 3074,
+      "y": 42788,
+      "hidden": false
+    },
+    {
+      "id": "fb07fe93dcc8464ea7c740738b73fcfa",
+      "label": "Nexus - Seller Center Product Management & Creation Flow",
+      "sourceScreen": "projects/13582879843496180688/screens/bb10258a296d436bafdbd7caf7b610ab",
+      "width": 1280,
+      "height": 1173,
+      "x": 26826,
+      "y": 4949,
+      "hidden": false
+    },
+    {
+      "id": "ffc79eb2e1a9450eb876f4c38b406d5a",
+      "label": "Untitled Prototype",
+      "sourceScreen": "projects/13582879843496180688/screens/ffc79eb2e1a9450eb876f4c38b406d5a",
+      "width": 390,
+      "height": 884,
+      "y": 27968,
+      "hidden": false
+    }
+  ]
+}

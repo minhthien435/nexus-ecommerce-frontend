@@ -237,3 +237,48 @@ export interface AccountLockedData {
   lockedUntil: string | null
   remainingSeconds: number
 }
+
+// ---- Cart (API doc §4.2) ----
+
+export interface CartItem {
+  variantId: string
+  productName: string
+  sku: string
+  quantity: number
+  unitPrice: number
+  subtotal: number
+  imageUrl: string
+  /** Đánh dấu khi kho hàng hết hoặc không đủ số lượng (FE-208 tiêu chí 2) */
+  isOutOfStock?: boolean
+  /** Đánh dấu khi giá sản phẩm thay đổi so với thời điểm thêm vào giỏ (FE-208 tiêu chí 2) */
+  isPriceChanged?: boolean
+  previousPrice?: number
+}
+
+export interface Cart {
+  cartId: string
+  items: CartItem[]
+  /** Sum of all item quantities (what the header badge shows) */
+  totalItems: number
+  grandTotal: number
+}
+
+/** Display info kept with a guest cart line, because a guest cart lives in the browser and cannot ask the server */
+export type CartItemSnapshot = Pick<CartItem, 'productName' | 'sku' | 'unitPrice' | 'imageUrl'>
+
+export interface AddToCartBody {
+  variantId: string
+  quantity: number
+  /** Only used for the guest cart; never sent to the server */
+  snapshot?: CartItemSnapshot
+}
+
+export interface UpdateCartItemBody {
+  quantity: number
+}
+
+/** Line of a guest cart sent to the backend to be merged after login (NEX-204 AC-3) */
+export interface GuestCartItem {
+  variantId: string
+  quantity: number
+}

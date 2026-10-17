@@ -1,0 +1,191 @@
+import { useState } from 'react'
+import Icon from '@/components/common/Icon'
+import type { CartItem } from '@/types'
+import { formatVND } from '@/utils/format'
+
+interface CartItemRowProps {
+  item: CartItem
+  isSelected: boolean
+  isUpdating: boolean
+  onToggleSelect: (variantId: string) => void
+  onUpdateQuantity: (variantId: string, nextQty: number) => Promise<void>
+  onRemove: (variantId: string) => Promise<void>
+}
+
+export default function CartItemRow({
+  item,
+  isSelected,
+  isUpdating,
+  onToggleSelect,
+  onUpdateQuantity,
+  onRemove,
+}: CartItemRowProps) {
+  const [isRemoving, setIsRemoving] = useState(false)
+  const isOutOfStock = Boolean(item.isOutOfStock)
+  const isPriceChanged = Boolean(item.isPriceChanged)
+
+  const handleDecrease = async () => {
+    if (isUpdating || item.quantity <= 1) return
+    await onUpdateQuantity(item.variantId, item.quantity - 1)
+  }
+
+  const handleIncrease = async () => {
+    if (isUpdating || isOutOfStock) return
+    await onUpdateQuantity(item.variantId, item.quantity + 1)
+  }
+
+  const handleRemove = async () => {
+    if (isRemoving) return
+    setIsRemoving(true)
+    try {
+      await onRemove(item.variantId)
+    } finally {
+      setIsRemoving(false)
+    }
+  }
+
+  return (
+    <div
+      className={`p-4 border-b border-line last:border-b-0 transition-opacity ${
+        isOutOfStock ? 'opacity-60 bg-surface-container-low/50' : 'bg-surface'
+      } ${isUpdating ? 'opacity-50 pointer-events-none' : ''}`}
+    >
+      {/* Price changed warning banner */}
+      {isPriceChanged && (
+        <div className="mb-3 ml-7 flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-300 text-amber-900 rounded text-xs font-medium">
+          <Icon name="warning" className="text-[16px] text-amber-600 shrink-0" />
+          <span>
+            <strong>Price changed</strong>
+            {item.previousPrice ? ` from ${formatVND(item.previousPrice)} to ${formatVND(item.unitPrice)}` : ''} according to seller update.
+          </span>
+        </div>
+      )}
+
+      {/* Out of stock warning banner */}
+      {isOutOfStock && (
+        <div className="mb-3 ml-7 flex items-center gap-1.5 px-3 py-1.5 bg-red-50 border border-red-200 text-red-900 rounded text-xs font-medium">
+          <Icon name="error" className="text-[16px] text-danger shrink-0" />
+          <span>This item is currently out of stock and cannot be purchased.</span>
+        </div>
+      )}
+
+      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 justify-between">
+        <div className="flex items-start gap-3 flex-1 min-w-0">
+          {/* Checkbox */}
+          <input
+            type="checkbox"
+            checked={isSelected && !isOutOfStock}
+            disabled={isOutOfStock}
+            onChange={() => onToggleSelect(item.variantId)}
+            className="w-4 h-4 rounded text-brand border-line focus:ring-0 cursor-pointer mt-1 disabled:opacity-40 disabled:cursor-not-allowed"
+            aria-label={`Select ${item.productName}`}
+          />
+
+          {/* Thumbnail */}
+          <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-white border border-line rounded overflow-hidden flex items-center justify-center p-1 relative">
+            <img
+              src={item.imageUrl}
+              alt={item.productName}
+              className={`w-full h-full object-contain ${isOutOfStock ? 'grayscale-[50%]' : ''}`}
+              loading="lazy"
+            />
+            {isOutOfStock && (
+              <span className="absolute inset-0 bg-black/40 flex items-center justify-center text-[10px] font-bold text-white uppercase tracking-wider">
+                Sold Out
+              </span>
+            )}
+          </div>
+
+          {/* Details */}
+          <div className="flex-1 min-w-0 pr-2">
+            <h3 className="font-semibold text-sm sm:text-base text-text line-clamp-2 leading-snug">
+              {item.productName}
+            </h3>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+              <span className="bg-surface-container px-2 py-0.5 rounded border border-line text-text-secondary">
+                {item.sku}
+              </span>
+              {isOutOfStock ? (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-danger/10 text-danger font-semibold rounded text-[11px] border border-danger/30">
+                  <Icon name="error" className="text-[13px]" />
+                  Out of stock
+                </span>
+              ) : isPriceChanged ? (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-amber-100 text-amber-800 font-semibold rounded text-[11px] border border-amber-300">
+                  <Icon name="warning" className="text-[13px]" />
+                  Price Updated
+                </span>
+              ) : (
+                <span className="text-success font-medium flex items-center gap-0.5 text-xs">
+                  <Icon name="check_circle" className="text-[13px]" />
+                  In Stock
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Pricing, Stepper & Action */}
+        <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-6 w-full sm:w-auto mt-2 sm:mt-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-line">
+          {/* Unit Price */}
+          <div className="text-left sm:text-right">
+            <div className="font-semibold text-sm text-text font-mono">
+              {formatVND(item.unitPrice)}
+            </div>
+            {isPriceChanged && item.previousPrice && (
+              <div className="text-xs text-text-secondary line-through font-mono">
+                {formatVND(item.previousPrice)}
+              </div>
+            )}
+          </div>
+
+          {/* Stepper */}
+          <div className="flex items-center border border-line rounded bg-surface">
+            <button
+              type="button"
+              onClick={handleDecrease}
+              disabled={isUpdating || item.quantity <= 1 || isOutOfStock}
+              className="w-7 h-7 flex items-center justify-center text-text-secondary hover:text-text hover:bg-surface-container transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              aria-label="Decrease quantity"
+              title="Decrease quantity"
+            >
+              <Icon name="remove" className="text-[14px]" />
+            </button>
+            <span className="w-8 text-center text-xs font-semibold text-text font-mono select-none">
+              {item.quantity}
+            </span>
+            <button
+              type="button"
+              onClick={handleIncrease}
+              disabled={isUpdating || isOutOfStock}
+              className="w-7 h-7 flex items-center justify-center text-text-secondary hover:text-text hover:bg-surface-container transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              aria-label="Increase quantity"
+              title="Increase quantity"
+            >
+              <Icon name="add" className="text-[14px]" />
+            </button>
+          </div>
+
+          {/* Line Subtotal */}
+          <div className="text-right w-24 hidden md:block">
+            <div className="font-bold text-sm text-price-red font-mono">
+              {isOutOfStock ? '—' : formatVND(item.subtotal)}
+            </div>
+          </div>
+
+          {/* Delete Button */}
+          <button
+            type="button"
+            onClick={handleRemove}
+            disabled={isRemoving}
+            className="text-text-secondary hover:text-danger p-1.5 rounded transition-colors disabled:opacity-50 cursor-pointer"
+            title="Remove item"
+            aria-label={`Remove ${item.productName} from cart`}
+          >
+            <Icon name="delete" className="text-[18px]" />
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

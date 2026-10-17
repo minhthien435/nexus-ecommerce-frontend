@@ -11,6 +11,10 @@ import NotFoundPage from '@/pages/errors/NotFoundPage'
 import RouteErrorPage from '@/pages/errors/RouteErrorPage'
 import HomePage from '@/pages/home/HomePage'
 import LandingPage from '@/pages/landing/LandingPage'
+import CartPage from '@/pages/cart/CartPage'
+import ProtectedRoute from '@/components/auth/ProtectedRoute'
+import { ROLES } from '@/constants/business'
+import type { Role } from '@/types'
 
 // Các trang có trong sitemap nhưng thuộc sprint sau, tạm hiện "Coming soon".
 // Làm xong trang nào thì xoá path đó khỏi đây và khai báo route thật.
@@ -19,17 +23,26 @@ const PLANNED_PATHS = [
   ROUTES.product(':slug'),
   ROUTES.auctions,
   ROUTES.auction(':id'),
-  ROUTES.cart,
-  ROUTES.checkout,
   ROUTES.shop(':id'),
-  '/account/*',
-  `${ROUTES.seller}/*`,
-  `${ROUTES.admin}/*`,
-  `${ROUTES.support}/*`,
   ROUTES.help,
   ROUTES.about,
   ROUTES.terms,
   ROUTES.privacy,
+]
+
+// Trang cần đăng nhập / đúng role, theo ma trận quyền SRS §2.7. Chưa làm trang thật thì tạm hiện "Coming soon".
+// Khi làm trang thật: thay ComingSoonPage bằng trang đó, giữ nguyên nhóm bảo vệ.
+const PROTECTED_GROUPS: { roles?: readonly Role[]; paths: string[] }[] = [
+  // Mọi role đã đăng nhập (PROFILE.*, ORDER.VIEW/LIST, NOTIFICATION.VIEW có đủ 4 cột trong SRS)
+  { paths: ['/account/*'] },
+  // CHECKOUT.START chỉ dành cho Buyer (SRS §2.7)
+  { roles: [ROLES.BUYER], paths: [ROUTES.checkout] },
+  // PRODUCT.CREATE, AUCTION.CREATE thuộc Admin và Seller
+  { roles: [ROLES.SELLER, ROLES.ADMIN], paths: [`${ROUTES.seller}/*`] },
+  // EVENT_LOG.VIEW, USER.LIST thuộc Admin và Support Staff
+  { roles: [ROLES.STAFF, ROLES.ADMIN], paths: [`${ROUTES.support}/*`] },
+  // SYSTEM.CONFIG, AUDIT_LOG.VIEW chỉ Admin
+  { roles: [ROLES.ADMIN], paths: [`${ROUTES.admin}/*`] },
 ]
 
 // Thêm trang mới: tạo file trong pages/, thêm path vào constants/routes.ts, rồi khai báo ở đây.
@@ -45,7 +58,12 @@ export const router = createBrowserRouter([
     errorElement: <RouteErrorPage />,
     children: [
       { path: ROUTES.home, element: <HomePage /> },
+      { path: ROUTES.cart, element: <CartPage /> },
       ...PLANNED_PATHS.map((path) => ({ path, element: <ComingSoonPage /> })),
+      ...PROTECTED_GROUPS.map(({ roles, paths }) => ({
+        element: <ProtectedRoute roles={roles} />,
+        children: paths.map((path) => ({ path, element: <ComingSoonPage /> })),
+      })),
       { path: '*', element: <NotFoundPage /> },
     ],
   },

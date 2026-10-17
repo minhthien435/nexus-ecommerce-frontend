@@ -3,6 +3,7 @@ import Icon from '@/components/common/Icon'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
+import { useCart } from '@/hooks/useCart'
 import { cn } from '@/utils/cn'
 
 interface TabItem {
@@ -15,6 +16,8 @@ interface TabItem {
   href?: string
   /** Tab là nút bấm, ví dụ mở popup đăng nhập */
   onClick?: () => void
+  /** Number shown on a small badge over the icon (hidden when 0) */
+  badge?: number
 }
 
 const ITEM = 'flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium'
@@ -23,12 +26,13 @@ const ITEM = 'flex flex-col items-center justify-center gap-0.5 text-[11px] font
 export default function MobileTabBar() {
   const { status } = useAuth()
   const { openModal } = useAuthModal()
+  const { totalItems } = useCart()
 
   const tabs: TabItem[] = [
     { to: ROUTES.home, icon: 'home', label: 'Home', end: true },
     // Link tới section trên trang chủ: dùng <a> thường để không bị tính là đang ở tab Home
     { href: `${ROUTES.home}#auctions`, icon: 'gavel', label: 'Auctions' },
-    { to: ROUTES.cart, icon: 'shopping_cart', label: 'Cart' },
+    { to: ROUTES.cart, icon: 'shopping_cart', label: 'Cart', badge: totalItems },
     status === 'authenticated'
       ? { to: ROUTES.account.profile, icon: 'person', label: 'Account' }
       : { onClick: () => openModal('login'), icon: 'person', label: 'Account' },
@@ -42,7 +46,14 @@ export default function MobileTabBar() {
       {tabs.map((tab) => {
         const content = (
           <>
-            <Icon name={tab.icon} className="text-[22px]" />
+            <span className="relative">
+              <Icon name={tab.icon} className="text-[22px]" />
+              {!!tab.badge && (
+                <span className="absolute -top-1 -right-2.5 min-w-[16px] rounded bg-danger px-1 text-center text-[10px] leading-4 font-bold text-white tabular-nums">
+                  {tab.badge > 99 ? '99+' : tab.badge}
+                </span>
+              )}
+            </span>
             {tab.label}
           </>
         )

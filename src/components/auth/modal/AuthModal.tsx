@@ -8,7 +8,7 @@ import ModalRegisterForm from './ModalRegisterForm'
 import ModalForgotPassword from './ModalForgotPassword'
 
 export default function AuthModal() {
-  const { isOpen, view, closeModal } = useAuthModal()
+  const { isOpen, view, authData, closeModal } = useAuthModal()
   const navigate = useNavigate()
 
   // Prevent background body scroll when modal is open
@@ -36,10 +36,13 @@ export default function AuthModal() {
 
   if (!isOpen) return null
 
-  // Success handler: Close modal and redirect directly to /home
+  // Success handler: Close modal, quay lại trang đã bị chặn (redirectTo) hoặc về /home
   const handleAuthSuccess = () => {
+    const target = authData.redirectTo
+    // Chỉ nhận đường dẫn nội bộ, chặn //evil.com và URL có scheme
+    const safe = target && target.startsWith('/') && !target.startsWith('//') && !target.includes('://')
     closeModal()
-    navigate(ROUTES.home, { replace: true })
+    navigate(safe ? target : ROUTES.home, { replace: true })
   }
 
   return (
