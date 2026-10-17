@@ -10,7 +10,7 @@ cp .env.example .env.local   # Windows: copy .env.example .env.local
 npm run dev                  # http://localhost:5173
 ```
 
-Mặc định app chạy với **mock API**, không cần Backend. Tài khoản demo và cách dùng mockapi.io xem ở [src/api/mock/README.md](src/api/mock/README.md).
+Mặc định app chạy với **mock API**, không cần Backend. Tài khoản demo xem ở [src/api/mock/README.md](src/api/mock/README.md).
 
 | Lệnh | Việc |
 |---|---|

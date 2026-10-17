@@ -1,10 +1,6 @@
-// Kho dữ liệu mock. Mỗi resource lấy từ 1 trong 2 nguồn:
-//  - mockapi.io: nếu có VITE_MOCKAPI_URL và tên resource nằm trong VITE_MOCKAPI_RESOURCES
-//  - local: seed JSON trong repo, ghi đè thay đổi vào localStorage của trình duyệt
-// Lọc / sắp xếp / phân trang làm ở phía FE (xem query.ts) vì dữ liệu mock nhỏ,
-// tránh phụ thuộc vào cú pháp query riêng của mockapi.io.
+// Kho dữ liệu mock: seed JSON trong repo, thay đổi ghi vào localStorage của trình duyệt.
+// Lọc / sắp xếp / phân trang làm ở phía FE (xem query.ts) vì dữ liệu mock nhỏ.
 import type { Auction, Category, Product, Seller, User } from '@/types'
-import { ApiError } from '../client/errors'
 import users from './seed/users.json'
 import products from './seed/products.json'
 import auctions from './seed/auctions.json'
@@ -73,15 +69,6 @@ const SEEDS: { [K in ResourceName]: ResourceMap[K][] } = {
   passwordResets: [],
 }
 
-const MOCKAPI_URL = (import.meta.env.VITE_MOCKAPI_URL || '').replace(/\/+$/, '')
-// "users,products" hoặc "users:user,products" (tên trong code : tên resource trên mockapi.io)
-const REMOTE_RESOURCES = new Map(
-  (import.meta.env.VITE_MOCKAPI_RESOURCES || '')
-    .split(',')
-    .map((entry) => entry.split(':').map((s) => s.trim()))
-    .filter(([name]) => name)
-    .map(([name, remoteName]) => [name, remoteName || name]),
-)
 const DELAY_MS = Number(import.meta.env.VITE_MOCK_DELAY_MS ?? 400)
 const STORAGE_PREFIX = 'nexus-mock:'
 
@@ -89,7 +76,7 @@ export const mockDelay = (ms = DELAY_MS) => new Promise<void>((resolve) => setTi
 
 const newId = (name: string) => `${name.slice(0, 3)}-${crypto.randomUUID().slice(0, 8)}`
 
-function localResource<K extends ResourceName>(name: K): Resource<ResourceMap[K]> {
+export function resource<K extends ResourceName>(name: K): Resource<ResourceMap[K]> {
   type T = ResourceMap[K]
   const key = STORAGE_PREFIX + name
   const read = (): T[] => {
@@ -133,45 +120,6 @@ function localResource<K extends ResourceName>(name: K): Resource<ResourceMap[K]
       write(read().filter((item) => item.id !== id))
     },
   }
-}
-
-function remoteResource<T extends { id: string }>(name: string): Resource<T> {
-  const url = `${MOCKAPI_URL}/${name}`
-  const call = async <R>(path: string, init?: RequestInit): Promise<R | null> => {
-    let res: Response
-    try {
-      res = await fetch(url + path, {
-        ...init,
-        headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
-      })
-    } catch {
-      throw new ApiError({ statusCode: 503, errorCode: 'MOCK_UNAVAILABLE', message: 'Could not connect to the server. Please try again.' })
-    }
-    // mockapi.io trả 404 cho cả "không có bản ghi" lẫn danh sách rỗng
-    if (res.status === 404) return null
-    if (!res.ok) throw new ApiError({ statusCode: res.status, message: 'Could not load data. Please try again.' })
-    return res.json() as Promise<R>
-  }
-
-  return {
-    all: async () => (await call<T[]>('')) ?? [],
-    get: (id) => call<T>(`/${id}`),
-    create: async (data) => (await call<T>('', { method: 'POST', body: JSON.stringify(data) })) as T,
-    // mockapi.io dùng PUT để cập nhật, gửi kèm bản ghi đầy đủ cho chắc
-    update: async (id, data) => {
-      const current = await call<T>(`/${id}`)
-      if (!current) return null
-      return call<T>(`/${id}`, { method: 'PUT', body: JSON.stringify({ ...current, ...data, id }) })
-    },
-    remove: async (id) => {
-      await call(`/${id}`, { method: 'DELETE' })
-    },
-  }
-}
-
-export function resource<K extends ResourceName>(name: K): Resource<ResourceMap[K]> {
-  const remoteName = REMOTE_RESOURCES.get(name)
-  return MOCKAPI_URL && remoteName ? remoteResource<ResourceMap[K]>(remoteName) : localResource(name)
 }
 
 // Xóa dữ liệu local đã ghi, quay về seed ban đầu. Gọi trong console: window.__resetMock()
