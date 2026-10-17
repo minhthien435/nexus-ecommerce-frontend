@@ -72,7 +72,7 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
   const [winner, setWinner] = useState<{ winnerId: string; finalPrice: number } | null>(null)
   const [bidHistory, setBidHistory] = useState<Bid[]>(INITIAL_MOCK_HISTORY)
 
-  // Lưu ref giá trị hiện tại để tránh stale closure trong các callback timer & socket
+  // Senior Pattern: Dùng useRef chống Stale Closure trong các callback timer & socket
   const currentPriceRef = useRef(currentPrice)
   const remainingSecondsRef = useRef(remainingSeconds)
 
@@ -92,7 +92,7 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
 
     let localSeconds = INITIAL_MOCK_SECONDS
 
-    // Đếm ngược mỗi giây (auctionTick giả lập)
+    // Giả lập đếm ngược mỗi giây (auctionTick)
     const tickTimer = setInterval(() => {
       localSeconds -= 1
       if (localSeconds <= 0) {
@@ -107,11 +107,11 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
       }
     }, 1000)
 
-    // Giả lập người khác đặt giá ngẫu nhiên mỗi 4 - 8 giây (bidPlaced giả lập)
+    // Giả lập người khác đặt giá ngẫu nhiên mỗi 4 - 8 giây (bidPlaced)
     let bidTimer: ReturnType<typeof setTimeout>
 
     const scheduleNextMockBid = () => {
-      const delay = Math.floor(Math.random() * 4000) + 4000 // 4s -> 8s
+      const delay = Math.floor(Math.random() * 4000) + 4000 // 4000ms -> 8000ms
       bidTimer = setTimeout(() => {
         if (remainingSecondsRef.current > 0) {
           const randomName = MASKED_NAMES[Math.floor(Math.random() * MASKED_NAMES.length)]
@@ -127,7 +127,7 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
             ...prev,
           ])
 
-          // Sniper Protection: nếu còn dưới 30s thì tự gia hạn thêm 30s
+          // Senior Pattern: Sniper Protection - nếu còn dưới 30s thì tự gia hạn thêm 30s
           if (remainingSecondsRef.current < 30) {
             localSeconds += 30
             setRemainingSeconds(localSeconds)
@@ -163,6 +163,11 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
       setSocketConnected(false)
     }
 
+    const onJoinRoom = () => {
+      // Server xác nhận đã tham gia phòng đấu giá
+      setSocketConnected(true)
+    }
+
     const onBidPlaced = (data: BidPlacedEvent) => {
       if (data.sessionId === sessionId) {
         setCurrentPrice(data.newPrice)
@@ -191,6 +196,7 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
 
     auctionSocket.on('connect', onConnect)
     auctionSocket.on('disconnect', onDisconnect)
+    auctionSocket.on('joinRoom', onJoinRoom)
     auctionSocket.on('bidPlaced', onBidPlaced)
     auctionSocket.on('auctionTick', onAuctionTick)
     auctionSocket.on('auctionEnded', onAuctionEnded)
@@ -202,6 +208,7 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
     return () => {
       auctionSocket.off('connect', onConnect)
       auctionSocket.off('disconnect', onDisconnect)
+      auctionSocket.off('joinRoom', onJoinRoom)
       auctionSocket.off('bidPlaced', onBidPlaced)
       auctionSocket.off('auctionTick', onAuctionTick)
       auctionSocket.off('auctionEnded', onAuctionEnded)
@@ -216,7 +223,7 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
       if (amount <= currentPriceRef.current || remainingSecondsRef.current <= 0) return
 
       if (isMockMode) {
-        // Mock: lập tức cập nhật giá và lịch sử bid của người dùng
+        // Mock: lập tức cập nhật giá và lịch sử bid của chính người dùng
         setCurrentPrice(amount)
         setBidHistory((prev) => [
           {
@@ -226,6 +233,7 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
           },
           ...prev,
         ])
+        // Sniper Protection cho chính người dùng đặt giá ở những giây cuối
         if (remainingSecondsRef.current < 30) {
           setRemainingSeconds((prev) => prev + 30)
         }
