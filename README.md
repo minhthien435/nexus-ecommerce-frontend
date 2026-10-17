@@ -50,7 +50,8 @@ src/
 │   ├── auth/
 │   └── errors/
 ├── types/index.ts          ← kiểu dữ liệu dùng chung: User, Product, Auction, ApiEnvelope...
-├── styles/index.css        ← cấu hình Tailwind: design token (màu, font, mốc màn hình) + class chung (.btn, .container, .icon...)
+├── styles/index.css        ← chỉ nạp Tailwind (vài dòng @import), không viết style ở đây
+├── lib/utils.ts            ← hàm cn() ghép class (shadcn/ui)
 ├── utils/                  ← hàm thuần: format giá, đồng hồ, validators
 ├── vite-env.d.ts           ← khai báo kiểu cho biến môi trường VITE_*
 └── main.tsx
@@ -114,14 +115,19 @@ Ví dụ module `cart`:
   - Trang bị lỗi lúc chạy sẽ hiện `RouteErrorPage` (đã gắn `errorElement` trong router), không hiện màn hình lỗi mặc định.
 - **Import bằng alias `@/`** (trỏ tới `src/`), ví dụ `import { ROUTES } from '@/constants/routes'`. Tránh `../../..`.
 - **Không viết cứng đường dẫn trang**, dùng `ROUTES.login`, `ROUTES.product(slug)`... Chuyển trang bằng `<Link>` hoặc `useNavigate()` của `react-router`.
-- **Style bằng Tailwind CSS v4** (cấu hình trong `styles/index.css`, không có `tailwind.config.js`):
+- **Style bằng Tailwind CSS v4**, cấu hình ở [tailwind.config.ts](tailwind.config.ts) (nạp bằng `@config` trong `styles/index.css`):
+  - Màu, font, mốc màn hình, animation: khai báo trong `theme.extend` của config. Không viết CSS vào `index.css`.
   - Dùng màu của dự án, không viết cứng mã màu: `bg-brand`, `bg-action`, `text-price`, `bg-amber`, `text-ink` (chữ chính), `text-muted` (chữ phụ), `border-line` (viền), `bg-canvas` (nền trang), `bg-surface`, `text-success`, `text-danger`.
   - Bo góc 4px: `rounded`. Viền: `border border-line` (Tailwind v4 mặc định viền màu chữ, nên luôn ghi màu viền).
   - Mốc màn hình mobile-first: `xs` > 480px, `sm` > 640px (tablet), `md` > 900px, `lg` > 1100px (desktop). Ví dụ `grid-cols-2 sm:grid-cols-4 lg:grid-cols-5`.
-  - Nút: `btn btn-primary`, `btn btn-secondary`, thêm `btn-sm` cho nút nhỏ. Khung nội dung: `container`.
-  - Ghép class có điều kiện bằng `cn()` trong `utils/cn.ts`: `cn('rounded border', active && 'border-action')`.
+  - Khung nội dung: `page-container` (rộng tối đa 1280px, lề 16px). Class chung khác: `icon`, `skeleton`, `live-dot` (khai báo trong plugin của config).
+  - Ghép class có điều kiện bằng `cn()` trong `lib/utils.ts`: `cn('rounded border', active && 'border-action')`. Class sau thắng class trước cùng loại.
   - Component dùng chung: `Section`, `CardGrid`, `SectionLink`, `SectionEmpty`, `SectionError` (common/Section.tsx), `Badge`, `Icon`, `ProductCard`, `AuctionCard`, `CountdownChip`.
-  - Không bật preflight (reset CSS) của Tailwind để các trang còn dùng file `.css` (Login, Register, Forgot password) không bị đổi giao diện. Các biến cũ `var(--color-text)`, `var(--radius)`... vẫn dùng được.
+  - Không bật preflight (reset CSS) của Tailwind; lớp nền tối giản (body, button, img...) nằm trong plugin của config.
+- **Component UI cơ bản dùng [shadcn/ui](https://ui.shadcn.com)** (nằm ở `components/ui`, cấu hình ở `components.json`):
+  - Nút: `<Button>`, `<Button variant="secondary">`, `size="sm"` / `"lg"`. Bọc link: `<Button asChild><Link to={ROUTES.home}>Home</Link></Button>`.
+  - Thêm component: `npx shadcn@latest add <tên>`, rồi chỉnh màu / bo góc cho khớp DESIGN.md (màu shadcn như `bg-primary`, `border-input` đã trỏ về token dự án trong config).
+  - Nếu CLI sinh `import { cn } from "cn"` và cài gói `cn`: đổi lại thành `import { cn } from '@/lib/utils'` rồi `npm uninstall cn`.
 - **Design** theo `design.md` và các màn hình Stitch:
   - Flat, không gradient, không glass, không shadow lớn.
   - Bo góc 4px, font Inter.

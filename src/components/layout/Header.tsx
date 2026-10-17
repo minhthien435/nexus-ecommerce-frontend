@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
 import { useCart } from '@/hooks/useCart'
 import { useToast } from '@/hooks/useToast'
+import { Button } from '@/components/ui/button'
 
 export default function Header() {
   const [keywords, setKeywords] = useState<string[]>([])
@@ -34,7 +35,7 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-surface">
-      <div className="container flex min-h-[72px] items-center gap-6 py-2.5 max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-2">
+      <div className="page-container flex min-h-[72px] items-center gap-6 py-2.5 max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-2">
         <Logo />
 
         <form
@@ -49,12 +50,12 @@ export default function Header() {
               aria-label="Search"
               className="h-8 min-w-0 flex-1 border-0 bg-transparent px-2.5 [font:inherit] outline-none"
             />
-            <button type="submit" className="btn btn-primary btn-sm" aria-label="Search">
+            <Button size="sm" type="submit" aria-label="Search">
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2.2" />
                 <path d="M20 20l-4-4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
               </svg>
-            </button>
+            </Button>
           </div>
           {keywords.length > 0 && (
             // Từ khóa nào không đủ chỗ thì rớt xuống dòng 2 và bị ẩn, không bị cắt giữa chữ
@@ -104,26 +105,18 @@ export default function Header() {
           ) : status === 'authenticated' ? (
             <>
               <span className="max-w-40 truncate font-medium max-md:hidden">Hi, {user?.fullName}</span>
-              <button type="button" className="btn btn-secondary btn-sm cursor-pointer" onClick={handleLogout}>
+              <Button variant="secondary" size="sm" type="button" onClick={handleLogout}>
                 Log out
-              </button>
+              </Button>
             </>
           ) : (
             <>
-              <button
-                type="button"
-                onClick={() => openModal('login')}
-                className="btn btn-secondary btn-sm cursor-pointer"
-              >
+              <Button variant="secondary" size="sm" type="button" onClick={() => openModal('login')}>
                 Log in
-              </button>
-              <button
-                type="button"
-                onClick={() => openModal('register')}
-                className="btn btn-primary btn-sm cursor-pointer"
-              >
+              </Button>
+              <Button size="sm" type="button" onClick={() => openModal('register')}>
                 Register
-              </button>
+              </Button>
             </>
           )}
         </nav>

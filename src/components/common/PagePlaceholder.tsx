@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ROUTES } from '@/constants/routes'
+import { Button } from '@/components/ui/button'
 
 interface PagePlaceholderProps {
   title: string
@@ -18,9 +19,11 @@ export default function PagePlaceholder({ title, issue, children }: PagePlacehol
       )}
       <h1 className="my-2 text-2xl font-bold">{title}</h1>
       <div className="mb-5 text-muted">{children}</div>
-      <Link to={ROUTES.home} className="btn btn-secondary btn-sm">
-        Back to home
-      </Link>
+      <Button asChild variant="secondary" size="sm">
+        <Link to={ROUTES.home}>
+          Back to home
+        </Link>
+      </Button>
     </section>
   )
 }

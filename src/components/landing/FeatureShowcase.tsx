@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import Icon from '@/components/common/Icon'
 import { TRUST_LEVELS } from '@/constants/business'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
 import { formatVND } from '@/utils/format'
 import type { TrustLevelKey } from '@/types'
 
@@ -149,7 +149,7 @@ export default function FeatureShowcase() {
   return (
     <>
       <section id="features" className="scroll-mt-[88px] bg-surface py-12" aria-labelledby="features-title">
-        <div className="container flex flex-col gap-14">
+        <div className="page-container flex flex-col gap-14">
           <header className="text-center">
             <p className="m-0 text-xs font-semibold tracking-wide text-action uppercase">Why Nexus</p>
             <h2 id="features-title" className="mt-1 mb-0 text-[28px] font-bold sm:text-[32px]">
@@ -183,7 +183,7 @@ export default function FeatureShowcase() {
         </div>
       </section>
 
-      <section aria-label="More features" className="container grid gap-2 py-10 md:grid-cols-3">
+      <section aria-label="More features" className="page-container grid gap-2 py-10 md:grid-cols-3">
         {MORE_FEATURES.map(([icon, title, text]) => (
           <div key={title} className="rounded border border-line bg-surface p-5">
             <Icon name={icon} className="text-action" />

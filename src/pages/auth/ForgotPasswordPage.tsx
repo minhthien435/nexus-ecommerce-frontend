@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/useToast'
 import Logo from '@/components/common/Logo'
 import { getEmailDomainError, PATTERNS } from '@/utils/validators'
 import EmailSuggestions from '@/components/common/EmailSuggestions'
+import { Button } from '@/components/ui/button'
 
 type EmailValues = { email: string }
 type OtpValues = { otp: string }
@@ -157,9 +158,9 @@ export default function ForgotPasswordPage() {
                       />
                       <ErrorMessage name="email" component="div" className="text-xs text-danger font-medium" />
                     </div>
-                    <button type="submit" className="btn btn-primary w-full mt-2" disabled={isSubmitting}>
+                    <Button className="w-full mt-2" type="submit" disabled={isSubmitting}>
                       {isSubmitting ? 'Sending...' : 'Send OTP'}
-                    </button>
+                    </Button>
                   </Form>
                 )}
               </Formik>
@@ -198,9 +199,9 @@ export default function ForgotPasswordPage() {
                       />
                       <ErrorMessage name="otp" component="div" className="text-xs text-danger font-medium" />
                     </div>
-                    <button type="submit" className="btn btn-primary w-full mt-2" disabled={isSubmitting}>
+                    <Button className="w-full mt-2" type="submit" disabled={isSubmitting}>
                       {isSubmitting ? 'Verifying...' : 'Verify OTP'}
-                    </button>
+                    </Button>
                   </Form>
                 )}
               </Formik>
@@ -272,9 +273,9 @@ export default function ForgotPasswordPage() {
                       <ErrorMessage name="confirmPassword" component="div" className="text-xs text-danger font-medium" />
                     </div>
 
-                    <button type="submit" className="btn btn-primary w-full mt-2" disabled={isSubmitting}>
+                    <Button className="w-full mt-2" type="submit" disabled={isSubmitting}>
                       {isSubmitting ? 'Updating...' : 'Reset Password'}
-                    </button>
+                    </Button>
                   </Form>
                 )}
               </Formik>

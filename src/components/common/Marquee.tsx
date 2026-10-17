@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
 import Icon from './Icon'
 
 interface MarqueeProps {
@@ -15,7 +15,7 @@ interface MarqueeProps {
 // Dải nội dung chạy ngang liên tục (thông báo, lượt đặt giá...).
 // Nội dung được nhân đôi để chạy lặp liền mạch; bản sao ẩn với trình đọc màn hình.
 // Dừng khi rê chuột hoặc bấm nút tạm dừng (WCAG 2.2.2: nội dung tự chạy phải dừng được).
-// Người dùng bật "giảm chuyển động" thì dải đứng yên (xem @layer base trong index.css).
+// Người dùng bật "giảm chuyển động" thì dải đứng yên (xem addBase trong tailwind.config.ts).
 export default function Marquee({ label, children, duration = 40, className, buttonClassName }: MarqueeProps) {
   const [paused, setPaused] = useState(false)
 

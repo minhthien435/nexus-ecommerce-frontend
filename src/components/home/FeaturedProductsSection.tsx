@@ -5,7 +5,7 @@ import ProductCard, { ProductCardSkeleton } from '@/components/product/ProductCa
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useShopActions } from '@/hooks/useShopActions'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
 
 const LIMIT = 10
 // Các tab lọc theo danh mục gốc (id trong seed categories.json / API categories)

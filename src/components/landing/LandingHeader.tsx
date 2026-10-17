@@ -3,6 +3,7 @@ import Logo from '@/components/common/Logo'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
+import { Button } from '@/components/ui/button'
 
 // Menu nhảy tới các phần trong landing page
 const NAV = [
@@ -18,7 +19,7 @@ export default function LandingHeader() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-surface">
-      <div className="container flex h-[68px] items-center gap-8">
+      <div className="page-container flex h-[68px] items-center gap-8">
         <Logo to={ROUTES.landing} />
         <nav className="flex gap-6 font-medium text-muted max-md:hidden" aria-label="Sections">
           {NAV.map((item) => (
@@ -35,25 +36,19 @@ export default function LandingHeader() {
             // Đang kiểm tra phiên: chưa biết là khách hay đã đăng nhập, không hiện nút Log in để tránh nhấp nháy
             <span className="skeleton h-8 w-[150px]" aria-hidden="true" />
           ) : status === 'authenticated' ? (
-            <Link to={ROUTES.home} className="btn btn-primary btn-sm">
-              Go to marketplace
-            </Link>
+            <Button asChild size="sm">
+              <Link to={ROUTES.home}>
+                Go to marketplace
+              </Link>
+            </Button>
           ) : (
             <>
-              <button
-                type="button"
-                onClick={() => openModal('login')}
-                className="btn btn-secondary btn-sm cursor-pointer"
-              >
+              <Button variant="secondary" size="sm" type="button" onClick={() => openModal('login')}>
                 Log in
-              </button>
-              <button
-                type="button"
-                onClick={() => openModal('register')}
-                className="btn btn-primary btn-sm cursor-pointer"
-              >
+              </Button>
+              <Button size="sm" type="button" onClick={() => openModal('register')}>
                 Register
-              </button>
+              </Button>
             </>
           )}
         </div>

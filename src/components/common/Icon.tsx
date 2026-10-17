@@ -1,4 +1,4 @@
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
 
 // Icon Material Symbols: <Icon name="gavel" className="text-[18px]" />
 // Thêm icon mới nhớ thêm tên vào tham số icon_names trong index.html (giữ thứ tự a-z).

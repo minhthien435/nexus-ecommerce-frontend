@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { ROUTES } from '@/constants/routes'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
 
 // Biểu tượng Nexus, vector hoá từ file logo gốc (THUC_TAP/logo/nexus-logo-goc.jpg)
 interface LogoMarkProps {

@@ -3,7 +3,8 @@ import { Link } from 'react-router'
 import Icon from '@/components/common/Icon'
 import { ROUTES } from '@/constants/routes'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 
 const AUTOPLAY_MS = 5000
 const SWIPE_THRESHOLD_PX = 40
@@ -72,7 +73,7 @@ export default function PromoCarousel({ className }: { className?: string }) {
     <section
       aria-roledescription="carousel"
       aria-label="Promotions"
-      className={cn('container', className)}
+      className={cn('page-container', className)}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -99,13 +100,17 @@ export default function PromoCarousel({ className }: { className?: string }) {
                   <h3 className="mt-3 mb-0 text-2xl leading-tight font-bold sm:text-[30px]">{slide.title}</h3>
                   <p className="mt-2 mb-0 max-w-[520px] text-[15px] opacity-90">{slide.text}</p>
                   {slide.href.includes('#') ? (
-                    <a href={slide.href} className="btn mt-4 bg-white text-action hover:bg-brand-tint">
-                      {slide.cta}
-                    </a>
+                    <Button asChild variant="white" className="mt-4">
+                      <a href={slide.href}>
+                        {slide.cta}
+                      </a>
+                    </Button>
                   ) : (
-                    <Link to={slide.href} className="btn mt-4 bg-white text-action hover:bg-brand-tint">
-                      {slide.cta}
-                    </Link>
+                    <Button asChild variant="white" className="mt-4">
+                      <Link to={slide.href}>
+                        {slide.cta}
+                      </Link>
+                    </Button>
                   )}
                 </div>
                 <img src={slide.image} alt="" className="h-full max-h-[260px] w-full object-cover max-sm:hidden" />

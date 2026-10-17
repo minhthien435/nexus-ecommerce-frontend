@@ -8,6 +8,7 @@ import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { formatCompact } from '@/utils/format'
 import type { Seller } from '@/types'
+import { Button } from '@/components/ui/button'
 
 const LIMIT = 4
 const GRID = 'grid grid-cols-1 gap-2 xs:grid-cols-2 lg:grid-cols-4'
@@ -63,9 +64,11 @@ function SellerCard({ seller }: { seller: Seller }) {
         <Stat label="Response">{seller.responseRate}</Stat>
       </dl>
 
-      <Link to={ROUTES.shop(seller.id)} className="btn btn-secondary btn-sm mt-auto w-full">
-        Visit shop
-      </Link>
+      <Button asChild variant="secondary" size="sm" className="mt-auto w-full">
+        <Link to={ROUTES.shop(seller.id)}>
+          Visit shop
+        </Link>
+      </Button>
     </article>
   )
 }

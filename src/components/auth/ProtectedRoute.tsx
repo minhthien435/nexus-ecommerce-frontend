@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
 import ForbiddenPage from '@/pages/errors/ForbiddenPage'
 import type { Role } from '@/types'
+import { Button } from '@/components/ui/button'
 
 interface ProtectedRouteProps {
   /** Chỉ cho các role này vào (người dùng chỉ cần có MỘT trong số đó). Bỏ trống = chỉ cần đăng nhập. */
@@ -44,13 +45,9 @@ export default function ProtectedRoute({ roles, children }: ProtectedRouteProps)
       <PlaceholderPage>
         <PagePlaceholder title="Login required">
           <p>You need to log in to view this page.</p>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm mt-4 cursor-pointer"
-            onClick={() => openModal('login', { redirectTo: location.pathname + location.search })}
-          >
+          <Button size="sm" className="mt-4" type="button" onClick={() => openModal('login', { redirectTo: location.pathname + location.search })}>
             Log in
-          </button>
+          </Button>
         </PagePlaceholder>
       </PlaceholderPage>
     )

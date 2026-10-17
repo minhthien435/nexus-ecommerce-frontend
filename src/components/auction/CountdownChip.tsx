@@ -1,5 +1,5 @@
 import { useCountdown } from '@/hooks/useCountdown'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
 import { formatCountdown, formatCountdownShort } from '@/utils/format'
 
 const SIZES = {
