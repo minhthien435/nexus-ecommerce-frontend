@@ -1,0 +1,155 @@
+// Catalog gọi BE thật (API doc §4.1, NEX-201..203).
+// BE chưa chốt JSON của sản phẩm / SKU (câu hỏi FE-214). Mọi chỗ đọc dữ liệu BE nằm trong toProduct / toSku / toProductDetail
+// bên dưới: BE trả khác thì chỉ sửa ở đây, component không đổi.
+import type {
+  ApiEnvelope,
+  Category,
+  Paginated,
+  PaginationMeta,
+  Product,
+  ProductDetail,
+  ProductSku,
+  ProductSpec,
+  SearchProductsParams,
+} from '@/types'
+import { http } from './client/http'
+import { ENDPOINTS } from './endpoints'
+
+// ---- Danh mục (NEX-201: BE trả thêm level, sortOrder, isActive, parentId) ----
+
+interface CategoryNode extends Category {
+  sortOrder?: number
+  isActive?: boolean
+  children?: CategoryNode[]
+}
+
+const toCategories = (nodes: CategoryNode[] = []): Category[] =>
+  nodes
+    .filter((node) => node.isActive !== false)
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    .map(({ id, name, slug, icon, productCount, children }) => ({
+      id,
+      name,
+      slug,
+      icon,
+      productCount,
+      children: children?.length ? toCategories(children) : undefined,
+    }))
+
+export async function getCategories() {
+  const { data } = await http.get<CategoryNode[]>(ENDPOINTS.catalog.categories, { auth: false })
+  return toCategories(data)
+}
+
+// ---- Sản phẩm ----
+
+type RawImage = string | { url?: string; imageUrl?: string; isPrimary?: boolean }
+
+interface RawSku extends Partial<Omit<ProductSku, 'attributes'>> {
+  attributes?: Record<string, string>
+  variantAttributes?: Record<string, string>
+  stock?: number
+}
+
+interface RawProduct extends Partial<Omit<ProductDetail, 'images' | 'skus'>> {
+  images?: RawImage[]
+  skus?: RawSku[]
+  thumbnailUrl?: string
+  minPrice?: number
+}
+
+const imageUrlOf = (image: RawImage | undefined) =>
+  typeof image === 'string' ? image : (image?.url ?? image?.imageUrl ?? '')
+
+const toSku = (raw: RawSku): ProductSku => ({
+  id: raw.id ?? '',
+  skuCode: raw.skuCode ?? '',
+  attributes: raw.attributes ?? raw.variantAttributes ?? {},
+  price: Number(raw.price ?? 0),
+  originalPrice: raw.originalPrice != null ? Number(raw.originalPrice) : null,
+  availableQuantity: raw.availableQuantity ?? raw.stock ?? 0,
+  imageUrl: raw.imageUrl ?? null,
+})
+
+function toProduct(raw: RawProduct): Product {
+  const skus = (raw.skus ?? []).map(toSku)
+  const images = raw.images ?? []
+  const primary = images.find((img) => typeof img !== 'string' && img.isPrimary) ?? images[0]
+  // NEX-202 AC-2: giá sản phẩm là giá SKU thấp nhất
+  const price = Number(raw.price ?? raw.minPrice ?? (skus.length ? Math.min(...skus.map((s) => s.price)) : 0))
+  const originalPrice = raw.originalPrice != null ? Number(raw.originalPrice) : null
+  return {
+    id: raw.id ?? '',
+    slug: raw.slug ?? '',
+    name: raw.name ?? '',
+    brand: raw.brand ?? null,
+    imageUrl: raw.imageUrl ?? (imageUrlOf(primary) || raw.thumbnailUrl) ?? '',
+    price,
+    originalPrice,
+    discountPercent:
+      raw.discountPercent ?? (originalPrice && originalPrice > price ? Math.round((1 - price / originalPrice) * 100) : 0),
+    rating: raw.rating ?? 0,
+    reviewCount: raw.reviewCount ?? 0,
+    soldCount: raw.soldCount ?? 0,
+    availableQuantity: raw.availableQuantity ?? skus.reduce((sum, s) => sum + s.availableQuantity, 0),
+    freeShipping: raw.freeShipping ?? false,
+    categoryId: raw.categoryId ?? '',
+    seller: raw.seller ?? { id: '', shopName: '', trustLevel: 'STANDARD', reputationScore: 0 },
+    isFeatured: raw.isFeatured ?? false,
+    isDeal: raw.isDeal ?? false,
+    isNew: raw.isNew ?? false,
+    dealSoldPercent: raw.dealSoldPercent ?? null,
+    status: raw.status ?? 'ACTIVE',
+    createdAt: raw.createdAt ?? '',
+  }
+}
+
+function toProductDetail(raw: RawProduct): ProductDetail {
+  const product = toProduct(raw)
+  const skus = (raw.skus ?? []).map(toSku)
+  return {
+    ...product,
+    description: raw.description ?? null,
+    images: [...new Set([product.imageUrl, ...(raw.images ?? []).map(imageUrlOf)].filter(Boolean))].slice(0, 5),
+    specs: (raw.specs as ProductSpec[] | undefined) ?? [],
+    // Sản phẩm chưa có SKU thì coi cả sản phẩm là 1 SKU để vẫn chọn số lượng / thêm vào giỏ được
+    skus: skus.length
+      ? skus
+      : [
+          {
+            id: product.id,
+            skuCode: product.slug,
+            attributes: {},
+            price: product.price,
+            originalPrice: product.originalPrice,
+            availableQuantity: product.availableQuantity,
+          },
+        ],
+  }
+}
+
+export async function searchProducts({ page = 1, limit = 20, ...filters }: SearchProductsParams = {}): Promise<Paginated<Product>> {
+  const { data, meta }: ApiEnvelope<RawProduct[]> = await http.get<RawProduct[]>(ENDPOINTS.catalog.products, {
+    params: { ...filters, page, limit },
+    auth: false,
+  })
+  const m = (meta ?? {}) as Partial<PaginationMeta>
+  const totalPages = m.totalPages ?? 1
+  return {
+    items: data.map(toProduct),
+    meta: {
+      page: m.page ?? page,
+      limit: m.limit ?? limit,
+      totalItems: m.totalItems ?? data.length,
+      totalPages,
+      // NEX-202 AC-4 chỉ ghi page, limit, totalItems, totalPages: tự tính 2 cờ còn lại nếu BE không gửi
+      hasNextPage: m.hasNextPage ?? (m.page ?? page) < totalPages,
+      hasPrevPage: m.hasPrevPage ?? (m.page ?? page) > 1,
+    },
+  }
+}
+
+export async function getProductBySlug(slug: string): Promise<ProductDetail> {
+  const { data } = await http.get<RawProduct>(ENDPOINTS.catalog.product(slug), { auth: false })
+  return toProductDetail(data)
+}

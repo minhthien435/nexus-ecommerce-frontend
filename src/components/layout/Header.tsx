@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { landingApi } from '@/api'
 import Logo from '@/components/common/Logo'
 import Icon from '@/components/common/Icon'
@@ -17,10 +17,21 @@ export default function Header() {
   const { showToast } = useToast()
   const { totalItems } = useCart()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const [searchParams] = useSearchParams()
+  // Đang ở trang tìm kiếm thì ô tìm kiếm hiện từ khóa đang tìm
+  const currentKeyword = pathname === ROUTES.search ? (searchParams.get('keyword') ?? '') : ''
 
   useEffect(() => {
     landingApi.getTrendingKeywords().then(setKeywords).catch(() => setKeywords([]))
   }, [])
+
+  // Tìm từ khóa mới thì bỏ các bộ lọc cũ, về trang 1
+  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const keyword = String(new FormData(event.currentTarget).get('keyword') ?? '').trim()
+    navigate(keyword ? `${ROUTES.search}?keyword=${encodeURIComponent(keyword)}` : ROUTES.search)
+  }
 
   // Đăng xuất: xóa phiên, hiện toast và chuyển hẳn về Landing Page ('/')
   const handleLogout = async () => {
@@ -41,10 +52,13 @@ export default function Header() {
         <form
           className="max-w-[560px] flex-1 max-sm:order-3 max-sm:max-w-none max-sm:basis-full"
           role="search"
-          onSubmit={(e) => e.preventDefault()}
+          onSubmit={handleSearch}
         >
           <div className="flex gap-1 rounded border-2 border-brand p-[3px]">
             <input
+              key={currentKeyword}
+              name="keyword"
+              defaultValue={currentKeyword}
               type="search"
               placeholder="Search products, auctions, sellers..."
               aria-label="Search"

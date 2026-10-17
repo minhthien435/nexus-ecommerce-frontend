@@ -84,6 +84,18 @@ Thời gian đấu giá trong seed lưu dạng "còn X phút" (`endsInMinutes`),
 
 Định dạng giá và đồng hồ: `utils/format.ts` (`formatVND`, `formatCountdown`, `secondsUntil`).
 
+### `catalogApi` (FE-205, FE-206, FE-207)
+
+| Hàm | Endpoint | Ghi chú |
+|---|---|---|
+| `getCategories()` | `GET /catalog/categories` | Cây tối đa 3 cấp (NEX-201) |
+| `searchProducts({ keyword, categoryId, minPrice, maxPrice, brand, rating, sort, page, limit })` | `GET /catalog/products` | `sort`: `newest`, `price_asc`, `price_desc`; bỏ trống = độ liên quan. `categoryId` lọc cả danh mục con. Tìm không dấu |
+| `getProductBySlug(slug)` | `GET /catalog/products/:slug` | Trả thêm `description`, `images` (tối đa 5), `specs`, `skus`. Không có thì 404 |
+
+Mỗi SKU có `id`, `skuCode`, `attributes` (ví dụ `{ color: 'Silver' }`), `price`, `originalPrice`, `availableQuantity`. Mô tả, ảnh và SKU của vài sản phẩm nằm trong `seed/productDetails.json`; sản phẩm khác có 1 SKU mặc định trùng id sản phẩm. Thêm vào giỏ gửi id của SKU.
+
+BE chưa chốt JSON sản phẩm: chỗ đọc dữ liệu BE nằm gọn trong `toProduct` / `toSku` / `toProductDetail` của `catalog.api.ts`.
+
 ## Làm mới dữ liệu local
 
 Mở DevTools console và gõ `__resetMock()` để xóa mọi thay đổi trong localStorage, quay về seed ban đầu.

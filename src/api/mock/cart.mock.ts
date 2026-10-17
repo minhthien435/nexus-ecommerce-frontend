@@ -3,14 +3,16 @@
 // Rules checked here mirror the backend: the product must exist, be on sale and in stock (BR-03.1).
 // BR-03.2: adding to the cart does NOT reserve stock, it only checks it.
 //
-// Mock products have no SKUs yet, so here a variantId is the product id. Once FE-206 passes real SKU ids,
-// nothing in this file's contract changes.
-import type { AddToCartBody, Cart, Product, UpdateCartItemBody } from '@/types'
+// variantId is the SKU id (catalogData.ts). A product without SKUs in the seed has one default SKU whose id is the
+// product id, so carts saved before FE-206 still work.
+import type { AddToCartBody, Cart, Product, ProductSku, UpdateCartItemBody } from '@/types'
+import { variantLabel } from '@/utils/sku'
 import { ApiError } from '../client/errors'
 import { tokenStore } from '../client/tokenStore'
 import { guestCart } from '../guestCart'
 import { assertQuantity, createLocalCart, type LocalCartLine } from '../localCart'
-import { mockDelay, resource } from './store'
+import { findSkuById } from './catalogData'
+import { mockDelay } from './store'
 
 // Cart calls should feel instant: the header badge must update right after "Add to cart"
 const CART_DELAY_MS = 150
@@ -31,23 +33,28 @@ function activeCart() {
   return userId ? createLocalCart(`nexus-mock:cart:${userId}`, `cart-${userId}`) : guestCart
 }
 
-const toLine = (product: Product): Omit<LocalCartLine, 'quantity'> => ({
-  variantId: product.id,
+interface SkuOnSale {
+  product: Product
+  sku: ProductSku
+}
+
+const toLine = ({ product, sku }: SkuOnSale): Omit<LocalCartLine, 'quantity'> => ({
+  variantId: sku.id,
   productName: product.name,
-  sku: product.slug,
-  unitPrice: product.price,
-  imageUrl: product.imageUrl,
+  sku: variantLabel(sku),
+  unitPrice: sku.price,
+  imageUrl: sku.imageUrl ?? product.imageUrl,
 })
 
-async function findProduct(variantId: string): Promise<Product> {
-  const product = await resource('products').get(variantId)
-  if (!product || product.status === 'DRAFT' || product.status === 'ARCHIVED') {
+async function findProduct(variantId: string): Promise<SkuOnSale> {
+  const found = await findSkuById(variantId)
+  if (!found || found.product.status === 'DRAFT' || found.product.status === 'ARCHIVED') {
     throw new ApiError({ statusCode: 404, errorCode: 'PRODUCT_NOT_FOUND', message: 'This product is no longer available.' })
   }
-  if (product.status === 'OUT_OF_STOCK' || product.availableQuantity <= 0) {
+  if (found.product.status === 'OUT_OF_STOCK' || found.sku.availableQuantity <= 0) {
     throw new ApiError({ statusCode: 409, errorCode: 'OUT_OF_STOCK', message: 'This product is out of stock.' })
   }
-  return product
+  return found
 }
 
 export async function getMyCart(): Promise<Cart> {
@@ -58,8 +65,8 @@ export async function getMyCart(): Promise<Cart> {
 export async function addItem(body: AddToCartBody): Promise<Cart> {
   await mockDelay(CART_DELAY_MS)
   assertQuantity(body.quantity)
-  const product = await findProduct(body.variantId)
-  return activeCart().add(toLine(product), body.quantity, product.availableQuantity)
+  const found = await findProduct(body.variantId)
+  return activeCart().add(toLine(found), body.quantity, found.sku.availableQuantity)
 }
 
 export async function updateQuantity(variantId: string, quantity: UpdateCartItemBody['quantity']): Promise<Cart> {
@@ -67,8 +74,8 @@ export async function updateQuantity(variantId: string, quantity: UpdateCartItem
   assertQuantity(quantity, { allowZero: true })
   // Removing needs no stock check; raising the quantity must respect the current stock
   if (quantity === 0) return activeCart().update(variantId, 0)
-  const product = await findProduct(variantId)
-  return activeCart().update(variantId, quantity, product.availableQuantity)
+  const { sku } = await findProduct(variantId)
+  return activeCart().update(variantId, quantity, sku.availableQuantity)
 }
 
 export async function removeItem(variantId: string): Promise<Cart> {

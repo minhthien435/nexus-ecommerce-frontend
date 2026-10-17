@@ -1,0 +1,51 @@
+import { cn } from '@/lib/utils'
+import type { ProductSku } from '@/types'
+import { attributeKeys, attributeLabel, attributeValues, isValueAvailable, selectValue, type SkuSelection } from '@/utils/sku'
+
+interface VariantPickerProps {
+  skus: ProductSku[]
+  selection: SkuSelection
+  onChange: (selection: SkuSelection) => void
+}
+
+// Chọn biến thể theo từng thuộc tính của SKU (NEX-203: { color, storage, size... }).
+// Giá trị không có SKU còn hàng nào bị gạch và không bấm được.
+export default function VariantPicker({ skus, selection, onChange }: VariantPickerProps) {
+  const keys = attributeKeys(skus)
+  if (keys.length === 0) return null
+
+  return (
+    <div className="flex flex-col gap-3">
+      {keys.map((key) => (
+        <fieldset key={key} className="m-0 border-0 p-0">
+          <legend className="mb-1.5 p-0 text-[13px] text-muted">
+            {attributeLabel(key)}: <span className="font-semibold text-ink">{selection[key] ?? 'Choose one'}</span>
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {attributeValues(skus, key).map((value) => {
+              const active = selection[key] === value
+              const available = isValueAvailable(skus, {}, key, value)
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={!available}
+                  onClick={() => onChange(selectValue(skus, selection, key, value))}
+                  title={available ? undefined : 'Out of stock'}
+                  className={cn(
+                    'h-9 rounded border px-3 text-[13px] transition-colors',
+                    active ? 'border-action bg-brand-tint font-semibold text-action' : 'border-line bg-surface text-ink',
+                    available ? 'hover:border-action' : 'cursor-not-allowed text-muted line-through opacity-60',
+                  )}
+                >
+                  {value}
+                </button>
+              )
+            })}
+          </div>
+        </fieldset>
+      ))}
+    </div>
+  )
+}

@@ -102,6 +102,7 @@ export interface Product {
   id: string
   slug: string
   name: string
+  brand?: string | null
   imageUrl: string
   price: number
   originalPrice: number | null
@@ -130,6 +131,47 @@ export interface Category {
   icon?: string
   productCount?: number
   children?: Category[]
+}
+
+/** Sắp xếp kết quả tìm kiếm (NEX-202 AC-3). Bỏ trống = mặc định của BE (độ liên quan) */
+export type ProductSort = 'newest' | 'price_asc' | 'price_desc'
+
+/** Tham số GET /catalog/products (API doc §4.1, NEX-202) */
+export interface SearchProductsParams extends PageParams {
+  keyword?: string
+  /** Lọc cả danh mục con */
+  categoryId?: string
+  minPrice?: number
+  maxPrice?: number
+  brand?: string
+  /** Số sao tối thiểu, ví dụ 4 = từ 4 sao trở lên */
+  rating?: number
+  sort?: ProductSort
+}
+
+/** Biến thể SKU (NEX-203). attributes ví dụ { color: 'Silver', storage: '256GB' } */
+export interface ProductSku {
+  id: string
+  skuCode: string
+  attributes: Record<string, string>
+  price: number
+  originalPrice: number | null
+  availableQuantity: number
+  /** Ảnh riêng của biến thể (nếu có), chọn biến thể thì đổi ảnh chính */
+  imageUrl?: string | null
+}
+
+export interface ProductSpec {
+  label: string
+  value: string
+}
+
+/** GET /catalog/products/:slug: thông tin đầy đủ, ảnh (tối đa 5) và các SKU còn bán */
+export interface ProductDetail extends Product {
+  description: string | null
+  images: string[]
+  specs: ProductSpec[]
+  skus: ProductSku[]
 }
 
 // ---- Đấu giá ----

@@ -2,7 +2,8 @@ import { useCallback } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { toApiError } from '@/api'
 import { checkBidEligibility, ROLES } from '@/constants/business'
-import type { Auction, Product } from '@/types'
+import type { Auction, Product, ProductSku } from '@/types'
+import { variantLabel } from '@/utils/sku'
 import { ROUTES } from '@/constants/routes'
 import { formatVND } from '@/utils/format'
 import { useAuth } from './useAuth'
@@ -19,18 +20,27 @@ export function useShopActions() {
 
   // SRS allows guests to have a cart (ALLOW_GUEST_CART): a guest cart is kept in the browser and merged on login.
   // BR-03.2: adding to the cart does NOT reserve stock, stock is only deducted at checkout.
-  // `variantId` is the SKU to add; until the product page lets the buyer pick one (FE-206) it is the product id.
+  // `sku` is the variant picked on the product page (FE-206). Product cards have no SKU: then the product id is sent.
+  // Returns true when the item was added, so the caller can e.g. go to the cart afterwards.
   const addToCart = useCallback(
-    async (product: Product, options: { variantId?: string; quantity?: number } = {}) => {
+    async (product: Product, options: { sku?: ProductSku; quantity?: number } = {}) => {
+      const { sku, quantity = 1 } = options
       try {
         await addItem({
-          variantId: options.variantId ?? product.id,
-          quantity: options.quantity ?? 1,
-          snapshot: { productName: product.name, sku: product.slug, unitPrice: product.price, imageUrl: product.imageUrl },
+          variantId: sku?.id ?? product.id,
+          quantity,
+          snapshot: {
+            productName: product.name,
+            sku: sku ? variantLabel(sku) : product.slug,
+            unitPrice: sku?.price ?? product.price,
+            imageUrl: sku?.imageUrl ?? product.imageUrl,
+          },
         })
         showToast({ type: 'success', title: 'Added to your cart', message: product.name })
+        return true
       } catch (error) {
         showToast({ type: 'error', title: 'Could not add to cart', message: toApiError(error).message })
+        return false
       }
     },
     [addItem, showToast],
