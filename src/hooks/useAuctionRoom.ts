@@ -1,5 +1,7 @@
 ﻿import { useState, useEffect, useRef, useCallback } from 'react'
 import { auctionSocket } from '@/api/socket'
+import { http } from '@/api/client/http'
+import { ENDPOINTS } from '@/api/endpoints'
 
 export interface Bid {
   bidderMaskedName: string // e.g., "T***o"
@@ -156,6 +158,7 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
 
     const onConnect = () => {
       setSocketConnected(true)
+      // Client -> Server: Tham gia phòng theo API doc §7.1
       auctionSocket.emit('joinRoom', { sessionId })
     }
 
@@ -163,11 +166,7 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
       setSocketConnected(false)
     }
 
-    const onJoinRoom = () => {
-      // Server xác nhận đã tham gia phòng đấu giá
-      setSocketConnected(true)
-    }
-
+    // Server -> Client: Nhận thông báo có giá thầu mới theo API doc §7.1
     const onBidPlaced = (data: BidPlacedEvent) => {
       if (data.sessionId === sessionId) {
         setCurrentPrice(data.newPrice)
@@ -182,10 +181,12 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
       }
     }
 
+    // Server -> Client: Đếm ngược thời gian kết thúc theo API doc §7.1
     const onAuctionTick = (data: AuctionTickEvent) => {
       setRemainingSeconds(data.remainingSeconds)
     }
 
+    // Server -> Client: Kết thúc phiên đấu giá theo API doc §7.1
     const onAuctionEnded = (data: AuctionEndedEvent) => {
       setWinner({
         winnerId: data.winnerId,
@@ -196,7 +197,6 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
 
     auctionSocket.on('connect', onConnect)
     auctionSocket.on('disconnect', onDisconnect)
-    auctionSocket.on('joinRoom', onJoinRoom)
     auctionSocket.on('bidPlaced', onBidPlaced)
     auctionSocket.on('auctionTick', onAuctionTick)
     auctionSocket.on('auctionEnded', onAuctionEnded)
@@ -208,7 +208,6 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
     return () => {
       auctionSocket.off('connect', onConnect)
       auctionSocket.off('disconnect', onDisconnect)
-      auctionSocket.off('joinRoom', onJoinRoom)
       auctionSocket.off('bidPlaced', onBidPlaced)
       auctionSocket.off('auctionTick', onAuctionTick)
       auctionSocket.off('auctionEnded', onAuctionEnded)
@@ -238,8 +237,15 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
           setRemainingSeconds((prev) => prev + 30)
         }
       } else {
-        // Real: phát sự kiện socket lên server
-        auctionSocket.emit('placeBid', { sessionId, amount })
+        // Real Mode:
+        // 1. Gọi HTTP POST theo API doc §5.2.3: POST /api/v1/auction/sessions/:sessionId/bids
+        //    Request Body: { "bidAmount": amount }
+        http
+          .post(ENDPOINTS.auction.bids(sessionId), { bidAmount: amount })
+          .catch(() => {
+            // 2. Fallback phát socket.emit('placeBid') nếu Backend gateway cho phép đặt qua WebSocket
+            auctionSocket.emit('placeBid', { sessionId, amount })
+          })
       }
     },
     [isMockMode, sessionId],
