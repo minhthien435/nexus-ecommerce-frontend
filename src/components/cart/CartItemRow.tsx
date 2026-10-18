@@ -7,9 +7,9 @@ interface CartItemRowProps {
   item: CartItem
   isSelected: boolean
   isUpdating: boolean
-  onToggleSelect: (variantId: string) => void
-  onUpdateQuantity: (variantId: string, nextQty: number) => Promise<void>
-  onRemove: (variantId: string) => Promise<void>
+  onToggleSelect: (skuId: string) => void
+  onUpdateQuantity: (skuId: string, nextQty: number) => Promise<void>
+  onRemove: (skuId: string) => Promise<void>
 }
 
 export default function CartItemRow({
@@ -26,19 +26,19 @@ export default function CartItemRow({
 
   const handleDecrease = async () => {
     if (isUpdating || item.quantity <= 1) return
-    await onUpdateQuantity(item.variantId, item.quantity - 1)
+    await onUpdateQuantity(item.skuId, item.quantity - 1)
   }
 
   const handleIncrease = async () => {
     if (isUpdating || isOutOfStock) return
-    await onUpdateQuantity(item.variantId, item.quantity + 1)
+    await onUpdateQuantity(item.skuId, item.quantity + 1)
   }
 
   const handleRemove = async () => {
     if (isRemoving) return
     setIsRemoving(true)
     try {
-      await onRemove(item.variantId)
+      await onRemove(item.skuId)
     } finally {
       setIsRemoving(false)
     }
@@ -76,7 +76,7 @@ export default function CartItemRow({
             type="checkbox"
             checked={isSelected && !isOutOfStock}
             disabled={isOutOfStock}
-            onChange={() => onToggleSelect(item.variantId)}
+            onChange={() => onToggleSelect(item.skuId)}
             className="w-4 h-4 rounded text-brand border-line focus:ring-0 cursor-pointer mt-1 disabled:opacity-40 disabled:cursor-not-allowed"
             aria-label={`Select ${item.productName}`}
           />

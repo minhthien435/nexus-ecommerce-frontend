@@ -241,7 +241,7 @@ export interface AccountLockedData {
 // ---- Cart (API doc §4.2) ----
 
 export interface CartItem {
-  variantId: string
+  skuId: string
   productName: string
   sku: string
   quantity: number
@@ -267,7 +267,7 @@ export interface Cart {
 export type CartItemSnapshot = Pick<CartItem, 'productName' | 'sku' | 'unitPrice' | 'imageUrl'>
 
 export interface AddToCartBody {
-  variantId: string
+  skuId: string
   quantity: number
   /** Only used for the guest cart; never sent to the server */
   snapshot?: CartItemSnapshot
@@ -279,6 +279,6 @@ export interface UpdateCartItemBody {
 
 /** Line of a guest cart sent to the backend to be merged after login (NEX-204 AC-3) */
 export interface GuestCartItem {
-  variantId: string
+  skuId: string
   quantity: number
 }

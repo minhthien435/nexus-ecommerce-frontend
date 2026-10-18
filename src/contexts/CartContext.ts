@@ -8,8 +8,8 @@ export interface CartContextValue {
   isLoading: boolean
   /** Errors (ApiError) are thrown so the caller can show them */
   addItem: (body: AddToCartBody) => Promise<Cart>
-  updateQuantity: (variantId: string, quantity: number) => Promise<Cart>
-  removeItem: (variantId: string) => Promise<Cart>
+  updateQuantity: (skuId: string, quantity: number) => Promise<Cart>
+  removeItem: (skuId: string) => Promise<Cart>
   refresh: () => Promise<void>
 }
 

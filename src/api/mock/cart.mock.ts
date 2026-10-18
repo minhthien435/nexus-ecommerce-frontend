@@ -3,7 +3,7 @@
 // Rules checked here mirror the backend: the product must exist, be on sale and in stock (BR-03.1).
 // BR-03.2: adding to the cart does NOT reserve stock, it only checks it.
 //
-// Mock products have no SKUs yet, so here a variantId is the product id. Once FE-206 passes real SKU ids,
+// Mock products have no SKUs yet, so here a skuId is the product id. Once FE-206 passes real SKU ids,
 // nothing in this file's contract changes.
 import type { AddToCartBody, Cart, Product, UpdateCartItemBody } from '@/types'
 import { ApiError } from '../client/errors'
@@ -32,15 +32,15 @@ function activeCart() {
 }
 
 const toLine = (product: Product): Omit<LocalCartLine, 'quantity'> => ({
-  variantId: product.id,
+  skuId: product.id,
   productName: product.name,
   sku: product.slug,
   unitPrice: product.price,
   imageUrl: product.imageUrl,
 })
 
-async function findProduct(variantId: string): Promise<Product> {
-  const product = await resource('products').get(variantId)
+async function findProduct(skuId: string): Promise<Product> {
+  const product = await resource('products').get(skuId)
   if (!product || product.status === 'DRAFT' || product.status === 'ARCHIVED') {
     throw new ApiError({ statusCode: 404, errorCode: 'PRODUCT_NOT_FOUND', message: 'This product is no longer available.' })
   }
@@ -58,20 +58,20 @@ export async function getMyCart(): Promise<Cart> {
 export async function addItem(body: AddToCartBody): Promise<Cart> {
   await mockDelay(CART_DELAY_MS)
   assertQuantity(body.quantity)
-  const product = await findProduct(body.variantId)
+  const product = await findProduct(body.skuId)
   return activeCart().add(toLine(product), body.quantity, product.availableQuantity)
 }
 
-export async function updateQuantity(variantId: string, quantity: UpdateCartItemBody['quantity']): Promise<Cart> {
+export async function updateQuantity(skuId: string, quantity: UpdateCartItemBody['quantity']): Promise<Cart> {
   await mockDelay(CART_DELAY_MS)
   assertQuantity(quantity, { allowZero: true })
   // Removing needs no stock check; raising the quantity must respect the current stock
-  if (quantity === 0) return activeCart().update(variantId, 0)
-  const product = await findProduct(variantId)
-  return activeCart().update(variantId, quantity, product.availableQuantity)
+  if (quantity === 0) return activeCart().update(skuId, 0)
+  const product = await findProduct(skuId)
+  return activeCart().update(skuId, quantity, product.availableQuantity)
 }
 
-export async function removeItem(variantId: string): Promise<Cart> {
+export async function removeItem(skuId: string): Promise<Cart> {
   await mockDelay(CART_DELAY_MS)
-  return activeCart().remove(variantId)
+  return activeCart().remove(skuId)
 }

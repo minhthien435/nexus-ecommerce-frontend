@@ -32,7 +32,7 @@ export const ENDPOINTS = {
   cart: {
     root: '/commerce/cart',
     items: '/commerce/cart/items',
-    item: (variantId: string) => `/commerce/cart/items/${variantId}`,
+    item: (skuId: string) => `/commerce/cart/items/${skuId}`,
   },
 
   orders: {

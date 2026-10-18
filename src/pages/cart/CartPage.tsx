@@ -25,7 +25,7 @@ export default function CartPage() {
   )
 
   const selectedItems = useMemo(
-    () => allAvailableItems.filter((item) => !deselectedIds.has(item.variantId)),
+    () => allAvailableItems.filter((item) => !deselectedIds.has(item.skuId)),
     [allAvailableItems, deselectedIds],
   )
 
@@ -34,25 +34,25 @@ export default function CartPage() {
 
   const handleToggleSelectAll = () => {
     if (isAllSelected) {
-      setDeselectedIds(new Set(allAvailableItems.map((item) => item.variantId)))
+      setDeselectedIds(new Set(allAvailableItems.map((item) => item.skuId)))
     } else {
       setDeselectedIds(new Set())
     }
   }
 
-  const handleToggleSelect = (variantId: string) => {
+  const handleToggleSelect = (skuId: string) => {
     setDeselectedIds((prev) => {
       const next = new Set(prev)
-      if (next.has(variantId)) next.delete(variantId)
-      else next.add(variantId)
+      if (next.has(skuId)) next.delete(skuId)
+      else next.add(skuId)
       return next
     })
   }
 
-  const handleUpdateQuantity = async (variantId: string, nextQty: number) => {
-    setUpdatingId(variantId)
+  const handleUpdateQuantity = async (skuId: string, nextQty: number) => {
+    setUpdatingId(skuId)
     try {
-      await updateQuantity(variantId, nextQty)
+      await updateQuantity(skuId, nextQty)
       showToast({ type: 'success', title: 'Cart updated', message: 'Item quantity updated.' })
     } catch (err) {
       showToast({ type: 'error', title: 'Update failed', message: toApiError(err).message })
@@ -61,10 +61,10 @@ export default function CartPage() {
     }
   }
 
-  const handleRemove = async (variantId: string) => {
-    setUpdatingId(variantId)
+  const handleRemove = async (skuId: string) => {
+    setUpdatingId(skuId)
     try {
-      await removeItem(variantId)
+      await removeItem(skuId)
       showToast({ type: 'success', title: 'Item removed', message: 'Item was removed from your cart.' })
     } catch (err) {
       showToast({ type: 'error', title: 'Removal failed', message: toApiError(err).message })
@@ -75,7 +75,7 @@ export default function CartPage() {
 
   const handleDeleteSelected = async () => {
     if (selectedItems.length === 0) return
-    const ids = selectedItems.map((item) => item.variantId)
+    const ids = selectedItems.map((item) => item.skuId)
     setUpdatingId('bulk')
     try {
       for (const id of ids) {
@@ -97,12 +97,12 @@ export default function CartPage() {
     let hasOutOfStock = false
 
     cart.items.forEach((item) => {
-      const isSelected = !deselectedIds.has(item.variantId) && !item.isOutOfStock
+      const isSelected = !deselectedIds.has(item.skuId) && !item.isOutOfStock
       if (isSelected) {
         count += item.quantity
         subtotal += item.subtotal
       }
-      if (item.isOutOfStock && !deselectedIds.has(item.variantId)) {
+      if (item.isOutOfStock && !deselectedIds.has(item.skuId)) {
         hasOutOfStock = true
       }
     })
@@ -235,10 +235,10 @@ export default function CartPage() {
           <div className="rounded border border-line bg-surface overflow-hidden shadow-2xs">
             {cart.items.map((item) => (
               <CartItemRow
-                key={item.variantId}
+                key={item.skuId}
                 item={item}
-                isSelected={!deselectedIds.has(item.variantId) && !item.isOutOfStock}
-                isUpdating={updatingId === item.variantId || updatingId === 'bulk'}
+                isSelected={!deselectedIds.has(item.skuId) && !item.isOutOfStock}
+                isUpdating={updatingId === item.skuId || updatingId === 'bulk'}
                 onToggleSelect={handleToggleSelect}
                 onUpdateQuantity={handleUpdateQuantity}
                 onRemove={handleRemove}

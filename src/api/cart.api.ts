@@ -22,20 +22,20 @@ export async function addItem(body: AddToCartBody): Promise<Cart> {
     if (!body.snapshot) {
       throw new ApiError({ statusCode: 400, errorCode: 'VALIDATION_ERROR', message: 'We could not add this item. Please try again.' })
     }
-    return guestCart.add({ variantId: body.variantId, ...body.snapshot }, body.quantity)
+    return guestCart.add({ skuId: body.skuId, ...body.snapshot }, body.quantity)
   }
-  await http.post<unknown>(ENDPOINTS.cart.items, { variantId: body.variantId, quantity: body.quantity })
+  await http.post<unknown>(ENDPOINTS.cart.items, { skuId: body.skuId, quantity: body.quantity })
   return getMyCart()
 }
 
-export async function updateQuantity(variantId: string, quantity: UpdateCartItemBody['quantity']): Promise<Cart> {
-  if (!isLoggedIn()) return guestCart.update(variantId, quantity)
-  await http.patch<unknown>(ENDPOINTS.cart.item(variantId), { quantity } satisfies UpdateCartItemBody)
+export async function updateQuantity(skuId: string, quantity: UpdateCartItemBody['quantity']): Promise<Cart> {
+  if (!isLoggedIn()) return guestCart.update(skuId, quantity)
+  await http.patch<unknown>(ENDPOINTS.cart.item(skuId), { quantity } satisfies UpdateCartItemBody)
   return getMyCart()
 }
 
-export async function removeItem(variantId: string): Promise<Cart> {
-  if (!isLoggedIn()) return guestCart.remove(variantId)
-  await http.delete<unknown>(ENDPOINTS.cart.item(variantId))
+export async function removeItem(skuId: string): Promise<Cart> {
+  if (!isLoggedIn()) return guestCart.remove(skuId)
+  await http.delete<unknown>(ENDPOINTS.cart.item(skuId))
   return getMyCart()
 }

@@ -19,12 +19,12 @@ export function useShopActions() {
 
   // SRS allows guests to have a cart (ALLOW_GUEST_CART): a guest cart is kept in the browser and merged on login.
   // BR-03.2: adding to the cart does NOT reserve stock, stock is only deducted at checkout.
-  // `variantId` is the SKU to add; until the product page lets the buyer pick one (FE-206) it is the product id.
+  // `skuId` is the SKU to add; until the product page lets the buyer pick one (FE-206) it is the product id.
   const addToCart = useCallback(
-    async (product: Product, options: { variantId?: string; quantity?: number } = {}) => {
+    async (product: Product, options: { skuId?: string; quantity?: number } = {}) => {
       try {
         await addItem({
-          variantId: options.variantId ?? product.id,
+          skuId: options.skuId ?? product.id,
           quantity: options.quantity ?? 1,
           snapshot: { productName: product.name, sku: product.slug, unitPrice: product.price, imageUrl: product.imageUrl },
         })

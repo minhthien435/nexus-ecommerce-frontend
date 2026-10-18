@@ -8,6 +8,6 @@ export const guestCart = createLocalCart('nexus-guest-cart', 'guest-cart')
 
 /** Lines to send to the backend after login so it can merge them into the user's cart (NEX-204 AC-3) */
 export const getGuestCartItems = (): GuestCartItem[] =>
-  guestCart.lines().map(({ variantId, quantity }) => ({ variantId, quantity }))
+  guestCart.lines().map(({ skuId, quantity }) => ({ skuId, quantity }))
 
 export const clearGuestCart = () => guestCart.clear()

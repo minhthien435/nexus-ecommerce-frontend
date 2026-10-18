@@ -39,9 +39,9 @@ export default function CartProvider({ children }: { children: ReactNode }) {
         const guestItems = getGuestCartItems()
         if (guestItems.length) {
           let merged = 0
-          for (const { variantId, quantity } of guestItems) {
+          for (const { skuId, quantity } of guestItems) {
             try {
-              await cartApi.addItem({ variantId, quantity })
+              await cartApi.addItem({ skuId, quantity })
               merged += quantity
             } catch {
               // Item gone or out of stock: skip it, the rest of the cart is still merged
@@ -80,14 +80,14 @@ export default function CartProvider({ children }: { children: ReactNode }) {
     return next
   }, [])
 
-  const updateQuantity = useCallback(async (variantId: string, quantity: number) => {
-    const next = await cartApi.updateQuantity(variantId, quantity)
+  const updateQuantity = useCallback(async (skuId: string, quantity: number) => {
+    const next = await cartApi.updateQuantity(skuId, quantity)
     setCart(next)
     return next
   }, [])
 
-  const removeItem = useCallback(async (variantId: string) => {
-    const next = await cartApi.removeItem(variantId)
+  const removeItem = useCallback(async (skuId: string) => {
+    const next = await cartApi.removeItem(skuId)
     setCart(next)
     return next
   }, [])

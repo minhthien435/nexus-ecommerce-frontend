@@ -1,7 +1,7 @@
 // A cart stored in the browser (localStorage). Used by:
 //  - the guest cart (visitors who are not logged in): the browser really is the only place it can live,
 //  - the mock server cart of a logged-in user (VITE_API_MODE=mock).
-// It follows the same rules as the backend: lines are merged by variantId, quantity 0 removes a line,
+// It follows the same rules as the backend: lines are merged by skuId, quantity 0 removes a line,
 // totals are always recomputed from the lines.
 import type { Cart, CartItem } from '@/types'
 import { ApiError } from './client/errors'
@@ -30,7 +30,7 @@ function isLine(value: unknown): value is LocalCartLine {
   const line = value as LocalCartLine
   return (
     !!line &&
-    typeof line.variantId === 'string' &&
+    typeof line.skuId === 'string' &&
     typeof line.productName === 'string' &&
     typeof line.unitPrice === 'number' &&
     Number.isInteger(line.quantity) &&
@@ -72,13 +72,13 @@ export function createLocalCart(storageKey: string, cartId: string) {
     get: (): Cart => toCart(cartId, read()),
 
     /**
-     * Adds `quantity` of a variant, adding up if it is already in the cart.
+     * Adds `quantity` of a variant/SKU, adding up if it is already in the cart.
      * `stockLimit` is the most the buyer can have of this item (never more than MAX_ITEM_QUANTITY).
      */
     add(line: Omit<LocalCartLine, 'quantity'>, quantity: number, stockLimit = MAX_ITEM_QUANTITY): Cart {
       assertQuantity(quantity)
       const lines = read()
-      const index = lines.findIndex((l) => l.variantId === line.variantId)
+      const index = lines.findIndex((l) => l.skuId === line.skuId)
       const nextQuantity = (index === -1 ? 0 : lines[index].quantity) + quantity
       const limit = Math.min(stockLimit, MAX_ITEM_QUANTITY)
       if (nextQuantity > limit) {
@@ -96,10 +96,10 @@ export function createLocalCart(storageKey: string, cartId: string) {
     },
 
     /** Sets the quantity of a line. 0 removes it (NEX-204 AC-1). */
-    update(variantId: string, quantity: number, stockLimit = MAX_ITEM_QUANTITY): Cart {
+    update(skuId: string, quantity: number, stockLimit = MAX_ITEM_QUANTITY): Cart {
       assertQuantity(quantity, { allowZero: true })
       const lines = read()
-      const index = lines.findIndex((l) => l.variantId === variantId)
+      const index = lines.findIndex((l) => l.skuId === skuId)
       if (index === -1) throw notInCart()
       if (quantity === 0) {
         lines.splice(index, 1)
@@ -118,10 +118,10 @@ export function createLocalCart(storageKey: string, cartId: string) {
       return toCart(cartId, lines)
     },
 
-    remove(variantId: string): Cart {
+    remove(skuId: string): Cart {
       const lines = read()
-      if (!lines.some((l) => l.variantId === variantId)) throw notInCart()
-      const next = lines.filter((l) => l.variantId !== variantId)
+      if (!lines.some((l) => l.skuId === skuId)) throw notInCart()
+      const next = lines.filter((l) => l.skuId !== skuId)
       write(next)
       return toCart(cartId, next)
     },
