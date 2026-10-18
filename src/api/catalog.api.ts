@@ -1,4 +1,4 @@
-// Catalog gọi BE thật (API doc §4.1, NEX-201..203).
+﻿// Catalog gọi BE thật (API doc §4.1, NEX-201..203).
 // BE chưa chốt JSON của sản phẩm / SKU (câu hỏi FE-214). Mọi chỗ đọc dữ liệu BE nằm trong toProduct / toSku / toProductDetail
 // bên dưới: BE trả khác thì chỉ sửa ở đây, component không đổi.
 import type {
@@ -56,6 +56,8 @@ interface RawProduct extends Partial<Omit<ProductDetail, 'images' | 'skus'>> {
   skus?: RawSku[]
   thumbnailUrl?: string
   minPrice?: number
+  minimumPrice?: number | string
+  primaryImageUrl?: string
 }
 
 const imageUrlOf = (image: RawImage | undefined) =>
@@ -75,15 +77,15 @@ function toProduct(raw: RawProduct): Product {
   const skus = (raw.skus ?? []).map(toSku)
   const images = raw.images ?? []
   const primary = images.find((img) => typeof img !== 'string' && img.isPrimary) ?? images[0]
-  // NEX-202 AC-2: giá sản phẩm là giá SKU thấp nhất
-  const price = Number(raw.price ?? raw.minPrice ?? (skus.length ? Math.min(...skus.map((s) => s.price)) : 0))
+  // NEX-202 AC-2: giá sản phẩm là giá SKU thấp nhất (đọc minimumPrice từ BE nếu có)
+  const price = Number(raw.price ?? raw.minimumPrice ?? raw.minPrice ?? (skus.length ? Math.min(...skus.map((s) => s.price)) : 0))
   const originalPrice = raw.originalPrice != null ? Number(raw.originalPrice) : null
   return {
     id: raw.id ?? '',
     slug: raw.slug ?? '',
     name: raw.name ?? '',
     brand: raw.brand ?? null,
-    imageUrl: raw.imageUrl ?? (imageUrlOf(primary) || raw.thumbnailUrl) ?? '',
+    imageUrl: raw.imageUrl ?? raw.primaryImageUrl ?? (imageUrlOf(primary) || raw.thumbnailUrl) ?? '',
     price,
     originalPrice,
     discountPercent:
