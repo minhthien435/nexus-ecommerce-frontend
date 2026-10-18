@@ -116,7 +116,7 @@ export default function CartPage() {
 
   if (isLoading) {
     return (
-      <main className="container py-6">
+      <main className="page-container py-6">
         <CartSkeleton />
       </main>
     )
@@ -124,14 +124,14 @@ export default function CartPage() {
 
   if (cart.items.length === 0) {
     return (
-      <main className="container py-8">
+      <main className="page-container py-8">
         <EmptyCart />
       </main>
     )
   }
 
   return (
-    <main className="container py-6 sm:py-8">
+    <main className="page-container py-6 sm:py-8">
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-text-secondary mb-3">
         <Link to={ROUTES.home} className="hover:text-action transition-colors">

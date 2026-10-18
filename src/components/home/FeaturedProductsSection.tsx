@@ -5,17 +5,11 @@ import ProductCard, { ProductCardSkeleton } from '@/components/product/ProductCa
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useShopActions } from '@/hooks/useShopActions'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
 
 const LIMIT = 10
-// Các tab lọc theo danh mục gốc (id trong seed categories.json / API categories)
-const TABS: { id: string | null; label: string }[] = [
-  { id: null, label: 'All' },
-  { id: 'cat-electronics', label: 'Electronics' },
-  { id: 'cat-handicrafts', label: 'Crafts & Art' },
-  { id: 'cat-apparel', label: 'Fashion & Silk' },
-  { id: 'cat-coffee-tea', label: 'Coffee & Tea' },
-]
+// Số tab danh mục gốc hiện cạnh tab "All" (FE-207: lấy từ GET /catalog/categories)
+const MAX_CATEGORY_TABS = 4
 
 export default function FeaturedProductsSection() {
   const [categoryId, setCategoryId] = useState<string | null>(null)
@@ -24,6 +18,12 @@ export default function FeaturedProductsSection() {
     [categoryId],
   )
   const { addToCart } = useShopActions()
+  const categories = useAsync(() => landingApi.getCategories(), [])
+  // Chưa tải xong (hoặc lỗi) danh mục thì chỉ có tab "All"
+  const tabs: { id: string | null; label: string }[] = [
+    { id: null, label: 'All' },
+    ...(categories.data ?? []).slice(0, MAX_CATEGORY_TABS).map((c) => ({ id: c.id, label: c.name })),
+  ]
 
   return (
     <Section
@@ -35,7 +35,7 @@ export default function FeaturedProductsSection() {
           role="tablist"
           aria-label="Filter by category"
         >
-          {TABS.map((tab) => {
+          {tabs.map((tab) => {
             const active = categoryId === tab.id
             return (
               <button
@@ -57,7 +57,7 @@ export default function FeaturedProductsSection() {
           })}
         </div>
       }
-      action={<SectionLink to={ROUTES.search}>View all</SectionLink>}
+      action={<SectionLink to={categoryId ? `${ROUTES.search}?categoryId=${categoryId}` : ROUTES.search}>View all</SectionLink>}
     >
       {error ? (
         <SectionError error={error} onRetry={reload} />

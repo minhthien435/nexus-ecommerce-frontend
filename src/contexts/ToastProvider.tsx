@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
 import { ToastContext, type ToastOptions, type ToastType } from './ToastContext'
 
 const TOAST_DURATION_MS = 3000

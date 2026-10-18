@@ -7,9 +7,11 @@
 // nên đổi chế độ không phải sửa component.
 import * as authReal from './auth.api'
 import * as cartReal from './cart.api'
+import * as catalogReal from './catalog.api'
 import * as landingReal from './landing.api'
 import * as authMock from './mock/auth.mock'
 import * as cartMock from './mock/cart.mock'
+import * as catalogMock from './mock/catalog.mock'
 import * as landingMock from './mock/landing.mock'
 
 export const API_MODE = import.meta.env.VITE_API_MODE === 'real' ? 'real' : 'mock'
@@ -22,6 +24,7 @@ const pick = <M extends object, R extends Partial<M>>(mock: M, real: R): M => (i
 export const authApi = pick(authMock, authReal)
 export const landingApi = pick(landingMock, landingReal)
 export const cartApi = pick(cartMock, cartReal)
+export const catalogApi = pick(catalogMock, catalogReal)
 
 export { ApiError, isApiError, isComingSoon, toApiError } from './client/errors'
 export { tokenStore } from './client/tokenStore'

@@ -15,7 +15,7 @@ export default function StatsSection() {
   const { data } = useAsync(() => landingApi.getPlatformStats(), [])
 
   return (
-    <section aria-label="Nexus in numbers" className="container grid grid-cols-2 gap-2 py-8 md:grid-cols-4">
+    <section aria-label="Nexus in numbers" className="page-container grid grid-cols-2 gap-2 py-8 md:grid-cols-4">
       {STATS.map((stat) => (
         <div
           key={stat.key}

@@ -1,7 +1,8 @@
 // Landing Page gọi BE thật, chỉ gồm những phần đã có trong API doc.
 // Phần chưa có endpoint (spotlight, flash deals, trusted sellers, trending keywords, stats)
 // vẫn lấy từ mock, xem api/index.ts.
-import type { ApiEnvelope, Auction, Category, PageParams, Paginated, PaginationMeta, Product } from '@/types'
+import type { ApiEnvelope, Auction, PageParams, Paginated, PaginationMeta } from '@/types'
+import { getCategories, searchProducts } from './catalog.api'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 import type { GetAuctionsParams, GetFeaturedProductsParams } from './mock/landing.mock'
@@ -13,21 +14,13 @@ export async function getAuctions({ status = 'LIVE', page = 1, limit = 10, sort 
   return toList(await http.get<Auction[]>(ENDPOINTS.auction.sessions, { params: { status, page, limit, sort }, auth: false }))
 }
 
-// API doc §4.1. Giá trị sort "popular" / "newest" chưa có trong doc, cần BE chốt.
+// API doc §4.1. NEX-202 chỉ có sort newest / price_asc / price_desc, chưa có "phổ biến" nên dùng thứ tự mặc định của BE.
 export async function getFeaturedProducts({ categoryId, page = 1, limit = 10 }: GetFeaturedProductsParams = {}) {
-  return toList(
-    await http.get<Product[]>(ENDPOINTS.catalog.products, {
-      params: { categoryId, page, limit, sort: 'popular' },
-      auth: false,
-    }),
-  )
+  return searchProducts({ categoryId: categoryId ?? undefined, page, limit })
 }
 
 export async function getNewArrivals({ page = 1, limit = 4 }: PageParams = {}) {
-  return toList(await http.get<Product[]>(ENDPOINTS.catalog.products, { params: { page, limit, sort: 'newest' }, auth: false }))
+  return searchProducts({ page, limit, sort: 'newest' })
 }
 
-export async function getCategories() {
-  const { data } = await http.get<Category[]>(ENDPOINTS.catalog.categories, { auth: false })
-  return data
-}
+export { getCategories }

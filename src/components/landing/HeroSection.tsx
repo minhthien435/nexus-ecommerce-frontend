@@ -7,10 +7,11 @@ import { ROUTES } from '@/constants/routes'
 import { useCountdown } from '@/hooks/useCountdown'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { useShopActions } from '@/hooks/useShopActions'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
 import { formatCompact, formatVND, secondsUntil } from '@/utils/format'
 import type { Auction, Product } from '@/types'
 import HeroVideo from './HeroVideo'
+import { Button } from '@/components/ui/button'
 
 const SIMULATED_BID_INTERVAL_MS = 9000
 const BID_TOAST_MS = 3500
@@ -39,7 +40,7 @@ export default function HeroSection() {
 
   return (
     <section className="border-b border-line bg-surface" aria-labelledby="hero-title">
-      <div className="container grid items-center gap-8 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,620px)] lg:gap-12">
+      <div className="page-container grid items-center gap-8 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,620px)] lg:gap-12">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded bg-brand-tint px-2.5 py-1 text-xs font-semibold text-action">
             <CheckIcon />
@@ -57,14 +58,18 @@ export default function HeroSection() {
             fast nationwide delivery.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link to={ROUTES.home} className="btn btn-primary h-11 flex-1 px-6 text-[15px] sm:flex-none">
-              Explore Marketplace
-            </Link>
+            <Button asChild size="lg" className="flex-1 sm:flex-none">
+              <Link to={ROUTES.home}>
+                Explore Marketplace
+              </Link>
+            </Button>
             {/* Link có #hash sang trang khác: dùng <a> để trình duyệt cuộn tới đúng mục */}
-            <a href={`${ROUTES.home}#auctions`} className="btn btn-secondary h-11 flex-1 px-6 text-[15px] sm:flex-none">
-              <span className="live-dot" />
-              Live Auctions
-            </a>
+            <Button asChild variant="secondary" size="lg" className="flex-1 sm:flex-none">
+              <a href={`${ROUTES.home}#auctions`}>
+                <span className="live-dot" />
+                Live Auctions
+              </a>
+            </Button>
           </div>
         </div>
 
@@ -238,9 +243,9 @@ function SpotlightAuction() {
         role="alert"
       >
         <p className="m-0">{error}</p>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={load}>
+        <Button variant="secondary" size="sm" type="button" onClick={load}>
           Retry
-        </button>
+        </Button>
       </div>
     )
   }
@@ -310,9 +315,9 @@ function SpotlightAuction() {
           {auction.bidCount} bids · {auction.bidderCount} bidders · Min next bid {formatVND(auction.minNextBid)}
         </p>
 
-        <button type="button" className="btn btn-primary w-full" disabled={ended} onClick={() => placeBid(auction)}>
+        <Button className="w-full" type="button" disabled={ended} onClick={() => placeBid(auction)}>
           {ended ? 'Auction ended' : 'Place bid'}
-        </button>
+        </Button>
       </div>
 
       {/* Thông báo có người vừa đặt giá */}

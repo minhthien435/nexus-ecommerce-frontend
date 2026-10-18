@@ -1,0 +1,216 @@
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
+import { catalogApi, isApiError } from '@/api'
+import ProductGallery from '@/components/catalog/ProductGallery'
+import QuantityInput from '@/components/catalog/QuantityInput'
+import SellerCard from '@/components/catalog/SellerCard'
+import VariantPicker from '@/components/catalog/VariantPicker'
+import Breadcrumb from '@/components/common/Breadcrumb'
+import Icon from '@/components/common/Icon'
+import Section, { SectionError } from '@/components/common/Section'
+import ProductCard from '@/components/product/ProductCard'
+import { Button } from '@/components/ui/button'
+import { ROUTES } from '@/constants/routes'
+import { useAsync } from '@/hooks/useAsync'
+import { useShopActions } from '@/hooks/useShopActions'
+import NotFoundPage from '@/pages/errors/NotFoundPage'
+import type { ProductDetail } from '@/types'
+import { findCategoryPath } from '@/utils/category'
+import { formatCompact, formatVND } from '@/utils/format'
+import { defaultSelection, findSku, type SkuSelection } from '@/utils/sku'
+
+// /product/:slug: ảnh, giá theo SKU, chọn biến thể, số lượng, người bán, thêm vào giỏ (FE-206, NEX-202 AC-5, NEX-203)
+export default function ProductDetailPage() {
+  const { slug = '' } = useParams()
+  const { data, error, loading, reload } = useAsync(() => catalogApi.getProductBySlug(slug), [slug])
+
+  if (error) {
+    // Slug không tồn tại (hoặc sản phẩm đã ẩn) thì hiện 404
+    if (isApiError(error) && error.statusCode === 404) return <NotFoundPage />
+    return (
+      <main className="page-container py-6">
+        <SectionError error={error} onRetry={reload} />
+      </main>
+    )
+  }
+  if (!data || loading) return <ProductDetailSkeleton />
+  // key: đổi sản phẩm (bấm sản phẩm tương tự) thì chọn lại SKU, số lượng từ đầu
+  return <ProductView key={data.id} product={data} />
+}
+
+function ProductView({ product }: { product: ProductDetail }) {
+  const navigate = useNavigate()
+  const { addToCart } = useShopActions()
+  const [selection, setSelection] = useState<SkuSelection>(() => defaultSelection(product.skus))
+  const [quantity, setQuantity] = useState(1)
+  const [image, setImage] = useState(() => findSku(product.skus, selection)?.imageUrl || product.imageUrl)
+  const [adding, setAdding] = useState(false)
+
+  const categories = useAsync(() => catalogApi.getCategories(), [])
+  const similar = useAsync(
+    () => catalogApi.searchProducts({ categoryId: product.categoryId, limit: 6 }),
+    [product.categoryId],
+  )
+
+  const sku = findSku(product.skus, selection)
+  const stock = product.status === 'OUT_OF_STOCK' ? 0 : (sku?.availableQuantity ?? 0)
+  const soldOut = stock <= 0
+  const price = sku?.price ?? product.price
+  const originalPrice = sku ? sku.originalPrice : product.originalPrice
+  const discount = originalPrice && originalPrice > price ? Math.round((1 - price / originalPrice) * 100) : 0
+  const images = [...new Set([...product.images, ...product.skus.map((s) => s.imageUrl).filter((url): url is string => Boolean(url))])]
+
+  const changeSelection = (next: SkuSelection) => {
+    setSelection(next)
+    const nextSku = findSku(product.skus, next)
+    if (nextSku?.imageUrl) setImage(nextSku.imageUrl)
+    setQuantity((q) => Math.min(q, Math.max(1, nextSku?.availableQuantity ?? 1)))
+  }
+
+  const add = async (goToCart: boolean) => {
+    if (!sku || soldOut) return
+    setAdding(true)
+    const added = await addToCart(product, { sku, quantity })
+    setAdding(false)
+    if (added && goToCart) navigate(ROUTES.cart)
+  }
+
+  const path = findCategoryPath(categories.data ?? [], product.categoryId)
+  const crumbs = [
+    { label: 'Home', to: ROUTES.home },
+    ...path.map((c) => ({ label: c.name, to: `${ROUTES.search}?categoryId=${c.id}` })),
+    { label: product.name },
+  ]
+  const similarItems = (similar.data?.items ?? []).filter((p) => p.id !== product.id).slice(0, 5)
+
+  return (
+    <main className="page-container flex flex-col gap-4 py-4 sm:py-6">
+      <Breadcrumb items={crumbs} />
+
+      <section className="grid gap-6 rounded border border-line bg-surface p-4 sm:p-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <ProductGallery images={images} activeImage={image} onSelect={setImage} name={product.name} soldOut={soldOut} />
+
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            {product.brand && <p className="m-0 text-xs font-semibold tracking-wide text-action uppercase">{product.brand}</p>}
+            <h1 className="m-0 text-xl leading-snug font-semibold sm:text-2xl">{product.name}</h1>
+            <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
+              {product.reviewCount > 0 && (
+                <span className="inline-flex items-center gap-1">
+                  <span className="text-amber" aria-hidden="true">
+                    ★
+                  </span>
+                  <span className="font-semibold text-ink">{product.rating.toFixed(1)}</span>({formatCompact(product.reviewCount)} reviews)
+                </span>
+              )}
+              {product.soldCount > 0 && <span>{formatCompact(product.soldCount)} sold</span>}
+              <span className="inline-flex items-center gap-1 text-success">
+                <Icon name="verified_user" className="text-[16px]" />
+                Escrow protected
+              </span>
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded bg-canvas px-4 py-3">
+            <span className="text-3xl font-bold text-price tabular-nums">{formatVND(price)}</span>
+            {discount > 0 && (
+              <>
+                <span className="text-sm text-muted tabular-nums line-through">{formatVND(originalPrice)}</span>
+                <span className="rounded bg-price px-1.5 py-0.5 text-xs font-bold text-white">-{discount}%</span>
+              </>
+            )}
+          </div>
+
+          <VariantPicker skus={product.skus} selection={selection} onChange={changeSelection} />
+
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-[13px] text-muted">Quantity</span>
+            <QuantityInput value={quantity} max={stock} onChange={setQuantity} disabled={soldOut} />
+            <span className={soldOut ? 'text-[13px] font-semibold text-danger' : 'text-[13px] text-muted'} aria-live="polite">
+              {soldOut ? 'Out of stock' : stock <= 10 ? `Only ${stock} left` : `${stock} in stock`}
+            </span>
+          </div>
+
+          {/* BR-03: hết hàng thì khoá nút mua nhưng vẫn hiện trang */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Button variant="secondary" size="lg" disabled={soldOut || adding} onClick={() => add(false)} className="border-action text-action">
+              <Icon name="add_shopping_cart" className="text-[20px]" />
+              Add to cart
+            </Button>
+            <Button size="lg" disabled={soldOut || adding} onClick={() => add(true)}>
+              Buy now
+            </Button>
+          </div>
+
+          <ul className="m-0 grid list-none grid-cols-2 gap-2 border-t border-line p-0 pt-4 text-xs text-muted sm:grid-cols-4">
+            {[
+              ['replay', '7-day returns'],
+              ['verified', '100% genuine'],
+              ['local_shipping', product.freeShipping ? 'Free shipping' : 'Nationwide delivery'],
+              ['shield', 'Escrow payment'],
+            ].map(([icon, label]) => (
+              <li key={label} className="flex items-center gap-1.5">
+                <Icon name={icon} className="text-[18px] text-action" />
+                {label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {product.seller.shopName && <SellerCard seller={product.seller} />}
+
+      {(product.description || product.specs.length > 0) && (
+        <section className="grid gap-6 rounded border border-line bg-surface p-4 sm:p-6 lg:grid-cols-2">
+          {product.description && (
+            <div>
+              <h2 className="m-0 mb-2 text-lg font-semibold">Description</h2>
+              <p className="m-0 text-sm leading-relaxed whitespace-pre-line text-ink">{product.description}</p>
+            </div>
+          )}
+          {product.specs.length > 0 && (
+            <div>
+              <h2 className="m-0 mb-2 text-lg font-semibold">Specifications</h2>
+              <dl className="m-0 divide-y divide-line rounded border border-line text-sm">
+                {product.specs.map((spec) => (
+                  <div key={spec.label} className="grid grid-cols-[140px_minmax(0,1fr)] gap-3 px-3 py-2">
+                    <dt className="text-muted">{spec.label}</dt>
+                    <dd className="m-0">{spec.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
+        </section>
+      )}
+
+      {similarItems.length > 0 && (
+        <Section title="Similar products">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            {similarItems.map((item) => (
+              <ProductCard key={item.id} product={item} onAddToCart={addToCart} />
+            ))}
+          </div>
+        </Section>
+      )}
+    </main>
+  )
+}
+
+function ProductDetailSkeleton() {
+  return (
+    <main className="page-container flex flex-col gap-4 py-4 sm:py-6" aria-busy="true">
+      <div className="skeleton h-4 w-64" />
+      <section className="grid gap-6 rounded border border-line bg-surface p-4 sm:p-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="skeleton aspect-square" />
+        <div className="flex flex-col gap-3">
+          <div className="skeleton h-7 w-3/4" />
+          <div className="skeleton h-4 w-1/3" />
+          <div className="skeleton h-14" />
+          <div className="skeleton h-9 w-2/3" />
+          <div className="skeleton h-11" />
+        </div>
+      </section>
+    </main>
+  )
+}

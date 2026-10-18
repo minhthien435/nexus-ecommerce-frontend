@@ -4,7 +4,7 @@ import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
 import { useCart } from '@/hooks/useCart'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
 
 interface TabItem {
   icon: string

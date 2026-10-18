@@ -1,4 +1,4 @@
-# Mock API cho Sprint 1
+# Mock API
 
 Dùng để làm và demo giao diện khi Backend chưa xong. Component **không gọi mock trực tiếp**, chỉ import từ `@/api`:
 
@@ -15,46 +15,12 @@ Mỗi module API có 2 bản cùng tên hàm và cùng kiểu trả về:
 
 ## Cài đặt
 
-1. Copy `.env.example` thành `.env.local`.
-2. Chọn nguồn dữ liệu:
-   - **Không dùng mockapi.io:** để trống `VITE_MOCKAPI_URL`. Mọi dữ liệu đọc từ `src/api/mock/seed/`, thay đổi (đăng ký, đổi mật khẩu...) lưu trong localStorage của trình duyệt. Chạy được ngay, không cần mạng.
-   - **Dùng mockapi.io:** làm theo mục bên dưới để cả team dùng chung một bộ dữ liệu, ví dụ tài khoản người này đăng ký thì người kia đăng nhập được.
-3. `npm run dev`
+1. Copy `.env.example` thành `.env.local`, để `VITE_API_MODE=mock`.
+2. `npm run dev`
 
-## Tạo resource trên mockapi.io
+Mọi dữ liệu đọc từ `src/api/mock/seed/`, thay đổi (đăng ký, đổi mật khẩu...) lưu trong localStorage của trình duyệt. Chạy được ngay, không cần mạng.
 
-> Gói free của mockapi.io chỉ cho **2 resource** mỗi project, và **phải khai báo kiểu cho từng field trong Schema** thì dữ liệu dán vào mới giữ đủ trường. Team đang dùng `users` + `products`; các resource còn lại app tự đọc seed trong repo.
-
-1. Tạo project trên https://mockapi.io, đặt API prefix là `/api/v1`.
-2. Tạo 2 resource có tên **đúng y** như sau. Ở phần **Schema**, thêm từng field với kiểu tương ứng (cột giữa chọn kiểu, **không** để `Faker.js`). Field `id` giữ mặc định.
-
-   **`users`** (dán `api/mock/seed/users.json`)
-
-   | Kiểu | Field |
-   |---|---|
-   | String | `email`, `password`, `fullName`, `phoneNumber`, `identityNumber`, `gender`, `dateOfBirth`, `address`, `avatarUrl`, `status`, `trustLevel`, `lockedUntil`, `createdAt` |
-   | Array | `roles` |
-   | Number | `reputationScore`, `failedLoginAttempts` |
-
-   **`products`** (dán `api/mock/seed/products.json`)
-
-   | Kiểu | Field |
-   |---|---|
-   | String | `slug`, `name`, `imageUrl`, `categoryId`, `status`, `createdAt` |
-   | Number | `price`, `originalPrice`, `discountPercent`, `rating`, `reviewCount`, `soldCount`, `availableQuantity`, `dealSoldPercent` |
-   | Boolean | `freeShipping`, `isFeatured`, `isDeal`, `isNew` |
-   | Object | `seller` |
-
-   Cách dán: mở resource, chọn **Data**, xóa dữ liệu mẫu, dán toàn bộ nội dung file JSON, rồi lưu. mockapi có thể đổi `id` thành `1`, `2`, `3`..., code không phụ thuộc dạng id nên không sao.
-3. Mở thử `https://<project>.mockapi.io/api/v1/users` và `.../products` trên trình duyệt, kiểm tra các field còn đủ (ví dụ `roles`, `seller.shopName`). Thiếu field nào thì thêm vào Schema rồi dán lại.
-4. Điền vào `.env.local` (mỗi người tự tạo, dùng chung một URL):
-   ```
-   VITE_MOCKAPI_URL=https://<project>.mockapi.io/api/v1
-   VITE_MOCKAPI_RESOURCES=users,products
-   ```
-   Resource nào không có trong danh sách thì vẫn đọc seed trong repo. Nếu resource trên mockapi đặt tên khác, ghi dạng `users:user` (tên trong code : tên trên mockapi). Project hiện tại của team dùng `VITE_MOCKAPI_RESOURCES=users:user,products`. Sửa `.env.local` xong phải tắt và chạy lại `npm run dev`.
-
-> ⚠️ Project mockapi.io ai có link cũng đọc được, và mật khẩu trong mock lưu dạng chữ thường. **Không nhập mật khẩu thật** khi test.
+> ⚠️ Mật khẩu trong mock lưu dạng chữ thường. **Không nhập mật khẩu thật** khi test.
 
 ## Tài khoản demo
 
@@ -117,6 +83,18 @@ Các hàm trả danh sách đều có dạng `{ items, meta }` với `meta` gi�
 Thời gian đấu giá trong seed lưu dạng "còn X phút" (`endsInMinutes`), mock tự đổi ra `endTime` tính từ lúc mở trang, nên đồng hồ đếm ngược lúc nào cũng chạy. Phiên hết giờ sẽ chuyển sang `ENDED`; tải lại trang để bắt đầu lại.
 
 Định dạng giá và đồng hồ: `utils/format.ts` (`formatVND`, `formatCountdown`, `secondsUntil`).
+
+### `catalogApi` (FE-205, FE-206, FE-207)
+
+| Hàm | Endpoint | Ghi chú |
+|---|---|---|
+| `getCategories()` | `GET /catalog/categories` | Cây tối đa 3 cấp (NEX-201) |
+| `searchProducts({ keyword, categoryId, minPrice, maxPrice, brand, rating, sort, page, limit })` | `GET /catalog/products` | `sort`: `newest`, `price_asc`, `price_desc`; bỏ trống = độ liên quan. `categoryId` lọc cả danh mục con. Tìm không dấu |
+| `getProductBySlug(slug)` | `GET /catalog/products/:slug` | Trả thêm `description`, `images` (tối đa 5), `specs`, `skus`. Không có thì 404 |
+
+Mỗi SKU có `id`, `skuCode`, `attributes` (ví dụ `{ color: 'Silver' }`), `price`, `originalPrice`, `availableQuantity`. Mô tả, ảnh và SKU của vài sản phẩm nằm trong `seed/productDetails.json`; sản phẩm khác có 1 SKU mặc định trùng id sản phẩm. Thêm vào giỏ gửi id của SKU.
+
+BE chưa chốt JSON sản phẩm: chỗ đọc dữ liệu BE nằm gọn trong `toProduct` / `toSku` / `toProductDetail` của `catalog.api.ts`.
 
 ## Làm mới dữ liệu local
 

@@ -33,7 +33,19 @@
       {
         "id": "cat-headphones",
         "name": "Headphones",
-        "slug": "headphones"
+        "slug": "headphones",
+        "children": [
+          {
+            "id": "cat-over-ear",
+            "name": "Over-ear Headphones",
+            "slug": "over-ear-headphones"
+          },
+          {
+            "id": "cat-on-ear",
+            "name": "On-ear Headphones",
+            "slug": "on-ear-headphones"
+          }
+        ]
       },
       {
         "id": "cat-earbuds",
@@ -76,7 +88,19 @@
       {
         "id": "cat-coffee-beans",
         "name": "Coffee Beans",
-        "slug": "coffee-beans"
+        "slug": "coffee-beans",
+        "children": [
+          {
+            "id": "cat-robusta",
+            "name": "Robusta",
+            "slug": "robusta"
+          },
+          {
+            "id": "cat-arabica",
+            "name": "Arabica",
+            "slug": "arabica"
+          }
+        ]
       },
       {
         "id": "cat-brewing",

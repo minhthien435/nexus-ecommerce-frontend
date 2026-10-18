@@ -7,7 +7,7 @@ export default function AuthLayout() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex h-16 items-center border-b border-line bg-surface">
-        <div className="container">
+        <div className="page-container">
           <Logo to={ROUTES.landing} />
         </div>
       </header>

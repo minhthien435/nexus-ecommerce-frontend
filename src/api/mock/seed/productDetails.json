@@ -1,0 +1,212 @@
+{
+  "prd-007": {
+    "description": "Industry-leading noise cancelling with two processors and eight microphones. Up to 30 hours of battery life, 3-minute quick charge for 3 hours of playback, and multipoint connection for two devices at once.",
+    "images": [
+      "/mock-images/sony-wh1000xm5-silver.jpg",
+      "/mock-images/headphones-black.jpg"
+    ],
+    "specs": [
+      {
+        "label": "Driver size",
+        "value": "30 mm carbon fibre composite dome"
+      },
+      {
+        "label": "Battery life",
+        "value": "Up to 30 hours (ANC on)"
+      },
+      {
+        "label": "Bluetooth",
+        "value": "5.2 (A2DP, AVRCP, HFP, HSP)"
+      },
+      {
+        "label": "Codecs",
+        "value": "LDAC, AAC, SBC"
+      },
+      {
+        "label": "Weight",
+        "value": "About 250 g"
+      },
+      {
+        "label": "Warranty",
+        "value": "12 months, official"
+      }
+    ],
+    "skus": [
+      {
+        "id": "sku-007-silver",
+        "skuCode": "SONY-XM5-SLV",
+        "attributes": {
+          "color": "Silver"
+        },
+        "price": 5890000,
+        "originalPrice": 8490000,
+        "availableQuantity": 9,
+        "imageUrl": "/mock-images/sony-wh1000xm5-silver.jpg"
+      },
+      {
+        "id": "sku-007-black",
+        "skuCode": "SONY-XM5-BLK",
+        "attributes": {
+          "color": "Midnight Black"
+        },
+        "price": 5990000,
+        "originalPrice": 8490000,
+        "availableQuantity": 4,
+        "imageUrl": "/mock-images/headphones-black.jpg"
+      },
+      {
+        "id": "sku-007-blue",
+        "skuCode": "SONY-XM5-BLU",
+        "attributes": {
+          "color": "Smoky Blue"
+        },
+        "price": 6190000,
+        "originalPrice": 8490000,
+        "availableQuantity": 0,
+        "imageUrl": null
+      }
+    ]
+  },
+  "prd-008": {
+    "description": "A 75% wireless custom mechanical keyboard with a full aluminium body, hot-swappable switches, QMK/VIA support and double-shot PBT keycaps.",
+    "images": [
+      "/mock-images/mechanical-keyboard-75.jpg"
+    ],
+    "specs": [
+      {
+        "label": "Layout",
+        "value": "75% (84 keys)"
+      },
+      {
+        "label": "Connection",
+        "value": "Bluetooth 5.1, USB-C wired"
+      },
+      {
+        "label": "Case",
+        "value": "CNC aluminium"
+      },
+      {
+        "label": "Keycaps",
+        "value": "Double-shot PBT"
+      }
+    ],
+    "skus": [
+      {
+        "id": "sku-008-red-black",
+        "skuCode": "KQ1P-RED-BLK",
+        "attributes": {
+          "color": "Carbon Black",
+          "switch": "Red"
+        },
+        "price": 3250000,
+        "originalPrice": 3990000,
+        "availableQuantity": 2
+      },
+      {
+        "id": "sku-008-brown-black",
+        "skuCode": "KQ1P-BRN-BLK",
+        "attributes": {
+          "color": "Carbon Black",
+          "switch": "Brown"
+        },
+        "price": 3250000,
+        "originalPrice": 3990000,
+        "availableQuantity": 2
+      },
+      {
+        "id": "sku-008-red-silver",
+        "skuCode": "KQ1P-RED-SLV",
+        "attributes": {
+          "color": "Silver Grey",
+          "switch": "Red"
+        },
+        "price": 3390000,
+        "originalPrice": 3990000,
+        "availableQuantity": 0
+      }
+    ]
+  },
+  "prd-003": {
+    "description": "Traditional áo dài tailored from Hà Đông silk with hand-finished seams. Comes with matching silk trousers. Dry clean only.",
+    "images": [
+      "/mock-images/ao-dai-silk.jpg"
+    ],
+    "specs": [
+      {
+        "label": "Material",
+        "value": "100% Hà Đông silk"
+      },
+      {
+        "label": "Includes",
+        "value": "Áo dài and trousers"
+      },
+      {
+        "label": "Care",
+        "value": "Dry clean only"
+      }
+    ],
+    "skus": [
+      {
+        "id": "sku-003-s",
+        "skuCode": "HDS-EMR-S",
+        "attributes": {
+          "size": "S"
+        },
+        "price": 1450000,
+        "originalPrice": 1890000,
+        "availableQuantity": 5
+      },
+      {
+        "id": "sku-003-m",
+        "skuCode": "HDS-EMR-M",
+        "attributes": {
+          "size": "M"
+        },
+        "price": 1450000,
+        "originalPrice": 1890000,
+        "availableQuantity": 6
+      },
+      {
+        "id": "sku-003-l",
+        "skuCode": "HDS-EMR-L",
+        "attributes": {
+          "size": "L"
+        },
+        "price": 1490000,
+        "originalPrice": 1890000,
+        "availableQuantity": 3
+      },
+      {
+        "id": "sku-003-xl",
+        "skuCode": "HDS-EMR-XL",
+        "attributes": {
+          "size": "XL"
+        },
+        "price": 1490000,
+        "originalPrice": 1890000,
+        "availableQuantity": 0
+      }
+    ]
+  },
+  "prd-001": {
+    "description": "Hand-thrown celadon tea set from a family kiln in Bát Tràng village: one teapot, six cups and a serving tray. Each piece is glazed and fired by hand, so small colour differences are expected.",
+    "images": [
+      "/mock-images/bat-trang-tea-set.jpg",
+      "/mock-images/hue-mother-of-pearl-tray.jpg"
+    ],
+    "specs": [
+      {
+        "label": "Material",
+        "value": "Stoneware, celadon glaze"
+      },
+      {
+        "label": "Set",
+        "value": "1 teapot, 6 cups, 1 tray"
+      },
+      {
+        "label": "Origin",
+        "value": "Bát Tràng, Hà Nội"
+      }
+    ]
+  }
+}

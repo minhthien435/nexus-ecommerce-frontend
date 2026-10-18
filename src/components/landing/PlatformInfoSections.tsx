@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { ROUTES } from '@/constants/routes'
+import { Button } from '@/components/ui/button'
 
 export function PlatformFeaturesSection() {
   const features = [
@@ -204,12 +205,16 @@ export function PlatformCtaSection() {
           Join thousands of smart buyers and certified merchants in Vietnam’s premier verified marketplace and live auction platform.
         </p>
         <div className="flex justify-center gap-4 flex-wrap">
-          <Link to={ROUTES.register} className="btn btn-primary h-11 px-6 text-[15px]">
-            Create Free Account
-          </Link>
-          <Link to={ROUTES.login} className="btn bg-white/10 border-white/20 text-white hover:bg-white/20 h-11 px-6 text-[15px]">
-            Sign In to Bid
-          </Link>
+          <Button asChild size="lg">
+            <Link to={ROUTES.register}>
+              Create Free Account
+            </Link>
+          </Button>
+          <Button asChild variant="outline-white" size="lg" className="bg-white/10 border-white/20 hover:not-disabled:bg-white/20">
+            <Link to={ROUTES.login}>
+              Sign In to Bid
+            </Link>
+          </Button>
         </div>
       </div>
     </section>

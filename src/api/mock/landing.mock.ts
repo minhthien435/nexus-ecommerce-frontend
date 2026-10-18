@@ -3,7 +3,7 @@ import type { Auction, AuctionStatus, Category, FlashDeals, PageParams, Paginate
 import { ApiError } from '../client/errors'
 import { mockDelay, resource, type AuctionRecord } from './store'
 import { paginate, sortItems } from './query'
-import { isVisibleToBuyers } from '@/utils/product'
+import { allCategories, categoryIdsOf, visibleProducts } from './catalogData'
 
 export interface GetAuctionsParams extends PageParams {
   /** Rỗng thì lấy mọi trạng thái */
@@ -26,21 +26,6 @@ function toAuction({ startsInMinutes, endsInMinutes, ...auction }: AuctionRecord
   const startTime = startsInMinutes == null ? null : minutesFromStart(startsInMinutes)
   const status = auction.status === 'LIVE' && new Date(endTime) <= new Date() ? 'ENDED' : auction.status
   return { ...auction, status, startTime, endTime }
-}
-
-// BR-03.1: người mua chỉ thấy sản phẩm ACTIVE và OUT_OF_STOCK (ẩn DRAFT, ARCHIVED)
-async function visibleProducts() {
-  return (await resource('products').all()).filter(isVisibleToBuyers)
-}
-
-async function allCategories() {
-  return resource('categories').all()
-}
-
-// Trả về id của danh mục cùng toàn bộ danh mục con
-async function categoryIdsOf(categoryId: string) {
-  const root = (await allCategories()).find((c) => c.id === categoryId)
-  return new Set([categoryId, ...(root?.children ?? []).map((c) => c.id)])
 }
 
 // GET /auction/sessions?status=LIVE&page=1&limit=10

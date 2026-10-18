@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-// CSS chung phải import TRƯỚC App để CSS của từng component được ghi đè lên nó
+// Nạp Tailwind (cấu hình ở tailwind.config.ts) trước App
 import './styles/index.css'
 import App from './app/App'
 

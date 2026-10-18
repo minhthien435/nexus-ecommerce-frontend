@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { landingApi } from '@/api'
 import Logo from '@/components/common/Logo'
 import Icon from '@/components/common/Icon'
@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
 import { useCart } from '@/hooks/useCart'
 import { useToast } from '@/hooks/useToast'
+import { Button } from '@/components/ui/button'
 
 export default function Header() {
   const [keywords, setKeywords] = useState<string[]>([])
@@ -16,10 +17,21 @@ export default function Header() {
   const { showToast } = useToast()
   const { totalItems } = useCart()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const [searchParams] = useSearchParams()
+  // Đang ở trang tìm kiếm thì ô tìm kiếm hiện từ khóa đang tìm
+  const currentKeyword = pathname === ROUTES.search ? (searchParams.get('keyword') ?? '') : ''
 
   useEffect(() => {
     landingApi.getTrendingKeywords().then(setKeywords).catch(() => setKeywords([]))
   }, [])
+
+  // Tìm từ khóa mới thì bỏ các bộ lọc cũ, về trang 1
+  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const keyword = String(new FormData(event.currentTarget).get('keyword') ?? '').trim()
+    navigate(keyword ? `${ROUTES.search}?keyword=${encodeURIComponent(keyword)}` : ROUTES.search)
+  }
 
   // Đăng xuất: xóa phiên, hiện toast và chuyển hẳn về Landing Page ('/')
   const handleLogout = async () => {
@@ -34,27 +46,30 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-surface">
-      <div className="container flex min-h-[72px] items-center gap-6 py-2.5 max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-2">
+      <div className="page-container flex min-h-[72px] items-center gap-6 py-2.5 max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-2">
         <Logo />
 
         <form
           className="max-w-[560px] flex-1 max-sm:order-3 max-sm:max-w-none max-sm:basis-full"
           role="search"
-          onSubmit={(e) => e.preventDefault()}
+          onSubmit={handleSearch}
         >
           <div className="flex gap-1 rounded border-2 border-brand p-[3px]">
             <input
+              key={currentKeyword}
+              name="keyword"
+              defaultValue={currentKeyword}
               type="search"
               placeholder="Search products, auctions, sellers..."
               aria-label="Search"
               className="h-8 min-w-0 flex-1 border-0 bg-transparent px-2.5 [font:inherit] outline-none"
             />
-            <button type="submit" className="btn btn-primary btn-sm" aria-label="Search">
+            <Button size="sm" type="submit" aria-label="Search">
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2.2" />
                 <path d="M20 20l-4-4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
               </svg>
-            </button>
+            </Button>
           </div>
           {keywords.length > 0 && (
             // Từ khóa nào không đủ chỗ thì rớt xuống dòng 2 và bị ẩn, không bị cắt giữa chữ
@@ -104,26 +119,18 @@ export default function Header() {
           ) : status === 'authenticated' ? (
             <>
               <span className="max-w-40 truncate font-medium max-md:hidden">Hi, {user?.fullName}</span>
-              <button type="button" className="btn btn-secondary btn-sm cursor-pointer" onClick={handleLogout}>
+              <Button variant="secondary" size="sm" type="button" onClick={handleLogout}>
                 Log out
-              </button>
+              </Button>
             </>
           ) : (
             <>
-              <button
-                type="button"
-                onClick={() => openModal('login')}
-                className="btn btn-secondary btn-sm cursor-pointer"
-              >
+              <Button variant="secondary" size="sm" type="button" onClick={() => openModal('login')}>
                 Log in
-              </button>
-              <button
-                type="button"
-                onClick={() => openModal('register')}
-                className="btn btn-primary btn-sm cursor-pointer"
-              >
+              </Button>
+              <Button size="sm" type="button" onClick={() => openModal('register')}>
                 Register
-              </button>
+              </Button>
             </>
           )}
         </nav>

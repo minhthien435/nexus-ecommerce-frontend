@@ -6,7 +6,7 @@ const PARTNERS = ['VNPay', 'MoMo', 'VietQR', 'Stripe', 'GHN Express', 'GHTK']
 export default function PartnersStrip() {
   return (
     <section aria-label="Payment and delivery partners" className="border-b border-line bg-surface">
-      <div className="container flex flex-wrap items-center gap-x-6 gap-y-2 py-4 text-muted">
+      <div className="page-container flex flex-wrap items-center gap-x-6 gap-y-2 py-4 text-muted">
         <span className="text-xs font-semibold tracking-wide uppercase">Trusted partners</span>
         {PARTNERS.map((name) => (
           <span key={name} className="font-bold text-ink/70">

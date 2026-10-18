@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Icon from '@/components/common/Icon'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
 
 // Các bước theo business rules: giữ hàng 15 phút khi đặt (BR-03.2), đánh giá trong 14 ngày (BR-02.3),
 // giá thầu tối thiểu và không rút lại (BR-05.2), chống bắn tỉa (BR-05.3), thanh toán trong 48 giờ (BR-05.4).
@@ -34,7 +34,7 @@ export default function HowItWorks() {
 
   return (
     <section id="how-it-works" className="scroll-mt-[88px] bg-surface py-12" aria-labelledby="how-title">
-      <div className="container">
+      <div className="page-container">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h2 id="how-title" className="m-0 text-[28px] font-bold sm:text-[32px]">
             How it works

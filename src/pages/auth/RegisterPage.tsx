@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/useToast'
 import { getEmailDomainError } from '@/utils/validators'
 import Logo from '@/components/common/Logo'
 import EmailSuggestions from '@/components/common/EmailSuggestions'
+import { Button } from '@/components/ui/button'
 
 interface RegisterValues {
   fullName: string
@@ -226,13 +227,9 @@ export default function RegisterPage() {
                   <ErrorMessage name="confirmPassword" component="div" className="text-xs text-danger font-medium" />
                 </div>
 
-                <button
-                  type="submit"
-                  className="btn btn-primary w-full mt-2"
-                  disabled={isSubmitting}
-                >
+                <Button className="w-full mt-2" type="submit" disabled={isSubmitting}>
                   {isSubmitting ? 'Creating account...' : 'Create Account'}
-                </button>
+                </Button>
               </Form>
             )}
           </Formik>

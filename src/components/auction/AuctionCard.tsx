@@ -5,6 +5,7 @@ import { ROUTES } from '@/constants/routes'
 import { formatVND } from '@/utils/format'
 import type { Auction } from '@/types'
 import CountdownChip from './CountdownChip'
+import { Button } from '@/components/ui/button'
 
 interface AuctionCardProps {
   auction: Auction
@@ -45,10 +46,10 @@ export default function AuctionCard({ auction, onPlaceBid }: AuctionCardProps) {
           <strong className="text-base font-bold text-price tabular-nums">{formatVND(auction.currentPrice)}</strong>
           <span className="text-xs text-muted">{auction.bidCount} bids</span>
         </div>
-        <button type="button" className="btn btn-primary btn-sm mt-auto w-full" onClick={() => onPlaceBid?.(auction)}>
+        <Button size="sm" className="mt-auto w-full" type="button" onClick={() => onPlaceBid?.(auction)}>
           <Icon name="gavel" className="text-[18px]" />
           Place bid
-        </button>
+        </Button>
       </div>
     </article>
   )

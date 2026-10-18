@@ -1,8 +1,9 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { isComingSoon, toApiError } from '@/api'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
 import Icon from './Icon'
+import { Button } from '@/components/ui/button'
 
 interface SectionProps {
   /** id của section, dùng cho link #id và aria-labelledby */
@@ -37,7 +38,7 @@ export default function Section({
   const titleId = id ? `${id}-title` : undefined
   return (
     <section id={id} className={cn('scroll-mt-[88px] pt-6 sm:pt-8', className)} aria-labelledby={titleId}>
-      <div className="container">
+      <div className="page-container">
         <header className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             {icon && <Icon name={icon} className={cn('text-action', iconClassName)} />}
@@ -111,9 +112,9 @@ export function SectionError({ error, onRetry }: { error: unknown; onRetry: () =
     <div className={STATE_BOX} role="alert">
       <Icon name="error" className="text-[32px] text-danger" />
       <p className="m-0">{message || 'Could not load data.'}</p>
-      <button type="button" className="btn btn-secondary btn-sm" onClick={onRetry}>
+      <Button variant="secondary" size="sm" type="button" onClick={onRetry}>
         Try again
-      </button>
+      </Button>
     </div>
   )
 }

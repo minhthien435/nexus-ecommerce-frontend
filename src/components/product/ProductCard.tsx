@@ -2,10 +2,11 @@ import { Link } from 'react-router'
 import Badge from '@/components/common/Badge'
 import Icon from '@/components/common/Icon'
 import { ROUTES } from '@/constants/routes'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
 import { formatCompact, formatVND } from '@/utils/format'
 import { isOutOfStock } from '@/utils/product'
 import type { Product } from '@/types'
+import { Button } from '@/components/ui/button'
 
 interface ProductCardProps {
   product: Product
@@ -110,15 +111,10 @@ export default function ProductCard({ product, variant = 'default', onAddToCart 
         )}
 
         {variant !== 'deal' && (
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm mt-auto w-full"
-            disabled={soldOut}
-            onClick={() => onAddToCart?.(product)}
-          >
+          <Button variant="secondary" size="sm" className="mt-auto w-full" type="button" disabled={soldOut} onClick={() => onAddToCart?.(product)}>
             <Icon name="add_shopping_cart" className="text-[18px]" />
             {soldOut ? 'Out of stock' : 'Add to cart'}
-          </button>
+          </Button>
         )}
       </div>
     </article>
