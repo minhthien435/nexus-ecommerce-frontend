@@ -1,4 +1,7 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
+import AdminLayout from '@/components/layout/AdminLayout'
+import AdminCategoriesPage from '@/pages/admin/AdminCategoriesPage'
+import AdminUsersPage from '@/pages/admin/AdminUsersPage'
 import AuthLayout from '@/components/layout/AuthLayout'
 import LandingLayout from '@/components/layout/LandingLayout'
 import MainLayout from '@/components/layout/MainLayout'
@@ -42,8 +45,6 @@ const PROTECTED_GROUPS: { roles?: readonly Role[]; paths: string[] }[] = [
   { roles: [ROLES.SELLER, ROLES.ADMIN], paths: [`${ROUTES.seller}/*`] },
   // EVENT_LOG.VIEW, USER.LIST thuộc Admin và Support Staff
   { roles: [ROLES.STAFF, ROLES.ADMIN], paths: [`${ROUTES.support}/*`] },
-  // SYSTEM.CONFIG, AUDIT_LOG.VIEW chỉ Admin
-  { roles: [ROLES.ADMIN], paths: [`${ROUTES.admin}/*`] },
 ]
 
 // Thêm trang mới: tạo file trong pages/, thêm path vào constants/routes.ts, rồi khai báo ở đây.
@@ -70,6 +71,18 @@ export const router = createBrowserRouter([
         children: paths.map((path) => ({ path, element: <ComingSoonPage /> })),
       })),
       { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+  {
+    // Màn Admin (FE-215, FE-216): layout riêng, chỉ ADMIN (AdminLayout tự chặn quyền).
+    // Màn Admin chưa có API (SYSTEM.CONFIG, AUDIT_LOG.VIEW...) tạm hiện "Coming soon".
+    element: <AdminLayout />,
+    errorElement: <RouteErrorPage />,
+    children: [
+      { path: ROUTES.admin, element: <Navigate to={ROUTES.adminUsers} replace /> },
+      { path: ROUTES.adminUsers, element: <AdminUsersPage /> },
+      { path: ROUTES.adminCategories, element: <AdminCategoriesPage /> },
+      { path: `${ROUTES.admin}/*`, element: <ComingSoonPage /> },
     ],
   },
   {

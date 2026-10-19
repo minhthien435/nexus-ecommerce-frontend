@@ -37,6 +37,20 @@ const EXACT: Record<string, string> = {
   'Tài khoản người dùng không tồn tại': 'Account not found.',
   'Xác nhận mật khẩu phải là chuỗi': 'Please confirm your password.',
   'Đường dẫn đặt lại mật khẩu đã hết hạn hoặc không hợp lệ': 'Your reset session has expired. Please request a new code.',
+
+  // Danh mục (NEX-201, catalog/services/category.service.ts + dtos)
+  'Danh mục cha không thể là chính nó': 'A category cannot be its own parent.',
+  'Danh mục cha không tồn tại': 'The parent category no longer exists.',
+  'Danh mục chỉ được phân cấp tối đa 3 cấp': 'Categories can only be 3 levels deep.',
+  'Không thể chọn danh mục con/cháu làm danh mục cha': 'A category cannot be moved under one of its own sub-categories.',
+  'Không thể di chuyển danh mục vì sẽ làm cây con vượt quá 3 cấp': 'Moving this category would make the tree deeper than 3 levels.',
+  'Mã danh mục cha (parentId) phải là UUID hợp lệ': 'Please choose a valid parent category.',
+  'Slug danh mục phải là chuỗi': 'Please enter a valid slug.',
+  'Thứ tự sắp xếp phải là số nguyên': 'Sort order must be a whole number.',
+  'Thứ tự sắp xếp phải lớn hơn hoặc bằng 0': 'Sort order must be 0 or more.',
+  'Trạng thái hoạt động phải là boolean': 'Please choose whether the category is active.',
+  'Tên danh mục không được để trống': 'Please enter a category name.',
+  'Tên danh mục phải là chuỗi': 'Please enter a category name.',
 }
 
 // Câu có số thay đổi (ví dụ số phút còn lại)
@@ -45,6 +59,10 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
     /^Tài khoản đang tạm khóa do nhập sai nhiều lần\. Vui lòng thử lại sau (\d+) phút/,
     (m) => `Your account is temporarily locked after too many failed attempts. Please try again in ${m[1]} minute(s).`,
   ],
+  [/^Không thể xóa danh mục đang chứa (\d+) sản phẩm/, (m) => `This category still has ${m[1]} product(s). Move or remove them first.`],
+  [/^Không thể xóa danh mục đang có (\d+) danh mục con/, (m) => `This category still has ${m[1]} sub-categor${m[1] === '1' ? 'y' : 'ies'}. Delete them first.`],
+  [/^Slug "(.+)" đã được sử dụng/, (m) => `The slug "${m[1]}" is already used by another category.`],
+  [/^Không tìm thấy danh mục/, () => 'This category no longer exists. Please reload the page.'],
 ]
 
 // Có dấu tiếng Việt thì coi là câu tiếng Việt

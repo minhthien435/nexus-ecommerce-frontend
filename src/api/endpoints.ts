@@ -57,6 +57,14 @@ export const ENDPOINTS = {
   },
 
   admin: {
+    users: '/admin/users',
+    user: (id: string) => `/admin/users/${id}`,
+    lockUser: (id: string) => `/admin/users/${id}/lock`,
+    unlockUser: (id: string) => `/admin/users/${id}/unlock`,
+    userRoles: (id: string) => `/admin/users/${id}/roles`,
+    userRole: (id: string, roleCode: string) => `/admin/users/${id}/roles/${roleCode}`,
+    categories: '/admin/categories',
+    category: (id: string) => `/admin/categories/${id}`,
     analyticsOverview: '/admin/analytics/overview',
     penalize: (userId: string) => `/admin/users/${userId}/penalize`,
     auditLogs: '/admin/audit-logs',

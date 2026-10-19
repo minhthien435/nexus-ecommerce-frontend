@@ -96,6 +96,23 @@ Mỗi SKU có `id`, `skuCode`, `attributes` (ví dụ `{ color: 'Silver' }`), `p
 
 BE chưa chốt JSON sản phẩm: chỗ đọc dữ liệu BE nằm gọn trong `toProduct` / `toSku` / `toProductDetail` của `catalog.api.ts`.
 
+### `usersApi` (FE-209, cần đăng nhập)
+
+| Hàm | Endpoint | Ghi chú |
+|---|---|---|
+| `updateProfile({ fullName?, phone?, avatarUrl? })` | `PATCH /users/profile` | Chỉ gửi trường đã đổi; trả hồ sơ mới |
+| `changePassword({ currentPassword, newPassword })` | `POST /users/change-password` | Sai mật khẩu hiện tại: 400 |
+| `getAddresses()` / `createAddress(body)` / `updateAddress(id, body)` / `deleteAddress(id)` | `/users/addresses` | Mã tỉnh / quận / phường theo Tổng cục Thống kê, tên tra bằng `loadLocations()` (`api/locations.ts`) |
+
+### `adminApi` (FE-215, FE-216, chỉ ADMIN)
+
+| Hàm | Endpoint | Ghi chú |
+|---|---|---|
+| `listUsers({ search, status, role, sortBy, sortOrder, page, limit })` | `GET /admin/users` | Trả `{ items, meta }` |
+| `getUser(id)`, `lockUser(id)`, `unlockUser(id)`, `deleteUser(id)` | `/admin/users/:id` | Không khoá / xoá được admin cuối cùng; SUSPENDED không khoá / mở được |
+| `assignRole(id, roleCode)`, `revokeRole(id, roleCode)` | `/admin/users/:id/roles` | |
+| `createCategory(body)`, `updateCategory(id, body)`, `deleteCategory(id)` | `/admin/categories` | Tối đa 3 cấp; còn sản phẩm / danh mục con thì không xoá được (409) |
+
 ## Làm mới dữ liệu local
 
 Mở DevTools console và gõ `__resetMock()` để xóa mọi thay đổi trong localStorage, quay về seed ban đầu.

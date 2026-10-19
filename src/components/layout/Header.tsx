@@ -118,6 +118,12 @@ export default function Header() {
             <span className="skeleton h-8 w-[150px]" aria-hidden="true" />
           ) : status === 'authenticated' ? (
             <>
+              {user?.roles?.includes('ADMIN') && (
+                <Link to={ROUTES.admin} className="inline-flex items-center gap-1 text-sm font-semibold text-action hover:underline max-md:hidden">
+                  <Icon name="shield" className="text-[18px]" />
+                  Admin
+                </Link>
+              )}
               <Link
                 to={ROUTES.account.profile}
                 className="inline-flex max-w-44 items-center gap-1.5 font-medium hover:text-action max-md:hidden"

@@ -1,0 +1,236 @@
+// Mock màn Admin (FE-215, FE-216). Cùng tên hàm, tham số và kiểu trả về với admin.api.ts.
+// Luật giống BE: chỉ ADMIN gọi được; không khoá / xoá / bỏ quyền ADMIN của admin cuối cùng;
+// không khoá / mở khoá tài khoản SUSPENDED; danh mục tối đa 3 cấp; không xoá danh mục còn con hoặc còn sản phẩm.
+import type { AdminUser, AdminUserQuery, Category, CategoryBody, Paginated, Role } from '@/types'
+import { ApiError } from '../client/errors'
+import { allCategories, normalizeText } from './catalogData'
+import { paginate } from './query'
+import { currentUser } from './session'
+import { mockDelay, resource, type UserRecord } from './store'
+
+const users = resource('users')
+const categories = resource('categories')
+
+const ROLE_CODES: Role[] = ['BUYER', 'SELLER', 'STAFF', 'ADMIN']
+
+const fail = (statusCode: number, errorCode: string, message: string) => new ApiError({ statusCode, errorCode, message })
+
+async function requireAdmin() {
+  const me = await currentUser()
+  if (!me.roles.includes('ADMIN')) throw fail(403, 'FORBIDDEN', 'You do not have permission to do this.')
+  return me
+}
+
+const toAdminUser = (u: UserRecord): AdminUser => ({
+  id: u.id,
+  email: u.email,
+  phone: u.phoneNumber || null,
+  fullName: u.fullName,
+  identityNumber: u.identityNumber,
+  gender: u.gender,
+  address: u.address,
+  dateOfBirth: u.dateOfBirth,
+  status: u.status,
+  roles: u.roles,
+  createdAt: u.createdAt,
+  updatedAt: u.createdAt,
+})
+
+async function findUser(id: string) {
+  const user = await users.get(id)
+  if (!user) throw fail(404, 'RESOURCE_NOT_FOUND', 'User not found')
+  return user
+}
+
+// BE: "The last active administrator is protected"
+async function ensureNotLastAdmin(user: UserRecord) {
+  if (!user.roles.includes('ADMIN')) return
+  const activeAdmins = (await users.all()).filter((u) => u.roles.includes('ADMIN') && u.status === 'ACTIVE')
+  if (activeAdmins.length <= 1) throw fail(409, 'CONFLICT', 'The last active administrator is protected')
+}
+
+// GET /admin/users?search&status&role&page&limit&sortBy&sortOrder
+export async function listUsers({
+  search,
+  status,
+  role,
+  sortBy = 'fullName',
+  sortOrder = 'ASC',
+  page = 1,
+  limit = 20,
+}: AdminUserQuery = {}): Promise<Paginated<AdminUser>> {
+  await mockDelay()
+  await requireAdmin()
+  const words = normalizeText(search ?? '').trim()
+  let list = (await users.all()).map(toAdminUser)
+  if (words) list = list.filter((u) => normalizeText(`${u.fullName} ${u.email} ${u.phone ?? ''}`).includes(words))
+  if (status) list = list.filter((u) => u.status === status)
+  if (role) list = list.filter((u) => u.roles.includes(role))
+  const direction = sortOrder === 'DESC' ? -1 : 1
+  list.sort((a, b) => String(a[sortBy]).localeCompare(String(b[sortBy])) * direction)
+  return paginate(list, { page, limit })
+}
+
+export async function getUser(id: string): Promise<AdminUser> {
+  await mockDelay()
+  await requireAdmin()
+  return toAdminUser(await findUser(id))
+}
+
+export async function lockUser(id: string): Promise<AdminUser> {
+  await mockDelay()
+  await requireAdmin()
+  const user = await findUser(id)
+  if (user.status === 'SUSPENDED') throw fail(409, 'CONFLICT', 'Suspended users cannot be locked')
+  await ensureNotLastAdmin(user)
+  return toAdminUser((await users.update(id, { status: 'LOCKED' }))!)
+}
+
+export async function unlockUser(id: string): Promise<AdminUser> {
+  await mockDelay()
+  await requireAdmin()
+  const user = await findUser(id)
+  if (user.status === 'SUSPENDED') throw fail(409, 'CONFLICT', 'Suspended users cannot be unlocked')
+  return toAdminUser((await users.update(id, { status: 'ACTIVE', lockedUntil: null }))!)
+}
+
+export async function assignRole(id: string, roleCode: string): Promise<null> {
+  await mockDelay()
+  await requireAdmin()
+  const user = await findUser(id)
+  const role = roleCode.toUpperCase() as Role
+  if (!ROLE_CODES.includes(role)) throw fail(404, 'RESOURCE_NOT_FOUND', 'Role not found')
+  if (!user.roles.includes(role)) await users.update(id, { roles: [...user.roles, role] })
+  return null
+}
+
+export async function revokeRole(id: string, roleCode: string): Promise<null> {
+  await mockDelay()
+  await requireAdmin()
+  const user = await findUser(id)
+  const role = roleCode.toUpperCase() as Role
+  if (!user.roles.includes(role)) throw fail(404, 'RESOURCE_NOT_FOUND', 'User role not found')
+  if (role === 'ADMIN') await ensureNotLastAdmin(user)
+  await users.update(id, { roles: user.roles.filter((r) => r !== role) })
+  return null
+}
+
+export async function deleteUser(id: string): Promise<null> {
+  await mockDelay()
+  const me = await requireAdmin()
+  const user = await findUser(id)
+  if (user.id === me.id) throw fail(409, 'CONFLICT', 'You cannot delete your own account')
+  await ensureNotLastAdmin(user)
+  await users.remove(id)
+  return null
+}
+
+// ---- Danh mục: seed lưu dạng cây (mỗi bản ghi là 1 danh mục gốc kèm children) ----
+
+const slugify = (text: string) =>
+  normalizeText(text)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+
+const flatten = (nodes: Category[], depth = 1, parentId: string | null = null): { node: Category; depth: number; parentId: string | null }[] =>
+  nodes.flatMap((node) => [{ node, depth, parentId }, ...flatten(node.children ?? [], depth + 1, node.id)])
+
+const treeDepth = (node: Category): number => 1 + Math.max(0, ...(node.children ?? []).map(treeDepth))
+
+// Ghi lại cả cây: xoá các gốc cũ rồi tạo lại theo thứ tự (create giữ nguyên id có sẵn trong dữ liệu)
+async function saveTree(tree: Category[]) {
+  for (const root of await categories.all()) await categories.remove(root.id)
+  for (const root of tree) await categories.create(root)
+}
+
+function detach(tree: Category[], id: string): { tree: Category[]; node: Category | null } {
+  let found: Category | null = null
+  const walk = (nodes: Category[]): Category[] =>
+    nodes
+      .filter((n) => {
+        if (n.id === id) found = n
+        return n.id !== id
+      })
+      .map((n) => (n.children ? { ...n, children: walk(n.children) } : n))
+  const next = walk(tree)
+  return { tree: next, node: found }
+}
+
+function attach(tree: Category[], node: Category, parentId: string | null): Category[] {
+  if (!parentId) return [...tree, node]
+  return tree.map((n) =>
+    n.id === parentId
+      ? { ...n, children: [...(n.children ?? []), node] }
+      : n.children
+        ? { ...n, children: attach(n.children, node, parentId) }
+        : n,
+  )
+}
+
+function validateParent(tree: Category[], parentId: string | null | undefined, subtreeDepth: number, selfId?: string) {
+  if (!parentId) return
+  const parent = flatten(tree).find((x) => x.node.id === parentId)
+  if (!parent) throw fail(404, 'RESOURCE_NOT_FOUND', 'The parent category no longer exists.')
+  const self = selfId ? flatten(tree).find((x) => x.node.id === selfId) : undefined
+  // Cha mới không được là chính nó hoặc con / cháu của nó
+  if (self && flatten([self.node]).some((d) => d.node.id === parentId)) {
+    throw fail(400, 'BAD_REQUEST', 'A category cannot be moved under one of its own sub-categories.')
+  }
+  if (parent.depth + subtreeDepth > 3) throw fail(400, 'BAD_REQUEST', 'Categories can only be 3 levels deep.')
+}
+
+function ensureUniqueSlug(tree: Category[], slug: string, selfId?: string) {
+  if (flatten(tree).some((x) => x.node.slug === slug && x.node.id !== selfId)) {
+    throw fail(409, 'CONFLICT', `The slug "${slug}" is already used by another category.`)
+  }
+}
+
+export async function createCategory(body: CategoryBody): Promise<Category> {
+  await mockDelay()
+  await requireAdmin()
+  const name = body.name?.trim()
+  if (!name) throw new ApiError({ statusCode: 400, errorCode: 'VALIDATION_ERROR', message: 'Invalid input data', errors: [{ field: 'name', rule: 'required', message: 'Please enter a category name.' }] })
+  const tree = await allCategories()
+  validateParent(tree, body.parentId, 1)
+  const slug = body.slug?.trim() || slugify(name)
+  ensureUniqueSlug(tree, slug)
+  const node: Category = { id: `cat-${crypto.randomUUID().slice(0, 8)}`, name, slug }
+  await saveTree(attach(tree, node, body.parentId ?? null))
+  return node
+}
+
+export async function updateCategory(id: string, body: Partial<CategoryBody>): Promise<Category> {
+  await mockDelay()
+  await requireAdmin()
+  const tree = await allCategories()
+  const current = flatten(tree).find((x) => x.node.id === id)
+  if (!current) throw fail(404, 'RESOURCE_NOT_FOUND', 'This category no longer exists. Please reload the page.')
+  const slug = body.slug !== undefined ? body.slug.trim() || slugify(body.name ?? current.node.name) : current.node.slug
+  ensureUniqueSlug(tree, slug, id)
+  const updated: Category = { ...current.node, ...(body.name !== undefined && { name: body.name.trim() }), slug }
+  const moving = body.parentId !== undefined && (body.parentId ?? null) !== current.parentId
+  if (moving) validateParent(tree, body.parentId, treeDepth(current.node), id)
+  const { tree: without } = detach(tree, id)
+  const parentId = moving ? (body.parentId ?? null) : current.parentId
+  // Giữ nguyên vị trí khi chỉ đổi tên: gắn lại đúng chỗ cũ
+  const next = moving ? attach(without, updated, parentId) : replaceNode(tree, updated)
+  await saveTree(next)
+  return updated
+}
+
+const replaceNode = (tree: Category[], node: Category): Category[] =>
+  tree.map((n) => (n.id === node.id ? node : n.children ? { ...n, children: replaceNode(n.children, node) } : n))
+
+export async function deleteCategory(id: string): Promise<null> {
+  await mockDelay()
+  await requireAdmin()
+  const tree = await allCategories()
+  const current = flatten(tree).find((x) => x.node.id === id)
+  if (!current) throw fail(404, 'RESOURCE_NOT_FOUND', 'This category no longer exists. Please reload the page.')
+  const children = current.node.children?.length ?? 0
+  if (children > 0) throw fail(409, 'CONFLICT', `This category still has ${children} sub-categor${children === 1 ? 'y' : 'ies'}. Delete them first.`)
+  const products = (await resource('products').all()).filter((p) => p.categoryId === id).length
+  if (products > 0) throw fail(409, 'CONFLICT', `This category still has ${products} product(s). Move or remove them first.`)
+  await saveTree(detach(tree, id).tree)
+  return null
+}

@@ -11,7 +11,8 @@ export type TrustLevelKey = 'VIP' | 'TRUSTED' | 'STANDARD' | 'RESTRICTED' | 'UNT
 export type ProductStatus = 'DRAFT' | 'ACTIVE' | 'OUT_OF_STOCK' | 'ARCHIVED'
 /** BR-05.1: trạng thái phiên đấu giá */
 export type AuctionStatus = 'SCHEDULED' | 'LIVE' | 'PAUSED' | 'ENDED' | 'SETTLED' | 'FAILED'
-export type UserStatus = 'ACTIVE' | 'SUSPENDED'
+/** LOCKED: Admin khoá tay (mở lại được); SUSPENDED: bị đình chỉ theo uy tín (BR-02) */
+export type UserStatus = 'ACTIVE' | 'LOCKED' | 'SUSPENDED'
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER'
 
 // ---- Envelope phản hồi của API (API doc §1.3) ----
@@ -104,6 +105,44 @@ export interface Address {
 }
 
 export type AddressBody = Omit<Address, 'id'>
+
+// ---- Admin (FE-215, FE-216) ----
+
+/** Người dùng trong màn Admin (GET /admin/users) */
+export interface AdminUser {
+  id: string
+  email: string
+  phone: string | null
+  fullName: string
+  identityNumber: string | null
+  gender: string | null
+  address: string | null
+  dateOfBirth: string | null
+  status: UserStatus
+  roles: Role[]
+  createdAt: string
+  updatedAt: string
+}
+
+export type AdminUserSort = 'fullName' | 'email' | 'createdAt' | 'status'
+
+export interface AdminUserQuery extends PageParams {
+  /** Tìm theo tên, email, số điện thoại */
+  search?: string
+  status?: UserStatus
+  role?: Role
+  sortBy?: AdminUserSort
+  sortOrder?: 'ASC' | 'DESC'
+}
+
+/** POST /admin/categories, PATCH /admin/categories/:id */
+export interface CategoryBody {
+  name: string
+  slug?: string
+  parentId?: string | null
+  sortOrder?: number
+  isActive?: boolean
+}
 
 // ---- Catalog ----
 

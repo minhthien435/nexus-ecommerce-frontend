@@ -25,6 +25,8 @@ export const ROUTES = {
 
   seller: '/seller',
   admin: '/admin',
+  adminUsers: '/admin/users',
+  adminCategories: '/admin/categories',
   support: '/support',
 
   help: '/help',

@@ -1,0 +1,214 @@
+import { useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router'
+import { adminApi } from '@/api'
+import UserDetailDialog from '@/components/admin/UserDetailDialog'
+import UserStatusBadge from '@/components/admin/UserStatusBadge'
+import EmptyState from '@/components/common/EmptyState'
+import Icon from '@/components/common/Icon'
+import Pagination from '@/components/common/Pagination'
+import { SectionError } from '@/components/common/Section'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { ROLE_LABELS } from '@/constants/business'
+import { useAsync } from '@/hooks/useAsync'
+import { cn } from '@/lib/utils'
+import type { AdminUserQuery, AdminUserSort, Role, UserStatus } from '@/types'
+
+const LIMIT = 20
+const STATUSES: UserStatus[] = ['ACTIVE', 'LOCKED', 'SUSPENDED']
+const ROLES: Role[] = ['BUYER', 'SELLER', 'STAFF', 'ADMIN']
+const SORTS: { value: string; label: string }[] = [
+  { value: 'fullName:ASC', label: 'Name A–Z' },
+  { value: 'fullName:DESC', label: 'Name Z–A' },
+  { value: 'createdAt:DESC', label: 'Newest first' },
+  { value: 'createdAt:ASC', label: 'Oldest first' },
+  { value: 'email:ASC', label: 'Email A–Z' },
+]
+
+const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0])
+    .slice(-2)
+    .join('')
+    .toUpperCase()
+
+// /admin/users (FE-215): tìm, lọc, sắp xếp, phân trang danh sách người dùng; bấm 1 dòng để quản lý.
+// Bộ lọc nằm trên URL để F5 / Back giữ nguyên.
+export default function AdminUsersPage() {
+  const [params, setParams] = useSearchParams()
+  const [openId, setOpenId] = useState<string | null>(null)
+
+  const [sortBy, sortOrder] = (params.get('sort') ?? 'fullName:ASC').split(':') as [AdminUserSort, 'ASC' | 'DESC']
+  const query: AdminUserQuery = {
+    search: params.get('search') || undefined,
+    status: (params.get('status') as UserStatus) || undefined,
+    role: (params.get('role') as Role) || undefined,
+    sortBy,
+    sortOrder,
+    page: Number(params.get('page')) || 1,
+    limit: LIMIT,
+  }
+  const result = useAsync(() => adminApi.listUsers(query), [JSON.stringify(query)])
+  const hasFilters = Boolean(query.search || query.status || query.role)
+
+  const update = (patch: Record<string, string | undefined>) =>
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      for (const [key, value] of Object.entries(patch)) {
+        if (value) next.set(key, value)
+        else next.delete(key)
+      }
+      if (!('page' in patch)) next.delete('page')
+      return next
+    })
+
+  const submitSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    update({ search: String(new FormData(event.currentTarget).get('search') ?? '').trim() || undefined })
+  }
+
+  const data = result.data
+
+  return (
+    <div className="flex flex-col gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="m-0 text-xs text-muted">Admin console</p>
+          <h1 className="m-0 text-2xl font-semibold">Users</h1>
+        </div>
+        {data && <p className="m-0 text-sm text-muted">{data.meta.totalItems.toLocaleString('en-US')} accounts</p>}
+      </header>
+
+      <section aria-label="Filters" className="flex flex-col gap-3 rounded border border-line bg-surface p-4 md:flex-row md:items-center">
+        <form role="search" onSubmit={submitSearch} className="flex flex-1 gap-2">
+          <Input
+            key={query.search ?? ''}
+            name="search"
+            type="search"
+            defaultValue={query.search}
+            placeholder="Search by name, email or phone"
+            aria-label="Search users"
+          />
+          <Button type="submit" variant="secondary" aria-label="Search">
+            <Icon name="search" className="text-[18px]" />
+          </Button>
+        </form>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:flex">
+          <NativeSelect aria-label="Role" value={query.role ?? ''} onChange={(e) => update({ role: e.target.value || undefined })}>
+            <option value="">All roles</option>
+            {ROLES.map((role) => (
+              <option key={role} value={role}>
+                {ROLE_LABELS[role]}
+              </option>
+            ))}
+          </NativeSelect>
+          <NativeSelect aria-label="Status" value={query.status ?? ''} onChange={(e) => update({ status: e.target.value || undefined })}>
+            <option value="">All statuses</option>
+            {STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {status.charAt(0) + status.slice(1).toLowerCase()}
+              </option>
+            ))}
+          </NativeSelect>
+          <NativeSelect aria-label="Sort" value={`${sortBy}:${sortOrder}`} onChange={(e) => update({ sort: e.target.value === 'fullName:ASC' ? undefined : e.target.value })}>
+            {SORTS.map((sort) => (
+              <option key={sort.value} value={sort.value}>
+                {sort.label}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+        {hasFilters && (
+          <Button variant="ghost" size="sm" onClick={() => setParams(new URLSearchParams())}>
+            Reset
+          </Button>
+        )}
+      </section>
+
+      {result.error ? (
+        <SectionError error={result.error} onRetry={result.reload} />
+      ) : !data ? (
+        <div className="flex flex-col gap-2 rounded border border-line bg-surface p-4" aria-busy="true">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="skeleton h-12" />
+          ))}
+        </div>
+      ) : data.items.length === 0 ? (
+        <EmptyState
+          icon="person"
+          title="No users found"
+          description={hasFilters ? 'No account matches these filters.' : 'There are no accounts yet.'}
+          action={
+            hasFilters ? (
+              <Button variant="secondary" onClick={() => setParams(new URLSearchParams())}>
+                Clear filters
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <>
+          <div className={cn('relative overflow-x-auto rounded border border-line bg-surface transition-opacity', result.loading && 'opacity-60')}>
+            <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+              <thead className="bg-canvas text-xs tracking-wide text-muted uppercase">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">User</th>
+                  <th className="px-4 py-3 font-semibold">Contact</th>
+                  <th className="px-4 py-3 font-semibold">Roles</th>
+                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 font-semibold">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.items.map((user) => (
+                  <tr key={user.id} className="border-t border-line hover:bg-canvas/60">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded bg-brand-tint text-xs font-bold text-action" aria-hidden="true">
+                          {initialsOf(user.fullName)}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="m-0 truncate font-semibold">{user.fullName}</p>
+                          <p className="m-0 text-xs text-muted">Joined {new Date(user.createdAt).toLocaleDateString('en-GB')}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="m-0 break-all">{user.email}</p>
+                      <p className="m-0 text-xs text-muted tabular-nums">{user.phone || '—'}</p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap gap-1">
+                        {user.roles.map((role) => (
+                          <span key={role} className="rounded border border-line px-1.5 py-0.5 text-[11px] font-semibold">
+                            {ROLE_LABELS[role] ?? role}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <UserStatusBadge status={user.status} />
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Button variant="secondary" size="sm" onClick={() => setOpenId(user.id)} aria-label={`Manage ${user.fullName}`}>
+                        Manage
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pagination meta={data.meta} onPageChange={(page) => update({ page: page > 1 ? String(page) : undefined })} />
+        </>
+      )}
+
+      <UserDetailDialog userId={openId} onClose={() => setOpenId(null)} onChanged={result.reload} />
+    </div>
+  )
+}

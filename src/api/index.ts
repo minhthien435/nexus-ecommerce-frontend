@@ -5,11 +5,13 @@
 // VITE_API_MODE=mock dùng dữ liệu giả trong api/mock, =real gọi Backend.
 // Bản mock và bản real của mỗi module có cùng tên hàm và cùng kiểu trả về,
 // nên đổi chế độ không phải sửa component.
+import * as adminReal from './admin.api'
 import * as authReal from './auth.api'
 import * as cartReal from './cart.api'
 import * as catalogReal from './catalog.api'
 import * as landingReal from './landing.api'
 import * as usersReal from './users.api'
+import * as adminMock from './mock/admin.mock'
 import * as authMock from './mock/auth.mock'
 import * as cartMock from './mock/cart.mock'
 import * as catalogMock from './mock/catalog.mock'
@@ -28,6 +30,7 @@ export const landingApi = pick(landingMock, landingReal)
 export const cartApi = pick(cartMock, cartReal)
 export const catalogApi = pick(catalogMock, catalogReal)
 export const usersApi = pick(usersMock, usersReal)
+export const adminApi = pick(adminMock, adminReal)
 
 // Bộ lọc tìm kiếm BE đã hỗ trợ. BE chưa lọc theo số sao (NEX-202) nên chế độ real ẩn bộ lọc này.
 export const CATALOG_FILTERS = { rating: !isReal }

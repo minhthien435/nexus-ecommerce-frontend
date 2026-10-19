@@ -10,6 +10,14 @@ export const ROLES = {
   ADMIN: 'ADMIN',
 } as const satisfies Record<Role, Role>
 
+// Tên hiển thị của role (màn Admin)
+export const ROLE_LABELS: Record<Role, string> = {
+  BUYER: 'Buyer',
+  SELLER: 'Seller',
+  STAFF: 'Support staff',
+  ADMIN: 'Admin',
+}
+
 // BR-02.1: cấp uy tín theo điểm (0–100, tài khoản mới 50 điểm).
 // maxBidAmount: hạn mức giá thầu mỗi phiên (null = không giới hạn ở FE), canBid: có được đấu giá không.
 export interface TrustLevel {
