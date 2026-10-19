@@ -38,4 +38,4 @@ export const CATALOG_FILTERS = { rating: !isReal }
 export { ApiError, isApiError, isComingSoon, toApiError } from './client/errors'
 export { tokenStore } from './client/tokenStore'
 export { ENDPOINTS } from './endpoints'
-export { clearGuestCart, getGuestCartItems } from './guestCart'
+export { clearGuestCart, getGuestCartItems, takeCartMerge } from './guestCart'

@@ -15,6 +15,7 @@ import { ApiError } from './client/errors'
 import { http, refreshSession } from './client/http'
 import { tokenStore } from './client/tokenStore'
 import { ENDPOINTS } from './endpoints'
+import { guestCartItemsForLogin, rememberCartMerge } from './guestCart'
 
 // RegisterDto của BE chỉ nhận email, password, fullName, phone (tuỳ chọn, 10 chữ số) và bật forbidNonWhitelisted:
 // gửi thừa trường nào là bị từ chối. Form vẫn dùng phoneNumber, confirmPassword; đổi tên và bỏ trường thừa ở đây.
@@ -38,15 +39,20 @@ export async function register(body: RegisterBody) {
   }
 }
 
+// Đăng nhập kèm giỏ của khách (NEX-204 AC-3): BE gộp vào giỏ tài khoản và trả kết quả trong cartMerge
 export async function login(body: LoginBody) {
-  const { data } = await http.post<LoginResult>(ENDPOINTS.auth.login, body, { auth: false })
+  const guestCartItems = guestCartItemsForLogin()
+  const { data } = await http.post<LoginResult>(ENDPOINTS.auth.login, { ...body, ...(guestCartItems && { guestCartItems }) }, { auth: false })
   tokenStore.set(data.accessToken)
+  rememberCartMerge(data.cartMerge)
   return data
 }
 
 export async function loginWithGoogle(credential: string) {
-  const { data } = await http.post<LoginResult>(ENDPOINTS.auth.googleLogin, { credential }, { auth: false })
+  const guestCartItems = guestCartItemsForLogin()
+  const { data } = await http.post<LoginResult>(ENDPOINTS.auth.googleLogin, { credential, ...(guestCartItems && { guestCartItems }) }, { auth: false })
   tokenStore.set(data.accessToken)
+  rememberCartMerge(data.cartMerge)
   return data
 }
 

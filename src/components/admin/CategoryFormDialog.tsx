@@ -47,7 +47,7 @@ export default function CategoryFormDialog({ open, onOpenChange, editing, defaul
   const parents = rows.filter((row) => !excluded.has(row.node.id) && row.depth + subtree <= MAX_DEPTH)
 
   const initial: CategoryValues = editing
-    ? { name: editing.node.name, slug: editing.node.slug, sortOrder: '', parentId: editing.parentId ?? '' }
+    ? { name: editing.node.name, slug: editing.node.slug, sortOrder: editing.node.sortOrder != null ? String(editing.node.sortOrder) : '', parentId: editing.parentId ?? '' }
     : { name: '', slug: '', sortOrder: '', parentId: defaultParentId ?? '' }
 
   const submit = async (values: CategoryValues, { setErrors }: FormikHelpers<CategoryValues>) => {

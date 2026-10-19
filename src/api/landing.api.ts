@@ -1,7 +1,10 @@
-// Landing Page gọi BE thật, chỉ gồm những phần đã có trong API doc.
-// Phần chưa có endpoint (spotlight, flash deals, trusted sellers, trending keywords, stats)
-// vẫn lấy từ mock, xem api/index.ts.
-import type { ApiEnvelope, Auction, PageParams, Paginated, PaginationMeta } from '@/types'
+// Landing / Home gọi BE thật, chỉ gồm những phần đã có trong API doc.
+// Phần chưa có endpoint:
+//  - flash deals, người bán uy tín: báo "Coming soon" (ném lỗi NOT_IMPLEMENTED), vì dữ liệu giả trỏ tới sản phẩm /
+//    shop không có trên BE, bấm vào sẽ ra 404
+//  - spotlight, từ khoá thịnh hành, số liệu ở hero (chỉ để trang trí Landing): vẫn lấy từ mock, xem api/index.ts
+import type { ApiEnvelope, Auction, FlashDeals, PageParams, Paginated, PaginationMeta, Seller } from '@/types'
+import { ApiError } from './client/errors'
 import { getCategories, searchProducts } from './catalog.api'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
@@ -24,3 +27,14 @@ export async function getNewArrivals({ page = 1, limit = 4 }: PageParams = {}) {
 }
 
 export { getCategories }
+
+const comingSoon = () => new ApiError({ statusCode: 501, errorCode: 'NOT_IMPLEMENTED', message: 'This feature is coming soon.' })
+
+// TODO: BE chưa có API flash deals / người bán uy tín. Có thì gọi ở đây.
+export async function getFlashDeals(_params: PageParams = {}): Promise<FlashDeals> {
+  throw comingSoon()
+}
+
+export async function getTrustedSellers(_params: { limit?: number } = {}): Promise<Seller[]> {
+  throw comingSoon()
+}

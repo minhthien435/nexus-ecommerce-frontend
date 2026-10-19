@@ -3,7 +3,7 @@ import type { Auction, AuctionStatus, Category, FlashDeals, PageParams, Paginate
 import { ApiError } from '../client/errors'
 import { mockDelay, resource, type AuctionRecord } from './store'
 import { paginate, sortItems } from './query'
-import { allCategories, categoryIdsOf, visibleProducts } from './catalogData'
+import { activeCategories, categoryIdsOf, visibleProducts } from './catalogData'
 
 export interface GetAuctionsParams extends PageParams {
   /** Rỗng thì lấy mọi trạng thái */
@@ -81,7 +81,7 @@ export async function getNewArrivals({ page = 1, limit = 4 }: PageParams = {}): 
 // GET /catalog/categories (dạng cây)
 export async function getCategories(): Promise<Category[]> {
   await mockDelay()
-  return allCategories()
+  return activeCategories()
 }
 
 // Người bán uy tín. Chưa có endpoint.

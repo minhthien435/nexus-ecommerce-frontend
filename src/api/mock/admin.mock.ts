@@ -185,6 +185,15 @@ function ensureUniqueSlug(tree: Category[], slug: string, selfId?: string) {
   }
 }
 
+// GET /admin/categories: cả danh mục đang ẩn
+export async function getCategoryTree(): Promise<Category[]> {
+  await mockDelay()
+  await requireAdmin()
+  const withFlags = (nodes: Category[]): Category[] =>
+    nodes.map((n) => ({ ...n, isActive: n.isActive !== false, children: n.children?.length ? withFlags(n.children) : undefined }))
+  return withFlags(await allCategories())
+}
+
 export async function createCategory(body: CategoryBody): Promise<Category> {
   await mockDelay()
   await requireAdmin()
@@ -194,7 +203,7 @@ export async function createCategory(body: CategoryBody): Promise<Category> {
   validateParent(tree, body.parentId, 1)
   const slug = body.slug?.trim() || slugify(name)
   ensureUniqueSlug(tree, slug)
-  const node: Category = { id: `cat-${crypto.randomUUID().slice(0, 8)}`, name, slug }
+  const node: Category = { id: `cat-${crypto.randomUUID().slice(0, 8)}`, name, slug, isActive: body.isActive ?? true, sortOrder: body.sortOrder }
   await saveTree(attach(tree, node, body.parentId ?? null))
   return node
 }
@@ -207,7 +216,13 @@ export async function updateCategory(id: string, body: Partial<CategoryBody>): P
   if (!current) throw fail(404, 'RESOURCE_NOT_FOUND', 'This category no longer exists. Please reload the page.')
   const slug = body.slug !== undefined ? body.slug.trim() || slugify(body.name ?? current.node.name) : current.node.slug
   ensureUniqueSlug(tree, slug, id)
-  const updated: Category = { ...current.node, ...(body.name !== undefined && { name: body.name.trim() }), slug }
+  const updated: Category = {
+    ...current.node,
+    ...(body.name !== undefined && { name: body.name.trim() }),
+    ...(body.isActive !== undefined && { isActive: body.isActive }),
+    ...(body.sortOrder !== undefined && { sortOrder: body.sortOrder }),
+    slug,
+  }
   const moving = body.parentId !== undefined && (body.parentId ?? null) !== current.parentId
   if (moving) validateParent(tree, body.parentId, treeDepth(current.node), id)
   const { tree: without } = detach(tree, id)

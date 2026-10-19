@@ -63,6 +63,7 @@ export const ENDPOINTS = {
     unlockUser: (id: string) => `/admin/users/${id}/unlock`,
     userRoles: (id: string) => `/admin/users/${id}/roles`,
     userRole: (id: string, roleCode: string) => `/admin/users/${id}/roles/${roleCode}`,
+    // GET: cây danh mục gồm cả danh mục đang ẩn (BE e5ed872)
     categories: '/admin/categories',
     category: (id: string) => `/admin/categories/${id}`,
     analyticsOverview: '/admin/analytics/overview',

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { cartApi, clearGuestCart, getGuestCartItems } from '@/api'
+import { cartApi, clearGuestCart, getGuestCartItems, takeCartMerge } from '@/api'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import type { AddToCartBody, Cart } from '@/types'
@@ -34,8 +34,24 @@ export default function CartProvider({ children }: { children: ReactNode }) {
     let active = true
     const load = async () => {
       // NEX-204 AC-3: after login, move the items the visitor added as a guest into the account cart.
-      // TODO: when the backend answers where `guestCartItems` is sent (Sprint 2 question 5), send them with the login request instead.
-      if (justLoggedIn) {
+      // The real API sends `guestCartItems` with the login request and the backend merges them (auth.api.ts);
+      // the result is read here once. Without a result (mock API, or the backend could not merge) the
+      // items are added one by one instead.
+      const merge = justLoggedIn ? takeCartMerge() : null
+      if (merge && (merge.status === 'merged' || merge.status === 'partial')) {
+        clearGuestCart()
+        if (active) {
+          showToast(
+            merge.status === 'merged'
+              ? { type: 'success', title: 'Your cart was updated', message: 'Items you added before logging in are now in your cart.' }
+              : {
+                  type: 'info',
+                  title: 'Your cart was updated',
+                  message: `${merge.skipped.length} item(s) could not be added because they are sold out or no longer available.`,
+                },
+          )
+        }
+      } else if (justLoggedIn && merge?.status !== 'forbidden') {
         const guestItems = getGuestCartItems()
         if (guestItems.length) {
           let merged = 0

@@ -199,6 +199,9 @@ export interface Category {
   icon?: string
   productCount?: number
   children?: Category[]
+  /** Chỉ có trong màn Admin (GET /admin/categories): false = đang ẩn với người mua */
+  isActive?: boolean
+  sortOrder?: number
 }
 
 /** Sắp xếp kết quả tìm kiếm (NEX-202 AC-3). Bỏ trống = mặc định của BE (độ liên quan) */
@@ -307,12 +310,24 @@ export interface LoginBody {
   captchaToken?: string
   /** Ghi nhớ đăng nhập (mặc định true) */
   rememberMe?: boolean
+  /** Giỏ của khách gửi kèm để BE gộp vào giỏ tài khoản (NEX-204 AC-3). auth.api tự thêm, form không cần truyền */
+  guestCartItems?: GuestCartItem[]
 }
 
 export interface LoginResult {
   accessToken: string
   expiresIn: number
   user: LoginUser
+  /** Chỉ có khi đăng nhập kèm guestCartItems */
+  cartMerge?: CartMergeResult
+}
+
+/** Kết quả BE gộp giỏ của khách khi đăng nhập (auth.controller + commerce/cart-merge.api) */
+export interface CartMergeResult {
+  /** forbidden: tài khoản không có quyền giỏ hàng (ví dụ Admin); failed: lỗi phía BE, chưa gộp */
+  status: 'merged' | 'partial' | 'skipped' | 'forbidden' | 'failed'
+  accepted: { skuId: string; quantityAdded: number; quantity: number }[]
+  skipped: { skuId: string; reason: 'SKU_NOT_FOUND' | 'SKU_UNAVAILABLE' | 'CART_QUANTITY_OVERFLOW' | 'INSUFFICIENT_STOCK' }[]
 }
 
 export interface RefreshResult {

@@ -59,7 +59,29 @@ export async function deleteUser(id: string): Promise<null> {
   return null
 }
 
-// ---- Danh mục (NEX-201). Đọc cây dùng catalogApi.getCategories ----
+// ---- Danh mục (NEX-201) ----
+
+interface AdminCategoryNode extends Category {
+  children?: AdminCategoryNode[]
+}
+
+const sortTree = (nodes: AdminCategoryNode[] = []): Category[] =>
+  [...nodes]
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name))
+    .map(({ id, name, slug, isActive, sortOrder, children }) => ({
+      id,
+      name,
+      slug,
+      isActive: isActive !== false,
+      sortOrder,
+      children: children?.length ? sortTree(children) : undefined,
+    }))
+
+// GET /admin/categories: cả danh mục đang ẩn (isActive = false), khác cây công khai /catalog/categories
+export async function getCategoryTree(): Promise<Category[]> {
+  const { data } = await http.get<AdminCategoryNode[]>(ENDPOINTS.admin.categories)
+  return sortTree(data)
+}
 
 export async function createCategory(body: CategoryBody): Promise<Category> {
   const { data } = await http.post<Category>(ENDPOINTS.admin.categories, body)

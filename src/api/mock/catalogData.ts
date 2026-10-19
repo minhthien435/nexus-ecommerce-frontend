@@ -63,6 +63,13 @@ export async function allCategories() {
   return resource('categories').all()
 }
 
+// Cây người mua thấy: bỏ danh mục đang ẩn (isActive = false) cùng nhánh con của nó
+export async function activeCategories(): Promise<Category[]> {
+  const keep = (nodes: Category[]): Category[] =>
+    nodes.filter((n) => n.isActive !== false).map((n) => (n.children ? { ...n, children: keep(n.children) } : n))
+  return keep(await allCategories())
+}
+
 function findCategory(nodes: Category[], id: string): Category | undefined {
   for (const node of nodes) {
     if (node.id === id) return node

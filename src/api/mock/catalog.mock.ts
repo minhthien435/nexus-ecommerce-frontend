@@ -1,14 +1,14 @@
 // Mock của Catalog (API doc §4.1, NEX-201..203). Cùng tên hàm, tham số và kiểu trả về với catalog.api.ts.
 import type { Category, Paginated, Product, ProductDetail, SearchProductsParams } from '@/types'
 import { ApiError } from '../client/errors'
-import { allCategories, categoryIdsOf, normalizeText, toProductDetail, visibleProducts } from './catalogData'
+import { activeCategories, categoryIdsOf, normalizeText, toProductDetail, visibleProducts } from './catalogData'
 import { paginate, sortItems } from './query'
 import { mockDelay } from './store'
 
 // GET /catalog/categories: cây danh mục tối đa 3 cấp
 export async function getCategories(): Promise<Category[]> {
   await mockDelay()
-  return allCategories()
+  return activeCategories()
 }
 
 // GET /catalog/products?keyword&categoryId&minPrice&maxPrice&brand&rating&sort&page&limit

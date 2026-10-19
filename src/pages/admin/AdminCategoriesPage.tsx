@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { adminApi, catalogApi, toApiError } from '@/api'
+import { adminApi, toApiError } from '@/api'
 import CategoryFormDialog from '@/components/admin/CategoryFormDialog'
 import ConfirmDialog from '@/components/common/ConfirmDialog'
 import EmptyState from '@/components/common/EmptyState'
@@ -15,10 +15,12 @@ import { flattenCategories, MAX_CATEGORY_DEPTH, type CategoryRow } from '@/utils
 // Hộp thoại đang mở: thêm (kèm cha) hoặc sửa
 type FormState = { mode: 'create'; parentId: string | null } | { mode: 'edit'; row: CategoryRow } | null
 
-// /admin/categories (FE-216): cây danh mục 3 cấp, thêm / sửa / xoá (POST, PATCH, DELETE /admin/categories)
+// /admin/categories (FE-216): cây danh mục 3 cấp gồm cả danh mục đang ẩn; thêm / sửa / ẩn / hiện / xoá
+// (GET, POST, PATCH, DELETE /admin/categories)
 export default function AdminCategoriesPage() {
   const { showToast } = useToast()
-  const tree = useAsync(() => catalogApi.getCategories(), [])
+  const tree = useAsync(() => adminApi.getCategoryTree(), [])
+  const [togglingId, setTogglingId] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>(null)
   const [deleting, setDeleting] = useState<CategoryRow | null>(null)
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
@@ -43,6 +45,21 @@ export default function AdminCategoriesPage() {
     else await adminApi.createCategory(body)
     showToast({ type: 'success', title: form?.mode === 'edit' ? 'Category updated' : 'Category added', message: body.name })
     tree.reload()
+  }
+
+  // Ẩn danh mục: người mua không thấy nó (và các danh mục con) ở Home / tìm kiếm; sản phẩm vẫn giữ nguyên
+  const toggleActive = async (row: CategoryRow) => {
+    const next = row.node.isActive === false
+    setTogglingId(row.node.id)
+    try {
+      await adminApi.updateCategory(row.node.id, { isActive: next })
+      showToast({ type: 'success', title: next ? 'Category is visible again' : 'Category hidden from buyers', message: row.node.name })
+      tree.reload()
+    } catch (e) {
+      showToast({ type: 'error', title: 'Could not change the category', message: toApiError(e).message })
+    } finally {
+      setTogglingId(null)
+    }
   }
 
   const remove = async () => {
@@ -72,7 +89,7 @@ export default function AdminCategoriesPage() {
 
       <p className="m-0 rounded border border-line bg-surface px-4 py-3 text-[13px] text-muted">
         <Icon name="info" className="mr-1 align-[-4px] text-[18px] text-action" />
-        Up to {MAX_CATEGORY_DEPTH} levels. A category that still has products or sub-categories cannot be deleted.
+        Up to {MAX_CATEGORY_DEPTH} levels. Hidden categories (and their sub-categories) are not shown to buyers. A category that still has products or sub-categories cannot be deleted.
       </p>
 
       {tree.error ? (
@@ -97,6 +114,7 @@ export default function AdminCategoriesPage() {
             .map((row) => {
               const childCount = row.node.children?.length ?? 0
               const open = !collapsed.has(row.node.id)
+              const hidden = row.node.isActive === false
               return (
                 <li
                   key={row.node.id}
@@ -119,7 +137,10 @@ export default function AdminCategoriesPage() {
                     <span className="size-7" aria-hidden="true" />
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="m-0 truncate font-medium">{row.node.name}</p>
+                    <p className={cn('m-0 flex items-center gap-2 font-medium', hidden && 'text-muted')}>
+                      <span className="truncate">{row.node.name}</span>
+                      {hidden && <span className="shrink-0 rounded bg-canvas px-1.5 py-0.5 text-[11px] font-bold text-muted">Hidden</span>}
+                    </p>
                     <p className="m-0 truncate text-xs text-muted">
                       /{row.node.slug} · Level {row.depth}
                       {childCount > 0 && ` · ${childCount} sub-categor${childCount === 1 ? 'y' : 'ies'}`}
@@ -134,6 +155,15 @@ export default function AdminCategoriesPage() {
                     )}
                     <Button variant="secondary" size="sm" onClick={() => setForm({ mode: 'edit', row })}>
                       Edit
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={togglingId === row.node.id}
+                      onClick={() => toggleActive(row)}
+                      aria-label={`${hidden ? 'Show' : 'Hide'} ${row.node.name}`}
+                    >
+                      {hidden ? 'Show' : 'Hide'}
                     </Button>
                     <Button variant="ghost" size="sm" className="text-danger" onClick={() => setDeleting(row)} aria-label={`Delete ${row.node.name}`}>
                       <Icon name="delete" className="text-[16px]" />
