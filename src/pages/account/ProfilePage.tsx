@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import AddressBook from '@/components/account/AddressBook'
 import ChangePasswordForm from '@/components/account/ChangePasswordForm'
@@ -17,10 +17,17 @@ export default function ProfilePage() {
   const { user } = useAuth()
   const { hash } = useLocation()
 
-  // React Router đổi URL nhưng không tự cuộn tới #id (ví dụ /account/profile#addresses): cuộn bằng tay
+  // React Router đổi URL nhưng không tự cuộn tới #id (ví dụ /account/profile#addresses): cuộn bằng tay.
+  // Chỉ cuộn khi # đổi (không cuộn khi user cập nhật sau lúc lưu hồ sơ); bỏ # thì về đầu trang.
+  const lastHash = useRef<string | null>(null)
+  const ready = Boolean(user)
   useEffect(() => {
-    if (hash && user) scrollToSection(hash)
-  }, [hash, user])
+    if (!ready || lastHash.current === hash) return
+    const firstLoad = lastHash.current === null
+    lastHash.current = hash
+    if (hash) scrollToSection(hash)
+    else if (!firstLoad) scrollToTop()
+  }, [hash, ready])
 
   if (!user) return null
 
@@ -50,10 +57,13 @@ export default function ProfilePage() {
   )
 }
 
+const scrollBehavior = (): ScrollBehavior => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
+
 function scrollToSection(hash: string) {
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+  document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
 }
+
+const scrollToTop = () => window.scrollTo({ top: 0, behavior: scrollBehavior() })
 
 function Panel({ id, title, description, children }: { id: string; title: string; description: string; children: ReactNode }) {
   return (
@@ -113,8 +123,12 @@ function AccountSidebar({ user }: { user: User }) {
                 <Link
                   to={item.path + (item.hash ?? '')}
                   aria-current={active ? 'page' : undefined}
-                  // Bấm lại đúng mục # đang đứng thì URL không đổi: vẫn cuộn tới mục đó
-                  onClick={() => item.hash && item.hash === hash && scrollToSection(item.hash)}
+                  // Bấm lại đúng mục đang đứng thì URL không đổi (không có gì để effect chạy): cuộn tại đây
+                  onClick={() => {
+                    if (!active) return
+                    if (item.hash) scrollToSection(item.hash)
+                    else scrollToTop()
+                  }}
                   className={cn(
                     'flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-canvas',
                     active && 'border-l-[3px] border-action bg-brand-tint pl-[13px] font-semibold text-action',
