@@ -1,3 +1,4 @@
+import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import type { ApiEnvelope, RefreshResult } from '@/types'
 import { ApiError } from './errors'
 import { tokenStore } from './tokenStore'
@@ -20,6 +21,27 @@ export interface RequestOptions {
 }
 
 type MethodOptions = Omit<RequestOptions, 'method' | 'body'>
+
+// Thêm cờ riêng vào config của axios. Không dùng tên `auth` vì axios đã có `auth` (Basic Auth).
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** Không gắn access token (API công khai, đăng nhập, refresh) */
+    skipAuth?: boolean
+    /** Dính 401 thì báo lỗi luôn, không refresh rồi thử lại */
+    skipRefresh?: boolean
+  }
+}
+
+// Bỏ tham số rỗng: không gửi "keyword=" hay "brand=" lên BE
+function cleanParams(params?: QueryParams) {
+  return Object.fromEntries(Object.entries(params ?? {}).filter(([, v]) => v !== undefined && v !== null && v !== ''))
+}
+
+const api = axios.create({
+  baseURL: BASE_URL,
+  // FE (5173) và BE (3000) chung origin qua proxy của Vite; cookie refreshToken cần đi kèm request
+  withCredentials: true,
+})
 
 let refreshing: Promise<ApiEnvelope<RefreshResult>> | null = null
 
@@ -59,15 +81,6 @@ function refreshAccessToken() {
     })
 }
 
-function buildUrl(path: string, params?: QueryParams) {
-  const query = new URLSearchParams(
-    Object.entries(params ?? {})
-      .filter(([, v]) => v !== undefined && v !== null && v !== '')
-      .map(([k, v]) => [k, String(v)]),
-  ).toString()
-  return `${BASE_URL}${path}${query ? `?${query}` : ''}`
-}
-
 // Một số API của BE trả { success, data: { message, data } } (bọc 2 lớp) thay vì { success, message, data }
 // như API doc §1.3. Gỡ lớp thừa để code FE luôn đọc được `data` giống nhau.
 function unwrapNestedData(payload: ApiEnvelope<unknown>) {
@@ -79,37 +92,59 @@ function unwrapNestedData(payload: ApiEnvelope<unknown>) {
   payload.data = inner.data
 }
 
+// Phản hồi rỗng (ví dụ 204) hoặc không phải JSON thì axios trả chuỗi: coi như không có payload
+const toPayload = (data: unknown) => (data && typeof data === 'object' ? (data as ApiEnvelope<unknown>) : null)
+
+// ---- Interceptor: mọi request đều đi qua 2 chỗ này ----
+
+// Trước khi gửi: gắn access token, trừ API công khai / đăng nhập / refresh
+api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  const token = config.skipAuth ? null : tokenStore.get()
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
+
+api.interceptors.response.use(
+  // Mã 2xx nhưng BE vẫn có thể báo success: false
+  (res: AxiosResponse) => {
+    const payload = toPayload(res.data)
+    if (payload?.success === false) throw ApiError.from(payload, res.status)
+    if (payload) unwrapNestedData(payload)
+    res.data = payload
+    return res
+  },
+  async (error: unknown) => {
+    if (!axios.isAxiosError(error)) throw error
+    // Không có response: mất mạng, BE tắt, bị chặn CORS
+    if (!error.response || !error.config) {
+      throw new ApiError({ statusCode: 0, errorCode: 'NETWORK_ERROR', message: 'Could not connect to server' })
+    }
+    const { config, response } = error
+    const payload = toPayload(response.data)
+
+    // 401: làm mới access token rồi gửi lại đúng request đó MỘT lần (lần gửi lại có skipRefresh nên không lặp)
+    if (response.status === 401 && !config.skipAuth && !config.skipRefresh && payload?.errorCode !== 'TOKEN_REUSE_DETECTED') {
+      if (await refreshAccessToken()) return api.request({ ...config, skipRefresh: true })
+    }
+    throw ApiError.from(payload, response.status)
+  },
+)
+
 // Trả về nguyên envelope { success, statusCode, message, data, meta }; lỗi thì ném ApiError
 async function request<T>(
   path: string,
   { method = 'GET', params, body, headers, auth = true, retry = true }: RequestOptions = {},
 ): Promise<ApiEnvelope<T>> {
-  const token = auth ? tokenStore.get() : null
-  let res: Response
-  try {
-    res = await fetch(buildUrl(path, params), {
-      method,
-      credentials: 'include',
-      headers: {
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
-        ...(token && { Authorization: `Bearer ${token}` }),
-        ...headers,
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
-  } catch {
-    throw new ApiError({ statusCode: 0, errorCode: 'NETWORK_ERROR', message: 'Could not connect to server' })
-  }
-
-  const payload = (await res.json().catch(() => null)) as ApiEnvelope<T> | null
-
-  if (res.status === 401 && auth && retry && payload?.errorCode !== 'TOKEN_REUSE_DETECTED') {
-    if (await refreshAccessToken()) return request<T>(path, { method, params, body, headers, auth, retry: false })
-  }
-  if (!res.ok || payload?.success === false) throw ApiError.from(payload, res.status)
-  if (payload) unwrapNestedData(payload)
-  // Phản hồi rỗng (ví dụ 204) thì payload là null, giữ nguyên hành vi cũ
-  return payload as ApiEnvelope<T>
+  const res = await api.request<ApiEnvelope<T>>({
+    url: path,
+    method,
+    params: cleanParams(params),
+    data: body,
+    headers,
+    skipAuth: !auth,
+    skipRefresh: !retry,
+  })
+  return res.data
 }
 
 export const http = {
