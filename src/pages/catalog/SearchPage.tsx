@@ -63,6 +63,7 @@ export default function SearchPage() {
           <SearchFilters
             filters={filters}
             categories={tree}
+            categoriesLoading={!categories.data && !categories.error}
             brands={brands}
             hasFilters={hasFilters}
             showRating={CATALOG_FILTERS.rating}
