@@ -76,6 +76,35 @@ export interface User {
 /** User rút gọn trả về khi đăng nhập (API doc §3.1) */
 export type LoginUser = Pick<User, 'id' | 'email' | 'fullName' | 'roles' | 'status'>
 
+// ---- Tài khoản: hồ sơ, mật khẩu, sổ địa chỉ (API doc §3.2, FE-209) ----
+
+/** PATCH /users/profile. BE gọi số điện thoại là `phone` */
+export interface UpdateProfileBody {
+  fullName?: string
+  phone?: string | null
+  avatarUrl?: string | null
+}
+
+export interface ChangePasswordBody {
+  currentPassword: string
+  newPassword: string
+}
+
+/** Địa chỉ nhận hàng. Mã tỉnh / quận / phường theo Tổng cục Thống kê (dùng cho GHN / GHTK ở Sprint 4) */
+export interface Address {
+  id: string
+  recipientName: string
+  recipientPhone: string
+  provinceCode: string
+  districtCode: string
+  wardCode: string
+  /** Số nhà, tên đường */
+  addressLine: string
+  isDefault: boolean
+}
+
+export type AddressBody = Omit<Address, 'id'>
+
 // ---- Catalog ----
 
 /** Người bán rút gọn gắn trong sản phẩm, phiên đấu giá */

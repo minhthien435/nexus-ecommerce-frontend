@@ -1,12 +1,13 @@
 // Kho dữ liệu mock: seed JSON trong repo, thay đổi ghi vào localStorage của trình duyệt.
 // Lọc / sắp xếp / phân trang làm ở phía FE (xem query.ts) vì dữ liệu mock nhỏ.
-import type { Auction, Category, Product, Seller, User } from '@/types'
+import type { Address, Auction, Category, Product, Seller, User } from '@/types'
 import users from './seed/users.json'
 import products from './seed/products.json'
 import auctions from './seed/auctions.json'
 import categories from './seed/categories.json'
 import sellers from './seed/sellers.json'
 import trendingKeywords from './seed/trendingKeywords.json'
+import addresses from './seed/addresses.json'
 
 // ---- Kiểu bản ghi lưu trong mock (có thêm field nội bộ BE không trả ra) ----
 
@@ -38,8 +39,14 @@ export interface PasswordResetRecord {
   used: boolean
 }
 
+/** Địa chỉ kèm chủ sở hữu (BE lưu user_id, không trả ra) */
+export interface AddressRecord extends Address {
+  userId: string
+}
+
 interface ResourceMap {
   users: UserRecord
+  addresses: AddressRecord
   products: Product
   auctions: AuctionRecord
   categories: Category
@@ -61,6 +68,7 @@ export interface Resource<T extends { id: string }> {
 // JSON được TypeScript suy kiểu lỏng (status là string), ép về kiểu bản ghi tương ứng
 const SEEDS: { [K in ResourceName]: ResourceMap[K][] } = {
   users: users as UserRecord[],
+  addresses,
   products: products as Product[],
   auctions: auctions as AuctionRecord[],
   categories: categories as Category[],

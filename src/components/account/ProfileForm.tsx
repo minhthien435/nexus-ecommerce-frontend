@@ -1,0 +1,87 @@
+import { Form, Formik, type FormikHelpers } from 'formik'
+import * as Yup from 'yup'
+import { toApiError, usersApi } from '@/api'
+import FormField from '@/components/common/FormField'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { useAuth } from '@/hooks/useAuth'
+import { useToast } from '@/hooks/useToast'
+import type { UpdateProfileBody, User } from '@/types'
+
+interface ProfileValues {
+  fullName: string
+  phone: string
+  avatarUrl: string
+}
+
+// Luật giống UpdateProfileDto của BE: tên 1–150 ký tự, SĐT đúng 10 chữ số, ảnh là link http(s).
+// Ảnh chỉ kiểm tra khi người dùng sửa (ảnh cũ có thể là đường dẫn nội bộ).
+const schemaFor = (initial: ProfileValues) =>
+  Yup.object({
+    fullName: Yup.string().trim().required('Please enter your full name').max(150, 'Full name must be at most 150 characters'),
+    phone: Yup.string().trim().matches(/^\d{10}$/, { message: 'Phone number must have exactly 10 digits', excludeEmptyString: true }),
+    avatarUrl: Yup.string()
+      .trim()
+      .max(2048)
+      .test('url', 'Please enter a valid link (https://...)', (value) => !value || value === initial.avatarUrl || /^https?:\/\/\S+$/i.test(value)),
+  })
+
+// PATCH chỉ gửi trường đã đổi; ô để trống thì gửi null (xoá SĐT / ảnh)
+function changedFields(values: ProfileValues, initial: ProfileValues): UpdateProfileBody {
+  const body: UpdateProfileBody = {}
+  if (values.fullName.trim() !== initial.fullName) body.fullName = values.fullName.trim()
+  if (values.phone.trim() !== initial.phone) body.phone = values.phone.trim() || null
+  if (values.avatarUrl.trim() !== initial.avatarUrl) body.avatarUrl = values.avatarUrl.trim() || null
+  return body
+}
+
+// Sửa hồ sơ (PATCH /users/profile). Xong thì refreshUser() để header cập nhật tên ngay.
+export default function ProfileForm({ user }: { user: User }) {
+  const { refreshUser } = useAuth()
+  const { showToast } = useToast()
+  const initial: ProfileValues = { fullName: user.fullName ?? '', phone: user.phoneNumber ?? '', avatarUrl: user.avatarUrl ?? '' }
+
+  const submit = async (values: ProfileValues, { setErrors, resetForm }: FormikHelpers<ProfileValues>) => {
+    const body = changedFields(values, initial)
+    if (Object.keys(body).length === 0) return
+    try {
+      await usersApi.updateProfile(body)
+      const fresh = await refreshUser()
+      resetForm({ values: { fullName: fresh.fullName, phone: fresh.phoneNumber ?? '', avatarUrl: fresh.avatarUrl ?? '' } })
+      showToast({ type: 'success', title: 'Profile updated' })
+    } catch (e) {
+      const error = toApiError(e)
+      if (Object.keys(error.fieldErrors).length) setErrors(error.fieldErrors)
+      else showToast({ type: 'error', title: 'Could not update your profile', message: error.message })
+    }
+  }
+
+  return (
+    <Formik initialValues={initial} validationSchema={schemaFor(initial)} onSubmit={submit} enableReinitialize>
+      {({ isSubmitting, dirty, resetForm }) => (
+        <Form className="flex flex-col gap-4" noValidate>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField name="fullName" label="Full name" required autoComplete="name" />
+            <div className="flex flex-col gap-1">
+              <label htmlFor="profile-email" className="text-[13px] font-semibold text-ink">
+                Email
+              </label>
+              <Input id="profile-email" value={user.email} disabled readOnly />
+              <p className="m-0 text-xs text-muted">Email cannot be changed.</p>
+            </div>
+            <FormField name="phone" label="Phone number" inputMode="tel" autoComplete="tel" placeholder="0912345678" hint="10 digits, used for delivery calls." />
+            <FormField name="avatarUrl" label="Avatar link" inputMode="url" placeholder="https://..." hint="Link to an image (JPG, PNG or WebP)." />
+          </div>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="secondary" disabled={!dirty || isSubmitting} onClick={() => resetForm()}>
+              Discard changes
+            </Button>
+            <Button type="submit" disabled={!dirty || isSubmitting}>
+              {isSubmitting ? 'Saving…' : 'Save changes'}
+            </Button>
+          </div>
+        </Form>
+      )}
+    </Formik>
+  )
+}

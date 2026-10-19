@@ -118,7 +118,14 @@ export default function Header() {
             <span className="skeleton h-8 w-[150px]" aria-hidden="true" />
           ) : status === 'authenticated' ? (
             <>
-              <span className="max-w-40 truncate font-medium max-md:hidden">Hi, {user?.fullName}</span>
+              <Link
+                to={ROUTES.account.profile}
+                className="inline-flex max-w-44 items-center gap-1.5 font-medium hover:text-action max-md:hidden"
+                title="My account"
+              >
+                <Icon name="person" className="text-[20px]" />
+                <span className="truncate">Hi, {user?.fullName}</span>
+              </Link>
               <Button variant="secondary" size="sm" type="button" onClick={handleLogout}>
                 Log out
               </Button>

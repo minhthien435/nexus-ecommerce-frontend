@@ -9,10 +9,12 @@ import * as authReal from './auth.api'
 import * as cartReal from './cart.api'
 import * as catalogReal from './catalog.api'
 import * as landingReal from './landing.api'
+import * as usersReal from './users.api'
 import * as authMock from './mock/auth.mock'
 import * as cartMock from './mock/cart.mock'
 import * as catalogMock from './mock/catalog.mock'
 import * as landingMock from './mock/landing.mock'
+import * as usersMock from './mock/users.mock'
 
 export const API_MODE = import.meta.env.VITE_API_MODE === 'real' ? 'real' : 'mock'
 const isReal = API_MODE === 'real'
@@ -25,6 +27,7 @@ export const authApi = pick(authMock, authReal)
 export const landingApi = pick(landingMock, landingReal)
 export const cartApi = pick(cartMock, cartReal)
 export const catalogApi = pick(catalogMock, catalogReal)
+export const usersApi = pick(usersMock, usersReal)
 
 // Bộ lọc tìm kiếm BE đã hỗ trợ. BE chưa lọc theo số sao (NEX-202) nên chế độ real ẩn bộ lọc này.
 export const CATALOG_FILTERS = { rating: !isReal }

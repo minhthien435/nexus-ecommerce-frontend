@@ -12,6 +12,7 @@ import RouteErrorPage from '@/pages/errors/RouteErrorPage'
 import HomePage from '@/pages/home/HomePage'
 import LandingPage from '@/pages/landing/LandingPage'
 import CartPage from '@/pages/cart/CartPage'
+import ProfilePage from '@/pages/account/ProfilePage'
 import ProductDetailPage from '@/pages/catalog/ProductDetailPage'
 import SearchPage from '@/pages/catalog/SearchPage'
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
@@ -62,6 +63,8 @@ export const router = createBrowserRouter([
       { path: ROUTES.search, element: <SearchPage /> },
       { path: ROUTES.product(':slug'), element: <ProductDetailPage /> },
       ...PLANNED_PATHS.map((path) => ({ path, element: <ComingSoonPage /> })),
+      // Trang thật cần đăng nhập (mọi role). Khai báo trước nhóm '/account/*' bên dưới
+      { element: <ProtectedRoute />, children: [{ path: ROUTES.account.profile, element: <ProfilePage /> }] },
       ...PROTECTED_GROUPS.map(({ roles, paths }) => ({
         element: <ProtectedRoute roles={roles} />,
         children: paths.map((path) => ({ path, element: <ComingSoonPage /> })),

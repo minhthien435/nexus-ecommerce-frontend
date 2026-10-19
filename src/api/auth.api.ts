@@ -66,9 +66,15 @@ export async function logout() {
   return null
 }
 
+// GET /auth/me và PATCH /users/profile trả số điện thoại tên `phone`; FE dùng `phoneNumber` (giống form đăng ký)
+export function toUser(raw: User & { phone?: string | null }): User {
+  const { phone, ...user } = raw
+  return { ...user, phoneNumber: user.phoneNumber ?? phone ?? '', avatarUrl: user.avatarUrl ?? null }
+}
+
 export async function getMe() {
-  const { data } = await http.get<User>(ENDPOINTS.auth.me)
-  return data
+  const { data } = await http.get<User & { phone?: string | null }>(ENDPOINTS.auth.me)
+  return toUser(data)
 }
 
 // Gọi một lần khi mở app: lấy lại access token từ cookie refresh rồi tải user. Trả về user hoặc null.
