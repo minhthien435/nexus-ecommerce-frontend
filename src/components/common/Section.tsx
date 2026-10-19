@@ -1,8 +1,9 @@
-import type { ComponentPropsWithoutRef, ReactNode } from 'react'
+import { useContext, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { isComingSoon, toApiError } from '@/api'
 import { cn } from '@/lib/utils'
 import Icon from './Icon'
+import { SectionLayoutContext } from './sectionLayout'
 import { Button } from '@/components/ui/button'
 
 interface SectionProps {
@@ -36,11 +37,13 @@ export default function Section({
   className,
 }: SectionProps) {
   const titleId = id ? `${id}-title` : undefined
+  // Nằm trong cột của Home (cạnh thanh bên) thì khung đã có sẵn, không bọc page-container nữa
+  const inColumn = useContext(SectionLayoutContext) === 'column'
   return (
     <section id={id} className={cn('scroll-mt-[88px] pt-6 sm:pt-8', className)} aria-labelledby={titleId}>
-      <div className="page-container">
+      <div className={inColumn ? undefined : 'page-container'}>
         <header className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="flex max-w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
             {icon && <Icon name={icon} className={cn('text-action', iconClassName)} />}
             <h2 id={titleId} className="m-0 text-xl font-bold">
               {title}
@@ -77,12 +80,17 @@ interface CardGridProps extends ComponentPropsWithoutRef<'div'> {
   columns?: keyof typeof GRID_COLUMNS
 }
 export function CardGrid({ columns = 5, className, children, ...props }: CardGridProps) {
+  // Trong cột hẹp (cạnh thanh bên của Home) tối đa 4 cột
+  const inColumn = useContext(SectionLayoutContext) === 'column'
   return (
     <div
       className={cn(
         'grid grid-cols-2 gap-2 sm:grid-cols-4',
-        GRID_COLUMNS[columns],
-        'sm:max-lg:[&>:nth-child(4n+5):nth-last-child(-n+3)]:hidden sm:max-lg:[&>:nth-child(4n+5):nth-last-child(-n+3)~*]:hidden',
+        GRID_COLUMNS[inColumn ? 4 : columns],
+        // Lưới 4 cột (tablet, hoặc cả desktop khi nằm trong cột): ẩn hàng cuối chưa đủ 4 thẻ
+        inColumn
+          ? 'sm:[&>:nth-child(4n+5):nth-last-child(-n+3)]:hidden sm:[&>:nth-child(4n+5):nth-last-child(-n+3)~*]:hidden'
+          : 'sm:max-lg:[&>:nth-child(4n+5):nth-last-child(-n+3)]:hidden sm:max-lg:[&>:nth-child(4n+5):nth-last-child(-n+3)~*]:hidden',
         'max-sm:[&>:nth-child(2n+3):last-child]:hidden',
         className,
       )}

@@ -1,7 +1,9 @@
 import { Navigate } from 'react-router'
+import { SectionLayoutContext } from '@/components/common/sectionLayout'
 import CategoriesSection from '@/components/home/CategoriesSection'
 import FeaturedProductsSection from '@/components/home/FeaturedProductsSection'
 import FlashDealsSection from '@/components/home/FlashDealsSection'
+import HomeSidebar from '@/components/home/HomeSidebar'
 import LiveAuctionsSection from '@/components/home/LiveAuctionsSection'
 import NewArrivalsSection from '@/components/home/NewArrivalsSection'
 import TrustedSellersSection from '@/components/home/TrustedSellersSection'
@@ -9,8 +11,10 @@ import PromoCarousel from '@/components/landing/PromoCarousel'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 
-// Home page mua sắm (Buyer Home, bố cục Home variant 1 của Stitch): banner khuyến mãi,
-// đấu giá đang diễn ra, sản phẩm nổi bật, flash deals, người bán uy tín, danh mục, hàng mới.
+// Home page mua sắm, bố cục Home variant 2 của Stitch (dense sidebar):
+//  - desktop: banner ở trên; bên dưới là thanh bên trái (danh mục, người bán uy tín) + cột phải
+//    (đấu giá đang diễn ra, flash deals, sản phẩm nổi bật, hàng mới)
+//  - tablet / mobile: không có thanh bên, danh mục và người bán hiện thành section như cũ
 // Mỗi section tự gọi landingApi và tự xử lý trạng thái loading / rỗng / lỗi.
 export default function HomePage() {
   const { status } = useAuth()
@@ -23,12 +27,25 @@ export default function HomePage() {
   return (
     <>
       <PromoCarousel className="pt-6" />
-      <LiveAuctionsSection />
-      <FeaturedProductsSection />
-      <FlashDealsSection />
-      <TrustedSellersSection />
-      <CategoriesSection />
-      <NewArrivalsSection />
+      <div className="page-container grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <div className="pt-8 max-lg:hidden">
+          <HomeSidebar />
+        </div>
+        <SectionLayoutContext value="column">
+          <div className="min-w-0">
+            <div className="lg:hidden">
+              <CategoriesSection />
+            </div>
+            <LiveAuctionsSection />
+            <FlashDealsSection />
+            <FeaturedProductsSection />
+            <div className="lg:hidden">
+              <TrustedSellersSection />
+            </div>
+            <NewArrivalsSection />
+          </div>
+        </SectionLayoutContext>
+      </div>
     </>
   )
 }
