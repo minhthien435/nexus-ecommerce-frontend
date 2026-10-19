@@ -25,6 +25,7 @@ export default function ProductCard({ product, variant = 'default', onAddToCart 
   const href = ROUTES.product(product.slug)
   const soldOut = isOutOfStock(product)
   const lowStock = !soldOut && product.availableQuantity <= 10
+  const hasRating = product.reviewCount > 0 && product.rating > 0
 
   return (
     <article className={CARD}>
@@ -66,12 +67,19 @@ export default function ProductCard({ product, variant = 'default', onAddToCart 
           {product.name}
         </Link>
 
-        {variant === 'default' && (
+        {/* BE chưa trả rating / soldCount (danh sách sản phẩm): không có số liệu thì ẩn, không hiện "★ 0.0 · 0 sold" */}
+        {variant === 'default' && (hasRating || product.soldCount > 0) && (
           <p className="m-0 text-xs text-muted">
-            <span className="mr-0.5 text-amber" aria-hidden="true">
-              ★
-            </span>
-            {product.rating.toFixed(1)} · {formatCompact(product.soldCount)} sold
+            {hasRating && (
+              <>
+                <span className="mr-0.5 text-amber" aria-hidden="true">
+                  ★
+                </span>
+                {product.rating.toFixed(1)}
+              </>
+            )}
+            {hasRating && product.soldCount > 0 && ' · '}
+            {product.soldCount > 0 && `${formatCompact(product.soldCount)} sold`}
           </p>
         )}
 
