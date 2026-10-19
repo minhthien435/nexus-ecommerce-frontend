@@ -7,7 +7,8 @@ import { useAsync } from '@/hooks/useAsync'
 import { useShopActions } from '@/hooks/useShopActions'
 import { cn } from '@/lib/utils'
 
-const LIMIT = 10
+// 2 hàng × 4 thẻ (cột cạnh thanh bên Home); lưới ẩn hàng chưa đủ thẻ nên xin đúng bội số của 4
+const LIMIT = 8
 // Số tab danh mục gốc hiện cạnh tab "All" (FE-207: lấy từ GET /catalog/categories)
 const MAX_CATEGORY_TABS = 4
 

@@ -25,12 +25,37 @@ const isReal = API_MODE === 'real'
 // Kiểu R extends Partial<M> bắt buộc hàm real phải cùng chữ ký với hàm mock.
 const pick = <M extends object, R extends Partial<M>>(mock: M, real: R): M => (isReal ? { ...mock, ...real } : mock)
 
+// Nhiều khối trên cùng trang (thanh bên Home, tab Featured Products, mục danh mục) cùng cần cây danh mục:
+// dùng chung 1 lần gọi, nhớ kết quả 10 giây. Admin thêm / sửa / xoá danh mục thì xoá bộ nhớ này ngay.
+const CATEGORIES_TTL_MS = 10_000
+const catalogImpl = pick(catalogMock, catalogReal)
+let sharedCategories: { at: number; promise: ReturnType<typeof catalogImpl.getCategories> } | null = null
+const getCategories = () => {
+  if (sharedCategories && Date.now() - sharedCategories.at < CATEGORIES_TTL_MS) return sharedCategories.promise
+  const promise = catalogImpl.getCategories().catch((error: unknown) => {
+    sharedCategories = null
+    throw error
+  })
+  sharedCategories = { at: Date.now(), promise }
+  return promise
+}
+const clearCategories = <A extends unknown[], T>(fn: (...args: A) => Promise<T>) => (...args: A) => {
+  sharedCategories = null
+  return fn(...args)
+}
+
 export const authApi = pick(authMock, authReal)
-export const landingApi = pick(landingMock, landingReal)
+export const landingApi = { ...pick(landingMock, landingReal), getCategories }
 export const cartApi = pick(cartMock, cartReal)
-export const catalogApi = pick(catalogMock, catalogReal)
+export const catalogApi = { ...catalogImpl, getCategories }
 export const usersApi = pick(usersMock, usersReal)
-export const adminApi = pick(adminMock, adminReal)
+const adminImpl = pick(adminMock, adminReal)
+export const adminApi = {
+  ...adminImpl,
+  createCategory: clearCategories(adminImpl.createCategory),
+  updateCategory: clearCategories(adminImpl.updateCategory),
+  deleteCategory: clearCategories(adminImpl.deleteCategory),
+}
 
 // Bộ lọc tìm kiếm BE đã hỗ trợ. BE chưa lọc theo số sao (NEX-202) nên chế độ real ẩn bộ lọc này.
 export const CATALOG_FILTERS = { rating: !isReal }
