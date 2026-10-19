@@ -8,6 +8,9 @@ import { isOutOfStock } from '@/utils/product'
 import type { Product } from '@/types'
 import { Button } from '@/components/ui/button'
 
+export const FALLBACK_PRODUCT_IMAGE =
+  'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300" fill="%23f3f4f6"><rect width="300" height="300" fill="%23f3f4f6"/><path d="M150 120a20 20 0 100-40 20 20 0 000 40zm-50 80h100l-30-40-20 25-15-18-35 33z" fill="%239ca3af"/><text x="50%" y="235" font-family="sans-serif" font-size="14" fill="%239ca3af" text-anchor="middle">No image</text></svg>'
+
 interface ProductCardProps {
   product: Product
   variant?: 'default' | 'deal' | 'new'
@@ -31,12 +34,17 @@ export default function ProductCard({ product, variant = 'default', onAddToCart 
     <article className={CARD}>
       <Link to={href} className="relative block aspect-square bg-white">
         <img
-          src={product.imageUrl}
+          src={product.imageUrl || FALLBACK_PRODUCT_IMAGE}
           alt={product.name}
           loading="lazy"
           width="300"
           height="300"
           className={cn('size-full object-cover', soldOut && 'opacity-50')}
+          onError={(e) => {
+            if (e.currentTarget.src !== FALLBACK_PRODUCT_IMAGE) {
+              e.currentTarget.src = FALLBACK_PRODUCT_IMAGE
+            }
+          }}
         />
         {variant === 'new' ? (
           <Badge variant="new" className="absolute top-2 left-2">
@@ -59,7 +67,7 @@ export default function ProductCard({ product, variant = 'default', onAddToCart 
       <div className="flex flex-1 flex-col gap-1.5 p-3">
         {variant === 'new' && (
           <p className="m-0 truncate text-xs text-muted">
-            {product.seller.shopName} · <span className="text-success">Verified</span>
+            {product.seller.shopName} • <span className="text-success">Verified</span>
           </p>
         )}
 
@@ -67,7 +75,7 @@ export default function ProductCard({ product, variant = 'default', onAddToCart 
           {product.name}
         </Link>
 
-        {/* BE chưa trả rating / soldCount (danh sách sản phẩm): không có số liệu thì ẩn, không hiện "★ 0.0 · 0 sold" */}
+        {/* BE chưa trả rating / soldCount (danh sách sản phẩm): không có số liệu thì ẩn, không hiện "★ 0.0 • 0 sold" */}
         {variant === 'default' && (hasRating || product.soldCount > 0) && (
           <p className="m-0 text-xs text-muted">
             {hasRating && (
@@ -78,7 +86,7 @@ export default function ProductCard({ product, variant = 'default', onAddToCart 
                 {product.rating.toFixed(1)}
               </>
             )}
-            {hasRating && product.soldCount > 0 && ' · '}
+            {hasRating && product.soldCount > 0 && ' • '}
             {product.soldCount > 0 && `${formatCompact(product.soldCount)} sold`}
           </p>
         )}

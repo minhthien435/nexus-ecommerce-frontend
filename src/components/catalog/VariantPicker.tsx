@@ -9,10 +9,16 @@ interface VariantPickerProps {
 }
 
 // Chọn biến thể theo từng thuộc tính của SKU (NEX-203: { color, storage, size... }).
-// Giá trị không có SKU còn hàng nào bị gạch và không bấm được.
+// Ẩn khi chỉ có 1 SKU hoặc chỉ có 1 biến thể mặc định ("default").
 export default function VariantPicker({ skus, selection, onChange }: VariantPickerProps) {
   const keys = attributeKeys(skus)
-  if (keys.length === 0) return null
+  if (keys.length === 0 || skus.length <= 1) return null
+
+  // Ẩn ô chọn nếu tất cả SKU chỉ mang giá trị thuộc tính mặc định ("default")
+  const isOnlyDefault = skus.every((sku) =>
+    Object.values(sku.attributes).every((val) => !val || val.trim().toLowerCase() === 'default'),
+  )
+  if (isOnlyDefault) return null
 
   return (
     <div className="flex flex-col gap-3">

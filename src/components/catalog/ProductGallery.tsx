@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils'
+import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
 
 interface ProductGalleryProps {
   images: string[]
@@ -14,7 +15,16 @@ export default function ProductGallery({ images, activeImage, onSelect, name, so
   return (
     <div className="flex flex-col gap-2">
       <div className="relative aspect-square overflow-hidden rounded border border-line bg-white">
-        <img src={activeImage} alt={name} className={cn('size-full object-contain', soldOut && 'opacity-50')} />
+        <img
+          src={activeImage || FALLBACK_PRODUCT_IMAGE}
+          alt={name}
+          className={cn('size-full object-contain', soldOut && 'opacity-50')}
+          onError={(e) => {
+            if (e.currentTarget.src !== FALLBACK_PRODUCT_IMAGE) {
+              e.currentTarget.src = FALLBACK_PRODUCT_IMAGE
+            }
+          }}
+        />
         {soldOut && (
           <span className="absolute inset-x-0 bottom-0 bg-ink/80 py-2 text-center text-sm font-semibold text-white">Out of stock</span>
         )}
@@ -35,7 +45,17 @@ export default function ProductGallery({ images, activeImage, onSelect, name, so
                     active ? 'border-2 border-action' : 'border-line hover:border-action',
                   )}
                 >
-                  <img src={image} alt="" loading="lazy" className="size-full object-cover" />
+                  <img
+                    src={image || FALLBACK_PRODUCT_IMAGE}
+                    alt=""
+                    loading="lazy"
+                    className="size-full object-cover"
+                    onError={(e) => {
+                      if (e.currentTarget.src !== FALLBACK_PRODUCT_IMAGE) {
+                        e.currentTarget.src = FALLBACK_PRODUCT_IMAGE
+                      }
+                    }}
+                  />
                 </button>
               </li>
             )

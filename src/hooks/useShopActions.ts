@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { toApiError } from '@/api'
+import { catalogApi, toApiError } from '@/api'
 import { checkBidEligibility, ROLES } from '@/constants/business'
 import type { Auction, Product, ProductSku } from '@/types'
 import { variantLabel } from '@/utils/sku'
@@ -20,12 +20,17 @@ export function useShopActions() {
 
   // SRS allows guests to have a cart (ALLOW_GUEST_CART): a guest cart is kept in the browser and merged on login.
   // BR-03.2: adding to the cart does NOT reserve stock, stock is only deducted at checkout.
-  // `sku` is the variant picked on the product page (FE-206). Product cards have no SKU: then the product id is sent.
+  // Thẻ sản phẩm không có SKU: tự động tải chi tiết sản phẩm để lấy SKU mặc định đầu tiên.
   // Returns true when the item was added, so the caller can e.g. go to the cart afterwards.
   const addToCart = useCallback(
     async (product: Product, options: { sku?: ProductSku; quantity?: number } = {}) => {
-      const { sku, quantity = 1 } = options
+      let { sku } = options
+      const { quantity = 1 } = options
       try {
+        if (!sku) {
+          const detail = await catalogApi.getProductBySlug(product.slug)
+          sku = detail.skus?.[0]
+        }
         await addItem({
           skuId: sku?.id ?? product.id,
           quantity,

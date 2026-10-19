@@ -3,15 +3,9 @@ const vndFormatter = new Intl.NumberFormat('vi-VN')
 // 1290000 -> "1.290.000₫"
 export const formatVND = (amount: number | null | undefined) => `${vndFormatter.format(amount ?? 0)}₫`
 
-// Giá theo loại tiền BE trả về (SKU có trường currency). VND giữ kiểu "1.290.000₫";
-// loại khác (ví dụ dữ liệu Kaggle là INR) hiện đúng ký hiệu: "₹1,099"
-export function formatMoney(amount: number | null | undefined, currency = 'VND') {
-  if (!currency || currency === 'VND') return formatVND(amount)
-  try {
-    return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(amount ?? 0)
-  } catch {
-    return `${amount ?? 0} ${currency}`
-  }
+// Giá tiền luôn sử dụng VND (₫) thống nhất toàn hệ thống
+export function formatMoney(amount: number | null | undefined, _currency = 'VND') {
+  return formatVND(amount)
 }
 
 // 2300 -> "2.3k"
