@@ -42,7 +42,7 @@ export async function searchProducts({
   if (brand) products = products.filter((p) => p.brand?.toLowerCase() === brand.toLowerCase())
   if (rating) products = products.filter((p) => p.rating >= rating)
 
-  return paginate(sortItems(products, sort), { page, limit })
+  return paginate(sortItems(products, sort ?? 'newest'), { page, limit })
 }
 
 // GET /catalog/products/:slug

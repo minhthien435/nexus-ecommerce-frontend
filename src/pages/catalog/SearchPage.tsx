@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { catalogApi } from '@/api'
+import { CATALOG_FILTERS, catalogApi } from '@/api'
 import SearchFilters from '@/components/catalog/SearchFilters'
 import SortBar from '@/components/catalog/SortBar'
 import Breadcrumb, { type BreadcrumbEntry } from '@/components/common/Breadcrumb'
@@ -65,6 +65,7 @@ export default function SearchPage() {
             categories={tree}
             brands={brands}
             hasFilters={hasFilters}
+            showRating={CATALOG_FILTERS.rating}
             onChange={(patch) => setFilters(patch)}
             onReset={clearFilters}
           />

@@ -26,6 +26,9 @@ export const landingApi = pick(landingMock, landingReal)
 export const cartApi = pick(cartMock, cartReal)
 export const catalogApi = pick(catalogMock, catalogReal)
 
+// Bộ lọc tìm kiếm BE đã hỗ trợ. BE chưa lọc theo số sao (NEX-202) nên chế độ real ẩn bộ lọc này.
+export const CATALOG_FILTERS = { rating: !isReal }
+
 export { ApiError, isApiError, isComingSoon, toApiError } from './client/errors'
 export { tokenStore } from './client/tokenStore'
 export { ENDPOINTS } from './endpoints'

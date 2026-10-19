@@ -1,6 +1,10 @@
-﻿// Catalog gọi BE thật (API doc §4.1, NEX-201..203).
-// BE chưa chốt JSON của sản phẩm / SKU (câu hỏi FE-214). Mọi chỗ đọc dữ liệu BE nằm trong toProduct / toSku / toProductDetail
-// bên dưới: BE trả khác thì chỉ sửa ở đây, component không đổi.
+// Catalog gọi BE thật (API doc §4.1, NEX-201..203).
+// Mọi chỗ đọc dữ liệu BE nằm trong toProduct / toSku / toProductDetail bên dưới: BE đổi JSON thì chỉ sửa ở đây.
+// JSON thật (BE product-search.service.ts):
+//   danh sách: { id, categoryId, name, slug, brand, isAuctionEligible, minimumPrice, currency, primaryImageUrl, createdAt }
+//   chi tiết:  { id, sellerId, categoryId, name, slug, description, brand, attributes, images: [{ url, isPrimary }],
+//                skus: [{ id, skuCode, variantAttributes, price, currency, availableQuantity }] }
+// Giá là chuỗi ("5890000.00"). Danh sách chưa có tồn kho, đánh giá, đã bán, người bán.
 import type {
   ApiEnvelope,
   Category,
@@ -56,9 +60,15 @@ interface RawProduct extends Partial<Omit<ProductDetail, 'images' | 'skus'>> {
   skus?: RawSku[]
   thumbnailUrl?: string
   minPrice?: number
-  minimumPrice?: number | string
-  primaryImageUrl?: string
+  minimumPrice?: number | string | null
+  primaryImageUrl?: string | null
+  sellerId?: string
+  /** Thông số của sản phẩm, ví dụ { "Battery life": "30 hours" } */
+  attributes?: Record<string, unknown> | null
 }
+
+// Danh sách của BE chưa trả tồn kho: coi như còn hàng, trang chi tiết mới kiểm tra theo tồn kho của từng SKU
+const UNKNOWN_STOCK = 99
 
 const imageUrlOf = (image: RawImage | undefined) =>
   typeof image === 'string' ? image : (image?.url ?? image?.imageUrl ?? '')
@@ -93,10 +103,12 @@ function toProduct(raw: RawProduct): Product {
     rating: raw.rating ?? 0,
     reviewCount: raw.reviewCount ?? 0,
     soldCount: raw.soldCount ?? 0,
-    availableQuantity: raw.availableQuantity ?? skus.reduce((sum, s) => sum + s.availableQuantity, 0),
+    availableQuantity:
+      raw.availableQuantity ?? (skus.length ? skus.reduce((sum, s) => sum + s.availableQuantity, 0) : UNKNOWN_STOCK),
     freeShipping: raw.freeShipping ?? false,
     categoryId: raw.categoryId ?? '',
-    seller: raw.seller ?? { id: '', shopName: '', trustLevel: 'STANDARD', reputationScore: 0 },
+    // BE mới trả sellerId, chưa có tên shop / uy tín: shopName rỗng thì trang chi tiết ẩn thẻ người bán
+    seller: raw.seller ?? { id: raw.sellerId ?? '', shopName: '', trustLevel: 'STANDARD', reputationScore: 0 },
     isFeatured: raw.isFeatured ?? false,
     isDeal: raw.isDeal ?? false,
     isNew: raw.isNew ?? false,
@@ -106,6 +118,11 @@ function toProduct(raw: RawProduct): Product {
   }
 }
 
+const toSpecs = (attributes: RawProduct['attributes']): ProductSpec[] =>
+  Object.entries(attributes ?? {})
+    .filter(([, value]) => value !== null && value !== undefined && typeof value !== 'object')
+    .map(([label, value]) => ({ label, value: String(value) }))
+
 function toProductDetail(raw: RawProduct): ProductDetail {
   const product = toProduct(raw)
   const skus = (raw.skus ?? []).map(toSku)
@@ -113,7 +130,7 @@ function toProductDetail(raw: RawProduct): ProductDetail {
     ...product,
     description: raw.description ?? null,
     images: [...new Set([product.imageUrl, ...(raw.images ?? []).map(imageUrlOf)].filter(Boolean))].slice(0, 5),
-    specs: (raw.specs as ProductSpec[] | undefined) ?? [],
+    specs: raw.specs ?? toSpecs(raw.attributes),
     // Sản phẩm chưa có SKU thì coi cả sản phẩm là 1 SKU để vẫn chọn số lượng / thêm vào giỏ được
     skus: skus.length
       ? skus
@@ -130,7 +147,9 @@ function toProductDetail(raw: RawProduct): ProductDetail {
   }
 }
 
-export async function searchProducts({ page = 1, limit = 20, ...filters }: SearchProductsParams = {}): Promise<Paginated<Product>> {
+// BE chưa lọc theo số sao (không có `rating` trong SearchProductsQueryDto, gửi lên sẽ bị 400): không gửi.
+// Trang tìm kiếm cũng ẩn bộ lọc này, xem CATALOG_FILTERS.
+export async function searchProducts({ page = 1, limit = 20, rating: _rating, ...filters }: SearchProductsParams = {}): Promise<Paginated<Product>> {
   const { data, meta }: ApiEnvelope<RawProduct[]> = await http.get<RawProduct[]>(ENDPOINTS.catalog.products, {
     params: { ...filters, page, limit },
     auth: false,

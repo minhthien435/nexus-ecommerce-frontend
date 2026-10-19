@@ -15,6 +15,8 @@ interface SearchFiltersProps {
   onChange: (patch: Partial<ProductFilters>) => void
   onReset: () => void
   hasFilters: boolean
+  /** Hiện bộ lọc số sao (BE chưa hỗ trợ thì ẩn) */
+  showRating?: boolean
 }
 
 const PRICE_PRESETS: { label: string; min?: number; max?: number }[] = [
@@ -27,7 +29,15 @@ const PRICE_PRESETS: { label: string; min?: number; max?: number }[] = [
 const RATINGS = [4, 3]
 
 // Bộ lọc bên trái trang tìm kiếm (Stitch: nexus_product_listing_search_results)
-export default function SearchFilters({ filters, categories, brands, onChange, onReset, hasFilters }: SearchFiltersProps) {
+export default function SearchFilters({
+  filters,
+  categories,
+  brands,
+  onChange,
+  onReset,
+  hasFilters,
+  showRating = true,
+}: SearchFiltersProps) {
   return (
     <div className="rounded border border-line bg-surface">
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
@@ -60,7 +70,7 @@ export default function SearchFilters({ filters, categories, brands, onChange, o
       </FilterGroup>
 
       {(brands.length > 0 || filters.brand) && (
-        <FilterGroup title="Brand">
+        <FilterGroup title="Brand" last={!showRating}>
           <OptionList
             options={[...new Set([...(filters.brand ? [filters.brand] : []), ...brands])].map((brand) => ({ value: brand, label: brand }))}
             selected={filters.brand}
@@ -69,6 +79,7 @@ export default function SearchFilters({ filters, categories, brands, onChange, o
         </FilterGroup>
       )}
 
+      {showRating && (
       <FilterGroup title="Customer rating" last>
         <OptionList
           options={RATINGS.map((stars) => ({
@@ -88,6 +99,7 @@ export default function SearchFilters({ filters, categories, brands, onChange, o
           onSelect={(value) => onChange({ rating: Number(value) === filters.rating ? undefined : Number(value) })}
         />
       </FilterGroup>
+      )}
     </div>
   )
 }
