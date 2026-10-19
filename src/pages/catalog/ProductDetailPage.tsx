@@ -16,7 +16,7 @@ import { useShopActions } from '@/hooks/useShopActions'
 import NotFoundPage from '@/pages/errors/NotFoundPage'
 import type { ProductDetail } from '@/types'
 import { findCategoryPath } from '@/utils/category'
-import { formatCompact, formatVND } from '@/utils/format'
+import { formatCompact, formatMoney } from '@/utils/format'
 import { defaultSelection, findSku, type SkuSelection } from '@/utils/sku'
 
 // /product/:slug: ảnh, giá theo SKU, chọn biến thể, số lượng, người bán, thêm vào giỏ (FE-206, NEX-202 AC-5, NEX-203)
@@ -56,6 +56,7 @@ function ProductView({ product }: { product: ProductDetail }) {
   const stock = product.status === 'OUT_OF_STOCK' ? 0 : (sku?.availableQuantity ?? 0)
   const soldOut = stock <= 0
   const price = sku?.price ?? product.price
+  const currency = sku?.currency ?? product.currency
   const originalPrice = sku ? sku.originalPrice : product.originalPrice
   const discount = originalPrice && originalPrice > price ? Math.round((1 - price / originalPrice) * 100) : 0
   const images = [...new Set([...product.images, ...product.skus.map((s) => s.imageUrl).filter((url): url is string => Boolean(url))])]
@@ -112,10 +113,10 @@ function ProductView({ product }: { product: ProductDetail }) {
           </div>
 
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded bg-canvas px-4 py-3">
-            <span className="text-3xl font-bold text-price tabular-nums">{formatVND(price)}</span>
+            <span className="text-3xl font-bold text-price tabular-nums">{formatMoney(price, currency)}</span>
             {discount > 0 && (
               <>
-                <span className="text-sm text-muted tabular-nums line-through">{formatVND(originalPrice)}</span>
+                <span className="text-sm text-muted tabular-nums line-through">{formatMoney(originalPrice, currency)}</span>
                 <span className="rounded bg-price px-1.5 py-0.5 text-xs font-bold text-white">-{discount}%</span>
               </>
             )}

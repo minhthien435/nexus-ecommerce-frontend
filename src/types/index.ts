@@ -172,6 +172,8 @@ export interface Product {
   name: string
   brand?: string | null
   imageUrl: string
+  /** Loại tiền của giá (BE: theo SKU). Không có = VND */
+  currency?: string
   price: number
   originalPrice: number | null
   discountPercent: number
@@ -228,6 +230,7 @@ export interface ProductSku {
   price: number
   originalPrice: number | null
   availableQuantity: number
+  currency?: string
   /** Ảnh riêng của biến thể (nếu có), chọn biến thể thì đổi ảnh chính */
   imageUrl?: string | null
 }

@@ -3,7 +3,7 @@ import Badge from '@/components/common/Badge'
 import Icon from '@/components/common/Icon'
 import { ROUTES } from '@/constants/routes'
 import { cn } from '@/lib/utils'
-import { formatCompact, formatVND } from '@/utils/format'
+import { formatCompact, formatMoney } from '@/utils/format'
 import { isOutOfStock } from '@/utils/product'
 import type { Product } from '@/types'
 import { Button } from '@/components/ui/button'
@@ -76,9 +76,9 @@ export default function ProductCard({ product, variant = 'default', onAddToCart 
         )}
 
         <p className="m-0 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-          <strong className="text-base font-semibold text-price">{formatVND(product.price)}</strong>
+          <strong className="text-base font-semibold text-price">{formatMoney(product.price, product.currency)}</strong>
           {variant !== 'new' && product.originalPrice != null && product.originalPrice > product.price && (
-            <s className="text-xs text-muted">{formatVND(product.originalPrice)}</s>
+            <s className="text-xs text-muted">{formatMoney(product.originalPrice, product.currency)}</s>
           )}
         </p>
 

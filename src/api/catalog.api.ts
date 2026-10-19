@@ -81,6 +81,7 @@ const toSku = (raw: RawSku): ProductSku => ({
   originalPrice: raw.originalPrice != null ? Number(raw.originalPrice) : null,
   availableQuantity: raw.availableQuantity ?? raw.stock ?? 0,
   imageUrl: raw.imageUrl ?? null,
+  currency: raw.currency ?? undefined,
 })
 
 function toProduct(raw: RawProduct): Product {
@@ -95,6 +96,7 @@ function toProduct(raw: RawProduct): Product {
     slug: raw.slug ?? '',
     name: raw.name ?? '',
     brand: raw.brand ?? null,
+    currency: raw.currency ?? skus[0]?.currency,
     imageUrl: raw.imageUrl ?? raw.primaryImageUrl ?? (imageUrlOf(primary) || raw.thumbnailUrl) ?? '',
     price,
     originalPrice,
