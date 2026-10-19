@@ -11,10 +11,10 @@ import PromoCarousel from '@/components/landing/PromoCarousel'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 
-// Home page mua sắm, bố cục Home variant 2 của Stitch (dense sidebar):
-//  - desktop: banner ở trên; bên dưới là thanh bên trái (danh mục, người bán uy tín) + cột phải
-//    (đấu giá đang diễn ra, flash deals, sản phẩm nổi bật, hàng mới)
-//  - tablet / mobile: không có thanh bên, danh mục và người bán hiện thành section như cũ
+// Home page mua sắm, bố cục có thanh bên của Stitch:
+//  - desktop: banner ở trên; bên dưới là khung Filters bên trái (giống trang tìm kiếm, chọn xong mở /search)
+//    + cột phải (đấu giá, flash deals, sản phẩm nổi bật, người bán uy tín, hàng mới)
+//  - tablet / mobile: không có thanh bên, danh mục hiện thành section như cũ
 // Mỗi section tự gọi landingApi và tự xử lý trạng thái loading / rỗng / lỗi.
 export default function HomePage() {
   const { status } = useAuth()
@@ -39,9 +39,7 @@ export default function HomePage() {
             <LiveAuctionsSection />
             <FlashDealsSection />
             <FeaturedProductsSection />
-            <div className="lg:hidden">
-              <TrustedSellersSection />
-            </div>
+            <TrustedSellersSection />
             <NewArrivalsSection />
           </div>
         </SectionLayoutContext>
