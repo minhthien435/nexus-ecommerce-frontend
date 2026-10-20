@@ -34,11 +34,23 @@ export interface PaginationMeta {
   hasPrevPage: boolean
 }
 
+export interface FacetCategory {
+  id: string
+  name: string
+  slug: string
+  count: number
+}
+
+export interface ProductSearchFacets {
+  categories: FacetCategory[]
+}
+
 export interface ApiEnvelope<T> {
   success: boolean
   statusCode: number
   message: string
   data: T
+  facets?: ProductSearchFacets
   meta?: PaginationMeta
   errorCode?: string
   errors?: FieldError[]
@@ -47,6 +59,7 @@ export interface ApiEnvelope<T> {
 /** Danh sách đã tách khỏi envelope: { items, meta } */
 export interface Paginated<T> {
   items: T[]
+  facets?: ProductSearchFacets
   meta: PaginationMeta
 }
 
@@ -183,6 +196,11 @@ export interface Product {
   availableQuantity: number
   freeShipping: boolean
   categoryId: string
+  category?: {
+    id: string
+    name: string
+    slug: string
+  } | null
   seller: SellerSummary
   isFeatured: boolean
   isDeal: boolean

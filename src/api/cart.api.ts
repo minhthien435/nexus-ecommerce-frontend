@@ -102,18 +102,19 @@ export async function addItem(body: AddToCartBody): Promise<Cart> {
     }
     return guestCart.add({ skuId: body.skuId, ...body.snapshot }, body.quantity)
   }
-  await http.post<unknown>(ENDPOINTS.cart.items, { skuId: body.skuId, quantity: body.quantity })
-  return getMyCart()
+  // BE trả về toàn bộ trạng thái giỏ hàng (Full Cart State) - Single Source of Truth
+  const { data } = await http.post<RawBackendCart>(ENDPOINTS.cart.items, { skuId: body.skuId, quantity: body.quantity })
+  return data ? toCart(data) : getMyCart()
 }
 
 export async function updateQuantity(skuId: string, quantity: UpdateCartItemBody['quantity']): Promise<Cart> {
   if (!isLoggedIn()) return guestCart.update(skuId, quantity)
-  await http.patch<unknown>(ENDPOINTS.cart.item(skuId), { quantity } satisfies UpdateCartItemBody)
-  return getMyCart()
+  const { data } = await http.patch<RawBackendCart>(ENDPOINTS.cart.item(skuId), { quantity } satisfies UpdateCartItemBody)
+  return data ? toCart(data) : getMyCart()
 }
 
 export async function removeItem(skuId: string): Promise<Cart> {
   if (!isLoggedIn()) return guestCart.remove(skuId)
-  await http.delete<unknown>(ENDPOINTS.cart.item(skuId))
-  return getMyCart()
+  const { data } = await http.delete<RawBackendCart>(ENDPOINTS.cart.item(skuId))
+  return data ? toCart(data) : getMyCart()
 }
