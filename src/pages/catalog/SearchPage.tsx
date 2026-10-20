@@ -11,6 +11,7 @@ import { SectionError } from '@/components/common/Section'
 import ProductCard, { ProductCardSkeleton } from '@/components/product/ProductCard'
 import { Button } from '@/components/ui/button'
 import { ROUTES } from '@/constants/routes'
+import type { Category } from '@/types'
 import { useAsync } from '@/hooks/useAsync'
 import { useProductFilters, type ProductFilters } from '@/hooks/useProductFilters'
 import { useShopActions } from '@/hooks/useShopActions'
@@ -29,11 +30,52 @@ export default function SearchPage() {
   const [showFilters, setShowFilters] = useState(false)
   const { addToCart } = useShopActions()
 
-  const categories = useAsync(() => catalogApi.getCategories(), [])
+  // Không gọi getCategories() khi có keyword để tránh request thừa (dùng facetCategories từ backend)
+  const categories = useAsync(
+    () => (filters.keyword ? Promise.resolve([]) : catalogApi.getCategories()),
+    [Boolean(filters.keyword)],
+  )
   const results = useAsync(() => catalogApi.searchProducts({ ...filters, limit: LIMIT }), [filters])
 
-  const tree = categories.data ?? []
+  const facetCategories: Category[] = (results.data?.facets?.categories ?? []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    slug: c.slug,
+    productCount: c.count,
+  }))
+
+  const itemsCategories: Category[] = (() => {
+    if (facetCategories.length > 0 || !results.data?.items?.length) return []
+    const catMap = new Map<string, { id: string; name: string; slug: string; count: number }>()
+    for (const p of results.data.items) {
+      if (p.category) {
+        const existing = catMap.get(p.category.id)
+        if (existing) {
+          existing.count++
+        } else {
+          catMap.set(p.category.id, { id: p.category.id, name: p.category.name, slug: p.category.slug, count: 1 })
+        }
+      }
+    }
+    return Array.from(catMap.values()).map((c) => ({
+      id: c.id,
+      name: c.name,
+      slug: c.slug,
+      productCount: c.count,
+    }))
+  })()
+
+  const tree =
+    facetCategories.length > 0
+      ? facetCategories
+      : itemsCategories.length > 0
+        ? itemsCategories
+        : (categories.data ?? [])
   const categoryPath = findCategoryPath(tree, filters.categoryId)
+  const selectedCategoryName =
+    tree.find((c) => c.id === filters.categoryId)?.name ??
+    results.data?.items.find((p) => p.categoryId === filters.categoryId)?.category?.name
+
   const data = results.data
   const brands = [...new Set((data?.items ?? []).map((p) => p.brand).filter((b): b is string => Boolean(b)))].sort()
 
@@ -45,14 +87,17 @@ export default function SearchPage() {
   const crumbs: BreadcrumbEntry[] = [
     { label: 'Home', to: ROUTES.home },
     ...categoryPath.map((c) => ({ label: c.name, to: `${ROUTES.search}?categoryId=${c.id}` })),
-    ...(filters.keyword ? [{ label: `"${filters.keyword}"` }] : categoryPath.length ? [] : [{ label: 'All products' }]),
+    ...(!categoryPath.length && filters.categoryId && selectedCategoryName
+      ? [{ label: selectedCategoryName, to: `${ROUTES.search}?categoryId=${filters.categoryId}` }]
+      : []),
+    ...(filters.keyword ? [{ label: `"${filters.keyword}"` }] : categoryPath.length || filters.categoryId ? [] : [{ label: 'All products' }]),
   ]
 
   const title = filters.keyword
     ? `Results for "${filters.keyword}"`
     : categoryPath.length
       ? categoryPath[categoryPath.length - 1].name
-      : 'All products'
+      : (selectedCategoryName ?? 'All products')
 
   return (
     <main className="page-container flex flex-col gap-4 py-4 sm:py-6">
@@ -63,7 +108,7 @@ export default function SearchPage() {
           <SearchFilters
             filters={filters}
             categories={tree}
-            categoriesLoading={!categories.data && !categories.error}
+            categoriesLoading={!filters.keyword && !categories.data && !categories.error}
             brands={brands}
             hasFilters={hasFilters}
             showRating={CATALOG_FILTERS.rating}
@@ -96,7 +141,7 @@ export default function SearchPage() {
                 <Icon name="tune" className="text-[16px]" />
                 {showFilters ? 'Hide filters' : 'Filters'}
               </Button>
-              <ActiveFilters filters={filters} categoryName={categoryPath.at(-1)?.name} onChange={setFilters} />
+              <ActiveFilters filters={filters} categoryName={categoryPath.at(-1)?.name ?? selectedCategoryName} onChange={setFilters} />
               {hasFilters && (
                 <button type="button" className="text-[13px] font-semibold text-action hover:underline" onClick={clearFilters}>
                   Clear all

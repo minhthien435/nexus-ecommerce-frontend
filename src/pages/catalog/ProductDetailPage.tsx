@@ -15,7 +15,6 @@ import { useAsync } from '@/hooks/useAsync'
 import { useShopActions } from '@/hooks/useShopActions'
 import NotFoundPage from '@/pages/errors/NotFoundPage'
 import type { ProductDetail } from '@/types'
-import { findCategoryPath } from '@/utils/category'
 import { formatCompact, formatMoney } from '@/utils/format'
 import { defaultSelection, findSku, type SkuSelection } from '@/utils/sku'
 
@@ -46,12 +45,6 @@ function ProductView({ product }: { product: ProductDetail }) {
   const [image, setImage] = useState(() => findSku(product.skus, selection)?.imageUrl || product.imageUrl)
   const [adding, setAdding] = useState(false)
 
-  const categories = useAsync(() => catalogApi.getCategories(), [])
-  const similar = useAsync(
-    () => catalogApi.searchProducts({ categoryId: product.categoryId, limit: 6 }),
-    [product.categoryId],
-  )
-
   const sku = findSku(product.skus, selection)
   const stock = product.status === 'OUT_OF_STOCK' ? 0 : (sku?.availableQuantity ?? 0)
   const soldOut = stock <= 0
@@ -76,13 +69,14 @@ function ProductView({ product }: { product: ProductDetail }) {
     if (added && goToCart) navigate(ROUTES.cart)
   }
 
-  const path = findCategoryPath(categories.data ?? [], product.categoryId)
   const crumbs = [
     { label: 'Home', to: ROUTES.home },
-    ...path.map((c) => ({ label: c.name, to: `${ROUTES.search}?categoryId=${c.id}` })),
+    ...(product.category
+      ? [{ label: product.category.name, to: `${ROUTES.search}?categoryId=${product.category.id}` }]
+      : []),
     { label: product.name },
   ]
-  const similarItems = (similar.data?.items ?? []).filter((p) => p.id !== product.id).slice(0, 5)
+  const similarItems: ProductDetail[] = []
 
   return (
     <main className="page-container flex flex-col gap-4 py-4 sm:py-6">

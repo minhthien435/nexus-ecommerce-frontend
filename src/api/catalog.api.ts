@@ -45,6 +45,10 @@ export async function getCategories() {
   return toCategories(data)
 }
 
+// In-flight deduplication caches (khử trùng lặp request do React StrictMode hoặc gọi đồng thời)
+const productInFlight = new Map<string, Promise<ProductDetail>>()
+const searchInFlight = new Map<string, Promise<Paginated<Product>>>()
+
 // ---- Sản phẩm ----
 
 type RawImage = string | { url?: string; imageUrl?: string; isPrimary?: boolean }
@@ -152,27 +156,54 @@ function toProductDetail(raw: RawProduct): ProductDetail {
 // BE chưa lọc theo số sao (không có `rating` trong SearchProductsQueryDto, gửi lên sẽ bị 400): không gửi.
 // Trang tìm kiếm cũng ẩn bộ lọc này, xem CATALOG_FILTERS.
 export async function searchProducts({ page = 1, limit = 20, rating: _rating, ...filters }: SearchProductsParams = {}): Promise<Paginated<Product>> {
-  const { data, meta }: ApiEnvelope<RawProduct[]> = await http.get<RawProduct[]>(ENDPOINTS.catalog.products, {
-    params: { ...filters, page, limit },
-    auth: false,
-  })
-  const m = (meta ?? {}) as Partial<PaginationMeta>
-  const totalPages = m.totalPages ?? 1
-  return {
-    items: data.map(toProduct),
-    meta: {
-      page: m.page ?? page,
-      limit: m.limit ?? limit,
-      totalItems: m.totalItems ?? data.length,
-      totalPages,
-      // NEX-202 AC-4 chỉ ghi page, limit, totalItems, totalPages: tự tính 2 cờ còn lại nếu BE không gửi
-      hasNextPage: m.hasNextPage ?? (m.page ?? page) < totalPages,
-      hasPrevPage: m.hasPrevPage ?? (m.page ?? page) > 1,
-    },
-  }
+  const cacheKey = JSON.stringify({ page, limit, ...filters })
+  const inFlight = searchInFlight.get(cacheKey)
+  if (inFlight) return inFlight
+
+  const execute = (async () => {
+    try {
+      const { data, meta, facets }: ApiEnvelope<RawProduct[]> = await http.get<RawProduct[]>(ENDPOINTS.catalog.products, {
+        params: { ...filters, page, limit },
+        auth: false,
+      })
+      const m = (meta ?? {}) as Partial<PaginationMeta>
+      const totalPages = m.totalPages ?? 1
+      return {
+        items: data.map(toProduct),
+        facets,
+        meta: {
+          page: m.page ?? page,
+          limit: m.limit ?? limit,
+          totalItems: m.totalItems ?? data.length,
+          totalPages,
+          // NEX-202 AC-4 chỉ ghi page, limit, totalItems, totalPages: tự tính 2 cờ còn lại nếu BE không gửi
+          hasNextPage: m.hasNextPage ?? (m.page ?? page) < totalPages,
+          hasPrevPage: m.hasPrevPage ?? (m.page ?? page) > 1,
+        },
+      }
+    } finally {
+      searchInFlight.delete(cacheKey)
+    }
+  })()
+
+  searchInFlight.set(cacheKey, execute)
+  return execute
 }
 
 export async function getProductBySlug(slug: string): Promise<ProductDetail> {
-  const { data } = await http.get<RawProduct>(ENDPOINTS.catalog.product(slug), { auth: false })
-  return toProductDetail(data)
+  const normalizedSlug = slug.trim().toLowerCase()
+  const inFlight = productInFlight.get(normalizedSlug)
+  if (inFlight) return inFlight
+
+  const execute = (async () => {
+    try {
+      const { data } = await http.get<RawProduct>(ENDPOINTS.catalog.product(slug), { auth: false })
+      return toProductDetail(data)
+    } finally {
+      productInFlight.delete(normalizedSlug)
+    }
+  })()
+
+  productInFlight.set(normalizedSlug, execute)
+  return execute
 }
