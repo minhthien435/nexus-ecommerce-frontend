@@ -1,4 +1,4 @@
-﻿// Cart calls the real backend, API doc §4.2.
+// Cart calls the real backend, API doc §4.2.
 // A visitor who is not logged in has no access token: their cart lives in the browser (see guestCart.ts).
 // Every function returns the up-to-date Cart so the UI never has to guess the new totals.
 import type { AddToCartBody, Cart, CartItem, UpdateCartItemBody } from '@/types'
@@ -15,15 +15,24 @@ interface RawBackendCartItem {
   cartId?: string
   skuId: string
   productId?: string
+  productName?: string
+  productSlug?: string
+  skuCode?: string
+  variantAttributes?: Record<string, unknown> | null
   quantity: number
-  isAvailable?: boolean
-  exclusionReason?: string | null
-  priceChanged?: boolean
+  currency?: string | null
+  unitPrice?: string | number | null
   unitPriceSnapshot?: string | number
   currentPrice?: string | number | null
   lineTotal?: string | number | null
-  currency?: string | null
-  productName?: string
+  priceChanged?: boolean
+  availableQuantity?: number
+  isAvailable?: boolean
+  includedInSubtotal?: boolean
+  exclusionReason?: string | null
+  warning?: string | null
+  imageUrl?: string
+  primaryImageUrl?: string | null
   sku?:
     | string
     | {
@@ -34,8 +43,6 @@ interface RawBackendCartItem {
         variantAttributes?: Record<string, string>
       }
     | null
-  imageUrl?: string
-  unitPrice?: number
   subtotal?: number
 }
 
@@ -55,17 +62,23 @@ function toCart(raw: RawBackendCart): Cart {
   const items: CartItem[] = (raw.items ?? []).map((it) => {
     const skuObj = typeof it.sku === 'object' && it.sku !== null ? it.sku : null
     const productName = it.productName ?? skuObj?.productName ?? 'Product'
-    const skuCode = typeof it.sku === 'string' ? it.sku : (skuObj?.skuCode ?? it.skuId)
+    const skuCode = it.skuCode ?? (typeof it.sku === 'string' ? it.sku : (skuObj?.skuCode ?? it.skuId))
     const unitPrice = Number(it.unitPrice ?? it.currentPrice ?? it.unitPriceSnapshot ?? 0)
-    const subtotal = Number(it.subtotal ?? it.lineTotal ?? unitPrice * it.quantity)
-    const imageUrl = it.imageUrl ?? skuObj?.primaryImageUrl ?? ''
-    const isOutOfStock = it.isAvailable !== undefined ? !it.isAvailable : false
+    const subtotal = Number(it.lineTotal ?? it.subtotal ?? unitPrice * it.quantity)
+    const imageUrl = it.imageUrl ?? it.primaryImageUrl ?? skuObj?.primaryImageUrl ?? ''
+    const isOutOfStock =
+      it.isAvailable !== undefined
+        ? !it.isAvailable
+        : it.availableQuantity !== undefined
+          ? it.availableQuantity <= 0
+          : false
     const isPriceChanged = it.priceChanged ?? false
     const previousPrice = it.unitPriceSnapshot ? Number(it.unitPriceSnapshot) : undefined
 
     return {
       skuId: it.skuId,
       productName,
+      productSlug: it.productSlug,
       sku: skuCode,
       quantity: it.quantity,
       unitPrice,

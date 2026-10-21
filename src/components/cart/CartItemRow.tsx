@@ -1,5 +1,8 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import Icon from '@/components/common/Icon'
+import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
+import { ROUTES } from '@/constants/routes'
 import type { CartItem } from '@/types'
 import { formatVND } from '@/utils/format'
 
@@ -82,24 +85,38 @@ export default function CartItemRow({
           />
 
           {/* Thumbnail */}
-          <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-white border border-line rounded overflow-hidden flex items-center justify-center p-1 relative">
+          <Link
+            to={item.productSlug ? ROUTES.product(item.productSlug) : '#'}
+            className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-white border border-line rounded overflow-hidden flex items-center justify-center p-1 relative block group"
+          >
             <img
-              src={item.imageUrl}
+              src={item.imageUrl || FALLBACK_PRODUCT_IMAGE}
               alt={item.productName}
-              className={`w-full h-full object-contain ${isOutOfStock ? 'grayscale-[50%]' : ''}`}
+              className={`w-full h-full object-contain transition-transform group-hover:scale-105 ${isOutOfStock ? 'grayscale-[50%]' : ''}`}
               loading="lazy"
+              onError={(e) => {
+                if (e.currentTarget.src !== FALLBACK_PRODUCT_IMAGE) {
+                  e.currentTarget.src = FALLBACK_PRODUCT_IMAGE
+                }
+              }}
             />
             {isOutOfStock && (
               <span className="absolute inset-0 bg-black/40 flex items-center justify-center text-[10px] font-bold text-white uppercase tracking-wider">
                 Sold Out
               </span>
             )}
-          </div>
+          </Link>
 
           {/* Details */}
           <div className="flex-1 min-w-0 pr-2">
             <h3 className="font-semibold text-sm sm:text-base text-text line-clamp-2 leading-snug">
-              {item.productName}
+              {item.productSlug ? (
+                <Link to={ROUTES.product(item.productSlug)} className="hover:text-action transition-colors">
+                  {item.productName}
+                </Link>
+              ) : (
+                item.productName
+              )}
             </h3>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
               <span className="bg-surface-container px-2 py-0.5 rounded border border-line text-text-secondary">

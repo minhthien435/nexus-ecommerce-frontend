@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import type { ProductFilters } from '@/hooks/useProductFilters'
 import { cn } from '@/lib/utils'
 import type { Category } from '@/types'
-import { findCategoryPath } from '@/utils/category'
+import { findCategoryPath, formatCategoryName } from '@/utils/category'
 
 interface SearchFiltersProps {
   filters: ProductFilters
@@ -212,13 +212,13 @@ function CategoryTree({ categories, loading, selectedId, onSelect }: CategoryTre
                 <span className={cn('w-2 shrink-0 text-[10px] text-action', !active && 'invisible')} aria-hidden="true">
                   ▸
                 </span>
-                <span className="truncate">{node.name}</span>
+                <span className="truncate">{formatCategoryName(node.name)}</span>
               </button>
               {node.productCount != null && <span className="shrink-0 text-xs text-muted tabular-nums">({node.productCount.toLocaleString('en-US')})</span>}
               {hasChildren && (
                 <button
                   type="button"
-                  aria-label={`${isOpen(node.id) ? 'Collapse' : 'Expand'} ${node.name}`}
+                  aria-label={`${isOpen(node.id) ? 'Collapse' : 'Expand'} ${formatCategoryName(node.name)}`}
                   aria-expanded={isOpen(node.id)}
                   onClick={() => toggle(node.id)}
                   className="flex size-6 shrink-0 items-center justify-center rounded text-muted hover:text-action"

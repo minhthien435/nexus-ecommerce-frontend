@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { cn } from '@/lib/utils'
+import { formatCategoryName } from '@/utils/category'
+import { getCategoryLucideIcon } from '@/utils/categoryIcons'
 import { HomeAuctionFiltersContext, isEndingSoon, isVerifiedSeller, NO_AUCTION_FILTERS, type AuctionFilterState } from './auctionFilters'
 
 // Thanh bên trái của Home (Stitch: nexus_buyer_home_variant_2_dense_sidebar_multi_grid):
@@ -68,20 +70,25 @@ function PopularCategories() {
         <PanelMessage>No categories yet.</PanelMessage>
       ) : (
         <ul className="m-0 list-none p-0">
-          {data.map((category) => (
-            <li key={category.id}>
-              <Link
-                to={`${ROUTES.search}?categoryId=${category.id}`}
-                className="flex items-center gap-2.5 rounded px-2 py-2 text-[13px] transition-colors hover:bg-brand-tint hover:text-action"
-              >
-                <Icon name={category.icon ?? 'category'} className="text-[18px] text-muted" />
-                <span className="min-w-0 flex-1 truncate">{category.name}</span>
-                {category.productCount != null && (
-                  <span className="rounded bg-canvas px-1.5 text-[11px] text-muted tabular-nums">{compact(category.productCount)}</span>
-                )}
-              </Link>
-            </li>
-          ))}
+          {data.map((category) => {
+            const IconComponent = getCategoryLucideIcon(category.slug || category.name)
+            const displayName = formatCategoryName(category.name)
+            return (
+              <li key={category.id}>
+                <Link
+                  to={`${ROUTES.search}?categoryId=${category.id}`}
+                  className="flex items-center gap-2.5 rounded px-2 py-2 text-[13px] transition-colors hover:bg-brand-tint hover:text-action"
+                  title={displayName}
+                >
+                  <IconComponent className="size-4 shrink-0 text-brand" />
+                  <span className="min-w-0 flex-1 truncate">{displayName}</span>
+                  {category.productCount != null && (
+                    <span className="rounded bg-canvas px-1.5 text-[11px] text-muted tabular-nums">{compact(category.productCount)}</span>
+                  )}
+                </Link>
+              </li>
+            )
+          })}
         </ul>
       )}
     </Panel>

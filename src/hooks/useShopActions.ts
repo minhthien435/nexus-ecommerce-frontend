@@ -24,21 +24,31 @@ export function useShopActions() {
   // Returns true when the item was added, so the caller can e.g. go to the cart afterwards.
   const addToCart = useCallback(
     async (product: Product, options: { sku?: ProductSku; quantity?: number } = {}) => {
-      let { sku } = options
       const { quantity = 1 } = options
-      try {
-        if (!sku) {
+      let targetSku = options.sku
+      if (!targetSku) {
+        try {
           const detail = await catalogApi.getProductBySlug(product.slug)
-          sku = detail.skus?.[0]
+          targetSku = detail.skus?.[0]
+        } catch {
+          targetSku = undefined
         }
+      }
+
+      if (!targetSku) {
+        showToast({ type: 'error', title: 'Could not add to cart', message: 'Product has no available SKU' })
+        return false
+      }
+
+      try {
         await addItem({
-          skuId: sku?.id ?? product.id,
+          skuId: targetSku.id,
           quantity,
           snapshot: {
             productName: product.name,
-            sku: sku ? variantLabel(sku) : product.slug,
-            unitPrice: sku?.price ?? product.price,
-            imageUrl: sku?.imageUrl ?? product.imageUrl,
+            sku: variantLabel(targetSku),
+            unitPrice: targetSku.price ?? product.price,
+            imageUrl: targetSku.imageUrl ?? product.imageUrl,
           },
         })
         showToast({ type: 'success', title: 'Added to your cart', message: product.name })
