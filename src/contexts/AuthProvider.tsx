@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { authApi } from '@/api'
+import { tokenStore } from '@/api/client/tokenStore'
 import { useToast } from '@/hooks/useToast'
 import type { LoginBody, User } from '@/types'
 import { AuthContext, type AuthStatus } from './AuthContext'
@@ -16,21 +17,27 @@ function whenPageIsShown(): Promise<void> {
   return new Promise((resolve) => doc.addEventListener('prerenderingchange', () => resolve(), { once: true }))
 }
 
+const initialStatus = (): AuthStatus => (tokenStore.mightHaveSession() ? 'loading' : 'guest')
+
 // Giữ trạng thái đăng nhập cho toàn app.
 // status: 'loading' (đang khôi phục phiên) | 'authenticated' | 'guest'
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const [status, setStatus] = useState<AuthStatus>('loading')
+  // Máy chưa từng đăng nhập (không có cờ phiên): là khách ngay từ lần vẽ đầu, không gọi refresh,
+  // và trang chỉ dành cho thành viên (Home) chuyển hướng luôn, không kịp gọi API của nó.
+  const [status, setStatus] = useState<AuthStatus>(initialStatus)
   const { showToast } = useToast()
 
-  const statusRef = useRef<AuthStatus>('loading')
+  const statusRef = useRef<AuthStatus>(status)
   useEffect(() => {
     statusRef.current = status
   }, [status])
 
   useEffect(() => {
     let active = true
-    sessionRestore ??= whenPageIsShown().then(() => authApi.restoreSession())
+    sessionRestore ??= tokenStore.mightHaveSession()
+      ? whenPageIsShown().then(() => authApi.restoreSession())
+      : Promise.resolve(null)
     sessionRestore.then((me) => {
       if (!active) return
       setUser(me)

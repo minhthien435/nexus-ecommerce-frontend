@@ -88,7 +88,10 @@ export async function restoreSession(): Promise<User | null> {
   try {
     await refresh()
     return await getMe()
-  } catch {
+  } catch (error) {
+    // Cookie hết hạn / không còn: tắt cờ phiên để lần mở trang sau khỏi gọi refresh.
+    // Lỗi mạng, BE tắt (5xx): giữ cờ, lần sau thử lại.
+    if (error instanceof ApiError && (error.statusCode === 401 || error.statusCode === 403)) tokenStore.clear()
     return null
   }
 }
