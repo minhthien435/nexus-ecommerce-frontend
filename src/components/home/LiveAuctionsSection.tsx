@@ -10,8 +10,9 @@ import { useShopActions } from '@/hooks/useShopActions'
 import { applyAuctionFilters, HomeAuctionFiltersContext } from './auctionFilters'
 
 const LIMIT = 5
-// Lấy dư để còn đủ thẻ sau khi lọc ở thanh bên Home (Auction Filters)
-const FETCH_LIMIT = 30
+// Lấy dư để còn đủ thẻ sau khi lọc ở thanh bên Home (Auction Filters). Cùng limit với thanh bên
+// (HomeSidebar) để 2 khối dùng chung 1 request (landingApi.getAuctions nhớ theo tham số)
+const FETCH_LIMIT = 100
 
 export default function LiveAuctionsSection() {
   const { data, error, reload } = useAsync(() => landingApi.getAuctions({ status: 'LIVE', limit: FETCH_LIMIT }), [])

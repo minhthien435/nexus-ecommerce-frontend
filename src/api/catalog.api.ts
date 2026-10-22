@@ -113,6 +113,8 @@ function toProduct(raw: RawProduct): Product {
       raw.availableQuantity ?? (skus.length ? skus.reduce((sum, s) => sum + s.availableQuantity, 0) : UNKNOWN_STOCK),
     freeShipping: raw.freeShipping ?? false,
     categoryId: raw.categoryId ?? '',
+    // BE trả sẵn { id, name, slug } (cả danh sách lẫn chi tiết): breadcrumb và bộ lọc đọc tên từ đây, khỏi gọi /categories
+    category: raw.category ?? null,
     // BE mới trả sellerId, chưa có tên shop / uy tín: shopName rỗng thì trang chi tiết ẩn thẻ người bán
     seller: raw.seller ?? { id: raw.sellerId ?? '', shopName: '', trustLevel: 'STANDARD', reputationScore: 0 },
     isFeatured: raw.isFeatured ?? false,

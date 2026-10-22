@@ -10,7 +10,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
-import type { Role } from '@/types'
+import type { AdminUser, Role } from '@/types'
 import UserStatusBadge from './UserStatusBadge'
 
 const ROLES: Role[] = ['BUYER', 'SELLER', 'STAFF', 'ADMIN']
@@ -20,8 +20,8 @@ type Action = 'lock' | 'unlock' | 'delete'
 interface UserDetailDialogProps {
   userId: string | null
   onClose: () => void
-  /** Gọi sau mỗi thay đổi để danh sách tải lại */
-  onChanged: () => void
+  /** Gọi sau mỗi thay đổi: có user mới thì danh sách sửa đúng dòng đó; null (đã xoá) thì danh sách tải lại */
+  onChanged: (user: AdminUser | null) => void
 }
 
 const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-GB') : '—')
@@ -45,8 +45,10 @@ export default function UserDetailDialog({ userId, onClose, onChanged }: UserDet
       if (has) await adminApi.revokeRole(user.id, role)
       else await adminApi.assignRole(user.id, role)
       showToast({ type: 'success', title: has ? `Removed role ${ROLE_LABELS[role]}` : `Added role ${ROLE_LABELS[role]}` })
-      detail.reload()
-      onChanged()
+      // Cập nhật role tại chỗ, khỏi GET lại chi tiết (DELETE role của BE không trả nội dung)
+      const updated = { ...user, roles: has ? user.roles.filter((r) => r !== role) : [...user.roles, role] }
+      detail.setData(() => updated)
+      onChanged(updated)
     } catch (e) {
       showToast({ type: 'error', title: 'Could not change the role', message: toApiError(e).message })
     } finally {
@@ -57,17 +59,18 @@ export default function UserDetailDialog({ userId, onClose, onChanged }: UserDet
   const runAction = async () => {
     if (!user || !action) return
     try {
-      if (action === 'lock') await adminApi.lockUser(user.id)
-      if (action === 'unlock') await adminApi.unlockUser(user.id)
+      // Khoá / mở khoá: BE trả lại user mới, dùng luôn thay vì GET lại chi tiết
+      const updated =
+        action === 'lock' ? await adminApi.lockUser(user.id) : action === 'unlock' ? await adminApi.unlockUser(user.id) : null
       if (action === 'delete') await adminApi.deleteUser(user.id)
       showToast({
         type: 'success',
         title: action === 'lock' ? 'Account locked' : action === 'unlock' ? 'Account unlocked' : 'Account deleted',
         message: user.email,
       })
-      onChanged()
+      onChanged(updated)
       if (action === 'delete') onClose()
-      else detail.reload()
+      else detail.setData(() => updated)
     } catch (e) {
       showToast({ type: 'error', title: 'Could not update the account', message: toApiError(e).message })
       throw e

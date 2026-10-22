@@ -25,20 +25,29 @@ export default function AddressBook() {
   const list = addresses.data ?? []
   const error = addresses.error || locations.error
 
+  // BE trả lại địa chỉ vừa lưu: cập nhật danh sách tại chỗ, khỏi GET /users/addresses lần nữa.
+  // Giống BE: đặt 1 địa chỉ làm mặc định thì các địa chỉ khác bỏ mặc định; mặc định luôn đứng đầu.
+  const applySaved = (saved: Address) =>
+    addresses.setData((current = []) => {
+      const others = (a: Address) => (saved.isDefault ? { ...a, isDefault: false } : a)
+      const next = current.some((a) => a.id === saved.id)
+        ? current.map((a) => (a.id === saved.id ? saved : others(a)))
+        : [...current.map(others), saved]
+      return next.sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
+    })
+
   const save = async (body: AddressBody) => {
-    if (editing === 'new') await usersApi.createAddress(body)
-    else if (editing) await usersApi.updateAddress(editing.id, body)
+    const saved = editing === 'new' ? await usersApi.createAddress(body) : editing ? await usersApi.updateAddress(editing.id, body) : null
     showToast({ type: 'success', title: editing === 'new' ? 'Address added' : 'Address updated' })
     setEditing(null)
-    addresses.reload()
+    if (saved) applySaved(saved)
   }
 
   const makeDefault = async (address: Address) => {
     setBusyId(address.id)
     try {
-      await usersApi.updateAddress(address.id, { isDefault: true })
+      applySaved(await usersApi.updateAddress(address.id, { isDefault: true }))
       showToast({ type: 'success', title: 'Default address changed' })
-      addresses.reload()
     } catch (e) {
       showToast({ type: 'error', title: 'Could not change the default address', message: toApiError(e).message })
     } finally {
@@ -51,7 +60,9 @@ export default function AddressBook() {
     try {
       await usersApi.deleteAddress(deleting.id)
       showToast({ type: 'success', title: 'Address deleted' })
-      addresses.reload()
+      // BE không tự chọn địa chỉ mặc định mới khi xoá: chỉ cần bỏ địa chỉ đó khỏi danh sách
+      const removedId = deleting.id
+      addresses.setData((current = []) => current.filter((a) => a.id !== removedId))
     } catch (e) {
       showToast({ type: 'error', title: 'Could not delete the address', message: toApiError(e).message })
       throw e

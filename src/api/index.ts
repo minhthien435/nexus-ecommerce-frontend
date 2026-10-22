@@ -44,8 +44,24 @@ const clearCategories = <A extends unknown[], T>(fn: (...args: A) => Promise<T>)
   return fn(...args)
 }
 
+// Mục Live Auctions và thanh bên Auction Filters của Home cùng cần danh sách phiên LIVE: cùng tham số thì
+// dùng chung 1 lần gọi (nhớ 10 giây như danh mục). Lỗi thì không nhớ, lần sau gọi lại.
+const landingImpl = pick(landingMock, landingReal)
+const sharedAuctions = new Map<string, { at: number; promise: ReturnType<typeof landingImpl.getAuctions> }>()
+const getAuctions: typeof landingImpl.getAuctions = (params = {}) => {
+  const key = JSON.stringify(params)
+  const hit = sharedAuctions.get(key)
+  if (hit && Date.now() - hit.at < CATEGORIES_TTL_MS) return hit.promise
+  const promise = landingImpl.getAuctions(params).catch((error: unknown) => {
+    sharedAuctions.delete(key)
+    throw error
+  })
+  sharedAuctions.set(key, { at: Date.now(), promise })
+  return promise
+}
+
 export const authApi = pick(authMock, authReal)
-export const landingApi = { ...pick(landingMock, landingReal), getCategories }
+export const landingApi = { ...landingImpl, getCategories, getAuctions }
 export const cartApi = pick(cartMock, cartReal)
 export const catalogApi = { ...catalogImpl, getCategories }
 export const usersApi = pick(usersMock, usersReal)

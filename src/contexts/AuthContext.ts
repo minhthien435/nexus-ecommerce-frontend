@@ -11,6 +11,8 @@ export interface AuthContextValue {
   loginWithGoogle: (credential: string) => Promise<User>
   logout: () => Promise<void>
   refreshUser: () => Promise<User>
+  /** Cập nhật user đang giữ bằng dữ liệu API vừa trả (vd. PATCH /users/profile), không gọi lại /auth/me */
+  updateUser: (changes: Partial<User>) => void
 }
 
 // Giá trị: { user, status, login, logout, refreshUser }. Dùng qua hook useAuth().

@@ -33,6 +33,11 @@ export function useAsync<T>(asyncFn: () => Promise<T>, deps: DependencyList = []
   }, [key])
 
   const reload = useCallback(() => setReloadCount((n) => n + 1), [])
+  // Sửa dữ liệu đang hiện mà không gọi lại API, ví dụ dùng luôn kết quả POST / PATCH vừa trả về
+  const setData = useCallback(
+    (update: (data: T | undefined) => T | undefined) => setResult((r) => ({ ...r, data: update(r.data) })),
+    [],
+  )
   const loading = result.key !== key
 
   return {
@@ -41,5 +46,6 @@ export function useAsync<T>(asyncFn: () => Promise<T>, deps: DependencyList = []
     error: loading ? null : result.error,
     loading,
     reload,
+    setData,
   }
 }

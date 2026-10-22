@@ -13,7 +13,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { ROLE_LABELS } from '@/constants/business'
 import { useAsync } from '@/hooks/useAsync'
 import { cn } from '@/lib/utils'
-import type { AdminUserQuery, AdminUserSort, Role, UserStatus } from '@/types'
+import type { AdminUser, AdminUserQuery, AdminUserSort, Role, UserStatus } from '@/types'
 
 const LIMIT = 20
 const STATUSES: UserStatus[] = ['ACTIVE', 'LOCKED', 'SUSPENDED']
@@ -53,6 +53,13 @@ export default function AdminUsersPage() {
   }
   const result = useAsync(() => adminApi.listUsers(query), [JSON.stringify(query)])
   const hasFilters = Boolean(query.search || query.status || query.role)
+
+  // Sau khi khoá / đổi role: sửa đúng dòng đó, khỏi GET lại cả danh sách. Tải lại khi đã xoá user,
+  // hoặc khi đang lọc theo trạng thái / role (dòng có thể không còn thuộc bộ lọc nữa).
+  const applyChange = (user: AdminUser | null) => {
+    if (!user || query.status || query.role) return result.reload()
+    result.setData((page) => page && { ...page, items: page.items.map((u) => (u.id === user.id ? { ...u, ...user } : u)) })
+  }
 
   const update = (patch: Record<string, string | undefined>) =>
     setParams((current) => {
@@ -208,7 +215,7 @@ export default function AdminUsersPage() {
         </>
       )}
 
-      <UserDetailDialog userId={openId} onClose={() => setOpenId(null)} onChanged={result.reload} />
+      <UserDetailDialog userId={openId} onClose={() => setOpenId(null)} onChanged={applyChange} />
     </div>
   )
 }

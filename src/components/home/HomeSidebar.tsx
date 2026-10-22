@@ -91,6 +91,7 @@ function PopularCategories() {
 // Lọc mục Live Auctions của Home. "No Reserve Price" và "Free Inspection" chưa có dữ liệu (cả BE lẫn mock)
 function AuctionFilters() {
   const { filters, setFilters } = useContext(HomeAuctionFiltersContext)
+  // Cùng tham số với mục Live Auctions nên dùng chung 1 request
   const { data, error } = useAsync(() => landingApi.getAuctions({ status: 'LIVE', limit: 100 }), [])
   const live = data?.items ?? []
   const active = filters.endingSoon || filters.verifiedOnly

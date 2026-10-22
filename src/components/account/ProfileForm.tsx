@@ -35,9 +35,9 @@ function changedFields(values: ProfileValues, initial: ProfileValues): UpdatePro
   return body
 }
 
-// Sửa hồ sơ (PATCH /users/profile). Xong thì refreshUser() để header cập nhật tên ngay.
+// Sửa hồ sơ (PATCH /users/profile). BE trả lại hồ sơ mới: cập nhật luôn user (header đổi tên ngay), khỏi gọi /auth/me.
 export default function ProfileForm({ user }: { user: User }) {
-  const { refreshUser } = useAuth()
+  const { updateUser } = useAuth()
   const { showToast } = useToast()
   const initial: ProfileValues = { fullName: user.fullName ?? '', phone: user.phoneNumber ?? '', avatarUrl: user.avatarUrl ?? '' }
 
@@ -45,8 +45,8 @@ export default function ProfileForm({ user }: { user: User }) {
     const body = changedFields(values, initial)
     if (Object.keys(body).length === 0) return
     try {
-      await usersApi.updateProfile(body)
-      const fresh = await refreshUser()
+      const fresh = await usersApi.updateProfile(body)
+      updateUser(fresh)
       resetForm({ values: { fullName: fresh.fullName, phone: fresh.phoneNumber ?? '', avatarUrl: fresh.avatarUrl ?? '' } })
       showToast({ type: 'success', title: 'Profile updated' })
     } catch (e) {

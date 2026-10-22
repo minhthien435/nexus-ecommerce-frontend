@@ -96,9 +96,13 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     return me
   }, [])
 
+  const updateUser = useCallback((changes: Partial<User>) => {
+    setUser((current) => (current ? { ...current, ...changes } : current))
+  }, [])
+
   const value = useMemo(
-    () => ({ user, status, login, loginWithGoogle, logout, refreshUser }),
-    [user, status, login, loginWithGoogle, logout, refreshUser],
+    () => ({ user, status, login, loginWithGoogle, logout, refreshUser, updateUser }),
+    [user, status, login, loginWithGoogle, logout, refreshUser, updateUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
