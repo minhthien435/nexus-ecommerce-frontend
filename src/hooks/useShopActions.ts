@@ -32,8 +32,15 @@ export function useShopActions() {
           const detail = await catalogApi.getProductBySlug(product.slug)
           sku = detail.skus?.[0]
         }
+
+        const skuId = sku?.id ?? product.defaultSkuId
+        if (!skuId) {
+          showToast({ type: 'error', title: 'Could not add to cart', message: 'Product has no available SKU' })
+          return false
+        }
+
         await addItem({
-          skuId: sku?.id ?? product.defaultSkuId ?? product.id,
+          skuId,
           quantity,
           snapshot: {
             productName: product.name,

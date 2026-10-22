@@ -1,11 +1,12 @@
 import { Link } from 'react-router'
 import { landingApi } from '@/api'
-import Icon from '@/components/common/Icon'
 import Section, { SectionEmpty, SectionError } from '@/components/common/Section'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
+import { formatCategoryName } from '@/utils/category'
+import { getCategoryLucideIcon } from '@/utils/categoryIcons'
 
-const GRID = 'm-0 grid list-none grid-cols-4 gap-2 p-0 md:grid-cols-8'
+const GRID = 'm-0 grid list-none grid-cols-2 gap-2.5 p-0 xs:grid-cols-4 lg:grid-cols-8'
 
 export default function CategoriesSection() {
   const { data, error, reload } = useAsync(() => landingApi.getCategories(), [])
@@ -17,27 +18,34 @@ export default function CategoriesSection() {
       ) : !data ? (
         <div className={GRID}>
           {Array.from({ length: 8 }, (_, i) => (
-            <div key={i} className="skeleton h-[118px]" />
+            <div key={i} className="skeleton h-[132px] rounded border border-line" />
           ))}
         </div>
       ) : data.length === 0 ? (
         <SectionEmpty icon="category" message="No categories yet." />
       ) : (
         <ul className={GRID}>
-          {data.map((category) => (
-            <li key={category.id}>
-              <Link
-                to={`${ROUTES.search}?categoryId=${category.id}`}
-                className="group flex h-full flex-col items-center gap-2 rounded border border-line bg-surface px-1 py-3 text-center transition-colors duration-200 hover:border-action xs:px-2 xs:py-4"
-              >
-                <Icon
-                  name={category.icon ?? 'category'}
-                  className="grid size-11 place-items-center rounded-full bg-brand-tint text-[22px] text-action transition-colors duration-200 group-hover:bg-action group-hover:text-white xs:size-[52px] xs:text-[26px]"
-                />
-                <span className="text-xs leading-[1.3] font-medium xs:text-[13px]">{category.name}</span>
-              </Link>
-            </li>
-          ))}
+          {data.map((category) => {
+            const IconComponent = getCategoryLucideIcon(category.slug || category.name)
+            const displayName = formatCategoryName(category.name)
+
+            return (
+              <li key={category.id}>
+                <Link
+                  to={`${ROUTES.search}?categoryId=${category.id}`}
+                  className="group flex h-full min-h-[132px] flex-col items-center justify-center gap-2 rounded border border-line bg-surface p-2 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-brand hover:shadow-2xs"
+                  title={displayName}
+                >
+                  <div className="grid size-11 place-items-center rounded-full bg-brand-tint border border-brand-line/50 text-brand transition-all duration-200 group-hover:bg-brand group-hover:border-brand group-hover:text-white group-hover:scale-110 shadow-2xs shrink-0">
+                    <IconComponent className="size-5 text-brand transition-colors duration-200 group-hover:text-white" />
+                  </div>
+                  <span className="w-full text-[11px] sm:text-xs font-semibold leading-tight text-text transition-colors group-hover:text-brand break-words">
+                    {displayName}
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
         </ul>
       )}
     </Section>

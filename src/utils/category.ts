@@ -24,3 +24,32 @@ export interface CategoryRow {
 /** Làm phẳng cây theo thứ tự hiển thị (cha trước, con sau) */
 export const flattenCategories = (nodes: Category[], depth = 1, parentId: string | null = null): CategoryRow[] =>
   nodes.flatMap((node) => [{ node, depth, parentId }, ...flattenCategories(node.children ?? [], depth + 1, node.id)])
+
+const KNOWN_CATEGORY_NAMES: Record<string, string> = {
+  'electronicscomputers&accessories': 'Electronics, Computers & Accessories',
+  'electronicscomputers&accessor': 'Electronics & Computers',
+  'home&kitchen': 'Home & Kitchen',
+  'officeproducts': 'Office Products',
+  'homeimprovement': 'Home Improvement',
+  'homeimprovemen': 'Home Improvement',
+  'musicalinstruments': 'Musical Instruments',
+  'car&motorbike': 'Car & Motorbike',
+  'health&personalcare': 'Health & Personal Care',
+  'toys&games': 'Toys & Games',
+}
+
+/** Tự động định dạng tên danh mục bị dính chữ (từ dataset thô) thành chuỗi có khoảng trắng chuẩn */
+export function formatCategoryName(name: string | undefined): string {
+  if (!name) return ''
+  const normalized = name.toLowerCase().replace(/\s+/g, '')
+  if (KNOWN_CATEGORY_NAMES[normalized]) {
+    return KNOWN_CATEGORY_NAMES[normalized]
+  }
+
+  return name
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/\s*&\s*/g, ' & ')
+    .replace(/\s*,\s*/g, ', ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}

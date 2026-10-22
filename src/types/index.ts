@@ -391,6 +391,7 @@ export interface AccountLockedData {
 export interface CartItem {
   skuId: string
   productName: string
+  productSlug?: string
   sku: string
   quantity: number
   unitPrice: number
