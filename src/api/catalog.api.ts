@@ -115,6 +115,7 @@ function toProduct(raw: RawProduct): Product {
     categoryId: raw.categoryId ?? '',
     // BE trả sẵn { id, name, slug } (cả danh sách lẫn chi tiết): breadcrumb và bộ lọc đọc tên từ đây, khỏi gọi /categories
     category: raw.category ?? null,
+    defaultSkuId: raw.defaultSkuId ?? null,
     // BE mới trả sellerId, chưa có tên shop / uy tín: shopName rỗng thì trang chi tiết ẩn thẻ người bán
     seller: raw.seller ?? { id: raw.sellerId ?? '', shopName: '', trustLevel: 'STANDARD', reputationScore: 0 },
     isFeatured: raw.isFeatured ?? false,

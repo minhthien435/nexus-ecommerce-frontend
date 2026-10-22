@@ -201,6 +201,8 @@ export interface Product {
     name: string
     slug: string
   } | null
+  /** SKU rẻ nhất còn hàng (BE trả trong danh sách): nút Add to cart trên thẻ dùng luôn, khỏi tải chi tiết */
+  defaultSkuId?: string | null
   seller: SellerSummary
   isFeatured: boolean
   isDeal: boolean

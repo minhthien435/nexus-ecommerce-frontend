@@ -20,35 +20,34 @@ export function useShopActions() {
 
   // SRS allows guests to have a cart (ALLOW_GUEST_CART): a guest cart is kept in the browser and merged on login.
   // BR-03.2: adding to the cart does NOT reserve stock, stock is only deducted at checkout.
-  // Thẻ sản phẩm không có SKU: tự động tải chi tiết sản phẩm để lấy SKU mặc định đầu tiên.
+  // Thẻ sản phẩm: BE trả defaultSkuId (SKU rẻ nhất còn hàng) trong danh sách nên thêm thẳng vào giỏ, chỉ 1 request.
+  // Chưa có defaultSkuId (mock, sản phẩm hết hàng) thì tải chi tiết sản phẩm để lấy SKU đầu tiên như trước.
   // Returns true when the item was added, so the caller can e.g. go to the cart afterwards.
   const addToCart = useCallback(
     async (product: Product, options: { sku?: ProductSku; quantity?: number } = {}) => {
+      let { sku } = options
       const { quantity = 1 } = options
-      let targetSku = options.sku
-      if (!targetSku) {
-        try {
-          const detail = await catalogApi.getProductBySlug(product.slug)
-          targetSku = detail.skus?.[0]
-        } catch {
-          targetSku = undefined
-        }
-      }
-
-      if (!targetSku) {
-        showToast({ type: 'error', title: 'Could not add to cart', message: 'Product has no available SKU' })
-        return false
-      }
-
       try {
+        if (!sku && !product.defaultSkuId) {
+          const detail = await catalogApi.getProductBySlug(product.slug)
+          sku = detail.skus?.[0]
+        }
+
+        const skuId = sku?.id ?? product.defaultSkuId
+        if (!skuId) {
+          showToast({ type: 'error', title: 'Could not add to cart', message: 'Product has no available SKU' })
+          return false
+        }
+
         await addItem({
-          skuId: targetSku.id,
+          skuId,
           quantity,
           snapshot: {
             productName: product.name,
-            sku: variantLabel(targetSku),
-            unitPrice: targetSku.price ?? product.price,
-            imageUrl: targetSku.imageUrl ?? product.imageUrl,
+            // Giỏ của khách hiện dòng biến thể này; chỉ có defaultSkuId thì chưa biết tên biến thể
+            sku: sku ? variantLabel(sku) : 'Default',
+            unitPrice: sku?.price ?? product.price,
+            imageUrl: sku?.imageUrl ?? product.imageUrl,
           },
         })
         showToast({ type: 'success', title: 'Added to your cart', message: product.name })
