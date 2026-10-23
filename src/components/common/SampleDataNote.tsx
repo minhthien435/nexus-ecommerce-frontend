@@ -1,0 +1,15 @@
+import Icon from '@/components/common/Icon'
+import { cn } from '@/lib/utils'
+
+/**
+ * Báo đang xem dữ liệu mẫu vì BE chưa có API (chỉ xảy ra khi chạy dev, xem withSampleFallback trong api/index.ts):
+ *   {isSampleData('orders') && <SampleDataNote subject="order" />}
+ */
+export default function SampleDataNote({ subject, className }: { subject: string; className?: string }) {
+  return (
+    <p className={cn('m-0 flex items-center gap-2 rounded border border-dashed border-amber/60 bg-amber/10 px-3 py-2 text-[13px] text-ink', className)}>
+      <Icon name="info" className="text-[18px] text-amber-on-white" />
+      Sample data: the {subject} API is not ready on the backend yet (shown in development only).
+    </p>
+  )
+}

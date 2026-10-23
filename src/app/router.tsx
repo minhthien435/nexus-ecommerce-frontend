@@ -20,6 +20,7 @@ import OrdersPage from '@/pages/account/OrdersPage'
 import ProfilePage from '@/pages/account/ProfilePage'
 import ProductDetailPage from '@/pages/catalog/ProductDetailPage'
 import SearchPage from '@/pages/catalog/SearchPage'
+import CreateAuctionPage from '@/pages/seller/CreateAuctionPage'
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
 import { ROLES } from '@/constants/business'
 import type { Role } from '@/types'
@@ -74,6 +75,11 @@ export const router = createBrowserRouter([
           { path: ROUTES.account.orders, element: <OrdersPage /> },
           { path: ROUTES.account.order(':id'), element: <OrderDetailPage /> },
         ],
+      },
+      // Trang thật của Seller (AUCTION.CREATE: Seller, Admin). Khai báo trước nhóm '/seller/*' bên dưới
+      {
+        element: <ProtectedRoute roles={[ROLES.SELLER, ROLES.ADMIN]} />,
+        children: [{ path: ROUTES.sellerAuctionNew, element: <CreateAuctionPage /> }],
       },
       ...PROTECTED_GROUPS.map(({ roles, paths }) => ({
         element: <ProtectedRoute roles={roles} />,

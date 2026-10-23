@@ -77,13 +77,3 @@ export function PayNowButton({ order, size = 'sm' }: { order: Order; size?: 'sm'
     </Button>
   )
 }
-
-/** Nhãn nhỏ báo đang xem dữ liệu mẫu (BE chưa có API, chỉ khi chạy dev) */
-export function SampleDataNote() {
-  return (
-    <p className="m-0 flex items-center gap-2 rounded border border-dashed border-amber/60 bg-amber/10 px-3 py-2 text-[13px] text-ink">
-      <Icon name="info" className="text-[18px] text-amber-on-white" />
-      Sample data: the order API is not ready on the backend yet (shown in development only).
-    </p>
-  )
-}

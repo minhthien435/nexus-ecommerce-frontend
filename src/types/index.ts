@@ -205,6 +205,8 @@ export interface Product {
   defaultSkuId?: string | null
   seller: SellerSummary
   isFeatured: boolean
+  /** Được đem ra đấu giá (catalog.products.is_auction_eligible); FE-307 chỉ cho chọn sản phẩm có cờ này */
+  isAuctionEligible?: boolean
   isDeal: boolean
   isNew: boolean
   /** Phần trăm đã bán của flash deal (thanh tiến độ) */
@@ -240,6 +242,8 @@ export interface SearchProductsParams extends PageParams {
   /** Số sao tối thiểu, ví dụ 4 = từ 4 sao trở lên */
   rating?: number
   sort?: ProductSort
+  /** Sản phẩm của 1 người bán (biên bản FE-BE 23/10, điểm 9) */
+  sellerId?: string
 }
 
 /** Biến thể SKU (NEX-203). attributes ví dụ { color: 'Silver', storage: '256GB' } */
@@ -500,6 +504,28 @@ export interface CheckoutBody {
   selectedCartItemIds: string[]
   addressId: string
   paymentMethod: PaymentMethod
+}
+
+// ---- Seller: tạo phiên đấu giá (Sprint 3.2: NEX-303.1, FE-307) ----
+
+/** POST /auctions. Tên trường theo bảng auction.auctions trong kế hoạch BE, chờ Swagger xác nhận */
+export interface CreateAuctionBody {
+  productId: string
+  startPrice: number
+  bidStep: number
+  /** ISO time */
+  startTime: string
+  endTime: string
+}
+
+export interface CreatedAuction {
+  id: string
+  productId: string
+  status: AuctionStatus
+  startPrice: number
+  bidStep: number
+  startTime: string
+  endTime: string
 }
 
 /** 1 checkout session (tổng tiền, hạn giữ hàng 15 phút) gồm N đơn, mỗi shop 1 đơn */

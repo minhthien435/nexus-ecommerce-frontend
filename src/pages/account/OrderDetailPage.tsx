@@ -5,8 +5,9 @@ import Breadcrumb from '@/components/common/Breadcrumb'
 import ConfirmDialog from '@/components/common/ConfirmDialog'
 import EmptyState from '@/components/common/EmptyState'
 import Icon from '@/components/common/Icon'
+import SampleDataNote from '@/components/common/SampleDataNote'
 import { SectionError } from '@/components/common/Section'
-import { OrderItemRow, OrderStatusPill, PaymentHoldBanner, PayNowButton, SampleDataNote } from '@/components/orders/OrderParts'
+import { OrderItemRow, OrderStatusPill, PaymentHoldBanner, PayNowButton } from '@/components/orders/OrderParts'
 import { Button } from '@/components/ui/button'
 import { formatOrderDate, ORDER_FLOW } from '@/constants/orders'
 import { ROUTES } from '@/constants/routes'
@@ -68,7 +69,7 @@ export default function OrderDetailPage() {
   return (
     <main className="page-container flex flex-col gap-4 py-4 sm:py-6">
       <Breadcrumb items={crumbs} />
-      {isSampleData('orders') && <SampleDataNote />}
+      {isSampleData('orders') && <SampleDataNote subject="order" />}
 
       {order.error ? (
         <SectionError error={order.error} onRetry={order.reload} />

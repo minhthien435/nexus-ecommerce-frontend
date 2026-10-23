@@ -12,8 +12,9 @@ import * as catalogReal from './catalog.api'
 import * as landingReal from './landing.api'
 import * as ordersReal from './orders.api'
 import * as paymentsReal from './payments.api'
+import * as sellerReal from './seller.api'
 import * as usersReal from './users.api'
-import { isComingSoon } from './client/errors'
+import { isApiError, isComingSoon } from './client/errors'
 import * as adminMock from './mock/admin.mock'
 import * as authMock from './mock/auth.mock'
 import * as cartMock from './mock/cart.mock'
@@ -21,6 +22,7 @@ import * as catalogMock from './mock/catalog.mock'
 import * as landingMock from './mock/landing.mock'
 import * as ordersMock from './mock/orders.mock'
 import * as paymentsMock from './mock/payments.mock'
+import * as sellerMock from './mock/seller.mock'
 import * as usersMock from './mock/users.mock'
 
 export const API_MODE = import.meta.env.VITE_API_MODE === 'real' ? 'real' : 'mock'
@@ -33,9 +35,16 @@ const pick = <M extends object, R extends Partial<M>>(mock: M, real: R): M => (i
 // Module Sprint 3 mà BE đang làm dở: chạy real nhưng BE chưa có route (404 "Cannot GET ...", isComingSoon) thì
 // CHỈ KHI CHẠY DEV lấy dữ liệu mẫu từ mock, để vẫn làm và test được giao diện. Trang hiện nhãn "Sample data"
 // (isSampleData). Bản build không bao giờ thay dữ liệu thật bằng dữ liệu mẫu. BE xong thì tự gọi BE, không phải sửa gì.
-type SampleModule = 'orders' | 'payments'
+type SampleModule = 'orders' | 'payments' | 'auctions' | 'seller'
 const sampleModules = new Set<SampleModule>()
 export const isSampleData = (module: SampleModule) => sampleModules.has(module)
+
+// BE chưa làm tới: chưa có route (404 "Cannot GET ..."), hoặc chưa nhận tham số / trường mới
+// (400 "property sellerId should not exist" vì BE bật forbidNonWhitelisted)
+// (lý do nằm trong errors[] của envelope lỗi, rule "whitelistValidation")
+const isBackendNotReady = (error: unknown) =>
+  isComingSoon(error) ||
+  (isApiError(error) && error.statusCode === 400 && error.errors.some((e) => /should not exist/.test(e.message)))
 
 function withSampleFallback<M extends object, R extends Partial<M>>(module: SampleModule, mock: M, real: R): M {
   if (!isReal) return mock
@@ -48,7 +57,7 @@ function withSampleFallback<M extends object, R extends Partial<M>>(module: Samp
       try {
         return await realFn(...args)
       } catch (error) {
-        if (!import.meta.env.DEV || !isComingSoon(error)) throw error
+        if (!import.meta.env.DEV || !isBackendNotReady(error)) throw error
         if (!sampleModules.has(module)) console.info(`[api] ${module}: backend route not ready, using sample data (dev only)`)
         sampleModules.add(module)
         return mockFn(...args)
@@ -79,7 +88,9 @@ const clearCategories = <A extends unknown[], T>(fn: (...args: A) => Promise<T>)
 
 // Mục Live Auctions và thanh bên Auction Filters của Home cùng cần danh sách phiên LIVE: cùng tham số thì
 // dùng chung 1 lần gọi (nhớ 10 giây như danh mục). Lỗi thì không nhớ, lần sau gọi lại.
-const landingImpl = pick(landingMock, landingReal)
+// FE-308: GET /auctions BE làm ở Sprint 3.2; tới lúc đó khi chạy dev các khối đấu giá hiện phiên mẫu
+const auctionsImpl = withSampleFallback('auctions', { getAuctions: landingMock.getAuctions }, { getAuctions: landingReal.getAuctions })
+const landingImpl = { ...pick(landingMock, landingReal), getAuctions: auctionsImpl.getAuctions }
 const sharedAuctions = new Map<string, { at: number; promise: ReturnType<typeof landingImpl.getAuctions> }>()
 const getAuctions: typeof landingImpl.getAuctions = (params = {}) => {
   const key = JSON.stringify(params)
@@ -100,6 +111,7 @@ export const catalogApi = { ...catalogImpl, getCategories }
 export const usersApi = pick(usersMock, usersReal)
 export const ordersApi = withSampleFallback('orders', ordersMock, ordersReal)
 export const paymentsApi = withSampleFallback('payments', paymentsMock, paymentsReal)
+export const sellerApi = withSampleFallback('seller', sellerMock, sellerReal)
 const adminImpl = pick(adminMock, adminReal)
 export const adminApi = {
   ...adminImpl,

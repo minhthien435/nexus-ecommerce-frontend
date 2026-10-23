@@ -28,6 +28,11 @@ export const ROUTES = {
   },
 
   seller: '/seller',
+  sellerProducts: '/seller/products',
+  sellerAuctions: '/seller/auctions',
+  // FE-307: Seller tạo phiên đấu giá
+  sellerAuctionNew: '/seller/auctions/new',
+  sellerOrders: '/seller/orders',
   admin: '/admin',
   adminUsers: '/admin/users',
   adminCategories: '/admin/categories',

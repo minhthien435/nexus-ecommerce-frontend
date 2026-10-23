@@ -1,7 +1,8 @@
 import { useContext } from 'react'
-import { landingApi } from '@/api'
+import { isSampleData, landingApi } from '@/api'
 import AuctionCard from '@/components/auction/AuctionCard'
 import Badge from '@/components/common/Badge'
+import SampleDataNote from '@/components/common/SampleDataNote'
 import Section, { CardGrid, SectionEmpty, SectionError, SectionLink } from '@/components/common/Section'
 import { ProductCardSkeleton } from '@/components/product/ProductCard'
 import { ROUTES } from '@/constants/routes'
@@ -47,11 +48,14 @@ export default function LiveAuctionsSection() {
           message={filtered ? 'No live auctions match these filters.' : 'No live auctions right now. Check back soon!'}
         />
       ) : (
-        <CardGrid>
-          {items.map((auction) => (
-            <AuctionCard key={auction.id} auction={auction} onPlaceBid={placeBid} />
-          ))}
-        </CardGrid>
+        <>
+          {isSampleData('auctions') && <SampleDataNote subject="auction" className="mb-3" />}
+          <CardGrid>
+            {items.map((auction) => (
+              <AuctionCard key={auction.id} auction={auction} onPlaceBid={placeBid} />
+            ))}
+          </CardGrid>
+        </>
       )}
     </Section>
   )

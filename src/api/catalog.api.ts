@@ -119,6 +119,7 @@ function toProduct(raw: RawProduct): Product {
     // BE mới trả sellerId, chưa có tên shop / uy tín: shopName rỗng thì trang chi tiết ẩn thẻ người bán
     seller: raw.seller ?? { id: raw.sellerId ?? '', shopName: '', trustLevel: 'STANDARD', reputationScore: 0 },
     isFeatured: raw.isFeatured ?? false,
+    isAuctionEligible: raw.isAuctionEligible ?? false,
     isDeal: raw.isDeal ?? false,
     isNew: raw.isNew ?? false,
     dealSoldPercent: raw.dealSoldPercent ?? null,

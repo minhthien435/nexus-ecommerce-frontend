@@ -6,8 +6,9 @@ import Breadcrumb from '@/components/common/Breadcrumb'
 import ConfirmDialog from '@/components/common/ConfirmDialog'
 import EmptyState from '@/components/common/EmptyState'
 import Pagination from '@/components/common/Pagination'
+import SampleDataNote from '@/components/common/SampleDataNote'
 import { SectionError } from '@/components/common/Section'
-import { OrderItemRow, OrderStatusPill, PaymentHoldBanner, PayNowButton, SampleDataNote } from '@/components/orders/OrderParts'
+import { OrderItemRow, OrderStatusPill, PaymentHoldBanner, PayNowButton } from '@/components/orders/OrderParts'
 import { Button } from '@/components/ui/button'
 import { formatOrderDate, isOrderStatus, ORDER_TABS } from '@/constants/orders'
 import { ROUTES } from '@/constants/routes'
@@ -102,7 +103,7 @@ export default function OrdersPage() {
             </ul>
           </nav>
 
-          {isSampleData('orders') && <SampleDataNote />}
+          {isSampleData('orders') && <SampleDataNote subject="order" />}
 
           {orders.error ? (
             <SectionError error={orders.error} onRetry={orders.reload} />
