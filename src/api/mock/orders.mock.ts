@@ -1,0 +1,122 @@
+// Đơn hàng mẫu (cùng dạng orders.api.ts) để làm giao diện khi BE chưa xong NEX-301.
+// Giữ trong bộ nhớ: tải lại trang là về dữ liệu mẫu ban đầu. Không gắn với user (dùng được cả khi chạy real,
+// xem withSampleFallback trong api/index.ts).
+import type { CheckoutBody, CheckoutResult, Order, OrderQuery, OrderStatus, OrderStatusChange, Paginated, Product } from '@/types'
+import { ApiError } from '../client/errors'
+import seedProducts from './seed/products.json'
+import { paginate } from './query'
+import { mockDelay } from './store'
+
+const products = seedProducts as Product[]
+const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString()
+const minutesFromNow = (m: number) => new Date(Date.now() + m * 60_000).toISOString()
+
+const FLOW: OrderStatus[] = ['PENDING_PAYMENT', 'PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED']
+const ADDRESS = { recipientName: 'Nguyễn Văn An', recipientPhone: '0901234567', fullAddress: '23 Võ Văn Hát, Phường Long Phước, Thành phố Thủ Đức, Thành phố Hồ Chí Minh' }
+
+// Lịch sử từ lúc đặt tới trạng thái `status`, mỗi bước cách nhau tối đa `stepMinutes` (không vượt quá hiện tại)
+function historyUntil(status: OrderStatus, placedMinutesAgo: number, stepMinutes: number): OrderStatusChange[] {
+  const steps = status === 'CANCELLED' ? ['PENDING_PAYMENT', 'CANCELLED'] : FLOW.slice(0, FLOW.indexOf(status) + 1)
+  const step = Math.min(stepMinutes, placedMinutesAgo / steps.length)
+  return steps.map((s, i) => ({
+    status: s as OrderStatus,
+    previousStatus: i === 0 ? null : (steps[i - 1] as OrderStatus),
+    reason: s === 'CANCELLED' ? 'Payment window expired' : null,
+    changedAt: minutesAgo(placedMinutesAgo - i * step),
+  }))
+}
+
+function makeOrder(n: number, status: OrderStatus, productIndexes: number[], placedMinutesAgo: number, stepMinutes = 60 * 24): Order {
+  const items = productIndexes.map((pi, i) => {
+    const p = products[pi % products.length]
+    const quantity = i === 0 ? 1 : 2
+    return { id: `oi-${n}-${i}`, skuId: `sku-${p.id}`, productName: p.name, variant: '', imageUrl: p.imageUrl, unitPrice: p.price, quantity, lineTotal: p.price * quantity }
+  })
+  const subtotal = items.reduce((sum, i) => sum + i.lineTotal, 0)
+  const shippingFee = subtotal >= 500_000 ? 0 : 30_000
+  const first = products[productIndexes[0] % products.length]
+  return {
+    id: `ord-${n}`,
+    // Dạng mã đơn theo biên bản FE-BE 23/10: ORD-123456-ABCD
+    orderCode: `ORD-${String(482100 + n)}-${['KQZT', 'MBXA', 'PLRV', 'HDUE', 'WSCN', 'TJGY', 'FAOB', 'NXEL'][n % 8]}`,
+    sellerId: first.seller.id,
+    shopName: first.seller.shopName,
+    status,
+    paymentMethod: n % 3 === 0 ? 'COD' : 'STRIPE',
+    items,
+    itemsCount: items.reduce((sum, i) => sum + i.quantity, 0),
+    subtotal,
+    shippingFee,
+    totalAmount: subtotal + shippingFee,
+    currency: 'VND',
+    shippingAddress: ADDRESS,
+    holdExpiresAt: status === 'PENDING_PAYMENT' ? minutesFromNow(12) : null,
+    createdAt: minutesAgo(placedMinutesAgo),
+    history: historyUntil(status, placedMinutesAgo, stepMinutes),
+  }
+}
+
+let orders: Order[] = [
+  makeOrder(1, 'PENDING_PAYMENT', [0, 1], 3, 1),
+  makeOrder(2, 'SHIPPED', [2], 60 * 30),
+  makeOrder(3, 'PAID', [3, 4], 60 * 5, 10),
+  makeOrder(4, 'DELIVERED', [5], 60 * 24 * 6),
+  makeOrder(5, 'PROCESSING', [6, 7], 60 * 20, 60 * 8),
+  makeOrder(6, 'CANCELLED', [8], 60 * 24 * 2, 15),
+  makeOrder(7, 'DELIVERED', [9, 10], 60 * 24 * 12),
+]
+
+const notFound = () => new ApiError({ statusCode: 404, errorCode: 'NOT_FOUND', message: 'We could not find this order.' })
+
+export async function listOrders({ page = 1, limit = 10, status }: OrderQuery = {}): Promise<Paginated<Order>> {
+  await mockDelay()
+  // Danh sách không kèm lịch sử (giống BE thường làm), mới nhất trước
+  const list = orders
+    .filter((o) => !status || o.status === status)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map((o) => ({ ...o, history: [] }))
+  return paginate(list, { page, limit })
+}
+
+export async function getOrder(id: string): Promise<Order> {
+  await mockDelay()
+  const order = orders.find((o) => o.id === id)
+  if (!order) throw notFound()
+  return order
+}
+
+export async function cancelOrder(id: string): Promise<Order | null> {
+  await mockDelay()
+  const order = orders.find((o) => o.id === id)
+  if (!order) throw notFound()
+  if (order.status !== 'PENDING_PAYMENT') {
+    throw new ApiError({ statusCode: 409, errorCode: 'ORDER_NOT_CANCELLABLE', message: 'Only orders waiting for payment can be cancelled.' })
+  }
+  const cancelled: Order = {
+    ...order,
+    status: 'CANCELLED',
+    holdExpiresAt: null,
+    history: [...order.history, { status: 'CANCELLED', previousStatus: order.status, reason: 'Cancelled by buyer', changedAt: new Date().toISOString() }],
+  }
+  orders = orders.map((o) => (o.id === id ? cancelled : o))
+  return cancelled
+}
+
+// Đặt hàng mẫu: mỗi món đã chọn thành 1 món trong 1 đơn chờ thanh toán (mock không có giỏ phía server).
+// Response giống BE: đơn chỉ có itemsCount, không kèm danh sách món
+export async function checkout(body: CheckoutBody): Promise<CheckoutResult> {
+  await mockDelay()
+  const n = orders.length + 1
+  const lines = Math.max(1, body.selectedCartItemIds.length)
+  const order = { ...makeOrder(n, 'PENDING_PAYMENT', Array.from({ length: lines }, (_, i) => n + i), 0, 1), paymentMethod: body.paymentMethod }
+  orders = [order, ...orders]
+  return {
+    checkoutSessionId: `cs-${n}`,
+    status: 'INITIATED',
+    expiresAt: order.holdExpiresAt,
+    paymentMethod: body.paymentMethod,
+    totalAmount: order.totalAmount,
+    currency: 'VND',
+    orders: [{ ...order, items: [], history: [] }],
+  }
+}

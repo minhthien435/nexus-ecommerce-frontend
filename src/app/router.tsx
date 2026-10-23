@@ -15,6 +15,8 @@ import RouteErrorPage from '@/pages/errors/RouteErrorPage'
 import HomePage from '@/pages/home/HomePage'
 import LandingPage from '@/pages/landing/LandingPage'
 import CartPage from '@/pages/cart/CartPage'
+import OrderDetailPage from '@/pages/account/OrderDetailPage'
+import OrdersPage from '@/pages/account/OrdersPage'
 import ProfilePage from '@/pages/account/ProfilePage'
 import ProductDetailPage from '@/pages/catalog/ProductDetailPage'
 import SearchPage from '@/pages/catalog/SearchPage'
@@ -40,7 +42,7 @@ const PROTECTED_GROUPS: { roles?: readonly Role[]; paths: string[] }[] = [
   // Mọi role đã đăng nhập (PROFILE.*, ORDER.VIEW/LIST, NOTIFICATION.VIEW có đủ 4 cột trong SRS)
   { paths: ['/account/*'] },
   // CHECKOUT.START chỉ dành cho Buyer (SRS §2.7)
-  { roles: [ROLES.BUYER], paths: [ROUTES.checkout] },
+  { roles: [ROLES.BUYER], paths: [ROUTES.checkout, ROUTES.checkoutPayment, ROUTES.checkoutResult] },
   // PRODUCT.CREATE, AUCTION.CREATE thuộc Admin và Seller
   { roles: [ROLES.SELLER, ROLES.ADMIN], paths: [`${ROUTES.seller}/*`] },
   // EVENT_LOG.VIEW, USER.LIST thuộc Admin và Support Staff
@@ -65,7 +67,14 @@ export const router = createBrowserRouter([
       { path: ROUTES.product(':slug'), element: <ProductDetailPage /> },
       ...PLANNED_PATHS.map((path) => ({ path, element: <ComingSoonPage /> })),
       // Trang thật cần đăng nhập (mọi role). Khai báo trước nhóm '/account/*' bên dưới
-      { element: <ProtectedRoute />, children: [{ path: ROUTES.account.profile, element: <ProfilePage /> }] },
+      {
+        element: <ProtectedRoute />,
+        children: [
+          { path: ROUTES.account.profile, element: <ProfilePage /> },
+          { path: ROUTES.account.orders, element: <OrdersPage /> },
+          { path: ROUTES.account.order(':id'), element: <OrderDetailPage /> },
+        ],
+      },
       ...PROTECTED_GROUPS.map(({ roles, paths }) => ({
         element: <ProtectedRoute roles={roles} />,
         children: paths.map((path) => ({ path, element: <ComingSoonPage /> })),

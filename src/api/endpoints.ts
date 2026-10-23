@@ -35,14 +35,24 @@ export const ENDPOINTS = {
     item: (skuId: string) => `/commerce/cart/items/${skuId}`,
   },
 
+  // Sprint 3.1 (kế hoạch BE 23/10, mục 4.1)
   orders: {
     checkout: '/commerce/orders/checkout',
+    list: '/commerce/orders',
+    detail: (id: string) => `/commerce/orders/${id}`,
+    cancel: (id: string) => `/commerce/orders/${id}/cancel`,
   },
 
+  payments: {
+    stripeIntent: '/commerce/payments/stripe/create-intent',
+  },
+
+  // Sprint 3.2 (kế hoạch BE 23/10, mục 4.1): đổi từ /auction/sessions sang /auctions
   auction: {
-    sessions: '/auction/sessions',
-    session: (sessionId: string) => `/auction/sessions/${sessionId}`,
-    bids: (sessionId: string) => `/auction/sessions/${sessionId}/bids`,
+    list: '/auctions',
+    detail: (id: string) => `/auctions/${id}`,
+    create: '/auctions',
+    bids: (id: string) => `/auctions/${id}/bids`,
   },
 
   fulfillment: {

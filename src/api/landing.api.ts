@@ -12,9 +12,9 @@ import type { GetAuctionsParams, GetFeaturedProductsParams } from './mock/landin
 
 const toList = <T>({ data, meta }: ApiEnvelope<T[]>): Paginated<T> => ({ items: data, meta: meta as PaginationMeta })
 
-// API doc §5.2. Lưu ý: kế hoạch BMAD dùng trạng thái ACTIVE thay cho LIVE, cần BE chốt.
+// GET /auctions (kế hoạch BE Sprint 3.2, mục 4.1; trước là /auction/sessions). BE làm xong ở tuần 2, tới lúc đó vẫn 404 → Coming soon.
 export async function getAuctions({ status = 'LIVE', page = 1, limit = 10, sort }: GetAuctionsParams = {}) {
-  return toList(await http.get<Auction[]>(ENDPOINTS.auction.sessions, { params: { status, page, limit, sort }, auth: false }))
+  return toList(await http.get<Auction[]>(ENDPOINTS.auction.list, { params: { status, page, limit, sort }, auth: false }))
 }
 
 // API doc §4.1. NEX-202 chỉ có sort newest / price_asc / price_desc, chưa có "phổ biến" nên dùng thứ tự mặc định của BE.

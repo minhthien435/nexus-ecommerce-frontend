@@ -1,0 +1,201 @@
+// Đơn hàng gọi BE thật (Sprint 3.1: NEX-301.1, NEX-301.2). Mọi API cần đăng nhập (Bearer, http tự gắn).
+// Dạng dữ liệu theo biên bản thống nhất FE-BE Sprint 3 (23/10): checkout trả checkoutSessionId + orders[] với
+// orderNumber, total, paymentDeadlineAt, itemsCount. Chi tiết đơn / lịch sử chưa có mẫu: đoán theo bảng commerce.*,
+// có Swagger (/api/docs) thì đối chiếu lại. Mọi chỗ đổi dữ liệu BE → FE nằm ở toOrder / toPage.
+import type {
+  ApiEnvelope,
+  CheckoutBody,
+  CheckoutResult,
+  Order,
+  OrderItem,
+  OrderQuery,
+  OrderShippingAddress,
+  OrderStatus,
+  OrderStatusChange,
+  Paginated,
+  PaginationMeta,
+  PaymentMethod,
+} from '@/types'
+import { http } from './client/http'
+import { ENDPOINTS } from './endpoints'
+
+type Money = number | string | null | undefined
+
+interface RawOrderItem {
+  id?: string
+  skuId?: string
+  productNameSnapshot?: string
+  productName?: string
+  skuAttributesSnapshot?: Record<string, string> | null
+  imageUrl?: string | null
+  unitPrice?: Money
+  quantity?: number
+  lineTotal?: Money
+}
+
+interface RawStatusChange {
+  newStatus?: OrderStatus
+  status?: OrderStatus
+  previousStatus?: OrderStatus | null
+  reason?: string | null
+  createdAt?: string
+  changedAt?: string
+}
+
+interface RawAddress {
+  recipientName?: string
+  recipientPhone?: string
+  fullAddress?: string
+  addressLine?: string
+}
+
+interface RawOrder {
+  id: string
+  /** Biên bản 23/10: "ORD-123456-ABCD" */
+  orderNumber?: string
+  orderCode?: string
+  sellerId?: string
+  shopName?: string
+  seller?: { shopName?: string } | null
+  status: OrderStatus
+  paymentMethod?: PaymentMethod | null
+  items?: RawOrderItem[]
+  itemsCount?: number
+  subtotal?: Money
+  shippingFee?: Money
+  /** Biên bản 23/10 dùng `total`; giữ totalAmount phòng khi chi tiết đơn đặt tên khác */
+  total?: Money
+  totalAmount?: Money
+  currency?: string
+  shippingAddress?: RawAddress | null
+  /** Biên bản 23/10: hạn thanh toán (giữ hàng 15 phút) */
+  paymentDeadlineAt?: string | null
+  holdExpiresAt?: string | null
+  createdAt?: string
+  statusHistory?: RawStatusChange[]
+  history?: RawStatusChange[]
+}
+
+const toNumber = (value: Money) => Number(value ?? 0)
+
+// Biến thể "default" (sản phẩm chỉ có 1 SKU) thì không hiện
+const variantOf = (attributes: Record<string, string> | null | undefined) =>
+  Object.values(attributes ?? {})
+    .filter((v) => v && v.trim().toLowerCase() !== 'default')
+    .join(' / ')
+
+function toOrderItem(raw: RawOrderItem): OrderItem {
+  const unitPrice = toNumber(raw.unitPrice)
+  const quantity = raw.quantity ?? 1
+  return {
+    id: raw.id ?? raw.skuId ?? '',
+    skuId: raw.skuId ?? '',
+    productName: raw.productNameSnapshot ?? raw.productName ?? 'Product',
+    variant: variantOf(raw.skuAttributesSnapshot),
+    imageUrl: raw.imageUrl ?? '',
+    unitPrice,
+    quantity,
+    lineTotal: raw.lineTotal != null ? toNumber(raw.lineTotal) : unitPrice * quantity,
+  }
+}
+
+const toStatusChange = (raw: RawStatusChange): OrderStatusChange => ({
+  status: (raw.newStatus ?? raw.status)!,
+  previousStatus: raw.previousStatus ?? null,
+  reason: raw.reason ?? null,
+  changedAt: raw.changedAt ?? raw.createdAt ?? '',
+})
+
+const toAddress = (raw: RawAddress | null | undefined): OrderShippingAddress | null =>
+  raw
+    ? { recipientName: raw.recipientName ?? '', recipientPhone: raw.recipientPhone ?? '', fullAddress: raw.fullAddress ?? raw.addressLine ?? '' }
+    : null
+
+export function toOrder(raw: RawOrder): Order {
+  const items = (raw.items ?? []).map(toOrderItem)
+  const subtotal = raw.subtotal != null ? toNumber(raw.subtotal) : items.reduce((sum, i) => sum + i.lineTotal, 0)
+  const shippingFee = toNumber(raw.shippingFee)
+  const total = raw.total ?? raw.totalAmount
+  return {
+    id: raw.id,
+    orderCode: raw.orderNumber ?? raw.orderCode ?? raw.id,
+    sellerId: raw.sellerId ?? '',
+    shopName: raw.shopName ?? raw.seller?.shopName ?? '',
+    status: raw.status,
+    paymentMethod: raw.paymentMethod ?? null,
+    items,
+    itemsCount: raw.itemsCount ?? items.reduce((sum, i) => sum + i.quantity, 0),
+    subtotal,
+    shippingFee,
+    totalAmount: total != null ? toNumber(total) : subtotal + shippingFee,
+    currency: raw.currency,
+    shippingAddress: toAddress(raw.shippingAddress),
+    holdExpiresAt: raw.status === 'PENDING_PAYMENT' ? (raw.paymentDeadlineAt ?? raw.holdExpiresAt ?? null) : null,
+    createdAt: raw.createdAt ?? '',
+    history: (raw.statusHistory ?? raw.history ?? []).map(toStatusChange),
+  }
+}
+
+// Danh sách có thể theo envelope chuẩn (data = mảng, meta riêng) hoặc kiểu admin ({ items, page, total... } trong data)
+type RawPage = RawOrder[] | { items: RawOrder[]; page: number; limit: number; total: number; totalPages: number }
+
+function toPage({ data, meta }: ApiEnvelope<RawPage>, page: number, limit: number): Paginated<Order> {
+  if (Array.isArray(data)) {
+    const m = (meta ?? {}) as Partial<PaginationMeta>
+    const totalPages = m.totalPages ?? 1
+    const current = m.page ?? page
+    return {
+      items: data.map(toOrder),
+      meta: { page: current, limit: m.limit ?? limit, totalItems: m.totalItems ?? data.length, totalPages, hasNextPage: current < totalPages, hasPrevPage: current > 1 },
+    }
+  }
+  const totalPages = data.totalPages || 1
+  return {
+    items: data.items.map(toOrder),
+    meta: { page: data.page, limit: data.limit, totalItems: data.total, totalPages, hasNextPage: data.page < totalPages, hasPrevPage: data.page > 1 },
+  }
+}
+
+// GET /commerce/orders?page&limit&status
+export async function listOrders({ page = 1, limit = 10, status }: OrderQuery = {}): Promise<Paginated<Order>> {
+  const envelope = await http.get<RawPage>(ENDPOINTS.orders.list, { params: { page, limit, status } })
+  return toPage(envelope, page, limit)
+}
+
+// GET /commerce/orders/:id (kèm lịch sử trạng thái)
+export async function getOrder(id: string): Promise<Order> {
+  const { data } = await http.get<RawOrder>(ENDPOINTS.orders.detail(id))
+  return toOrder(data)
+}
+
+// PATCH /commerce/orders/:id/cancel: chỉ khi PENDING_PAYMENT. BE không trả đơn mới thì trả null, trang tự đổi trạng thái
+export async function cancelOrder(id: string): Promise<Order | null> {
+  const { data } = await http.patch<RawOrder | null>(ENDPOINTS.orders.cancel(id))
+  return data && typeof data === 'object' && 'status' in data ? toOrder(data) : null
+}
+
+interface RawCheckoutSession {
+  checkoutSessionId: string
+  status?: string
+  expiresAt?: string | null
+  paymentMethod?: PaymentMethod | null
+  totalAmount?: Money
+  currency?: string
+  orders?: RawOrder[]
+}
+
+// POST /commerce/orders/checkout (FE-301 dùng). 1 checkout session (tổng tiền, hạn 15 phút) + mỗi shop 1 đơn.
+// Đơn trong response chỉ có itemsCount, không kèm danh sách món.
+export async function checkout(body: CheckoutBody): Promise<CheckoutResult> {
+  const { data } = await http.post<RawCheckoutSession>(ENDPOINTS.orders.checkout, body)
+  const orders = (data.orders ?? []).map(toOrder)
+  return {
+    checkoutSessionId: data.checkoutSessionId,
+    status: data.status ?? '',
+    expiresAt: data.expiresAt ?? null,
+    paymentMethod: data.paymentMethod ?? null,
+    totalAmount: data.totalAmount != null ? toNumber(data.totalAmount) : orders.reduce((sum, o) => sum + o.totalAmount, 0),
+    currency: data.currency,
+    orders,
+  }
+}

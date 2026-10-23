@@ -16,9 +16,13 @@ export const ROUTES = {
   cart: '/cart',
   shop: (id: string) => `/shop/${id}`,
   checkout: '/checkout',
+  // FE-302 (Nguyên): trả tiền đơn chờ thanh toán, kết quả thanh toán. Chưa làm thì hiện Coming soon
+  checkoutPayment: '/checkout/payment',
+  checkoutResult: '/checkout/result',
 
   account: {
     orders: '/account/orders',
+    order: (id: string) => `/account/orders/${id}`,
     profile: '/account/profile',
     notifications: '/account/notifications',
   },

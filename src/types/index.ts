@@ -431,3 +431,85 @@ export interface GuestCartItem {
   skuId: string
   quantity: number
 }
+
+// ---- Đơn hàng (Sprint 3.1: NEX-301.1 checkout, NEX-301.2 máy trạng thái, NEX-302 Stripe) ----
+
+/** Máy trạng thái đơn hàng (BR-04): PENDING_PAYMENT → PAID → PROCESSING → SHIPPED → DELIVERED; chưa trả thì huỷ được */
+export type OrderStatus = 'PENDING_PAYMENT' | 'PAID' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'
+export type PaymentMethod = 'STRIPE' | 'COD'
+
+/** Món trong đơn: tên, biến thể, giá là bản chụp lúc mua (không đổi khi sản phẩm bị sửa sau này) */
+export interface OrderItem {
+  id: string
+  skuId: string
+  productName: string
+  /** "Black / 128GB"; rỗng nếu chỉ có biến thể mặc định */
+  variant: string
+  imageUrl: string
+  unitPrice: number
+  quantity: number
+  lineTotal: number
+}
+
+/** Một dòng trong commerce.order_status_history */
+export interface OrderStatusChange {
+  status: OrderStatus
+  previousStatus: OrderStatus | null
+  reason: string | null
+  changedAt: string
+}
+
+/** Địa chỉ giao hàng chụp lại lúc đặt (commerce.orders.shipping_address JSONB) */
+export interface OrderShippingAddress {
+  recipientName: string
+  recipientPhone: string
+  /** Địa chỉ đầy đủ đã ghép tên phường / quận / tỉnh */
+  fullAddress: string
+}
+
+export interface Order {
+  id: string
+  orderCode: string
+  sellerId: string
+  /** BE chưa trả tên shop thì rỗng */
+  shopName: string
+  status: OrderStatus
+  paymentMethod: PaymentMethod | null
+  /** Có thể rỗng (response checkout chỉ trả itemsCount); xem đủ món ở GET /commerce/orders/:id */
+  items: OrderItem[]
+  itemsCount: number
+  subtotal: number
+  shippingFee: number
+  totalAmount: number
+  currency?: string
+  shippingAddress: OrderShippingAddress | null
+  /** Hết hạn giữ hàng 15 phút (chỉ có khi đang PENDING_PAYMENT) */
+  holdExpiresAt: string | null
+  createdAt: string
+  /** Lịch sử trạng thái, cũ trước mới sau. Danh sách đơn có thể không kèm (mảng rỗng) */
+  history: OrderStatusChange[]
+}
+
+export interface OrderQuery extends PageParams {
+  status?: OrderStatus
+}
+
+/** POST /commerce/orders/checkout (NEX-301.1, chốt ở biên bản FE-BE 23/10) */
+export interface CheckoutBody {
+  /** id dòng trong giỏ (cart items[].id), không phải skuId. Bỏ trống thì BE checkout cả giỏ */
+  selectedCartItemIds: string[]
+  addressId: string
+  paymentMethod: PaymentMethod
+}
+
+/** 1 checkout session (tổng tiền, hạn giữ hàng 15 phút) gồm N đơn, mỗi shop 1 đơn */
+export interface CheckoutResult {
+  checkoutSessionId: string
+  /** Trạng thái phiên, ví dụ "INITIATED" */
+  status: string
+  expiresAt: string | null
+  paymentMethod: PaymentMethod | null
+  totalAmount: number
+  currency?: string
+  orders: Order[]
+}

@@ -1,0 +1,275 @@
+import { useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { isApiError, isSampleData, ordersApi, toApiError } from '@/api'
+import Breadcrumb from '@/components/common/Breadcrumb'
+import ConfirmDialog from '@/components/common/ConfirmDialog'
+import EmptyState from '@/components/common/EmptyState'
+import Icon from '@/components/common/Icon'
+import { SectionError } from '@/components/common/Section'
+import { OrderItemRow, OrderStatusPill, PaymentHoldBanner, PayNowButton, SampleDataNote } from '@/components/orders/OrderParts'
+import { Button } from '@/components/ui/button'
+import { formatOrderDate, ORDER_FLOW } from '@/constants/orders'
+import { ROUTES } from '@/constants/routes'
+import { useAsync } from '@/hooks/useAsync'
+import { useToast } from '@/hooks/useToast'
+import { cn } from '@/lib/utils'
+import { formatMoney } from '@/utils/format'
+import type { Order, OrderStatusChange } from '@/types'
+
+// /account/orders/:id (FE-304): chi tiết đơn, dòng thời gian trạng thái, huỷ khi chưa thanh toán.
+// Stitch: nexus_order_detail_tracking_management. Chỉ 1 request GET /commerce/orders/:id; huỷ xong dùng luôn response.
+export default function OrderDetailPage() {
+  const { id = '' } = useParams()
+  const { showToast } = useToast()
+  const order = useAsync(() => ordersApi.getOrder(id), [id])
+  const [confirmCancel, setConfirmCancel] = useState(false)
+
+  const cancel = async () => {
+    const current = order.data
+    if (!current) return
+    try {
+      const updated = await ordersApi.cancelOrder(current.id)
+      // BE không trả đơn mới: tự đổi trạng thái và thêm 1 dòng lịch sử, không GET lại
+      const change: OrderStatusChange = { status: 'CANCELLED', previousStatus: current.status, reason: 'Cancelled by buyer', changedAt: new Date().toISOString() }
+      order.setData(() => updated ?? { ...current, status: 'CANCELLED', holdExpiresAt: null, history: [...current.history, change] })
+      showToast({ type: 'success', title: 'Order cancelled', message: `Order #${current.orderCode}` })
+    } catch (e) {
+      showToast({ type: 'error', title: 'Could not cancel the order', message: toApiError(e).message })
+      throw e
+    }
+  }
+
+  const data = order.data
+  const crumbs = [
+    { label: 'Home', to: ROUTES.home },
+    { label: 'My account', to: ROUTES.account.profile },
+    { label: 'My orders', to: ROUTES.account.orders },
+    { label: data ? `Order #${data.orderCode}` : 'Order' },
+  ]
+
+  if (order.error && isApiError(order.error) && order.error.statusCode === 404) {
+    return (
+      <main className="page-container flex flex-col gap-4 py-4 sm:py-6">
+        <Breadcrumb items={crumbs} />
+        <EmptyState
+          icon="receipt_long"
+          title="Order not found"
+          description="This order does not exist or belongs to another account."
+          action={
+            <Button asChild>
+              <Link to={ROUTES.account.orders}>Back to my orders</Link>
+            </Button>
+          }
+        />
+      </main>
+    )
+  }
+
+  return (
+    <main className="page-container flex flex-col gap-4 py-4 sm:py-6">
+      <Breadcrumb items={crumbs} />
+      {isSampleData('orders') && <SampleDataNote />}
+
+      {order.error ? (
+        <SectionError error={order.error} onRetry={order.reload} />
+      ) : !data ? (
+        <DetailSkeleton />
+      ) : (
+        <>
+          <OrderHeader order={data} onCancel={() => setConfirmCancel(true)} />
+          <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
+            <StatusTimeline order={data} />
+            <div className="flex min-w-0 flex-col gap-4">
+              <ItemsCard order={data} />
+              <PriceCard order={data} />
+              <DeliveryCard order={data} />
+            </div>
+          </div>
+        </>
+      )}
+
+      <ConfirmDialog
+        open={confirmCancel}
+        onOpenChange={setConfirmCancel}
+        title="Cancel this order?"
+        description={data ? `Order #${data.orderCode} (${formatMoney(data.totalAmount)}) will be cancelled and the items released.` : undefined}
+        confirmLabel="Cancel order"
+        destructive
+        onConfirm={cancel}
+      />
+    </main>
+  )
+}
+
+const CARD = 'rounded border border-line bg-surface'
+
+function OrderHeader({ order, onCancel }: { order: Order; onCancel: () => void }) {
+  const pending = order.status === 'PENDING_PAYMENT'
+  return (
+    <header className={cn(CARD, 'overflow-hidden')}>
+      <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:p-6">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="m-0 text-xl font-semibold sm:text-2xl">Order #{order.orderCode}</h1>
+            <OrderStatusPill status={order.status} />
+          </div>
+          <p className="m-0 text-[13px] text-muted">
+            Placed <span className="text-ink">{formatOrderDate(order.createdAt)}</span>
+            {order.paymentMethod && (
+              <>
+                {' · '}Payment <span className="text-ink">{order.paymentMethod === 'COD' ? 'Cash on delivery' : 'Card (Stripe)'}</span>
+              </>
+            )}
+          </p>
+        </div>
+        {pending && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={onCancel}>
+              <Icon name="cancel" className="text-[18px]" />
+              Cancel order
+            </Button>
+            {order.paymentMethod !== 'COD' && <PayNowButton order={order} size="default" />}
+          </div>
+        )}
+      </div>
+      {pending && <PaymentHoldBanner holdExpiresAt={order.holdExpiresAt} className="border-t border-line" />}
+    </header>
+  )
+}
+
+// Dòng thời gian theo máy trạng thái. Đơn huỷ: hiện các bước đã qua rồi bước "Cancelled" kèm lý do.
+function StatusTimeline({ order }: { order: Order }) {
+  const timeOf = (status: string) => order.history.find((h) => h.status === status)?.changedAt
+  const cancelled = order.status === 'CANCELLED'
+  const cancelEntry = order.history.find((h) => h.status === 'CANCELLED')
+  const currentIndex = ORDER_FLOW.findIndex((s) => s.status === order.status)
+  // Đơn huỷ: chỉ các bước đã thật sự qua (có trong lịch sử), ít nhất là "Order placed"
+  const steps = cancelled ? ORDER_FLOW.filter((s, i) => i === 0 || timeOf(s.status)) : ORDER_FLOW
+
+  return (
+    <section aria-labelledby="timeline-title" className={cn(CARD, 'p-4 sm:p-6')}>
+      <h2 id="timeline-title" className="m-0 flex items-center gap-2 text-lg font-semibold">
+        <Icon name="local_shipping" className="text-[22px] text-action" />
+        Order status
+      </h2>
+      <ol className="m-0 mt-4 list-none p-0">
+        {steps.map((step, i) => {
+          const state = cancelled ? 'done' : i < currentIndex ? 'done' : i === currentIndex ? 'current' : 'upcoming'
+          const time = timeOf(step.status)
+          const isLast = i === steps.length - 1 && !cancelled
+          return (
+            <TimelineStep key={step.status} state={state} title={step.title} time={time} hint={state === 'upcoming' ? undefined : step.hint} isLast={isLast} />
+          )
+        })}
+        {cancelled && (
+          <TimelineStep state="cancelled" title="Cancelled" time={cancelEntry?.changedAt} hint={cancelEntry?.reason ?? undefined} isLast />
+        )}
+      </ol>
+    </section>
+  )
+}
+
+type StepState = 'done' | 'current' | 'upcoming' | 'cancelled'
+
+function TimelineStep({ state, title, time, hint, isLast }: { state: StepState; title: string; time?: string; hint?: string; isLast: boolean }) {
+  const dot = {
+    done: 'bg-success text-white',
+    current: 'bg-action text-white ring-4 ring-brand-tint',
+    upcoming: 'border-2 border-line bg-surface text-muted',
+    cancelled: 'bg-danger text-white',
+  }[state]
+  const icon = { done: 'check', current: 'radio_button_checked', upcoming: '', cancelled: 'close' }[state]
+  return (
+    <li className="relative flex gap-3 pb-5 last:pb-0" aria-current={state === 'current' ? 'step' : undefined}>
+      {!isLast && <span className={cn('absolute top-7 bottom-0 left-[13px] w-0.5', state === 'done' ? 'bg-success/50' : 'bg-line')} aria-hidden="true" />}
+      <span className={cn('relative flex size-7 shrink-0 items-center justify-center rounded-full', dot)} aria-hidden="true">
+        {icon && <Icon name={icon} className="text-[16px]" />}
+      </span>
+      <div className="flex min-w-0 flex-col gap-0.5 pt-0.5">
+        <p className={cn('m-0 text-sm font-semibold', state === 'upcoming' && 'font-normal text-muted', state === 'current' && 'text-action', state === 'cancelled' && 'text-danger')}>
+          {title}
+        </p>
+        {time && <p className="m-0 text-xs text-muted tabular-nums">{formatOrderDate(time)}</p>}
+        {hint && <p className="m-0 text-[13px] text-muted">{hint}</p>}
+      </div>
+    </li>
+  )
+}
+
+function ItemsCard({ order }: { order: Order }) {
+  return (
+    <section aria-labelledby="items-title" className={CARD}>
+      <h2 id="items-title" className="m-0 flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 text-base font-semibold sm:px-6">
+        <Icon name="storefront" className="text-[20px] text-action" />
+        {order.shopName ? `Seller: ${order.shopName}` : 'Items'}
+        <span className="text-[13px] font-normal text-muted">
+          · {order.items.length} item{order.items.length === 1 ? '' : 's'}
+        </span>
+      </h2>
+      <ul className="m-0 list-none divide-y divide-line p-4 sm:px-6">
+        {order.items.map((item) => (
+          <OrderItemRow key={item.id} item={item} />
+        ))}
+      </ul>
+      <p className="m-0 border-t border-line px-4 py-2.5 text-xs text-muted sm:px-6">Prices are the ones at the time you ordered.</p>
+    </section>
+  )
+}
+
+function PriceCard({ order }: { order: Order }) {
+  const count = order.items.reduce((sum, i) => sum + i.quantity, 0)
+  return (
+    <section aria-labelledby="price-title" className={cn(CARD, 'p-4 sm:p-6')}>
+      <h2 id="price-title" className="m-0 flex items-center gap-2 text-base font-semibold">
+        <Icon name="receipt_long" className="text-[20px] text-action" />
+        Payment summary
+      </h2>
+      {/* gap-x-0 + pl-4 ở cột tiền: đường kẻ trên dòng Total liền một mạch */}
+      <dl className="m-0 mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-y-2 text-sm">
+        <dt className="text-muted">Items subtotal ({count})</dt>
+        <dd className="m-0 pl-4 text-right tabular-nums">{formatMoney(order.subtotal)}</dd>
+        <dt className="text-muted">Shipping fee</dt>
+        <dd className="m-0 pl-4 text-right tabular-nums">{order.shippingFee > 0 ? formatMoney(order.shippingFee) : <span className="text-success">Free</span>}</dd>
+        <dt className="border-t border-line pt-3 text-base font-semibold">Total</dt>
+        <dd className="m-0 border-t border-line pt-3 pl-4 text-right text-xl font-bold text-price tabular-nums">{formatMoney(order.totalAmount)}</dd>
+      </dl>
+    </section>
+  )
+}
+
+function DeliveryCard({ order }: { order: Order }) {
+  const address = order.shippingAddress
+  return (
+    <section aria-labelledby="delivery-title" className={cn(CARD, 'p-4 sm:p-6')}>
+      <h2 id="delivery-title" className="m-0 flex items-center gap-2 text-base font-semibold">
+        <Icon name="location_on" className="text-[20px] text-action" />
+        Delivery address
+      </h2>
+      {address ? (
+        <div className="mt-3 flex flex-col gap-0.5 text-sm">
+          <p className="m-0 font-semibold">
+            {address.recipientName} <span className="font-normal text-muted">{address.recipientPhone}</span>
+          </p>
+          <p className="m-0 text-ink">{address.fullAddress}</p>
+        </div>
+      ) : (
+        <p className="m-0 mt-3 text-sm text-muted">No delivery address on this order.</p>
+      )}
+    </section>
+  )
+}
+
+function DetailSkeleton() {
+  return (
+    <div className="flex flex-col gap-4" aria-hidden="true">
+      <div className={cn(CARD, 'flex flex-col gap-2 p-6')}>
+        <div className="skeleton h-6 w-1/3" />
+        <div className="skeleton h-4 w-1/2" />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
+        <div className="skeleton h-72" />
+        <div className="skeleton h-72" />
+      </div>
+    </div>
+  )
+}
