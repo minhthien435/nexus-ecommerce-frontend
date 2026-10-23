@@ -70,7 +70,7 @@ export function OrderItemRow({ item, compact = false }: { item: OrderItem; compa
 export function PayNowButton({ order, size = 'sm' }: { order: Order; size?: 'sm' | 'default' }) {
   return (
     <Button asChild size={size}>
-      <Link to={`${ROUTES.checkoutPayment}?orderId=${encodeURIComponent(order.id)}`}>
+      <Link to={`${ROUTES.checkoutPayment}?orderId=${encodeURIComponent(order.id)}&amount=${order.totalAmount}`}>
         <Icon name="credit_card" className="text-[18px]" />
         Pay now · {formatMoney(order.totalAmount)}
       </Link>

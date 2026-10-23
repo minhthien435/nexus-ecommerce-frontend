@@ -39,7 +39,7 @@ function isLine(value: unknown): value is LocalCartLine {
 }
 
 export function toCart(cartId: string, lines: LocalCartLine[]): Cart {
-  const items: CartItem[] = lines.map((line) => ({ ...line, subtotal: line.unitPrice * line.quantity }))
+  const items: CartItem[] = lines.map((line) => ({ id: line.id ?? line.skuId, ...line, subtotal: line.unitPrice * line.quantity }))
   return {
     cartId,
     items,

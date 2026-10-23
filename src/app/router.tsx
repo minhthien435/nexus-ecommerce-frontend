@@ -15,6 +15,9 @@ import RouteErrorPage from '@/pages/errors/RouteErrorPage'
 import HomePage from '@/pages/home/HomePage'
 import LandingPage from '@/pages/landing/LandingPage'
 import CartPage from '@/pages/cart/CartPage'
+import CheckoutPage from '@/pages/checkout/CheckoutPage'
+import PaymentPage from '@/pages/checkout/PaymentPage'
+import PaymentResultPage from '@/pages/checkout/PaymentResultPage'
 import OrderDetailPage from '@/pages/account/OrderDetailPage'
 import OrdersPage from '@/pages/account/OrdersPage'
 import ProfilePage from '@/pages/account/ProfilePage'
@@ -43,7 +46,6 @@ const PROTECTED_GROUPS: { roles?: readonly Role[]; paths: string[] }[] = [
   // Mọi role đã đăng nhập (PROFILE.*, ORDER.VIEW/LIST, NOTIFICATION.VIEW có đủ 4 cột trong SRS)
   { paths: ['/account/*'] },
   // CHECKOUT.START chỉ dành cho Buyer (SRS §2.7)
-  { roles: [ROLES.BUYER], paths: [ROUTES.checkout, ROUTES.checkoutPayment, ROUTES.checkoutResult] },
   // PRODUCT.CREATE, AUCTION.CREATE thuộc Admin và Seller
   { roles: [ROLES.SELLER, ROLES.ADMIN], paths: [`${ROUTES.seller}/*`] },
   // EVENT_LOG.VIEW, USER.LIST thuộc Admin và Support Staff
@@ -80,6 +82,15 @@ export const router = createBrowserRouter([
       {
         element: <ProtectedRoute roles={[ROLES.SELLER, ROLES.ADMIN]} />,
         children: [{ path: ROUTES.sellerAuctionNew, element: <CreateAuctionPage /> }],
+      },
+            // Trang Checkout (FE-304, danh rieng cho BUYER)
+      {
+        element: <ProtectedRoute roles={[ROLES.BUYER]} />,
+        children: [
+          { path: ROUTES.checkout, element: <CheckoutPage /> },
+          { path: ROUTES.checkoutPayment, element: <PaymentPage /> },
+          { path: ROUTES.checkoutResult, element: <PaymentResultPage /> },
+        ],
       },
       ...PROTECTED_GROUPS.map(({ roles, paths }) => ({
         element: <ProtectedRoute roles={roles} />,

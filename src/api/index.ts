@@ -44,6 +44,7 @@ export const isSampleData = (module: SampleModule) => sampleModules.has(module)
 // (lý do nằm trong errors[] của envelope lỗi, rule "whitelistValidation")
 const isBackendNotReady = (error: unknown) =>
   isComingSoon(error) ||
+  (isApiError(error) && error.statusCode === 404) ||
   (isApiError(error) && error.statusCode === 400 && error.errors.some((e) => /should not exist/.test(e.message)))
 
 function withSampleFallback<M extends object, R extends Partial<M>>(module: SampleModule, mock: M, real: R): M {

@@ -393,6 +393,8 @@ export interface AccountLockedData {
 // ---- Cart (API doc §4.2) ----
 
 export interface CartItem {
+  id?: string
+  shopName?: string
   skuId: string
   productName: string
   productSlug?: string

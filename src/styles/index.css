@@ -3,3 +3,21 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 @config '../../tailwind.config.ts';
+
+@keyframes nexus-spin-y {
+  0% {
+    transform: perspective(400px) rotateY(0deg);
+  }
+  50% {
+    transform: perspective(400px) rotateY(180deg) scale(0.92);
+  }
+  100% {
+    transform: perspective(400px) rotateY(360deg);
+  }
+}
+
+.animate-spin-y {
+  display: inline-block;
+  transform-style: preserve-3d;
+  animation: nexus-spin-y 1.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}

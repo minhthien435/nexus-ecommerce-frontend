@@ -76,6 +76,7 @@ function toCart(raw: RawBackendCart): Cart {
     const previousPrice = it.unitPriceSnapshot ? Number(it.unitPriceSnapshot) : undefined
 
     return {
+      id: it.id ?? it.skuId,
       skuId: it.skuId,
       productName,
       productSlug: it.productSlug,
