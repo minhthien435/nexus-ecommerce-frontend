@@ -21,9 +21,12 @@ import PaymentResultPage from '@/pages/checkout/PaymentResultPage'
 import OrderDetailPage from '@/pages/account/OrderDetailPage'
 import OrdersPage from '@/pages/account/OrdersPage'
 import ProfilePage from '@/pages/account/ProfilePage'
+import AuctionListPage from '@/pages/auction/AuctionListPage'
+import AuctionDetailPage from '@/pages/auction/AuctionDetailPage'
 import ProductDetailPage from '@/pages/catalog/ProductDetailPage'
 import SearchPage from '@/pages/catalog/SearchPage'
 import CreateAuctionPage from '@/pages/seller/CreateAuctionPage'
+import SellerAuctionListPage from '@/pages/seller/SellerAuctionListPage'
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
 import { ROLES } from '@/constants/business'
 import type { Role } from '@/types'
@@ -68,6 +71,8 @@ export const router = createBrowserRouter([
       { path: ROUTES.cart, element: <CartPage /> },
       { path: ROUTES.search, element: <SearchPage /> },
       { path: ROUTES.product(':slug'), element: <ProductDetailPage /> },
+      { path: ROUTES.auctions, element: <AuctionListPage /> },
+      { path: ROUTES.auction(':id'), element: <AuctionDetailPage /> },
       ...PLANNED_PATHS.map((path) => ({ path, element: <ComingSoonPage /> })),
       // Trang thật cần đăng nhập (mọi role). Khai báo trước nhóm '/account/*' bên dưới
       {
@@ -81,7 +86,10 @@ export const router = createBrowserRouter([
       // Trang thật của Seller (AUCTION.CREATE: Seller, Admin). Khai báo trước nhóm '/seller/*' bên dưới
       {
         element: <ProtectedRoute roles={[ROLES.SELLER, ROLES.ADMIN]} />,
-        children: [{ path: ROUTES.sellerAuctionNew, element: <CreateAuctionPage /> }],
+        children: [
+          { path: ROUTES.sellerAuctionNew, element: <CreateAuctionPage /> },
+          { path: ROUTES.sellerAuctions, element: <SellerAuctionListPage /> },
+        ],
       },
             // Trang Checkout (FE-304, danh rieng cho BUYER)
       {

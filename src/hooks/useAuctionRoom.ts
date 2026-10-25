@@ -1,12 +1,21 @@
-﻿import { useState, useEffect, useRef, useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { auctionSocket } from '@/api/socket'
-import { http } from '@/api/client/http'
-import { ENDPOINTS } from '@/api/endpoints'
+import { auctionApi } from '@/api'
+import { isApiError } from '@/api/client/errors'
+import { AUCTION_EVENTS } from '@/constants/socketEvents'
 
 export interface Bid {
-  bidderMaskedName: string // e.g., "T***o"
+  id?: string
+  bidderMaskedName: string
   amount: number
   bidTime: string
+  bidderId?: string
+}
+
+export interface SnipedInfo {
+  newEndTime?: string
+  message?: string
+  extensionCount?: number
 }
 
 export interface AuctionRoomState {
@@ -16,67 +25,83 @@ export interface AuctionRoomState {
   remainingSeconds: number
   winner: { winnerId: string; finalPrice: number } | null
   isSimulated: boolean
-  placeBid: (amount: number) => void
+  isSniped: boolean
+  snipedInfo: SnipedInfo | null
+  userBidStatus: 'highest' | 'outbid' | null
+  highestBidderId: string | null
+  isSubmitting: boolean
+  placeBid: (amount: number, currentUserId?: string) => Promise<{ success: boolean; message?: string }>
+  syncAuctionData: (data: { currentPrice?: number; endTime?: string; recentBids?: Bid[]; highestBidderId?: string | null }) => void
 }
 
-interface BidPlacedEvent {
+interface BidPlacedPayload {
   sessionId: string
   newPrice: number
   bidderMaskedName: string
   bidTime: string
+  highestBidderId?: string
+  bidderId?: string
 }
 
-interface AuctionTickEvent {
+interface AuctionTickPayload {
+  sessionId?: string
   remainingSeconds: number
 }
 
-interface AuctionEndedEvent {
+interface AuctionSnipedPayload {
+  sessionId?: string
+  newEndTime?: string
+  message?: string
+  extensionCount?: number
+}
+
+interface AuctionEndedPayload {
+  sessionId?: string
   winnerId: string
   finalPrice: number
 }
 
 const MASKED_NAMES = ['T***o', 'M***n', 'K***a', 'D***n', 'H***g', 'L***m', 'A***h', 'P***g', 'V***t', 'N***n']
-const INITIAL_MOCK_PRICE = 1_500_000
+const INITIAL_FALLBACK_PRICE = 1_500_000
 const MOCK_STEP = 50_000
-const INITIAL_MOCK_SECONDS = 300 // 5 phút
+const INITIAL_FALLBACK_SECONDS = 300 // 5 phút
 
-const INITIAL_MOCK_HISTORY: Bid[] = [
-  {
-    bidderMaskedName: 'H***g',
-    amount: INITIAL_MOCK_PRICE - MOCK_STEP * 2,
-    bidTime: '2026-10-16T16:40:00.000Z',
-  },
-  {
-    bidderMaskedName: 'M***n',
-    amount: INITIAL_MOCK_PRICE - MOCK_STEP,
-    bidTime: '2026-10-16T16:42:00.000Z',
-  },
-  {
-    bidderMaskedName: 'K***a',
-    amount: INITIAL_MOCK_PRICE,
-    bidTime: '2026-10-16T16:44:30.000Z',
-  },
-]
+const getDiffSeconds = (endTimeStr?: string) => {
+  if (!endTimeStr) return INITIAL_FALLBACK_SECONDS
+  return Math.max(0, Math.floor((new Date(endTimeStr).getTime() - Date.now()) / 1000))
+}
 
 /**
- * Hook quản lý phòng đấu giá thời gian thực [FE-210].
- * Hỗ trợ tự động giả lập (Mock Mode) khi import.meta.env.VITE_API_MODE === 'mock'
- * để phục vụ dựng và test giao diện cho task FE-212 khi chưa có Backend.
+ * Hook quản lý phòng đấu giá thời gian thực [FE-307, FE-308].
+ * Kết nối namespace /auction theo Socket.IO và gọi API /auctions/:id/bids.
  */
-export function useAuctionRoom(sessionId: string): AuctionRoomState {
+export function useAuctionRoom(
+  sessionId: string,
+  initialData?: { currentPrice?: number; endTime?: string; recentBids?: Bid[]; highestBidderId?: string | null },
+  currentUserId?: string
+): AuctionRoomState {
   const isMockMode = import.meta.env.VITE_API_MODE === 'mock'
 
   const [socketConnected, setSocketConnected] = useState(false)
   const isConnected = isMockMode ? Boolean(sessionId) : socketConnected
 
-  const [currentPrice, setCurrentPrice] = useState(INITIAL_MOCK_PRICE)
-  const [remainingSeconds, setRemainingSeconds] = useState(INITIAL_MOCK_SECONDS)
+  const [currentPrice, setCurrentPrice] = useState<number>(() => initialData?.currentPrice ?? INITIAL_FALLBACK_PRICE)
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(() => getDiffSeconds(initialData?.endTime))
   const [winner, setWinner] = useState<{ winnerId: string; finalPrice: number } | null>(null)
-  const [bidHistory, setBidHistory] = useState<Bid[]>(INITIAL_MOCK_HISTORY)
+  const [bidHistory, setBidHistory] = useState<Bid[]>(() => initialData?.recentBids ?? [])
+  const [highestBidderId, setHighestBidderId] = useState<string | null>(() => initialData?.highestBidderId ?? null)
+  const [isSniped, setIsSniped] = useState(false)
+  const [snipedInfo, setSnipedInfo] = useState<SnipedInfo | null>(null)
+  const [userBidStatus, setUserBidStatus] = useState<'highest' | 'outbid' | null>(() => {
+    if (currentUserId && initialData?.highestBidderId === currentUserId) return 'highest'
+    return null
+  })
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  // Senior Pattern: Dùng useRef chống Stale Closure trong các callback timer & socket
   const currentPriceRef = useRef(currentPrice)
   const remainingSecondsRef = useRef(remainingSeconds)
+  const userBidStatusRef = useRef(userBidStatus)
+  const currentUserIdRef = useRef(currentUserId)
 
   useEffect(() => {
     currentPriceRef.current = currentPrice
@@ -86,53 +111,82 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
     remainingSecondsRef.current = remainingSeconds
   }, [remainingSeconds])
 
-  // ─────────────────────────────────────────────────────────────
+  useEffect(() => {
+    userBidStatusRef.current = userBidStatus
+  }, [userBidStatus])
+
+  useEffect(() => {
+    currentUserIdRef.current = currentUserId
+  }, [currentUserId])
+
+  // Cập nhật khi có dữ liệu từ initialData hoặc fetch API xong
+  const syncAuctionData = useCallback(
+    (data: { currentPrice?: number; endTime?: string; recentBids?: Bid[]; highestBidderId?: string | null }) => {
+      if (data.currentPrice != null) setCurrentPrice(data.currentPrice)
+      if (data.endTime) setRemainingSeconds(getDiffSeconds(data.endTime))
+      if (data.recentBids && data.recentBids.length > 0) setBidHistory(data.recentBids)
+      if (data.highestBidderId !== undefined) {
+        setHighestBidderId(data.highestBidderId)
+        if (currentUserIdRef.current && data.highestBidderId === currentUserIdRef.current) {
+          setUserBidStatus('highest')
+        }
+      }
+    },
+    []
+  )
+
+  // Đếm lùi tự nhiên mỗi giây nếu remainingSeconds > 0
+  useEffect(() => {
+    if (remainingSeconds <= 0) return
+    const interval = setInterval(() => {
+      setRemainingSeconds((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval)
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+    return () => clearInterval(interval)
+  }, [remainingSeconds])
+
   // 1. MOCK MODE: Giả lập thời gian thực khi chưa có Backend
-  // ─────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!isMockMode || !sessionId) return
 
-    let localSeconds = INITIAL_MOCK_SECONDS
-
-    // Giả lập đếm ngược mỗi giây (auctionTick)
-    const tickTimer = setInterval(() => {
-      localSeconds -= 1
-      if (localSeconds <= 0) {
-        clearInterval(tickTimer)
-        setRemainingSeconds(0)
-        setWinner({
-          winnerId: 'winner-mock-uuid',
-          finalPrice: currentPriceRef.current,
-        })
-      } else {
-        setRemainingSeconds(localSeconds)
-      }
-    }, 1000)
-
-    // Giả lập người khác đặt giá ngẫu nhiên mỗi 4 - 8 giây (bidPlaced)
     let bidTimer: ReturnType<typeof setTimeout>
-
     const scheduleNextMockBid = () => {
-      const delay = Math.floor(Math.random() * 4000) + 4000 // 4000ms -> 8000ms
+      const delay = Math.floor(Math.random() * 6000) + 5000 // 5s -> 11s
       bidTimer = setTimeout(() => {
         if (remainingSecondsRef.current > 0) {
           const randomName = MASKED_NAMES[Math.floor(Math.random() * MASKED_NAMES.length)]
+          const mockOtherUserId = 'mock-user-' + Math.floor(Math.random() * 100)
           const newPrice = currentPriceRef.current + MOCK_STEP
 
           setCurrentPrice(newPrice)
+          setHighestBidderId(mockOtherUserId)
           setBidHistory((prev) => [
             {
               bidderMaskedName: randomName,
               amount: newPrice,
               bidTime: new Date().toISOString(),
+              bidderId: mockOtherUserId,
             },
             ...prev,
           ])
 
-          // Senior Pattern: Sniper Protection - nếu còn dưới 30s thì tự gia hạn thêm 30s
-          if (remainingSecondsRef.current < 30) {
-            localSeconds += 30
-            setRemainingSeconds(localSeconds)
+          if (userBidStatusRef.current === 'highest') {
+            setUserBidStatus('outbid')
+          }
+
+          if (remainingSecondsRef.current <= 60) {
+            setRemainingSeconds((prev) => prev + 60)
+            setIsSniped(true)
+            setSnipedInfo({
+              message: 'Phiên đấu giá được gia hạn thêm 60 giây do có giá thầu phút chót!',
+              extensionCount: 1,
+            })
+            setTimeout(() => setIsSniped(false), 5000)
           }
 
           scheduleNextMockBid()
@@ -143,14 +197,11 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
     scheduleNextMockBid()
 
     return () => {
-      clearInterval(tickTimer)
       clearTimeout(bidTimer)
     }
   }, [isMockMode, sessionId])
 
-  // ─────────────────────────────────────────────────────────────
-  // 2. REAL MODE: Kết nối Socket.IO thật theo API doc §7.1
-  // ─────────────────────────────────────────────────────────────
+  // 2. REAL MODE: Kết nối Socket.IO thật theo AUCTION_EVENTS
   useEffect(() => {
     if (isMockMode || !sessionId) return
 
@@ -158,36 +209,69 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
 
     const onConnect = () => {
       setSocketConnected(true)
-      // Client -> Server: Tham gia phòng theo API doc §7.1
-      auctionSocket.emit('joinRoom', { sessionId })
+      auctionSocket.emit(AUCTION_EVENTS.JOIN, { sessionId })
     }
 
     const onDisconnect = () => {
       setSocketConnected(false)
     }
 
-    // Server -> Client: Nhận thông báo có giá thầu mới theo API doc §7.1
-    const onBidPlaced = (data: BidPlacedEvent) => {
-      if (data.sessionId === sessionId) {
-        setCurrentPrice(data.newPrice)
-        setBidHistory((prev) => [
-          {
-            bidderMaskedName: data.bidderMaskedName,
-            amount: data.newPrice,
-            bidTime: data.bidTime,
-          },
-          ...prev,
-        ])
+    const onBidPlaced = (data: BidPlacedPayload) => {
+      if (data.sessionId && data.sessionId !== sessionId) return
+
+      setCurrentPrice(data.newPrice)
+      const leadingId = data.highestBidderId || data.bidderId || null
+      if (leadingId) {
+        setHighestBidderId(leadingId)
+      }
+
+      setBidHistory((prev) => [
+        {
+          bidderMaskedName: data.bidderMaskedName,
+          amount: data.newPrice,
+          bidTime: data.bidTime,
+          bidderId: leadingId || undefined,
+        },
+        ...prev,
+      ])
+
+      const myId = currentUserIdRef.current
+      if (leadingId && myId) {
+        if (leadingId === myId) {
+          setUserBidStatus('highest')
+        } else {
+          setUserBidStatus('outbid')
+        }
+      } else if (!data.bidderMaskedName.includes('You')) {
+        if (userBidStatusRef.current === 'highest') {
+          setUserBidStatus('outbid')
+        }
       }
     }
 
-    // Server -> Client: Đếm ngược thời gian kết thúc theo API doc §7.1
-    const onAuctionTick = (data: AuctionTickEvent) => {
+    const onAuctionTick = (data: AuctionTickPayload) => {
+      if (data.sessionId && data.sessionId !== sessionId) return
       setRemainingSeconds(data.remainingSeconds)
     }
 
-    // Server -> Client: Kết thúc phiên đấu giá theo API doc §7.1
-    const onAuctionEnded = (data: AuctionEndedEvent) => {
+    const onAuctionSniped = (data: AuctionSnipedPayload) => {
+      if (data.sessionId && data.sessionId !== sessionId) return
+      setIsSniped(true)
+      setSnipedInfo({
+        message: data.message || 'Phiên đấu giá đã được tự động gia hạn thêm thời gian!',
+        extensionCount: data.extensionCount,
+        newEndTime: data.newEndTime,
+      })
+      if (data.newEndTime) {
+        setRemainingSeconds(getDiffSeconds(data.newEndTime))
+      } else {
+        setRemainingSeconds((prev) => prev + 60)
+      }
+      setTimeout(() => setIsSniped(false), 6000)
+    }
+
+    const onAuctionEnded = (data: AuctionEndedPayload) => {
+      if (data.sessionId && data.sessionId !== sessionId) return
       setWinner({
         winnerId: data.winnerId,
         finalPrice: data.finalPrice,
@@ -197,9 +281,10 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
 
     auctionSocket.on('connect', onConnect)
     auctionSocket.on('disconnect', onDisconnect)
-    auctionSocket.on('bidPlaced', onBidPlaced)
-    auctionSocket.on('auctionTick', onAuctionTick)
-    auctionSocket.on('auctionEnded', onAuctionEnded)
+    auctionSocket.on(AUCTION_EVENTS.BID_PLACED, onBidPlaced)
+    auctionSocket.on(AUCTION_EVENTS.TICK, onAuctionTick)
+    auctionSocket.on(AUCTION_EVENTS.SNIPED, onAuctionSniped)
+    auctionSocket.on(AUCTION_EVENTS.ENDED, onAuctionEnded)
 
     if (auctionSocket.connected) {
       onConnect()
@@ -208,47 +293,95 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
     return () => {
       auctionSocket.off('connect', onConnect)
       auctionSocket.off('disconnect', onDisconnect)
-      auctionSocket.off('bidPlaced', onBidPlaced)
-      auctionSocket.off('auctionTick', onAuctionTick)
-      auctionSocket.off('auctionEnded', onAuctionEnded)
-      auctionSocket.emit('leaveRoom', { sessionId })
+      auctionSocket.off(AUCTION_EVENTS.BID_PLACED, onBidPlaced)
+      auctionSocket.off(AUCTION_EVENTS.TICK, onAuctionTick)
+      auctionSocket.off(AUCTION_EVENTS.SNIPED, onAuctionSniped)
+      auctionSocket.off(AUCTION_EVENTS.ENDED, onAuctionEnded)
+      auctionSocket.emit(AUCTION_EVENTS.LEAVE, { sessionId })
       auctionSocket.disconnect()
     }
   }, [isMockMode, sessionId])
 
   // Hàm đặt giá (placeBid)
   const placeBid = useCallback(
-    (amount: number) => {
-      if (amount <= currentPriceRef.current || remainingSecondsRef.current <= 0) return
+    async (amount: number, activeUserId?: string): Promise<{ success: boolean; message?: string }> => {
+      if (amount <= currentPriceRef.current) {
+        return { success: false, message: 'Giá đặt phải lớn hơn giá hiện tại' }
+      }
+      if (remainingSecondsRef.current <= 0) {
+        return { success: false, message: 'Phiên đấu giá đã kết thúc' }
+      }
 
-      if (isMockMode) {
-        // Mock: lập tức cập nhật giá và lịch sử bid của chính người dùng
-        setCurrentPrice(amount)
+      const uid = activeUserId || currentUserIdRef.current
+
+      setIsSubmitting(true)
+      try {
+        if (isMockMode) {
+          setCurrentPrice(amount)
+          setUserBidStatus('highest')
+          if (uid) setHighestBidderId(uid)
+          setBidHistory((prev) => [
+            {
+              bidderMaskedName: 'Bạn',
+              amount,
+              bidTime: new Date().toISOString(),
+              bidderId: uid,
+            },
+            ...prev,
+          ])
+
+          if (remainingSecondsRef.current <= 60) {
+            setRemainingSeconds((prev) => prev + 60)
+            setIsSniped(true)
+            setSnipedInfo({
+              message: 'Bạn vừa kích hoạt tính năng chống giật phút chót (Anti-sniping)! Phiên gia hạn 60 giây.',
+              extensionCount: 1,
+            })
+            setTimeout(() => setIsSniped(false), 5000)
+          }
+
+          return { success: true }
+        }
+
+        // Real Mode
+        const result = await auctionApi.placeBid(sessionId, amount)
+        setCurrentPrice(result.amount)
+        setUserBidStatus('highest')
+        if (uid) setHighestBidderId(uid)
         setBidHistory((prev) => [
           {
-            bidderMaskedName: 'You (B***r)',
-            amount,
-            bidTime: new Date().toISOString(),
+            bidderMaskedName: 'Bạn',
+            amount: result.amount,
+            bidTime: result.bidTime,
+            bidderId: uid,
           },
           ...prev,
         ])
-        // Sniper Protection cho chính người dùng đặt giá ở những giây cuối
-        if (remainingSecondsRef.current < 30) {
-          setRemainingSeconds((prev) => prev + 30)
+
+        try {
+          auctionSocket.emit(AUCTION_EVENTS.PLACE_BID, { sessionId, amount })
+        } catch {
+          // Socket emit ignore
         }
-      } else {
-        // Real Mode:
-        // 1. Gọi HTTP POST theo API doc §5.2.3: POST /api/v1/auction/sessions/:sessionId/bids
-        //    Request Body: { "bidAmount": amount }
-        http
-          .post(ENDPOINTS.auction.bids(sessionId), { bidAmount: amount })
-          .catch(() => {
-            // 2. Fallback phát socket.emit('placeBid') nếu Backend gateway cho phép đặt qua WebSocket
-            auctionSocket.emit('placeBid', { sessionId, amount })
-          })
+
+        return { success: true }
+      } catch (err: unknown) {
+        if (isApiError(err)) {
+          if (err.statusCode === 409 || err.errorCode === 'AUCTION_OUTBID') {
+            setUserBidStatus('outbid')
+            return {
+              success: false,
+              message: err.message || 'Giá thầu của bạn đã bị người khác vượt qua trước!',
+            }
+          }
+          return { success: false, message: err.message }
+        }
+        return { success: false, message: 'Không thể đặt giá thầu, vui lòng thử lại.' }
+      } finally {
+        setIsSubmitting(false)
       }
     },
-    [isMockMode, sessionId],
+    [isMockMode, sessionId]
   )
 
   return {
@@ -258,6 +391,12 @@ export function useAuctionRoom(sessionId: string): AuctionRoomState {
     remainingSeconds,
     winner,
     isSimulated: isMockMode,
+    isSniped,
+    snipedInfo,
+    userBidStatus,
+    highestBidderId,
+    isSubmitting,
     placeBid,
+    syncAuctionData,
   }
 }

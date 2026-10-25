@@ -293,6 +293,8 @@ export interface Auction {
   bidCount: number
   bidderCount: number
   /** Tên người dẫn đầu đã che, ví dụ "T***n" */
+  highestBidderId?: string | null
+  /** Tên người dẫn đầu đã che, ví dụ "T***n" */
   highestBidderMasked: string | null
   isSpotlight: boolean
   /** ISO time, null nếu phiên đã bắt đầu */

@@ -11,6 +11,7 @@ import SampleDataNote from '@/components/common/SampleDataNote'
 import { SectionError } from '@/components/common/Section'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
 import SellerNav from '@/components/seller/SellerNav'
+import SellerReputationGate from '@/components/seller/SellerReputationGate'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
@@ -131,6 +132,7 @@ export default function CreateAuctionPage() {
 
           {isSampleData('seller') && <SampleDataNote subject="seller" />}
 
+          <SellerReputationGate>
           {created ? (
             <CreatedPanel auction={created.auction} product={created.product} onAnother={() => setCreated(null)} />
           ) : products.error ? (
@@ -153,6 +155,7 @@ export default function CreateAuctionPage() {
               <AuctionForm products={items} />
             </Formik>
           )}
+          </SellerReputationGate>
         </div>
       </div>
     </main>
