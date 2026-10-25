@@ -6,6 +6,7 @@
 // Bản mock và bản real của mỗi module có cùng tên hàm và cùng kiểu trả về,
 // nên đổi chế độ không phải sửa component.
 import * as adminReal from './admin.api'
+import * as auctionReal from './auction.api'
 import * as authReal from './auth.api'
 import * as cartReal from './cart.api'
 import * as catalogReal from './catalog.api'
@@ -16,6 +17,7 @@ import * as sellerReal from './seller.api'
 import * as usersReal from './users.api'
 import { isApiError, isComingSoon } from './client/errors'
 import * as adminMock from './mock/admin.mock'
+import * as auctionMock from './mock/auction.mock'
 import * as authMock from './mock/auth.mock'
 import * as cartMock from './mock/cart.mock'
 import * as catalogMock from './mock/catalog.mock'
@@ -104,6 +106,7 @@ const getAuctions: typeof landingImpl.getAuctions = (params = {}) => {
   return promise
 }
 
+export const auctionApi = withSampleFallback('auctions', auctionMock, auctionReal)
 export const authApi = pick(authMock, authReal)
 export const landingApi = { ...landingImpl, getCategories, getAuctions }
 export const cartApi = pick(cartMock, cartReal)
@@ -127,3 +130,5 @@ export { ApiError, isApiError, isComingSoon, toApiError } from './client/errors'
 export { tokenStore } from './client/tokenStore'
 export { ENDPOINTS } from './endpoints'
 export { clearGuestCart, getGuestCartItems, takeCartMerge } from './guestCart'
+
+export type { AuctionDetail, BidRecord, ListAuctionsParams, PlaceBidResult } from './auction.api'

@@ -46,9 +46,21 @@ export default function AuctionCard({ auction, onPlaceBid }: AuctionCardProps) {
           <strong className="text-base font-bold text-price tabular-nums">{formatVND(auction.currentPrice)}</strong>
           <span className="text-xs text-muted">{auction.bidCount} bids</span>
         </div>
-        <Button size="sm" className="mt-auto w-full" type="button" onClick={() => onPlaceBid?.(auction)}>
-          <Icon name="gavel" className="text-[18px]" />
-          Place bid
+        <Button asChild size="sm" className="mt-auto w-full">
+          <Link
+            to={href}
+            onClick={
+              onPlaceBid
+                ? (e) => {
+                    e.preventDefault()
+                    onPlaceBid(auction)
+                  }
+                : undefined
+            }
+          >
+            <Icon name="gavel" className="text-[18px]" />
+            Place bid
+          </Link>
         </Button>
       </div>
     </article>

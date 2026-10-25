@@ -1,0 +1,105 @@
+// API module cho phòng và danh sách đấu giá (FE-307, NEX-303, NEX-304)
+// Endpoint chuẩn: /auctions (GET list, GET detail, POST bids) theo biên bản FE-BE 23/10 và đặc tả §5.2
+import type { ApiEnvelope, Auction, Paginated, PaginationMeta } from '@/types'
+import { http } from './client/http'
+import { ENDPOINTS } from './endpoints'
+
+export interface BidRecord {
+  id?: string
+  bidderMaskedName: string
+  amount: number
+  bidTime: string
+}
+
+export interface AuctionDetail extends Auction {
+  recentBids?: BidRecord[]
+  description?: string
+  images?: string[]
+  specs?: Array<{ name: string; value: string }>
+}
+
+export interface ListAuctionsParams {
+  status?: string
+  page?: number
+  limit?: number
+  categoryId?: string
+  minPrice?: number
+  maxPrice?: number
+  sort?: string
+  endingSoon?: boolean
+}
+
+export interface PlaceBidResult {
+  sessionId: string
+  amount: number
+  bidderMaskedName: string
+  bidTime: string
+}
+
+type RawAuctionPage = Auction[] | { items: Auction[]; page: number; limit: number; total: number; totalPages: number }
+
+function toPage({ data, meta }: ApiEnvelope<RawAuctionPage>, page: number, limit: number): Paginated<Auction> {
+  if (Array.isArray(data)) {
+    const m = (meta ?? {}) as Partial<PaginationMeta>
+    const totalPages = m.totalPages ?? 1
+    const current = m.page ?? page
+    return {
+      items: data,
+      meta: {
+        page: current,
+        limit: m.limit ?? limit,
+        totalItems: m.totalItems ?? data.length,
+        totalPages,
+        hasNextPage: current < totalPages,
+        hasPrevPage: current > 1,
+      },
+    }
+  }
+  const totalPages = data.totalPages || 1
+  return {
+    items: data.items,
+    meta: {
+      page: data.page,
+      limit: data.limit,
+      totalItems: data.total,
+      totalPages,
+      hasNextPage: data.page < totalPages,
+      hasPrevPage: data.page > 1,
+    },
+  }
+}
+
+// GET /auctions?status=LIVE|SCHEDULED|ENDED&page=1&limit=20
+export async function listAuctions(params: ListAuctionsParams = {}): Promise<Paginated<Auction>> {
+  const page = params.page ?? 1
+  const limit = params.limit ?? 12
+  const envelope = await http.get<RawAuctionPage>(ENDPOINTS.auction.list, {
+    params: {
+      status: params.status,
+      page,
+      limit,
+      categoryId: params.categoryId,
+      minPrice: params.minPrice,
+      maxPrice: params.maxPrice,
+      sort: params.sort,
+      endingSoon: params.endingSoon ? 'true' : undefined,
+    },
+    auth: false,
+  })
+  return toPage(envelope, page, limit)
+}
+
+// GET /auctions/:id: lấy chi tiết phiên đấu giá và lịch sử bids gần nhất
+export async function getAuction(id: string): Promise<AuctionDetail> {
+  const { data } = await http.get<AuctionDetail>(ENDPOINTS.auction.detail(id), { auth: false })
+  return data
+}
+
+// POST /auctions/:id/bids: đặt giá thầu (API §5.2.3)
+export async function placeBid(id: string, bidAmount: number): Promise<PlaceBidResult> {
+  const { data } = await http.post<PlaceBidResult>(ENDPOINTS.auction.bids(id), {
+    bidAmount,
+    amount: bidAmount,
+  })
+  return data
+}
