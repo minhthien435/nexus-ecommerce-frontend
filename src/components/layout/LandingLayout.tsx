@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router'
+import PageScrollRestoration from '@/components/layout/PageScrollRestoration'
 import AnnouncementBar from '@/components/landing/AnnouncementBar'
 import LandingHeader from '@/components/landing/LandingHeader'
 import AuthModal from '@/components/auth/modal/AuthModal'
@@ -12,6 +13,7 @@ export default function LandingLayout() {
       <LandingHeader />
       <main>
         <Outlet />
+        <PageScrollRestoration />
       </main>
       <Footer />
       <AuthModal />

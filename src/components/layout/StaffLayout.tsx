@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
+import PageScrollRestoration from '@/components/layout/PageScrollRestoration'
 import AuthModal from '@/components/auth/modal/AuthModal'
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
 import Icon from '@/components/common/Icon'
@@ -133,6 +134,7 @@ function StaffShell({ area }: { area: StaffArea }) {
         </header>
         <div className="min-w-0 px-4 py-4 sm:px-6 sm:py-6">
           <Outlet />
+          <PageScrollRestoration />
         </div>
       </div>
     </div>

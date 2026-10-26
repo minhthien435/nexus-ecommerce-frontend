@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router'
+import PageScrollRestoration from '@/components/layout/PageScrollRestoration'
 import Logo from '@/components/common/Logo'
 import { ROUTES } from '@/constants/routes'
 
@@ -13,6 +14,7 @@ export default function AuthLayout() {
       </header>
       <main className="flex flex-1 items-center justify-center px-4 py-8">
         <Outlet />
+        <PageScrollRestoration />
       </main>
     </div>
   )

@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router'
+import PageScrollRestoration from '@/components/layout/PageScrollRestoration'
 import Header from './Header'
 import Footer from './Footer'
 import MobileTabBar from './MobileTabBar'
@@ -12,6 +13,7 @@ export default function MainLayout() {
       <Header />
       <main>
         <Outlet />
+        <PageScrollRestoration />
       </main>
       <Footer />
       <MobileTabBar />
