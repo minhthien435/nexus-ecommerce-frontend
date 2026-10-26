@@ -6,7 +6,7 @@ import { GoogleLogin } from '@react-oauth/google'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
 import { toApiError } from '@/api'
-import type { AccountLockedData } from '@/types'
+import type { AccountLockedData, User } from '@/types'
 import { getEmailDomainError } from '@/utils/validators'
 import EmailSuggestions from '@/components/common/EmailSuggestions'
 
@@ -14,7 +14,8 @@ const RECAPTCHA_SITE_KEY =
   import.meta.env.VITE_RECAPTCHA_SITE_KEY || '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI'
 
 interface ModalLoginFormProps {
-  onSuccess?: () => void
+  /** Nhận user vừa đăng nhập (useAuth().user lúc này chưa kịp cập nhật) để chọn trang mở tiếp theo role */
+  onSuccess?: (user: User) => void
 }
 
 interface LoginValues {
@@ -48,8 +49,8 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
     if (!credentialResponse.credential) return
     setAlertError(null)
     try {
-      await loginWithGoogle(credentialResponse.credential)
-      if (onSuccess) onSuccess()
+      const user = await loginWithGoogle(credentialResponse.credential)
+      if (onSuccess) onSuccess(user)
     } catch (e) {
       const error = toApiError(e)
       setAlertError(error?.message || 'Failed to sign in with Google.')
@@ -120,7 +121,7 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
     }
 
     try {
-      await login({
+      const user = await login({
         email: values.email.trim(),
         password: values.password,
         rememberMe: values.rememberMe,
@@ -129,7 +130,7 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
       // Đăng nhập thành công -> reset captcha
       recaptchaRef.current?.reset()
       setCaptchaVerified(false)
-      if (onSuccess) onSuccess()
+      if (onSuccess) onSuccess(user)
     } catch (e) {
       // Đăng nhập thất bại -> BẮT BUỘC reset captcha để bắt buộc người dùng tick lại
       recaptchaRef.current?.reset()

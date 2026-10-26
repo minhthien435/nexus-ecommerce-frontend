@@ -62,6 +62,13 @@ export const STAFF_AREAS: Record<StaffArea, StaffAreaConfig> = {
   },
 }
 
+/**
+ * Trang mở ra ngay sau khi đăng nhập (popup và trang /login), khi người dùng KHÔNG bị chặn ở trang nào trước đó
+ * (bị chặn thì quay lại đúng trang đó). Admin vào thẳng Admin console; mọi role khác về Home mua sắm
+ * (Seller, Support vẫn là người mua, vào khu làm việc bằng link trên Header).
+ */
+export const afterLoginPath = (roles: readonly Role[] = []) => (roles.includes(ROLES.ADMIN) ? ROUTES.admin : ROUTES.home)
+
 /** Các khu nhân viên tài khoản này vào được, theo thứ tự Seller → Support → Admin */
 export function staffAreasOf(roles: readonly Role[] = []): StaffArea[] {
   return (['seller', 'support', 'admin'] as StaffArea[]).filter((key) => STAFF_AREAS[key].roles.some((r) => roles.includes(r)))

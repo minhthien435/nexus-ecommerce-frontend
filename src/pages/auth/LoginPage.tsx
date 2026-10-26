@@ -2,11 +2,14 @@ import { useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router'
 import { useAuth } from '@/hooks/useAuth'
 import { ROUTES } from '@/constants/routes'
+import { afterLoginPath } from '@/constants/staff'
+import type { Role } from '@/types'
 import LoginForm from '@/components/auth/LoginForm'
 import { LogoMark } from '@/components/common/Logo'
 
-function resolveRedirectPath(from: unknown): string {
-  if (!from) return ROUTES.home
+// Không bị chặn ở trang nào (from rỗng): Admin vào Admin console, role khác về Home (afterLoginPath)
+function resolveRedirectPath(from: unknown, roles: readonly Role[] = []): string {
+  if (!from) return afterLoginPath(roles)
 
   const path =
     typeof from === 'string' ? from : (from as { pathname?: string } | null)?.pathname || ROUTES.home
@@ -26,16 +29,16 @@ function resolveRedirectPath(from: unknown): string {
 }
 
 export default function LoginPage() {
-  const { status } = useAuth()
+  const { status, user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
   useEffect(() => {
     if (status === 'authenticated') {
-      const destination = resolveRedirectPath(location.state?.from)
+      const destination = resolveRedirectPath(location.state?.from, user?.roles)
       navigate(destination, { replace: true })
     }
-  }, [status, navigate, location.state])
+  }, [status, user, navigate, location.state])
 
   if (status === 'loading') {
     return (

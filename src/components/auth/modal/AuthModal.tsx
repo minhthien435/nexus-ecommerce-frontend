@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuthModal } from '@/hooks/useAuthModal'
-import { ROUTES } from '@/constants/routes'
+import { afterLoginPath } from '@/constants/staff'
+import type { User } from '@/types'
 import { LogoMark } from '@/components/common/Logo'
 import ModalLoginForm from './ModalLoginForm'
 import ModalRegisterForm from './ModalRegisterForm'
@@ -36,13 +37,14 @@ export default function AuthModal() {
 
   if (!isOpen) return null
 
-  // Success handler: Close modal, quay lại trang đã bị chặn (redirectTo) hoặc về /home
-  const handleAuthSuccess = () => {
+  // Success handler: Close modal, quay lại trang đã bị chặn (redirectTo); không có thì Admin vào Admin console,
+  // role khác về /home (afterLoginPath). Nhận user từ form vì useAuth().user lúc này chưa kịp cập nhật
+  const handleAuthSuccess = (user: User) => {
     const target = authData.redirectTo
     // Chỉ nhận đường dẫn nội bộ, chặn //evil.com và URL có scheme
     const safe = target && target.startsWith('/') && !target.startsWith('//') && !target.includes('://')
     closeModal()
-    navigate(safe ? target : ROUTES.home, { replace: true })
+    navigate(safe ? target : afterLoginPath(user.roles), { replace: true })
   }
 
   return (

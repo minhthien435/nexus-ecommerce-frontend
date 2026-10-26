@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
 import { useToast } from '@/hooks/useToast'
 import { getEmailDomainError } from '@/utils/validators'
+import type { User } from '@/types'
 import EmailSuggestions from '@/components/common/EmailSuggestions'
 
 interface RegisterValues {
@@ -19,7 +20,7 @@ interface RegisterValues {
   role: 'BUYER' | 'SELLER'
 }
 
-export default function ModalRegisterForm({ onSuccess }: { onSuccess?: () => void }) {
+export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: User) => void }) {
   const { loginWithGoogle } = useAuth()
   const { setView, updateAuthData } = useAuthModal()
   const { showToast } = useToast()
@@ -31,8 +32,8 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: () => voi
     if (!credentialResponse.credential) return
     setApiError(null)
     try {
-      await loginWithGoogle(credentialResponse.credential)
-      if (onSuccess) onSuccess()
+      const user = await loginWithGoogle(credentialResponse.credential)
+      if (onSuccess) onSuccess(user)
     } catch (e) {
       const error = toApiError(e)
       setApiError(error?.message || 'Failed to sign in with Google.')
