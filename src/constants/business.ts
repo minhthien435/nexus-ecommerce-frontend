@@ -6,7 +6,7 @@ import type { AuctionStatus, ProductStatus, Role, TrustLevelKey, User } from '@/
 export const ROLES = {
   BUYER: 'BUYER',
   SELLER: 'SELLER',
-  STAFF: 'STAFF',
+  SUPPORT_STAFF: 'SUPPORT_STAFF',
   ADMIN: 'ADMIN',
 } as const satisfies Record<Role, Role>
 
@@ -14,7 +14,7 @@ export const ROLES = {
 export const ROLE_LABELS: Record<Role, string> = {
   BUYER: 'Buyer',
   SELLER: 'Seller',
-  STAFF: 'Support staff',
+  SUPPORT_STAFF: 'Support staff',
   ADMIN: 'Admin',
 }
 

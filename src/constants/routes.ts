@@ -27,16 +27,21 @@ export const ROUTES = {
     notifications: '/account/notifications',
   },
 
+  // Khu Seller (StaffLayout, FE-301). Trang chưa làm hiện Coming soon: sản phẩm FE-302, tồn kho FE-303,
+  // phiên đấu giá FE-309, đơn của shop FE-405
   seller: '/seller',
   sellerProducts: '/seller/products',
+  sellerInventory: '/seller/inventory',
   sellerAuctions: '/seller/auctions',
-  // FE-307: Seller tạo phiên đấu giá
   sellerAuctionNew: '/seller/auctions/new',
   sellerOrders: '/seller/orders',
   admin: '/admin',
   adminUsers: '/admin/users',
   adminCategories: '/admin/categories',
+  // Khu Support (StaffLayout, FE-301): xử lý đơn và khiếu nại, sprint sau
   support: '/support',
+  supportOrders: '/support/orders',
+  supportDisputes: '/support/disputes',
 
   help: '/help',
   about: '/about',

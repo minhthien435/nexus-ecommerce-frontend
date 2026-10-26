@@ -4,7 +4,8 @@
 // ---- Giá trị liệt kê (business-rules-nexus.docx) ----
 
 /** BR-01.4: vai trò */
-export type Role = 'BUYER' | 'SELLER' | 'STAFF' | 'ADMIN'
+// Mã role đúng như bảng identity.roles của BE (nhân viên hỗ trợ là SUPPORT_STAFF)
+export type Role = 'BUYER' | 'SELLER' | 'SUPPORT_STAFF' | 'ADMIN'
 /** BR-02.1: cấp uy tín theo điểm */
 export type TrustLevelKey = 'VIP' | 'TRUSTED' | 'STANDARD' | 'RESTRICTED' | 'UNTRUSTED'
 /** BR-03.1: trạng thái sản phẩm */

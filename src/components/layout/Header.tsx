@@ -5,6 +5,7 @@ import Logo from '@/components/common/Logo'
 import Icon from '@/components/common/Icon'
 import UserAvatar from '@/components/common/UserAvatar'
 import { ROUTES } from '@/constants/routes'
+import { STAFF_AREAS, staffAreasOf } from '@/constants/staff'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
 import { useCart } from '@/hooks/useCart'
@@ -119,12 +120,17 @@ export default function Header() {
             <span className="skeleton h-8 w-[150px]" aria-hidden="true" />
           ) : status === 'authenticated' ? (
             <>
-              {user?.roles?.includes('ADMIN') && (
-                <Link to={ROUTES.admin} className="inline-flex items-center gap-1 text-sm font-semibold text-action hover:underline max-md:hidden">
-                  <Icon name="shield" className="text-[18px]" />
-                  Admin
+              {/* Lối vào khu nhân viên (FE-301): Seller Hub cho SELLER, Support desk cho SUPPORT_STAFF, ADMIN thấy cả 3 */}
+              {staffAreasOf(user?.roles).map((area) => (
+                <Link
+                  key={area}
+                  to={STAFF_AREAS[area].home}
+                  className="inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap text-action hover:underline max-md:hidden"
+                >
+                  <Icon name={STAFF_AREAS[area].icon} className="text-[18px]" />
+                  {STAFF_AREAS[area].label}
                 </Link>
-              )}
+              ))}
               <Link
                 to={ROUTES.account.profile}
                 className="inline-flex max-w-48 items-center gap-2 font-medium hover:text-action max-md:hidden"

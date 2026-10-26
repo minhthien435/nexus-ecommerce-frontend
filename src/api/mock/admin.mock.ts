@@ -11,7 +11,7 @@ import { mockDelay, resource, type UserRecord } from './store'
 const users = resource('users')
 const categories = resource('categories')
 
-const ROLE_CODES: Role[] = ['BUYER', 'SELLER', 'STAFF', 'ADMIN']
+const ROLE_CODES: Role[] = ['BUYER', 'SELLER', 'SUPPORT_STAFF', 'ADMIN']
 
 const fail = (statusCode: number, errorCode: string, message: string) => new ApiError({ statusCode, errorCode, message })
 

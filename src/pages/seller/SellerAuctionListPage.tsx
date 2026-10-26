@@ -9,7 +9,6 @@ import SampleDataNote from '@/components/common/SampleDataNote'
 import { SectionError } from '@/components/common/Section'
 import CountdownChip from '@/components/auction/CountdownChip'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
-import SellerNav from '@/components/seller/SellerNav'
 import SellerReputationGate from '@/components/seller/SellerReputationGate'
 import { Button } from '@/components/ui/button'
 import {
@@ -148,7 +147,7 @@ export default function SellerAuctionListPage() {
   const activeTabConfig = TABS.find((t) => t.key === currentTab) ?? TABS[0]
 
   return (
-    <main className="page-container flex flex-col gap-4 py-4 sm:py-6">
+    <main className="mx-auto flex max-w-[1180px] flex-col gap-4">
       <Breadcrumb
         items={[
           { label: 'Trang chủ', to: ROUTES.home },
@@ -157,8 +156,7 @@ export default function SellerAuctionListPage() {
         ]}
       />
 
-      <div className="grid items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <SellerNav />
+      <div className="flex min-w-0 flex-col gap-4">
 
         <div className="flex min-w-0 flex-col gap-4">
           {/* Header */}

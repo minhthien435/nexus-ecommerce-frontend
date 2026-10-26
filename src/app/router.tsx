@@ -1,5 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router'
-import AdminLayout from '@/components/layout/AdminLayout'
+import StaffLayout from '@/components/layout/StaffLayout'
 import AdminCategoriesPage from '@/pages/admin/AdminCategoriesPage'
 import AdminUsersPage from '@/pages/admin/AdminUsersPage'
 import AuthLayout from '@/components/layout/AuthLayout'
@@ -48,12 +48,8 @@ const PLANNED_PATHS = [
 const PROTECTED_GROUPS: { roles?: readonly Role[]; paths: string[] }[] = [
   // Mọi role đã đăng nhập (PROFILE.*, ORDER.VIEW/LIST, NOTIFICATION.VIEW có đủ 4 cột trong SRS)
   { paths: ['/account/*'] },
-  // CHECKOUT.START chỉ dành cho Buyer (SRS §2.7)
-  // PRODUCT.CREATE, AUCTION.CREATE thuộc Admin và Seller
-  { roles: [ROLES.SELLER, ROLES.ADMIN], paths: [`${ROUTES.seller}/*`] },
-  // EVENT_LOG.VIEW, USER.LIST thuộc Admin và Support Staff
-  { roles: [ROLES.STAFF, ROLES.ADMIN], paths: [`${ROUTES.support}/*`] },
 ]
+// Khu Seller / Admin / Support dùng StaffLayout (FE-301) bên dưới; quyền vào khu khai báo ở constants/staff.ts
 
 // Thêm trang mới: tạo file trong pages/, thêm path vào constants/routes.ts, rồi khai báo ở đây.
 export const router = createBrowserRouter([
@@ -83,15 +79,7 @@ export const router = createBrowserRouter([
           { path: ROUTES.account.order(':id'), element: <OrderDetailPage /> },
         ],
       },
-      // Trang thật của Seller (AUCTION.CREATE: Seller, Admin). Khai báo trước nhóm '/seller/*' bên dưới
-      {
-        element: <ProtectedRoute roles={[ROLES.SELLER, ROLES.ADMIN]} />,
-        children: [
-          { path: ROUTES.sellerAuctionNew, element: <CreateAuctionPage /> },
-          { path: ROUTES.sellerAuctions, element: <SellerAuctionListPage /> },
-        ],
-      },
-            // Trang Checkout (FE-304, danh rieng cho BUYER)
+      // Trang Checkout (FE-304, FE-305): chỉ BUYER
       {
         element: <ProtectedRoute roles={[ROLES.BUYER]} />,
         children: [
@@ -107,16 +95,36 @@ export const router = createBrowserRouter([
       { path: '*', element: <NotFoundPage /> },
     ],
   },
+  // ---- Khu nhân viên (FE-301): StaffLayout tự chặn role theo constants/staff.ts ----
   {
-    // Màn Admin (FE-215, FE-216): layout riêng, chỉ ADMIN (AdminLayout tự chặn quyền).
-    // Màn Admin chưa có API (SYSTEM.CONFIG, AUDIT_LOG.VIEW...) tạm hiện "Coming soon".
-    element: <AdminLayout />,
+    // Seller Hub: SELLER, ADMIN. Trang chưa làm (FE-302 sản phẩm, FE-303 tồn kho, FE-405 đơn) hiện Coming soon
+    element: <StaffLayout area="seller" />,
+    errorElement: <RouteErrorPage />,
+    children: [
+      { path: ROUTES.sellerAuctionNew, element: <CreateAuctionPage /> },
+      { path: ROUTES.sellerAuctions, element: <SellerAuctionListPage /> },
+      { path: ROUTES.seller, element: <ComingSoonPage /> },
+      { path: `${ROUTES.seller}/*`, element: <ComingSoonPage /> },
+    ],
+  },
+  {
+    // Admin console (FE-215, FE-216): chỉ ADMIN. Màn chưa có API (SYSTEM.CONFIG, AUDIT_LOG.VIEW...) hiện Coming soon
+    element: <StaffLayout area="admin" />,
     errorElement: <RouteErrorPage />,
     children: [
       { path: ROUTES.admin, element: <Navigate to={ROUTES.adminUsers} replace /> },
       { path: ROUTES.adminUsers, element: <AdminUsersPage /> },
       { path: ROUTES.adminCategories, element: <AdminCategoriesPage /> },
       { path: `${ROUTES.admin}/*`, element: <ComingSoonPage /> },
+    ],
+  },
+  {
+    // Support desk: SUPPORT_STAFF, ADMIN (EVENT_LOG.VIEW, USER.LIST). Chưa có màn nào, sprint sau
+    element: <StaffLayout area="support" />,
+    errorElement: <RouteErrorPage />,
+    children: [
+      { path: ROUTES.support, element: <Navigate to={ROUTES.supportOrders} replace /> },
+      { path: `${ROUTES.support}/*`, element: <ComingSoonPage /> },
     ],
   },
   {

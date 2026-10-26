@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router'
 import Icon from '@/components/common/Icon'
 import UserAvatar from '@/components/common/UserAvatar'
 import { ROUTES } from '@/constants/routes'
+import { STAFF_AREAS, staffAreasOf } from '@/constants/staff'
 import { cn } from '@/lib/utils'
 import type { User } from '@/types'
 import { scrollToSection, scrollToTop } from '@/utils/scroll'
@@ -18,6 +19,8 @@ const MENU: { path: string; hash?: string; icon: string; label: string }[] = [
 
 export default function AccountSidebar({ user }: { user: User }) {
   const { pathname, hash } = useLocation()
+  // Trên điện thoại Header ẩn link khu nhân viên: hiện ở đây để Seller / Staff / Admin vẫn vào được
+  const staffAreas = staffAreasOf(user.roles)
   // Mục có #: sáng khi đúng # đó. Mục không có #: sáng khi đúng trang hoặc trang con (/account/orders/:id)
   // và không đứng ở mục # nào trong menu
   const menuHashes = MENU.filter((m) => m.path === pathname && m.hash).map((m) => m.hash)
@@ -62,6 +65,21 @@ export default function AccountSidebar({ user }: { user: User }) {
           })}
         </ul>
       </nav>
+      {staffAreas.length > 0 && (
+        <nav aria-label="Work areas" className="overflow-hidden rounded border border-line bg-surface">
+          <ul className="m-0 list-none p-0">
+            {staffAreas.map((area) => (
+              <li key={area} className="border-b border-line last:border-b-0">
+                <Link to={STAFF_AREAS[area].home} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-action transition-colors hover:bg-canvas">
+                  <Icon name={STAFF_AREAS[area].icon} className="text-[20px]" />
+                  {STAFF_AREAS[area].label}
+                  <Icon name="chevron_right" className="ml-auto text-[18px] text-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </aside>
   )
 }

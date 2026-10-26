@@ -1,0 +1,68 @@
+import type { Role } from '@/types'
+import { ROLES } from './business'
+import { ROUTES } from './routes'
+
+// Các khu nhân viên dùng StaffLayout (FE-301): ai được vào (ma trận quyền SRS §2.7) và menu bên trái.
+// Trang chưa làm vẫn có mục, mở ra là Coming soon.
+
+export type StaffArea = 'seller' | 'admin' | 'support'
+
+export interface StaffMenuItem {
+  to: string
+  icon: string
+  label: string
+  /** Chỉ sáng khi đúng đường dẫn này (mục tổng quan), không sáng ở trang con */
+  end?: boolean
+  /** Chỉ hiện với các role này; bỏ trống = ai vào được khu đều thấy */
+  roles?: readonly Role[]
+}
+
+export interface StaffAreaConfig {
+  label: string
+  /** Trang mở ra khi bấm vào khu (link trên Header, "Switch to") */
+  home: string
+  icon: string
+  roles: readonly Role[]
+  menu: StaffMenuItem[]
+}
+
+export const STAFF_AREAS: Record<StaffArea, StaffAreaConfig> = {
+  seller: {
+    label: 'Seller Hub',
+    home: ROUTES.seller,
+    icon: 'storefront',
+    roles: [ROLES.SELLER, ROLES.ADMIN],
+    menu: [
+      { to: ROUTES.seller, icon: 'storefront', label: 'Overview', end: true },
+      { to: ROUTES.sellerProducts, icon: 'sell', label: 'Products' },
+      { to: ROUTES.sellerInventory, icon: 'inventory_2', label: 'Inventory' },
+      { to: ROUTES.sellerAuctions, icon: 'gavel', label: 'Auctions' },
+      { to: ROUTES.sellerOrders, icon: 'receipt_long', label: 'Orders' },
+    ],
+  },
+  admin: {
+    label: 'Admin console',
+    home: ROUTES.adminUsers,
+    icon: 'shield',
+    roles: [ROLES.ADMIN],
+    menu: [
+      { to: ROUTES.adminUsers, icon: 'person', label: 'Users' },
+      { to: ROUTES.adminCategories, icon: 'category', label: 'Categories' },
+    ],
+  },
+  support: {
+    label: 'Support desk',
+    home: ROUTES.support,
+    icon: 'support_agent',
+    roles: [ROLES.SUPPORT_STAFF, ROLES.ADMIN],
+    menu: [
+      { to: ROUTES.supportOrders, icon: 'receipt_long', label: 'Orders' },
+      { to: ROUTES.supportDisputes, icon: 'support_agent', label: 'Disputes' },
+    ],
+  },
+}
+
+/** Các khu nhân viên tài khoản này vào được, theo thứ tự Seller → Support → Admin */
+export function staffAreasOf(roles: readonly Role[] = []): StaffArea[] {
+  return (['seller', 'support', 'admin'] as StaffArea[]).filter((key) => STAFF_AREAS[key].roles.some((r) => roles.includes(r)))
+}
