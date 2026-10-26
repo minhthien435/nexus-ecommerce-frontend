@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Elements,
   PaymentElement,
@@ -28,12 +28,15 @@ function RealStripeForm({
   const elements = useElements()
   const [isProcessing, setIsProcessing] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  // Khoá đồng bộ chống bấm "Pay Now" 2 lần trước khi nút kịp disabled
+  const submittingRef = useRef(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!stripe || !elements) return
+    if (!stripe || !elements || submittingRef.current) return
 
+    submittingRef.current = true
     setIsProcessing(true)
     setErrorMessage(null)
 
@@ -49,6 +52,7 @@ function RealStripeForm({
         result.error.message || 'Payment confirmation failed. Please check your card information.',
       )
       setIsProcessing(false)
+      submittingRef.current = false
     }
   }
 

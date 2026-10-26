@@ -1,99 +1,44 @@
-import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { ordersApi, paymentsApi, toApiError } from '@/api'
+import { ordersApi, paymentsApi } from '@/api'
 import CheckoutSteps from '@/components/checkout/CheckoutSteps'
 import StripePaymentForm from '@/components/checkout/StripePaymentForm'
 import Icon from '@/components/common/Icon'
 import NexusLoader from '@/components/common/NexusLoader'
 import { Button } from '@/components/ui/button'
 import { ROUTES } from '@/constants/routes'
+import { useAsync } from '@/hooks/useAsync'
+import { useCountdown } from '@/hooks/useCountdown'
 import { formatCountdown, formatVND } from '@/utils/format'
-
-const DEFAULT_RESERVATION_SECONDS = 15 * 60
 
 export default function PaymentPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-
-  const sessionId = searchParams.get('sessionId') || ''
   const orderId = searchParams.get('orderId') || ''
-  const amountParam = Number(searchParams.get('amount') || 0)
 
-  const isMissingParams = !sessionId && !orderId
-  const [totalAmount, setTotalAmount] = useState(amountParam)
-  const [clientSecret, setClientSecret] = useState<string | null>(null)
-  const [isLoadingSecret, setIsLoadingSecret] = useState(!isMissingParams)
-  const [isInitialLoading, setIsInitialLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [remainingSeconds, setRemainingSeconds] = useState(DEFAULT_RESERVATION_SECONDS)
+  // Đọc đơn trước: số tiền và hạn giữ hàng lấy từ BE (không tin URL). Đơn không còn chờ thanh toán
+  // (đã trả, đã huỷ, hết hạn) thì không tạo PaymentIntent. Gọi lại create-intent khi F5: BE trả lại intent cũ
+  const payment = useAsync(async () => {
+    if (!orderId) return null
+    const order = await ordersApi.getOrder(orderId)
+    if (order.status !== 'PENDING_PAYMENT') return { order, intent: null }
+    const intent = await paymentsApi.createStripeIntent({ orderId })
+    return { order, intent }
+  }, [orderId])
 
-  // Ensure 3D spinning logo displays gracefully on initial mount / reload
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsInitialLoading(false)
-    }, 700)
-    return () => clearTimeout(timer)
-  }, [])
-
-  // 15-minute hold timer
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setRemainingSeconds((prev) => (prev > 0 ? prev - 1 : 0))
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [])
-
-  // Fetch PaymentIntent
-  useEffect(() => {
-    if (!sessionId && !orderId) return
-
-    let isMounted = true
-    const fetchIntent = async () => {
-      try {
-        setIsLoadingSecret(true)
-        setError(null)
-        const body = sessionId ? { checkoutSessionId: sessionId } : { orderId }
-        const res = await paymentsApi.createStripeIntent(body)
-        if (isMounted) {
-          setClientSecret(res.clientSecret)
-        }
-
-        if (orderId && !amountParam) {
-          const order = await ordersApi.getOrder(orderId)
-          if (isMounted && order) {
-            setTotalAmount(order.totalAmount)
-          }
-        }
-      } catch (err) {
-        if (isMounted) {
-          setError(toApiError(err).message || 'Failed to initialize payment session.')
-        }
-      } finally {
-        if (isMounted) {
-          setIsLoadingSecret(false)
-        }
-      }
-    }
-
-    fetchIntent()
-    return () => {
-      isMounted = false
-    }
-  }, [sessionId, orderId, amountParam])
+  const order = payment.data?.order
+  const intent = payment.data?.intent
+  const remainingSeconds = useCountdown(order?.holdExpiresAt)
+  const totalAmount = intent?.amount || order?.totalAmount || 0
 
   const handleMockSuccess = () => {
-    const query = new URLSearchParams({
-      status: 'success',
-      sessionId,
-      orderId,
-      paymentMethod: 'STRIPE',
-    })
-    navigate(`${ROUTES.checkoutResult}?${query.toString()}`)
+    const query = new URLSearchParams({ status: 'success', orderId, paymentMethod: 'STRIPE' })
+    navigate(`${ROUTES.checkoutResult}?${query.toString()}`, { replace: true })
   }
 
-  const returnUrl = `${window.location.origin}${ROUTES.checkoutResult}`
+  // Stripe tự thêm ?payment_intent=…&redirect_status=… vào sau. orderId để trang kết quả hỏi lại BE
+  const returnUrl = `${window.location.origin}${ROUTES.checkoutResult}?${new URLSearchParams({ orderId, paymentMethod: 'STRIPE' })}`
 
-  if (isLoadingSecret || isInitialLoading) {
+  if (orderId && payment.loading) {
     return (
       <main className="page-container py-16">
         <NexusLoader fullScreen />
@@ -101,22 +46,26 @@ export default function PaymentPage() {
     )
   }
 
-  if (isMissingParams || error || !clientSecret) {
+  // Đơn đã trả / đã huỷ, hoặc hết 15 phút giữ hàng ngay trên trang này
+  if (order && (!intent || (order.holdExpiresAt && remainingSeconds <= 0))) {
+    const isPaid = order.status !== 'PENDING_PAYMENT' && order.status !== 'CANCELLED'
     return (
       <main className="page-container py-16 text-center max-w-md mx-auto">
-        <div className="w-16 h-16 rounded-full bg-danger/10 text-danger flex items-center justify-center mx-auto mb-4">
-          <Icon name="error" className="text-3xl" />
+        <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${isPaid ? 'bg-success/10 text-success' : 'bg-amber-500/10 text-amber-600'}`}>
+          <Icon name={isPaid ? 'check_circle' : 'timer'} className="text-3xl" />
         </div>
-        <h1 className="text-xl font-bold text-text mb-2">Unable to load payment</h1>
+        <h1 className="text-xl font-bold text-text mb-2">
+          {isPaid ? 'This order is already paid' : 'This order can no longer be paid'}
+        </h1>
         <p className="text-sm text-text-secondary mb-6 leading-relaxed">
-          {isMissingParams
-            ? 'Missing checkout session or order identifier.'
-            : error || 'Could not connect to payment gateway. Please try again.'}
+          {isPaid
+            ? 'There is nothing left to pay for this order.'
+            : 'It was cancelled or not paid within 15 minutes. The items are back in your cart, so you can check out again.'}
         </p>
         <div className="flex justify-center gap-3">
-          <Link to={ROUTES.account.orders}>
+          <Link to={ROUTES.account.order(order.id)}>
             <Button variant="secondary" size="sm" className="text-xs">
-              View My Orders
+              View order
             </Button>
           </Link>
           <Link to={ROUTES.cart}>
@@ -124,6 +73,34 @@ export default function PaymentPage() {
               Back to Cart
             </Button>
           </Link>
+        </div>
+      </main>
+    )
+  }
+
+  if (!orderId || payment.error || !intent) {
+    return (
+      <main className="page-container py-16 text-center max-w-md mx-auto">
+        <div className="w-16 h-16 rounded-full bg-danger/10 text-danger flex items-center justify-center mx-auto mb-4">
+          <Icon name="error" className="text-3xl" />
+        </div>
+        <h1 className="text-xl font-bold text-text mb-2">Unable to load payment</h1>
+        <p className="text-sm text-text-secondary mb-6 leading-relaxed">
+          {!orderId
+            ? 'We could not find which order to pay. Open it from My orders to pay.'
+            : 'Could not connect to payment gateway. Please try again.'}
+        </p>
+        <div className="flex justify-center gap-3">
+          <Link to={ROUTES.account.orders}>
+            <Button variant="secondary" size="sm" className="text-xs">
+              View My Orders
+            </Button>
+          </Link>
+          {orderId && (
+            <Button size="sm" className="bg-brand hover:bg-brand/90 text-white text-xs" onClick={payment.reload}>
+              Try again
+            </Button>
+          )}
         </div>
       </main>
     )
@@ -152,7 +129,7 @@ export default function PaymentPage() {
         {/* Left Column: Stripe Elements Form */}
         <div className="lg:col-span-8">
           <StripePaymentForm
-            clientSecret={clientSecret}
+            clientSecret={intent.clientSecret}
             amount={totalAmount}
             returnUrl={returnUrl}
             onMockSuccess={handleMockSuccess}
@@ -165,7 +142,7 @@ export default function PaymentPage() {
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <h2 className="text-base font-bold text-text">Payment Details</h2>
               <span className="text-xs text-text-secondary font-mono">
-                {sessionId ? `Session: ${sessionId.slice(0, 8)}...` : `Order: ${orderId}`}
+                {order?.orderCode}
               </span>
             </div>
 

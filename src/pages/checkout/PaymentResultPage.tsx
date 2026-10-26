@@ -1,31 +1,70 @@
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { ordersApi } from '@/api'
 import CheckoutSteps from '@/components/checkout/CheckoutSteps'
 import Icon from '@/components/common/Icon'
+import NexusLoader from '@/components/common/NexusLoader'
 import { Button } from '@/components/ui/button'
 import { ROUTES } from '@/constants/routes'
+import { useAsync } from '@/hooks/useAsync'
+import type { Order } from '@/types'
 
 type ResultStatus = 'SUCCESS' | 'FAILED' | 'PENDING'
+
+// Stripe báo "succeeded" nhưng đơn chỉ thành PAID khi webhook tới BE: hỏi lại vài lần
+const POLL_INTERVAL_MS = 3000
+const MAX_POLLS = 5
+
+/** Trạng thái thật lấy từ đơn trên BE. URL (redirect_status của Stripe) chỉ để phân biệt thẻ bị từ chối */
+function resultOf(order: Order, redirectStatus: string | null): ResultStatus {
+  if (order.status === 'CANCELLED') return 'FAILED'
+  if (order.status !== 'PENDING_PAYMENT') return 'SUCCESS'
+  return redirectStatus === 'failed' ? 'FAILED' : 'PENDING'
+}
 
 export default function PaymentResultPage() {
   const [searchParams] = useSearchParams()
 
   const redirectStatus = searchParams.get('redirect_status')
   const statusParam = searchParams.get('status')
-  const paymentMethod = searchParams.get('paymentMethod') || 'STRIPE'
-  const sessionId = searchParams.get('sessionId') || searchParams.get('payment_intent') || ''
   const orderId = searchParams.get('orderId') || ''
 
-  // Determine effective status
+  const orderQuery = useAsync(() => (orderId ? ordersApi.getOrder(orderId) : Promise.resolve(null)), [orderId])
+  const order = orderQuery.data ?? null
+  const [polls, setPolls] = useState(0)
+
+  // Determine effective status. Không đọc được đơn thì mới dựa vào URL như cũ
   let effectiveStatus: ResultStatus = 'SUCCESS'
-  if (redirectStatus === 'failed' || statusParam === 'failed') {
+  if (order) {
+    effectiveStatus = resultOf(order, redirectStatus)
+  } else if (redirectStatus === 'failed' || statusParam === 'failed') {
     effectiveStatus = 'FAILED'
-  } else if (redirectStatus === 'processing' || statusParam === 'processing' || statusParam === 'pending') {
+  } else if (orderId || redirectStatus === 'processing' || statusParam === 'processing' || statusParam === 'pending') {
     effectiveStatus = 'PENDING'
-  } else if (redirectStatus === 'succeeded' || statusParam === 'success') {
-    effectiveStatus = 'SUCCESS'
   }
 
+  const shouldPoll = effectiveStatus === 'PENDING' && !!order && redirectStatus !== null && polls < MAX_POLLS
+  const { reload } = orderQuery
+  useEffect(() => {
+    if (!shouldPoll || orderQuery.loading) return undefined
+    const timer = setTimeout(() => {
+      setPolls((n) => n + 1)
+      reload()
+    }, POLL_INTERVAL_MS)
+    return () => clearTimeout(timer)
+  }, [shouldPoll, orderQuery.loading, reload])
+
+  const paymentMethod = order?.paymentMethod ?? searchParams.get('paymentMethod') ?? 'STRIPE'
   const isCOD = paymentMethod === 'COD'
+  const canRetry = order?.status === 'PENDING_PAYMENT'
+
+  if (orderId && !order && orderQuery.loading) {
+    return (
+      <main className="page-container py-16">
+        <NexusLoader fullScreen />
+      </main>
+    )
+  }
 
   return (
     <main className="page-container py-6 sm:py-8 max-w-4xl mx-auto">
@@ -75,7 +114,7 @@ export default function PaymentResultPage() {
               <div className="flex justify-between items-center py-1 border-b border-line">
                 <span className="text-text-secondary">Reference Code:</span>
                 <span className="font-mono font-semibold text-text">
-                  {orderId || sessionId || 'NEX-ORD-SUCCESS'}
+                  {order?.orderCode || orderId}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1">
@@ -125,8 +164,8 @@ export default function PaymentResultPage() {
 
             {/* Action Buttons */}
             <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
-              {sessionId && (
-                <Link to={`${ROUTES.checkoutPayment}?sessionId=${encodeURIComponent(sessionId)}`} className="w-full sm:w-auto">
+              {canRetry && (
+                <Link to={`${ROUTES.checkoutPayment}?orderId=${encodeURIComponent(orderId)}`} className="w-full sm:w-auto">
                   <Button className="w-full sm:w-auto px-6 py-2.5 bg-action hover:bg-action/90 text-white font-semibold text-xs tracking-wide uppercase">
                     Retry Payment
                   </Button>
@@ -157,7 +196,14 @@ export default function PaymentResultPage() {
             </p>
 
             <div className="pt-4 flex justify-center gap-3">
-              <Link to={ROUTES.account.orders}>
+              {canRetry && !redirectStatus && (
+                <Link to={`${ROUTES.checkoutPayment}?orderId=${encodeURIComponent(orderId)}`}>
+                  <Button variant="secondary" className="px-6 py-2.5 text-xs font-semibold">
+                    Go to Payment
+                  </Button>
+                </Link>
+              )}
+              <Link to={orderId ? ROUTES.account.order(orderId) : ROUTES.account.orders}>
                 <Button className="px-6 py-2.5 bg-brand hover:bg-brand/90 text-white font-semibold text-xs tracking-wide uppercase">
                   Check Order Status
                 </Button>

@@ -66,11 +66,11 @@ export function OrderItemRow({ item, compact = false }: { item: OrderItem; compa
   )
 }
 
-/** Nút "Pay now": sang trang thanh toán Stripe của FE-302 (chưa làm thì trang đó hiện Coming soon) */
+/** Nút "Pay now": sang trang thanh toán Stripe (FE-305). Số tiền, hạn giữ hàng trang đó tự lấy từ BE */
 export function PayNowButton({ order, size = 'sm' }: { order: Order; size?: 'sm' | 'default' }) {
   return (
     <Button asChild size={size}>
-      <Link to={`${ROUTES.checkoutPayment}?orderId=${encodeURIComponent(order.id)}&amount=${order.totalAmount}`}>
+      <Link to={`${ROUTES.checkoutPayment}?orderId=${encodeURIComponent(order.id)}`}>
         <Icon name="credit_card" className="text-[18px]" />
         Pay now · {formatMoney(order.totalAmount)}
       </Link>
