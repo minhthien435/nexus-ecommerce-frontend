@@ -141,14 +141,21 @@ function OrderHeader({ order, onCancel }: { order: Order; onCancel: () => void }
 
 // Dòng thời gian theo máy trạng thái. Đơn huỷ: hiện các bước đã qua rồi bước "Cancelled" kèm lý do.
 function StatusTimeline({ order }: { order: Order }) {
-  // BE không ghi dòng lịch sử lúc tạo đơn: bước "Order placed" lấy giờ tạo đơn
+  // COD: BE tạo đơn thẳng ở PROCESSING (không giữ hàng, không có bước thanh toán)
+  const flow =
+    order.paymentMethod === 'COD'
+      ? ORDER_FLOW.filter((s) => s.status !== 'PAID').map((s) =>
+          s.status === 'PENDING_PAYMENT' ? { ...s, hint: 'You will pay in cash when the parcel arrives.' } : s,
+        )
+      : ORDER_FLOW
+  // Bước "Order placed" lấy giờ tạo đơn (đơn cũ không có dòng lịch sử lúc tạo, đơn COD bắt đầu từ PROCESSING)
   const timeOf = (status: string) =>
     order.history.find((h) => h.status === status)?.changedAt ?? (status === 'PENDING_PAYMENT' ? order.createdAt : undefined)
   const cancelled = order.status === 'CANCELLED'
   const cancelEntry = order.history.find((h) => h.status === 'CANCELLED')
-  const currentIndex = ORDER_FLOW.findIndex((s) => s.status === order.status)
+  const currentIndex = flow.findIndex((s) => s.status === order.status)
   // Đơn huỷ: chỉ các bước đã thật sự qua (có trong lịch sử), ít nhất là "Order placed"
-  const steps = cancelled ? ORDER_FLOW.filter((s, i) => i === 0 || timeOf(s.status)) : ORDER_FLOW
+  const steps = cancelled ? flow.filter((s, i) => i === 0 || timeOf(s.status)) : flow
 
   return (
     <section aria-labelledby="timeline-title" className={cn(CARD, 'p-4 sm:p-6')}>
