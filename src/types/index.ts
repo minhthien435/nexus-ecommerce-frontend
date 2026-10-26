@@ -411,6 +411,10 @@ export interface CartItem {
   /** Đánh dấu khi giá sản phẩm thay đổi so với thời điểm thêm vào giỏ (FE-208 tiêu chí 2) */
   isPriceChanged?: boolean
   previousPrice?: number
+  /** Đang bị giữ cho 1 đơn chờ thanh toán: không sửa / xoá / checkout lại được cho tới khi đơn được trả hoặc huỷ */
+  isReserved?: boolean
+  reservedOrderId?: string | null
+  reservationExpiresAt?: string | null
 }
 
 export interface Cart {
@@ -513,6 +517,11 @@ export interface CheckoutBody {
   selectedCartItemIds: string[]
   addressId: string
   paymentMethod: PaymentMethod
+}
+
+/** State mà trang Giỏ hàng truyền sang /checkout: id các dòng đã tick (cart items[].id) */
+export interface CheckoutLocationState {
+  selectedItemIds: string[]
 }
 
 // ---- Seller: tạo phiên đấu giá (Sprint 3.2: NEX-303.1, FE-307) ----

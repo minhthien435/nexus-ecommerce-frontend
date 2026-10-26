@@ -31,6 +31,9 @@ interface RawBackendCartItem {
   includedInSubtotal?: boolean
   exclusionReason?: string | null
   warning?: string | null
+  isReserved?: boolean
+  reservedOrderId?: string | null
+  reservationExpiresAt?: string | null
   imageUrl?: string
   primaryImageUrl?: string | null
   sku?:
@@ -88,6 +91,9 @@ function toCart(raw: RawBackendCart): Cart {
       isOutOfStock,
       isPriceChanged,
       previousPrice,
+      isReserved: it.isReserved ?? Boolean(it.reservedOrderId),
+      reservedOrderId: it.reservedOrderId ?? null,
+      reservationExpiresAt: it.reservationExpiresAt ?? null,
     }
   })
 

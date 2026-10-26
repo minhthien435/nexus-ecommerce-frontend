@@ -19,8 +19,9 @@ export default function CartPage() {
   const [deselectedIds, setDeselectedIds] = useState<Set<string>>(new Set())
   const [updatingId, setUpdatingId] = useState<string | null>(null)
 
+  // Món hết hàng hoặc đang bị giữ cho 1 đơn chờ thanh toán thì không tick / checkout được
   const allAvailableItems = useMemo(
-    () => cart.items.filter((item) => !item.isOutOfStock),
+    () => cart.items.filter((item) => !item.isOutOfStock && !item.isReserved),
     [cart.items],
   )
 
@@ -91,24 +92,9 @@ export default function CartPage() {
   }
 
   // Selected subtotal and counts
-  const { selectedCount, selectedSubtotal, hasOutOfStockSelected } = useMemo(() => {
-    let count = 0
-    let subtotal = 0
-    let hasOutOfStock = false
-
-    cart.items.forEach((item) => {
-      const isSelected = !deselectedIds.has(item.skuId) && !item.isOutOfStock
-      if (isSelected) {
-        count += item.quantity
-        subtotal += item.subtotal
-      }
-      if (item.isOutOfStock && !deselectedIds.has(item.skuId)) {
-        hasOutOfStock = true
-      }
-    })
-
-    return { selectedCount: count, selectedSubtotal: subtotal, hasOutOfStockSelected: hasOutOfStock }
-  }, [cart.items, deselectedIds])
+  const selectedCount = selectedItems.reduce((sum, item) => sum + item.quantity, 0)
+  const selectedSubtotal = selectedItems.reduce((sum, item) => sum + item.subtotal, 0)
+  const selectedItemIds = useMemo(() => selectedItems.map((item) => item.id ?? item.skuId), [selectedItems])
 
   // Free shipping progress calculation
   const shippingProgress = Math.min(100, Math.round((selectedSubtotal / FREE_SHIPPING_THRESHOLD) * 100))
@@ -237,7 +223,7 @@ export default function CartPage() {
               <CartItemRow
                 key={item.skuId}
                 item={item}
-                isSelected={!deselectedIds.has(item.skuId) && !item.isOutOfStock}
+                isSelected={!deselectedIds.has(item.skuId) && !item.isOutOfStock && !item.isReserved}
                 isUpdating={updatingId === item.skuId || updatingId === 'bulk'}
                 onToggleSelect={handleToggleSelect}
                 onUpdateQuantity={handleUpdateQuantity}
@@ -252,7 +238,7 @@ export default function CartPage() {
           <CartSummary
             selectedCount={selectedCount}
             selectedSubtotal={selectedSubtotal}
-            hasOutOfStockSelected={hasOutOfStockSelected}
+            selectedItemIds={selectedItemIds}
           />
         </div>
       </div>

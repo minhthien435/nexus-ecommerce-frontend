@@ -26,19 +26,22 @@ export default function CartItemRow({
   const [isRemoving, setIsRemoving] = useState(false)
   const isOutOfStock = Boolean(item.isOutOfStock)
   const isPriceChanged = Boolean(item.isPriceChanged)
+  // Đang giữ cho 1 đơn chờ thanh toán: BE trả 409 CART_ITEM_RESERVED nếu sửa / xoá / checkout lại
+  const isReserved = Boolean(item.isReserved)
+  const isLocked = isOutOfStock || isReserved
 
   const handleDecrease = async () => {
-    if (isUpdating || item.quantity <= 1) return
+    if (isUpdating || isLocked || item.quantity <= 1) return
     await onUpdateQuantity(item.skuId, item.quantity - 1)
   }
 
   const handleIncrease = async () => {
-    if (isUpdating || isOutOfStock) return
+    if (isUpdating || isLocked) return
     await onUpdateQuantity(item.skuId, item.quantity + 1)
   }
 
   const handleRemove = async () => {
-    if (isRemoving) return
+    if (isRemoving || isReserved) return
     setIsRemoving(true)
     try {
       await onRemove(item.skuId)
@@ -64,6 +67,19 @@ export default function CartItemRow({
         </div>
       )}
 
+      {/* Reserved by a pending order banner */}
+      {isReserved && (
+        <div className="mb-3 ml-7 flex flex-wrap items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-300 text-amber-900 rounded text-xs font-medium">
+          <Icon name="lock_clock" className="text-[16px] text-amber-600 shrink-0" />
+          <span>This item is held for an order waiting for payment. Pay or cancel that order to change it.</span>
+          {item.reservedOrderId && (
+            <Link to={ROUTES.account.order(item.reservedOrderId)} className="font-semibold text-action hover:underline">
+              View order
+            </Link>
+          )}
+        </div>
+      )}
+
       {/* Out of stock warning banner */}
       {isOutOfStock && (
         <div className="mb-3 ml-7 flex items-center gap-1.5 px-3 py-1.5 bg-red-50 border border-red-200 text-red-900 rounded text-xs font-medium">
@@ -77,8 +93,8 @@ export default function CartItemRow({
           {/* Checkbox */}
           <input
             type="checkbox"
-            checked={isSelected && !isOutOfStock}
-            disabled={isOutOfStock}
+            checked={isSelected && !isLocked}
+            disabled={isLocked}
             onChange={() => onToggleSelect(item.skuId)}
             className="w-4 h-4 rounded text-brand border-line focus:ring-0 cursor-pointer mt-1 disabled:opacity-40 disabled:cursor-not-allowed"
             aria-label={`Select ${item.productName}`}
@@ -122,7 +138,12 @@ export default function CartItemRow({
               <span className="bg-surface-container px-2 py-0.5 rounded border border-line text-text-secondary">
                 {item.sku}
               </span>
-              {isOutOfStock ? (
+              {isReserved ? (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-amber-100 text-amber-800 font-semibold rounded text-[11px] border border-amber-300">
+                  <Icon name="lock_clock" className="text-[13px]" />
+                  Awaiting payment
+                </span>
+              ) : isOutOfStock ? (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-danger/10 text-danger font-semibold rounded text-[11px] border border-danger/30">
                   <Icon name="error" className="text-[13px]" />
                   Out of stock
@@ -161,7 +182,7 @@ export default function CartItemRow({
             <button
               type="button"
               onClick={handleDecrease}
-              disabled={isUpdating || item.quantity <= 1 || isOutOfStock}
+              disabled={isUpdating || item.quantity <= 1 || isLocked}
               className="w-7 h-7 flex items-center justify-center text-text-secondary hover:text-text hover:bg-surface-container transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               aria-label="Decrease quantity"
               title="Decrease quantity"
@@ -174,7 +195,7 @@ export default function CartItemRow({
             <button
               type="button"
               onClick={handleIncrease}
-              disabled={isUpdating || isOutOfStock}
+              disabled={isUpdating || isLocked}
               className="w-7 h-7 flex items-center justify-center text-text-secondary hover:text-text hover:bg-surface-container transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               aria-label="Increase quantity"
               title="Increase quantity"
@@ -194,8 +215,8 @@ export default function CartItemRow({
           <button
             type="button"
             onClick={handleRemove}
-            disabled={isRemoving}
-            className="text-text-secondary hover:text-danger p-1.5 rounded transition-colors disabled:opacity-50 cursor-pointer"
+            disabled={isRemoving || isReserved}
+            className="text-text-secondary hover:text-danger p-1.5 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             title="Remove item"
             aria-label={`Remove ${item.productName} from cart`}
           >
