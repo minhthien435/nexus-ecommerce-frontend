@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { landingApi } from '@/api'
 import Logo from '@/components/common/Logo'
 import Icon from '@/components/common/Icon'
+import UserAvatar from '@/components/common/UserAvatar'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
@@ -126,10 +127,10 @@ export default function Header() {
               )}
               <Link
                 to={ROUTES.account.profile}
-                className="inline-flex max-w-44 items-center gap-1.5 font-medium hover:text-action max-md:hidden"
+                className="inline-flex max-w-48 items-center gap-2 font-medium hover:text-action max-md:hidden"
                 title="My account"
               >
-                <Icon name="person" className="text-[20px]" />
+                <UserAvatar fullName={user?.fullName} avatarUrl={user?.avatarUrl} size="sm" />
                 <span className="truncate">Hi, {user?.fullName}</span>
               </Link>
               <Button variant="secondary" size="sm" type="button" onClick={handleLogout}>

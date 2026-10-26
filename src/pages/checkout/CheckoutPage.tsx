@@ -15,8 +15,8 @@ import { useCart } from '@/hooks/useCart'
 import { useToast } from '@/hooks/useToast'
 import type { Address, CartItem, PaymentMethod } from '@/types'
 
-const DEFAULT_SHIPPING_FEE = 30000 // 30.000₫
-const FREE_SHIPPING_THRESHOLD = 1000000 // 1.000.000₫
+// const DEFAULT_SHIPPING_FEE = 30000 // 30.000₫
+// const FREE_SHIPPING_THRESHOLD = 1000000 // 1.000.000₫
 
 interface CheckoutLocationState {
   selectedItemIds?: string[]
@@ -76,7 +76,7 @@ export default function CheckoutPage() {
     [checkoutItems],
   )
   const discountAmount = locationState?.discountAmount ?? 0
-  const shippingFee = subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0 ? 0 : DEFAULT_SHIPPING_FEE
+  const shippingFee = 0
   const totalAmount = Math.max(0, subtotal + shippingFee - discountAmount)
 
   const handleAddressCreated = (newAddress: Address) => {

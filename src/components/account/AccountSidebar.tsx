@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router'
 import Icon from '@/components/common/Icon'
+import UserAvatar from '@/components/common/UserAvatar'
 import { ROUTES } from '@/constants/routes'
 import { cn } from '@/lib/utils'
 import type { User } from '@/types'
@@ -7,15 +8,6 @@ import { scrollToSection, scrollToTop } from '@/utils/scroll'
 
 // Thanh bên trái của khu "My account" (hồ sơ, đơn hàng...). Stitch: nexus_buyer_profile_account_settings,
 // nexus_my_orders_tracking_management.
-
-const initialsOf = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => word[0])
-    .slice(-2)
-    .join('')
-    .toUpperCase()
 
 const MENU: { path: string; hash?: string; icon: string; label: string }[] = [
   { path: ROUTES.account.profile, icon: 'person', label: 'Profile & settings' },
@@ -36,13 +28,7 @@ export default function AccountSidebar({ user }: { user: User }) {
   return (
     <aside className="flex flex-col gap-3 lg:sticky lg:top-24">
       <div className="flex items-center gap-3 rounded border border-line bg-surface p-4">
-        {user.avatarUrl ? (
-          <img src={user.avatarUrl} alt="" className="size-14 shrink-0 rounded-full border border-line object-cover" />
-        ) : (
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-tint text-lg font-bold text-action" aria-hidden="true">
-            {initialsOf(user.fullName) || <Icon name="person" />}
-          </span>
-        )}
+        <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} size="lg" />
         <div className="min-w-0">
           <p className="m-0 truncate font-semibold">{user.fullName}</p>
           <p className="m-0 truncate text-xs text-muted">{user.email}</p>
