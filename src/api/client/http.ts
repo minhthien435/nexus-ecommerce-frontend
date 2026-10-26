@@ -147,8 +147,31 @@ async function request<T>(
   return res.data
 }
 
+// In-flight deduplication cache cho toan bo cac GET requests tren Frontend:
+// Neu 2 hay nhieu components (hoac do React StrictMode) cung goi 1 API GET giong nhau
+// trong luc request truoc chua hoan tat, tat ca se dung chung 1 Promise duy nhat.
+// Sau khi request xong (.finally), Promise duoc xoa ngay de cac lan goi sau van lay du lieu moi.
+const inFlightGetRequests = new Map<string, Promise<unknown>>()
+
+function getWithDeduplication<T>(path: string, options?: MethodOptions): Promise<ApiEnvelope<T>> {
+  const queryStr = JSON.stringify(cleanParams(options?.params))
+  const key = `${path}::${queryStr}::auth=${options?.auth ?? true}`
+
+  const existing = inFlightGetRequests.get(key)
+  if (existing) {
+    return existing as Promise<ApiEnvelope<T>>
+  }
+
+  const promise = request<T>(path, { ...options, method: 'GET' }).finally(() => {
+    inFlightGetRequests.delete(key)
+  })
+
+  inFlightGetRequests.set(key, promise)
+  return promise
+}
+
 export const http = {
-  get: <T>(path: string, options?: MethodOptions) => request<T>(path, { ...options, method: 'GET' }),
+  get: getWithDeduplication,
   post: <T>(path: string, body?: unknown, options?: MethodOptions) =>
     request<T>(path, { ...options, method: 'POST', body }),
   put: <T>(path: string, body?: unknown, options?: MethodOptions) =>
