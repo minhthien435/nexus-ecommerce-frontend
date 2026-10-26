@@ -1,14 +1,12 @@
-import { useEffect, useState } from 'react'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
 import type { PaymentMethod } from '@/types'
-import { formatCountdown, formatVND } from '@/utils/format'
+import { formatVND } from '@/utils/format'
 
 interface CheckoutSummaryCardProps {
   itemsCount: number
   subtotal: number
   shippingFee: number
-  discountAmount: number
   totalAmount: number
   paymentMethod: PaymentMethod
   isSubmitting: boolean
@@ -16,29 +14,16 @@ interface CheckoutSummaryCardProps {
   onSubmit: () => void
 }
 
-const RESERVATION_SECONDS = 15 * 60 // 15 minutes hold guarantee
-
 export default function CheckoutSummaryCard({
   itemsCount,
   subtotal,
   shippingFee,
-  discountAmount,
   totalAmount,
   paymentMethod,
   isSubmitting,
   disabled,
   onSubmit,
 }: CheckoutSummaryCardProps) {
-  const [remainingSeconds, setRemainingSeconds] = useState(RESERVATION_SECONDS)
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setRemainingSeconds((prev) => (prev > 0 ? prev - 1 : 0))
-    }, 1000)
-
-    return () => clearInterval(timer)
-  }, [])
-
   const ctaButtonText =
     paymentMethod === 'STRIPE' ? 'Proceed to Payment' : 'Confirm & Place Order'
 
@@ -51,16 +36,13 @@ export default function CheckoutSummaryCard({
         </span>
       </div>
 
-      {/* 15-Minute Reservation Countdown */}
-      <div className="rounded bg-amber-500/10 border border-amber-500/20 p-2.5 flex items-center justify-between text-xs text-amber-800 dark:text-amber-300">
-        <div className="flex items-center gap-1.5 font-medium">
-          <Icon name="timer" className="text-[16px] text-amber-600" />
-          <span>Items reserved for:</span>
+      {/* Hàng chỉ được giữ (15 phút) sau khi đặt đơn Stripe; COD không giữ chỗ */}
+      {paymentMethod === 'STRIPE' && (
+        <div className="rounded bg-amber-500/10 border border-amber-500/20 p-2.5 flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300">
+          <Icon name="timer" className="text-[16px] text-amber-600 shrink-0" />
+          <span>After you place the order, your items are held for 15 minutes while you pay.</span>
         </div>
-        <span className="font-mono font-bold text-sm tracking-wider">
-          {formatCountdown(remainingSeconds)}
-        </span>
-      </div>
+      )}
 
       {/* Cost Breakdown */}
       <div className="space-y-2.5 text-xs sm:text-sm text-text-secondary py-2 border-b border-line">
@@ -79,13 +61,6 @@ export default function CheckoutSummaryCard({
             )}
           </span>
         </div>
-
-        {discountAmount > 0 && (
-          <div className="flex justify-between items-center text-price-red">
-            <span>Voucher Discount:</span>
-            <span className="font-semibold font-mono">-{formatVND(discountAmount)}</span>
-          </div>
-        )}
       </div>
 
       {/* Total Amount */}
@@ -103,12 +78,14 @@ export default function CheckoutSummaryCard({
       <Button
         type="button"
         disabled={disabled || isSubmitting}
+        aria-busy={isSubmitting}
         onClick={onSubmit}
         className="w-full py-5 text-sm font-bold uppercase tracking-wider bg-action hover:bg-action/90 text-white shadow-xs rounded cursor-pointer transition-all disabled:opacity-60 disabled:cursor-not-allowed"
       >
         {isSubmitting ? (
-          <span className="opacity-80 animate-pulse tracking-widest">
-            Processing...
+          <span className="inline-flex items-center gap-2">
+            <Icon name="progress_activity" className="animate-spin text-[18px]" />
+            Placing order...
           </span>
         ) : (
           `${ctaButtonText} • ${formatVND(totalAmount)}`

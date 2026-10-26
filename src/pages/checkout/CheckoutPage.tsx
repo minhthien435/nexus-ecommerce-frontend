@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { ordersApi, toApiError, usersApi } from '@/api'
 import CheckoutAddressSection from '@/components/checkout/CheckoutAddressSection'
@@ -13,15 +13,7 @@ import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useCart } from '@/hooks/useCart'
 import { useToast } from '@/hooks/useToast'
-import type { Address, CartItem, PaymentMethod } from '@/types'
-
-// const DEFAULT_SHIPPING_FEE = 30000 // 30.000₫
-// const FREE_SHIPPING_THRESHOLD = 1000000 // 1.000.000₫
-
-interface CheckoutLocationState {
-  selectedItemIds?: string[]
-  discountAmount?: number
-}
+import type { Address, CartItem, CheckoutLocationState, PaymentMethod } from '@/types'
 
 export default function CheckoutPage() {
   const navigate = useNavigate()
@@ -29,8 +21,8 @@ export default function CheckoutPage() {
   const { cart, isLoading: isCartLoading, refresh: refreshCart } = useCart()
   const { showToast } = useToast()
 
-  const locationState = location.state as CheckoutLocationState | null
-  const selectedItemIds = locationState?.selectedItemIds
+  // Giỏ hàng truyền id các dòng đã tick. Không có (vào thẳng /checkout) thì đặt mọi món đặt được
+  const selectedItemIds = (location.state as CheckoutLocationState | null)?.selectedItemIds
 
   // Fetch delivery addresses
   const addressesQuery = useAsync<Address[]>(() => usersApi.getAddresses(), [])
@@ -39,15 +31,8 @@ export default function CheckoutPage() {
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null)
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('STRIPE')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isInitialLoading, setIsInitialLoading] = useState(true)
-
-  // Ensure 3D spinning logo displays gracefully on initial mount / reload
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsInitialLoading(false)
-    }, 700)
-    return () => clearTimeout(timer)
-  }, [])
+  // Khoá đồng bộ: 2 cú bấm sát nhau vẫn chạy trước khi React kịp render nút disabled
+  const submittingRef = useRef(false)
 
   // Pick default address when loaded
   const currentAddressId = useMemo(() => {
@@ -56,28 +41,21 @@ export default function CheckoutPage() {
     return defaultAddr?.id ?? null
   }, [addresses, selectedAddressId])
 
-  // Filter items to checkout
+  // Filter items to checkout. Bỏ món hết hàng và món đang bị giữ cho 1 đơn chờ thanh toán (BE trả 409)
   const checkoutItems = useMemo<CartItem[]>(() => {
-    const available = cart.items.filter((item) => !item.isOutOfStock)
-    if (!selectedItemIds || selectedItemIds.length === 0) {
-      return available
-    }
-
+    const available = cart.items.filter((item) => !item.isOutOfStock && !item.isReserved)
+    if (!selectedItemIds) return available
     const selectedSet = new Set(selectedItemIds)
-    const filtered = available.filter(
-      (item) => selectedSet.has(item.id ?? '') || selectedSet.has(item.skuId),
-    )
-    return filtered.length > 0 ? filtered : available
+    return available.filter((item) => selectedSet.has(item.id ?? item.skuId))
   }, [cart.items, selectedItemIds])
 
-  // Calculations
+  // Calculations. BE chưa tính phí ship (0₫) và chưa có voucher
   const subtotal = useMemo(
     () => checkoutItems.reduce((sum, item) => sum + item.subtotal, 0),
     [checkoutItems],
   )
-  const discountAmount = locationState?.discountAmount ?? 0
   const shippingFee = 0
-  const totalAmount = Math.max(0, subtotal + shippingFee - discountAmount)
+  const totalAmount = subtotal + shippingFee
 
   const handleAddressCreated = (newAddress: Address) => {
     addressesQuery.setData((prev = []) => [newAddress, ...prev])
@@ -85,6 +63,8 @@ export default function CheckoutPage() {
   }
 
   const handleSubmitCheckout = async () => {
+    if (submittingRef.current) return
+
     if (!currentAddressId) {
       showToast({
         type: 'error',
@@ -103,44 +83,52 @@ export default function CheckoutPage() {
       return
     }
 
+    submittingRef.current = true
     setIsSubmitting(true)
     try {
-      const selectedCartItemIds = checkoutItems.map((item) => item.id ?? item.skuId)
-
       const result = await ordersApi.checkout({
-        selectedCartItemIds,
+        selectedCartItemIds: checkoutItems.map((item) => item.id ?? item.skuId),
         addressId: currentAddressId,
         paymentMethod,
       })
 
-      showToast({
-        type: 'success',
-        title: 'Order initiated',
-        message: 'Order created successfully. Proceeding to payment.',
-      })
-
-      // Refresh cart to reflect removed/reserved items
-      await refreshCart()
-
-      if (paymentMethod === 'STRIPE') {
-        navigate(
-          `${ROUTES.checkoutPayment}?sessionId=${encodeURIComponent(result.checkoutSessionId)}&amount=${result.totalAmount}`,
-        )
+      // Rời trang ngay (replace: bấm Back không quay lại form vừa đặt). Nút giữ trạng thái khoá tới lúc đó
+      const [firstOrder] = result.orders
+      if (result.orders.length > 1) {
+        // Giỏ có hàng của nhiều shop → BE tách mỗi shop 1 đơn, mỗi đơn thanh toán riêng
+        showToast({
+          type: 'success',
+          title: `${result.orders.length} orders placed`,
+          message:
+            paymentMethod === 'STRIPE'
+              ? 'Your items come from different shops, so each shop has its own order. Pay each one below.'
+              : 'Your items come from different shops, so each shop has its own order.',
+        })
+        const status = paymentMethod === 'STRIPE' ? '?status=PENDING_PAYMENT' : ''
+        navigate(`${ROUTES.account.orders}${status}`, { replace: true })
+      } else if (paymentMethod === 'STRIPE') {
+        navigate(`${ROUTES.checkoutPayment}?orderId=${encodeURIComponent(firstOrder.id)}`, { replace: true })
       } else {
-        const firstOrderId = result.orders[0]?.id ?? ''
-        navigate(
-          `${ROUTES.checkoutResult}?status=success&sessionId=${encodeURIComponent(result.checkoutSessionId)}&orderId=${firstOrderId}`,
-        )
+        navigate(`${ROUTES.checkoutResult}?paymentMethod=COD&orderId=${encodeURIComponent(firstOrder.id)}`, { replace: true })
       }
+      // Giỏ đã đổi (COD: món bị xoá, Stripe: món bị giữ). Tải lại sau khi đã chuyển trang
+      void refreshCart()
     } catch (err) {
+      submittingRef.current = false
+      setIsSubmitting(false)
       const apiError = toApiError(err)
-      if (apiError.statusCode === 409) {
+      if (apiError.errorCode === 'CART_ITEM_RESERVED') {
+        showToast({
+          type: 'error',
+          title: 'Items already in a pending order',
+          message: 'Some items are held for an order waiting for payment. Pay or cancel that order in My orders.',
+        })
+        await refreshCart()
+      } else if (apiError.statusCode === 409) {
         showToast({
           type: 'error',
           title: 'Stock or Price Changed',
-          message:
-            apiError.message ||
-            'Some items in your cart had stock or price updates. Please review your cart.',
+          message: 'Some items in your cart had stock or price updates. Please review your cart.',
         })
         await refreshCart()
       } else {
@@ -150,12 +138,10 @@ export default function CheckoutPage() {
           message: apiError.message || 'Could not place order. Please try again.',
         })
       }
-    } finally {
-      setIsSubmitting(false)
     }
   }
 
-  if (isCartLoading || isInitialLoading) {
+  if (isCartLoading) {
     return (
       <main className="page-container py-16">
         <NexusLoader fullScreen />
@@ -226,7 +212,6 @@ export default function CheckoutPage() {
             itemsCount={checkoutItems.length}
             subtotal={subtotal}
             shippingFee={shippingFee}
-            discountAmount={discountAmount}
             totalAmount={totalAmount}
             paymentMethod={paymentMethod}
             isSubmitting={isSubmitting}
