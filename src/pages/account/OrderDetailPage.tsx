@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { isApiError, isSampleData, ordersApi, toApiError } from '@/api'
+import { loadLocations } from '@/api/locations'
 import Breadcrumb from '@/components/common/Breadcrumb'
 import ConfirmDialog from '@/components/common/ConfirmDialog'
 import EmptyState from '@/components/common/EmptyState'
@@ -140,7 +141,9 @@ function OrderHeader({ order, onCancel }: { order: Order; onCancel: () => void }
 
 // Dòng thời gian theo máy trạng thái. Đơn huỷ: hiện các bước đã qua rồi bước "Cancelled" kèm lý do.
 function StatusTimeline({ order }: { order: Order }) {
-  const timeOf = (status: string) => order.history.find((h) => h.status === status)?.changedAt
+  // BE không ghi dòng lịch sử lúc tạo đơn: bước "Order placed" lấy giờ tạo đơn
+  const timeOf = (status: string) =>
+    order.history.find((h) => h.status === status)?.changedAt ?? (status === 'PENDING_PAYMENT' ? order.createdAt : undefined)
   const cancelled = order.status === 'CANCELLED'
   const cancelEntry = order.history.find((h) => h.status === 'CANCELLED')
   const currentIndex = ORDER_FLOW.findIndex((s) => s.status === order.status)
@@ -240,6 +243,19 @@ function PriceCard({ order }: { order: Order }) {
 
 function DeliveryCard({ order }: { order: Order }) {
   const address = order.shippingAddress
+  // BE chỉ lưu mã tỉnh / quận / phường: ghép tên bằng file tĩnh vn-locations.json (tải 1 lần, dùng chung với sổ địa chỉ).
+  // Chưa tải xong hoặc lỗi thì vẫn hiện số nhà / đường.
+  const hasCodes = Boolean(address?.provinceCode && address.districtCode && address.wardCode)
+  const locations = useAsync(() => (hasCodes ? loadLocations() : Promise.resolve(null)), [hasCodes])
+  const fullAddress =
+    address && hasCodes && locations.data
+      ? locations.data.format({
+          addressLine: address.fullAddress,
+          provinceCode: address.provinceCode!,
+          districtCode: address.districtCode!,
+          wardCode: address.wardCode!,
+        })
+      : address?.fullAddress
   return (
     <section aria-labelledby="delivery-title" className={cn(CARD, 'p-4 sm:p-6')}>
       <h2 id="delivery-title" className="m-0 flex items-center gap-2 text-base font-semibold">
@@ -251,7 +267,7 @@ function DeliveryCard({ order }: { order: Order }) {
           <p className="m-0 font-semibold">
             {address.recipientName} <span className="font-normal text-muted">{address.recipientPhone}</span>
           </p>
-          <p className="m-0 text-ink">{address.fullAddress}</p>
+          <p className="m-0 text-ink">{fullAddress}</p>
         </div>
       ) : (
         <p className="m-0 mt-3 text-sm text-muted">No delivery address on this order.</p>

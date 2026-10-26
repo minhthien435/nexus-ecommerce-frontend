@@ -472,8 +472,12 @@ export interface OrderStatusChange {
 export interface OrderShippingAddress {
   recipientName: string
   recipientPhone: string
-  /** Địa chỉ đầy đủ đã ghép tên phường / quận / tỉnh */
+  /** Số nhà, tên đường (BE chưa ghép sẵn tên phường / quận / tỉnh) */
   fullAddress: string
+  /** Mã hành chính (giống sổ địa chỉ) để ghép tên bằng api/locations */
+  provinceCode?: string | null
+  districtCode?: string | null
+  wardCode?: string | null
 }
 
 export interface Order {

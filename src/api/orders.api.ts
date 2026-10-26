@@ -33,7 +33,10 @@ interface RawOrderItem {
   lineTotal?: Money
 }
 
+// commerce.order_status_history: BE trả entity { fromStatus, toStatus, reason, createdAt }
 interface RawStatusChange {
+  toStatus?: OrderStatus
+  fromStatus?: OrderStatus | null
   newStatus?: OrderStatus
   status?: OrderStatus
   previousStatus?: OrderStatus | null
@@ -42,11 +45,15 @@ interface RawStatusChange {
   changedAt?: string
 }
 
+// orders.shipping_address_snapshot: chụp từ sổ địa chỉ lúc đặt, chỉ có mã tỉnh / quận / phường (không có tên)
 interface RawAddress {
   recipientName?: string
   recipientPhone?: string
   fullAddress?: string
   addressLine?: string
+  provinceCode?: string | null
+  districtCode?: string | null
+  wardCode?: string | null
 }
 
 interface RawOrder {
@@ -67,7 +74,11 @@ interface RawOrder {
   total?: Money
   totalAmount?: Money
   currency?: string
+  /** BE trả entity: địa chỉ nằm ở shippingAddressSnapshot (giữ shippingAddress phòng BE đổi tên) */
+  shippingAddressSnapshot?: RawAddress | null
   shippingAddress?: RawAddress | null
+  /** Chi tiết đơn kèm phiên checkout: cách thanh toán nằm ở đây, đơn không có cột riêng */
+  checkoutSession?: { paymentMethod?: PaymentMethod | null } | null
   /** Biên bản 23/10: hạn thanh toán (giữ hàng 15 phút) */
   paymentDeadlineAt?: string | null
   holdExpiresAt?: string | null
@@ -100,15 +111,23 @@ function toOrderItem(raw: RawOrderItem): OrderItem {
 }
 
 const toStatusChange = (raw: RawStatusChange): OrderStatusChange => ({
-  status: (raw.newStatus ?? raw.status)!,
-  previousStatus: raw.previousStatus ?? null,
+  status: (raw.toStatus ?? raw.newStatus ?? raw.status)!,
+  previousStatus: raw.fromStatus ?? raw.previousStatus ?? null,
   reason: raw.reason ?? null,
   changedAt: raw.changedAt ?? raw.createdAt ?? '',
 })
 
+// fullAddress lúc này chỉ là số nhà / đường; trang chi tiết ghép thêm tên phường / quận / tỉnh từ các mã
 const toAddress = (raw: RawAddress | null | undefined): OrderShippingAddress | null =>
   raw
-    ? { recipientName: raw.recipientName ?? '', recipientPhone: raw.recipientPhone ?? '', fullAddress: raw.fullAddress ?? raw.addressLine ?? '' }
+    ? {
+        recipientName: raw.recipientName ?? '',
+        recipientPhone: raw.recipientPhone ?? '',
+        fullAddress: raw.fullAddress ?? raw.addressLine ?? '',
+        provinceCode: raw.provinceCode ?? null,
+        districtCode: raw.districtCode ?? null,
+        wardCode: raw.wardCode ?? null,
+      }
     : null
 
 export function toOrder(raw: RawOrder): Order {
@@ -122,14 +141,14 @@ export function toOrder(raw: RawOrder): Order {
     sellerId: raw.sellerId ?? '',
     shopName: raw.shopName ?? raw.seller?.shopName ?? '',
     status: raw.status,
-    paymentMethod: raw.paymentMethod ?? null,
+    paymentMethod: raw.paymentMethod ?? raw.checkoutSession?.paymentMethod ?? null,
     items,
     itemsCount: raw.itemsCount ?? items.reduce((sum, i) => sum + i.quantity, 0),
     subtotal,
     shippingFee,
     totalAmount: total != null ? toNumber(total) : subtotal + shippingFee,
     currency: raw.currency,
-    shippingAddress: toAddress(raw.shippingAddress),
+    shippingAddress: toAddress(raw.shippingAddressSnapshot ?? raw.shippingAddress),
     holdExpiresAt: raw.status === 'PENDING_PAYMENT' ? (raw.paymentDeadlineAt ?? raw.holdExpiresAt ?? null) : null,
     createdAt: raw.createdAt ?? '',
     history: (raw.statusHistory ?? raw.history ?? []).map(toStatusChange),
