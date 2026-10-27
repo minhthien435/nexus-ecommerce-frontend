@@ -113,7 +113,7 @@ export default function PaymentResultPage() {
               </div>
               <div className="flex justify-between items-center py-1 border-b border-line">
                 <span className="text-text-secondary">Reference Code:</span>
-                <span className="font-mono font-semibold text-text">
+                <span className="tabular-nums font-semibold text-text">
                   {order?.orderCode || orderId}
                 </span>
               </div>

@@ -184,7 +184,7 @@ export default function CheckoutPage() {
       </nav>
 
       {/* Stepper */}
-      <CheckoutSteps currentStep="shipping" />
+      <CheckoutSteps currentStep="shipping" back={{ to: ROUTES.cart, label: 'Back to cart' }} />
 
       {/* Main Grid: 8 Cols Form / 4 Cols Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

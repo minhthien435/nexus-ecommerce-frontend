@@ -78,11 +78,11 @@ export default function CheckoutItemsSection({ items }: CheckoutItemsSectionProp
                   </div>
 
                   <div className="flex-1 min-w-0 space-y-1">
-                    <h3 className="font-semibold text-xs sm:text-sm text-text line-clamp-2 leading-snug">
+                    <h3 className="font-semibold text-xs sm:text-sm text-text line-clamp-2 leading-snug" title={item.productName}>
                       {item.productName}
                     </h3>
                     {item.sku && (
-                      <div className="inline-block px-1.5 py-0.5 rounded bg-surface-container text-[11px] text-text-secondary">
+                      <div className="inline-block max-w-full truncate align-bottom px-1.5 py-0.5 rounded bg-surface-container text-[11px] text-text-secondary" title={item.sku}>
                         {item.sku}
                       </div>
                     )}
@@ -92,13 +92,13 @@ export default function CheckoutItemsSection({ items }: CheckoutItemsSectionProp
                   </div>
 
                   <div className="text-right shrink-0">
-                    <div className="font-semibold text-xs sm:text-sm text-price-red font-mono">
+                    <div className="font-semibold text-xs sm:text-sm text-price-red tabular-nums">
                       {formatVND(item.unitPrice)}
                     </div>
                     <div className="text-[11px] text-text-secondary hidden sm:block">
                       x {item.quantity}
                     </div>
-                    <div className="font-bold text-xs sm:text-sm text-text font-mono mt-0.5">
+                    <div className="font-bold text-xs sm:text-sm text-text tabular-nums mt-0.5">
                       {formatVND(item.subtotal)}
                     </div>
                   </div>

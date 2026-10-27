@@ -122,7 +122,8 @@ export default function PaymentPage() {
       </nav>
 
       {/* Stepper */}
-      <CheckoutSteps currentStep="payment" />
+      {/* Đơn đã tạo: "quay lại" = để thanh toán sau ở trang đơn (vẫn giữ hàng tới hết 15 phút) */}
+      <CheckoutSteps currentStep="payment" back={{ to: ROUTES.account.order(orderId), label: 'Pay later' }} />
 
       {/* 2-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -141,7 +142,7 @@ export default function PaymentPage() {
           <aside className="sticky top-20 rounded border border-line bg-surface p-5 shadow-2xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <h2 className="text-base font-bold text-text">Payment Details</h2>
-              <span className="text-xs text-text-secondary font-mono">
+              <span className="text-xs text-text-secondary tabular-nums">
                 {order?.orderCode}
               </span>
             </div>
@@ -152,7 +153,7 @@ export default function PaymentPage() {
                 <Icon name="timer" className="text-[16px] text-amber-600" />
                 <span>Price & Stock locked for:</span>
               </div>
-              <span className="font-mono font-bold text-sm tracking-wider">
+              <span className="tabular-nums font-bold text-sm tracking-wider">
                 {formatCountdown(remainingSeconds)}
               </span>
             </div>
@@ -163,7 +164,7 @@ export default function PaymentPage() {
                 <span className="text-sm font-bold text-text block">Total to Pay:</span>
                 <span className="text-[11px] text-text-secondary">Including all taxes & fees</span>
               </div>
-              <span className="text-2xl font-bold text-price-red font-mono">
+              <span className="text-2xl font-bold text-price-red tabular-nums">
                 {formatVND(totalAmount)}
               </span>
             </div>

@@ -121,7 +121,7 @@ function MockStripeForm({
           <Icon name="credit_card" className="text-action text-base" />
           <span className="font-semibold">Stripe Sandbox Test Environment</span>
         </div>
-        <span className="font-mono text-[11px] bg-brand/10 text-action px-2 py-0.5 rounded font-bold">
+        <span className="tabular-nums text-[11px] bg-brand/10 text-action px-2 py-0.5 rounded font-bold">
           TEST MODE
         </span>
       </div>
@@ -139,7 +139,7 @@ function MockStripeForm({
               onChange={(e) => setCardNumber(e.target.value)}
               required
               placeholder="4242 4242 4242 4242"
-              className="w-full px-3 py-2 text-sm rounded border border-line bg-surface focus:outline-none focus:border-brand font-mono"
+              className="w-full px-3 py-2 text-sm rounded border border-line bg-surface focus:outline-none focus:border-brand tabular-nums"
             />
             <div className="absolute right-3 top-2.5 flex items-center gap-1 text-xs text-text-secondary">
               <span className="font-bold text-blue-600">VISA</span>
@@ -160,7 +160,7 @@ function MockStripeForm({
               onChange={(e) => setExpiry(e.target.value)}
               required
               placeholder="MM/YY"
-              className="w-full px-3 py-2 text-sm rounded border border-line bg-surface focus:outline-none focus:border-brand font-mono"
+              className="w-full px-3 py-2 text-sm rounded border border-line bg-surface focus:outline-none focus:border-brand tabular-nums"
             />
           </div>
           <div>
@@ -174,7 +174,7 @@ function MockStripeForm({
               onChange={(e) => setCvc(e.target.value)}
               required
               placeholder="123"
-              className="w-full px-3 py-2 text-sm rounded border border-line bg-surface focus:outline-none focus:border-brand font-mono"
+              className="w-full px-3 py-2 text-sm rounded border border-line bg-surface focus:outline-none focus:border-brand tabular-nums"
             />
           </div>
         </div>

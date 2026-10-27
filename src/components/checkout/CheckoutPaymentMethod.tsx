@@ -89,7 +89,7 @@ export default function CheckoutPaymentMethod({
 
                 {option.id === 'STRIPE' && isSelected && (
                   <div className="pt-2 flex items-center gap-3 text-xs text-text-secondary">
-                    <span className="font-mono bg-surface-container px-2 py-0.5 rounded text-[11px] border border-line">
+                    <span className="tabular-nums bg-surface-container px-2 py-0.5 rounded text-[11px] border border-line">
                       Card Test: 4242 •••• •••• 4242
                     </span>
                     <span className="text-[11px] text-success flex items-center gap-1 font-medium">

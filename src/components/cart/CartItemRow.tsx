@@ -125,7 +125,7 @@ export default function CartItemRow({
 
           {/* Details */}
           <div className="flex-1 min-w-0 pr-2">
-            <h3 className="font-semibold text-sm sm:text-base text-text line-clamp-2 leading-snug">
+            <h3 className="font-semibold text-sm sm:text-base text-text line-clamp-2 leading-snug" title={item.productName}>
               {item.productSlug ? (
                 <Link to={ROUTES.product(item.productSlug)} className="hover:text-action transition-colors">
                   {item.productName}
@@ -135,7 +135,8 @@ export default function CartItemRow({
               )}
             </h3>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-              <span className="bg-surface-container px-2 py-0.5 rounded border border-line text-text-secondary">
+              {/* Mã SKU có thể rất dài: 1 dòng, cắt bằng "…", rê chuột để xem đủ */}
+              <span className="max-w-full truncate bg-surface-container px-2 py-0.5 rounded border border-line text-text-secondary" title={item.sku}>
                 {item.sku}
               </span>
               {isReserved ? (
@@ -167,11 +168,11 @@ export default function CartItemRow({
         <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-6 w-full sm:w-auto mt-2 sm:mt-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-line">
           {/* Unit Price */}
           <div className="text-left sm:text-right">
-            <div className="font-semibold text-sm text-text font-mono">
+            <div className="font-semibold text-sm text-text tabular-nums">
               {formatVND(item.unitPrice)}
             </div>
             {isPriceChanged && item.previousPrice && (
-              <div className="text-xs text-text-secondary line-through font-mono">
+              <div className="text-xs text-text-secondary line-through tabular-nums">
                 {formatVND(item.previousPrice)}
               </div>
             )}
@@ -189,7 +190,7 @@ export default function CartItemRow({
             >
               <Icon name="remove" className="text-[14px]" />
             </button>
-            <span className="w-8 text-center text-xs font-semibold text-text font-mono select-none">
+            <span className="w-8 text-center text-xs font-semibold text-text tabular-nums select-none">
               {item.quantity}
             </span>
             <button
@@ -206,7 +207,7 @@ export default function CartItemRow({
 
           {/* Line Subtotal */}
           <div className="text-right w-24 hidden md:block">
-            <div className="font-bold text-sm text-price-red font-mono">
+            <div className="font-bold text-sm text-price-red tabular-nums">
               {isOutOfStock ? '—' : formatVND(item.subtotal)}
             </div>
           </div>

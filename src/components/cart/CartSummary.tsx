@@ -45,7 +45,7 @@ export default function CartSummary({
       <div className="py-4 flex flex-col gap-3 text-sm text-text-secondary border-b border-line">
         <div className="flex justify-between items-center">
           <span>Subtotal:</span>
-          <span className="font-semibold text-text font-mono">
+          <span className="font-semibold text-text tabular-nums">
             {formatVND(selectedSubtotal)}
           </span>
         </div>
@@ -77,7 +77,7 @@ export default function CartSummary({
       <div className="py-3 flex flex-col gap-0.5">
         <div className="flex items-baseline justify-between">
           <span className="font-semibold text-sm text-text">Total Payment:</span>
-          <span className="text-xl sm:text-2xl text-price-red font-bold font-mono">
+          <span className="text-xl sm:text-2xl text-price-red font-bold tabular-nums">
             {formatVND(selectedSubtotal)}
           </span>
         </div>

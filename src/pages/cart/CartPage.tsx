@@ -158,7 +158,7 @@ export default function CartPage() {
             <div className="font-semibold text-xs sm:text-sm text-text">
               {remainingForFreeShipping > 0 ? (
                 <>
-                  Add <span className="text-price-red font-bold font-mono">{formatVND(remainingForFreeShipping)}</span> more to unlock{' '}
+                  Add <span className="text-price-red font-bold tabular-nums">{formatVND(remainingForFreeShipping)}</span> more to unlock{' '}
                   <span className="text-success font-bold">Free 24h Express Shipping!</span>
                 </>
               ) : (
@@ -175,7 +175,7 @@ export default function CartPage() {
         <div className="w-full md:w-64 flex flex-col justify-center gap-1">
           <div className="flex justify-between text-xs">
             <span className="text-text-secondary">Progress: {shippingProgress}%</span>
-            <span className="font-semibold text-text font-mono">
+            <span className="font-semibold text-text tabular-nums">
               {formatVND(selectedSubtotal)} / {formatVND(FREE_SHIPPING_THRESHOLD)}
             </span>
           </div>

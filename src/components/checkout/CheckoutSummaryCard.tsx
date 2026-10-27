@@ -48,12 +48,12 @@ export default function CheckoutSummaryCard({
       <div className="space-y-2.5 text-xs sm:text-sm text-text-secondary py-2 border-b border-line">
         <div className="flex justify-between items-center">
           <span>Items Subtotal:</span>
-          <span className="font-semibold text-text font-mono">{formatVND(subtotal)}</span>
+          <span className="font-semibold text-text tabular-nums">{formatVND(subtotal)}</span>
         </div>
 
         <div className="flex justify-between items-center">
           <span>Estimated Shipping:</span>
-          <span className="font-semibold text-text font-mono">
+          <span className="font-semibold text-text tabular-nums">
             {shippingFee === 0 ? (
               <span className="text-success font-bold">FREE</span>
             ) : (
@@ -69,7 +69,7 @@ export default function CheckoutSummaryCard({
           <span className="text-sm font-bold text-text block">Total Amount:</span>
           <span className="text-[11px] text-text-secondary">(VAT included)</span>
         </div>
-        <span className="text-xl sm:text-2xl font-bold text-price-red font-mono">
+        <span className="text-xl sm:text-2xl font-bold text-price-red tabular-nums">
           {formatVND(totalAmount)}
         </span>
       </div>
