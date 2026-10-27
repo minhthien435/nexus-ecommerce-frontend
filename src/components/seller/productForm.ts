@@ -1,0 +1,178 @@
+// Dữ liệu và luật kiểm tra của form Thêm / Sửa sản phẩm (FE-302). Luật bám theo DTO của BE (NEX-203):
+// tên <= 255, 1–5 ảnh có đúng 1 ảnh chính, mỗi SKU có ít nhất 1 cặp thuộc tính, giá gốc >= giá bán,
+// cân nặng là số nguyên > 0, kích thước > 0.
+import * as Yup from 'yup'
+import { MAX_PRODUCT_IMAGES } from '@/constants/seller'
+import type { Category, SellerProduct, SellerProductBody, SellerSku, SellerSkuBody } from '@/types'
+
+export interface AttributeRow {
+  key: string
+  value: string
+}
+
+/** Ô số để dạng chuỗi: ô trống là '' chứ không phải 0 */
+export interface SkuRow {
+  /** Có id = SKU đã có trên BE (sửa qua PATCH /catalog/skus/:id), không có = SKU mới */
+  id?: string
+  skuCode?: string
+  attributes: AttributeRow[]
+  price: string
+  originalPrice: string
+  weightGrams: string
+  lengthCm: string
+  widthCm: string
+  heightCm: string
+  isActive: boolean
+}
+
+export interface ProductFormValues {
+  name: string
+  categoryId: string
+  brand: string
+  description: string
+  isAuctionEligible: boolean
+  images: { url: string }[]
+  primaryImage: number
+  skus: SkuRow[]
+}
+
+export const emptySku = (): SkuRow => ({
+  attributes: [{ key: 'Variant', value: 'Default' }],
+  price: '',
+  originalPrice: '',
+  weightGrams: '',
+  lengthCm: '',
+  widthCm: '',
+  heightCm: '',
+  isActive: true,
+})
+
+export const EMPTY_PRODUCT: ProductFormValues = {
+  name: '',
+  categoryId: '',
+  brand: '',
+  description: '',
+  isAuctionEligible: false,
+  images: [],
+  primaryImage: 0,
+  skus: [emptySku()],
+}
+
+export function fromProduct(product: SellerProduct): ProductFormValues {
+  const primary = product.images.findIndex((image) => image.isPrimary)
+  return {
+    name: product.name,
+    categoryId: product.categoryId,
+    brand: product.brand ?? '',
+    description: product.description ?? '',
+    isAuctionEligible: product.isAuctionEligible,
+    images: product.images.map(({ url }) => ({ url })),
+    primaryImage: Math.max(0, primary),
+    skus: product.skus.map(toSkuRow),
+  }
+}
+
+export const toSkuRow = (sku: SellerSku): SkuRow => ({
+  id: sku.id,
+  skuCode: sku.skuCode,
+  attributes: Object.entries(sku.attributes).map(([key, value]) => ({ key, value })),
+  price: String(sku.price),
+  originalPrice: sku.originalPrice == null ? '' : String(sku.originalPrice),
+  weightGrams: String(sku.weightGrams),
+  lengthCm: String(sku.lengthCm),
+  widthCm: String(sku.widthCm),
+  heightCm: String(sku.heightCm),
+  isActive: sku.isActive,
+})
+
+export function toSkuBody(row: SkuRow): SellerSkuBody {
+  return {
+    attributes: Object.fromEntries(row.attributes.map((a) => [a.key.trim(), a.value.trim()])),
+    price: Number(row.price),
+    ...(row.originalPrice !== '' && { originalPrice: Number(row.originalPrice) }),
+    weightGrams: Number(row.weightGrams),
+    lengthCm: Number(row.lengthCm),
+    widthCm: Number(row.widthCm),
+    heightCm: Number(row.heightCm),
+    isActive: row.isActive,
+  }
+}
+
+export function toProductBody(values: ProductFormValues): SellerProductBody {
+  return {
+    categoryId: values.categoryId,
+    name: values.name.trim(),
+    description: values.description.trim() || null,
+    brand: values.brand.trim() || null,
+    isAuctionEligible: values.isAuctionEligible,
+    images: values.images.map((image, i) => ({ url: image.url.trim(), sortOrder: i, isPrimary: i === values.primaryImage })),
+    skus: values.skus.map(toSkuBody),
+  }
+}
+
+/** Danh mục chọn được: chỉ danh mục lá (BE chặn danh mục còn con), kèm đường dẫn "Cha › Con" */
+export function leafCategories(tree: Category[], path: string[] = []): { id: string; label: string }[] {
+  return tree.flatMap((c) =>
+    c.children?.length ? leafCategories(c.children, [...path, c.name]) : [{ id: c.id, label: [...path, c.name].join(' › ') }],
+  )
+}
+
+const money = (label: string) =>
+  Yup.number()
+    .transform((v, raw) => (raw === '' ? undefined : v))
+    .typeError(`${label} must be a number`)
+    .min(0, `${label} cannot be negative`)
+    .test('decimals', `${label} can have at most 2 decimals`, (v) => v == null || Number.isInteger(Math.round(v * 100)))
+
+const positive = (label: string) =>
+  Yup.number()
+    .transform((v, raw) => (raw === '' ? undefined : v))
+    .typeError(`${label} must be a number`)
+    .required(`Enter the ${label.toLowerCase()}`)
+    .moreThan(0, `${label} must be greater than 0`)
+
+export const productSchema = Yup.object({
+  name: Yup.string().trim().required('Enter the product name').max(255, 'Name can be at most 255 characters'),
+  categoryId: Yup.string().required('Choose a category'),
+  brand: Yup.string().trim().max(255, 'Brand can be at most 255 characters'),
+  images: Yup.array()
+    .of(Yup.object({ url: Yup.string().trim().url('Enter a full link starting with https://').required('Enter an image link') }))
+    .min(1, 'Add at least 1 image')
+    .max(MAX_PRODUCT_IMAGES, `Up to ${MAX_PRODUCT_IMAGES} images`),
+  skus: Yup.array()
+    .of(
+      Yup.object({
+        attributes: Yup.array()
+          .of(
+            Yup.object({
+              key: Yup.string().trim().required('Option name'),
+              value: Yup.string().trim().required('Value'),
+            }),
+          )
+          .min(1, 'Add at least one option, for example Color: Black')
+          .test('unique', 'Option names must be different', (rows) => {
+            const keys = (rows ?? []).map((r) => r.key?.trim().toLowerCase())
+            return new Set(keys).size === keys.length
+          }),
+        price: money('Price').required('Enter the price'),
+        originalPrice: money('Original price').when('price', ([price], s) =>
+          typeof price === 'number' ? s.min(price, 'Original price must be at least the selling price') : s,
+        ),
+        weightGrams: positive('Weight').integer('Weight must be a whole number of grams'),
+        lengthCm: positive('Length'),
+        widthCm: positive('Width'),
+        heightCm: positive('Height'),
+      }),
+    )
+    .min(1, 'Add at least one variant')
+    .test('unique-variants', 'Two variants have the same options', (rows) => {
+      const keys = (rows ?? []).map((r) =>
+        JSON.stringify(
+          (r.attributes ?? [])
+            .map((a) => [a.key?.trim().toLowerCase(), a.value?.trim().toLowerCase()])
+            .sort(),
+        ),
+      )
+      return new Set(keys).size === keys.length
+    }),
+})

@@ -27,6 +27,9 @@ import ProductDetailPage from '@/pages/catalog/ProductDetailPage'
 import SearchPage from '@/pages/catalog/SearchPage'
 import CreateAuctionPage from '@/pages/seller/CreateAuctionPage'
 import SellerAuctionListPage from '@/pages/seller/SellerAuctionListPage'
+import SellerInventoryPage from '@/pages/seller/SellerInventoryPage'
+import SellerProductFormPage from '@/pages/seller/SellerProductFormPage'
+import SellerProductsPage from '@/pages/seller/SellerProductsPage'
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
 import { ROLES } from '@/constants/business'
 import type { Role } from '@/types'
@@ -97,13 +100,17 @@ export const router = createBrowserRouter([
   },
   // ---- Khu nhân viên (FE-301): StaffLayout tự chặn role theo constants/staff.ts ----
   {
-    // Seller Hub: SELLER, ADMIN. Trang chưa làm (FE-302 sản phẩm, FE-303 tồn kho, FE-405 đơn) hiện Coming soon
+    // Seller Hub: SELLER, ADMIN. Chưa có trang tổng quan nên /seller mở Products; đơn của shop (FE-405) hiện Coming soon
     element: <StaffLayout area="seller" />,
     errorElement: <RouteErrorPage />,
     children: [
       { path: ROUTES.sellerAuctionNew, element: <CreateAuctionPage /> },
       { path: ROUTES.sellerAuctions, element: <SellerAuctionListPage /> },
-      { path: ROUTES.seller, element: <ComingSoonPage /> },
+      { path: ROUTES.sellerProducts, element: <SellerProductsPage /> },
+      { path: ROUTES.sellerProductNew, element: <SellerProductFormPage /> },
+      { path: ROUTES.sellerProductEdit(':id'), element: <SellerProductFormPage /> },
+      { path: ROUTES.sellerInventory, element: <SellerInventoryPage /> },
+      { path: ROUTES.seller, element: <Navigate to={ROUTES.sellerProducts} replace /> },
       { path: `${ROUTES.seller}/*`, element: <ComingSoonPage /> },
     ],
   },

@@ -557,3 +557,124 @@ export interface CheckoutResult {
   currency?: string
   orders: Order[]
 }
+
+// ---- Seller Hub: sản phẩm (FE-302, BE /catalog/seller/products của NEX-203) ----
+
+/** DRAFT: mới tạo, người mua chưa thấy. ACTIVE: đang bán. HIDDEN: Seller tạm ẩn */
+export type SellerProductStatus = 'DRAFT' | 'ACTIVE' | 'HIDDEN'
+
+export interface SellerProductImage {
+  url: string
+  sortOrder: number
+  isPrimary: boolean
+}
+
+/** Biến thể. Mã SKU do BE tự sinh; giá gốc (nếu có) phải >= giá bán */
+export interface SellerSku {
+  id: string
+  skuCode: string
+  /** Ví dụ { color: 'Black', size: 'L' }; sản phẩm 1 biến thể thường là { variant: 'default' } */
+  attributes: Record<string, string>
+  price: number
+  originalPrice: number | null
+  weightGrams: number
+  lengthCm: number
+  widthCm: number
+  heightCm: number
+  isActive: boolean
+}
+
+export interface SellerProduct {
+  id: string
+  name: string
+  slug: string
+  description: string | null
+  brand: string | null
+  status: SellerProductStatus
+  isAuctionEligible: boolean
+  categoryId: string
+  categoryName: string
+  /** Theo sortOrder, ảnh chính ở đầu */
+  images: SellerProductImage[]
+  skus: SellerSku[]
+  createdAt: string
+}
+
+export interface SellerProductQuery extends PageParams {
+  status?: SellerProductStatus
+  /** BE tìm theo tên hoặc slug */
+  search?: string
+}
+
+export type SellerSkuBody = Omit<SellerSku, 'id' | 'skuCode' | 'originalPrice'> & { originalPrice?: number }
+
+/** POST /catalog/seller/products: 1–5 ảnh (đúng 1 ảnh chính), ít nhất 1 SKU. BE luôn tạo ở DRAFT */
+export interface SellerProductBody {
+  categoryId: string
+  name: string
+  description?: string | null
+  brand?: string | null
+  isAuctionEligible?: boolean
+  images: SellerProductImage[]
+  skus: SellerSkuBody[]
+}
+
+/** PATCH /catalog/seller/products/:id: không gồm SKU (SKU sửa riêng qua /catalog/skus/:id) */
+export type SellerProductUpdateBody = Partial<Omit<SellerProductBody, 'skus'>>
+
+// ---- Seller Hub: tồn kho (FE-303). BE chưa có API, theo kế hoạch Admin/Seller/Support 26/10 mục 3 ----
+
+/** Tồn kho 1 SKU ở 1 kho. available = onHand - reserved (reserved = đang giữ cho đơn chờ thanh toán) */
+export interface InventoryItem {
+  skuId: string
+  skuCode: string
+  productName: string
+  /** Ví dụ "Black / L"; rỗng với sản phẩm 1 biến thể */
+  variant: string
+  imageUrl: string
+  warehouseName: string
+  onHand: number
+  reserved: number
+  available: number
+}
+
+export interface InventorySummary {
+  totalSkus: number
+  onHand: number
+  reserved: number
+  /** Số SKU có available <= LOW_STOCK_THRESHOLD */
+  lowStock: number
+}
+
+export interface InventoryPage extends Paginated<InventoryItem> {
+  summary: InventorySummary
+}
+
+export interface InventoryQuery extends PageParams {
+  search?: string
+  /** LOW: còn ít (1..ngưỡng), OUT: hết hàng */
+  stock?: 'LOW' | 'OUT'
+}
+
+/** RESTOCK: nhập thêm. RESERVE / RELEASE: giữ / nhả cho đơn chờ thanh toán. SALE: đã bán. ADJUST: kiểm kê */
+export type InventoryLedgerType = 'RESTOCK' | 'RESERVE' | 'RELEASE' | 'SALE' | 'ADJUST'
+
+export interface InventoryLedgerEntry {
+  id: string
+  skuCode: string
+  productName: string
+  type: InventoryLedgerType
+  /** Có dấu: + nhập vào, - xuất ra */
+  quantity: number
+  /** Tồn (onHand) sau giao dịch */
+  balanceAfter: number
+  note: string | null
+  createdAt: string
+}
+
+/** POST nhập thêm hàng vào kho mặc định (ghi 1 dòng RESTOCK) */
+export interface RestockBody {
+  skuId: string
+  quantity: number
+  note?: string
+}

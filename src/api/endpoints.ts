@@ -47,6 +47,22 @@ export const ENDPOINTS = {
     stripeIntent: '/commerce/payments/stripe/create-intent',
   },
 
+  // Seller Hub: sản phẩm của chính Seller (NEX-203, BE 7d846ad). SKU sửa riêng qua catalog/skus
+  sellerProducts: {
+    list: '/catalog/seller/products',
+    detail: (id: string) => `/catalog/seller/products/${id}`,
+    status: (id: string) => `/catalog/seller/products/${id}/status`,
+    skus: (productId: string) => `/catalog/products/${productId}/skus`,
+    sku: (id: string) => `/catalog/skus/${id}`,
+  },
+
+  // Seller Hub: tồn kho. BE CHƯA CÓ: list và adjust theo kế hoạch 26/10 mục 3.2, ledger là FE đề xuất
+  sellerInventory: {
+    list: '/fulfillment/seller/inventory',
+    adjust: '/fulfillment/seller/inventory/adjust',
+    ledger: '/fulfillment/seller/inventory/ledger',
+  },
+
   // Sprint 3.2 (kế hoạch BE 23/10, mục 4.1): đổi từ /auction/sessions sang /auctions
   auction: {
     list: '/auctions',

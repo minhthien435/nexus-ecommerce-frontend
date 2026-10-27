@@ -33,7 +33,6 @@ export const STAFF_AREAS: Record<StaffArea, StaffAreaConfig> = {
     icon: 'storefront',
     roles: [ROLES.SELLER, ROLES.ADMIN],
     menu: [
-      { to: ROUTES.seller, icon: 'storefront', label: 'Overview', end: true },
       { to: ROUTES.sellerProducts, icon: 'sell', label: 'Products' },
       { to: ROUTES.sellerInventory, icon: 'inventory_2', label: 'Inventory' },
       { to: ROUTES.sellerAuctions, icon: 'gavel', label: 'Auctions' },

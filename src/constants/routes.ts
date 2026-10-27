@@ -31,6 +31,8 @@ export const ROUTES = {
   // phiên đấu giá FE-309, đơn của shop FE-405
   seller: '/seller',
   sellerProducts: '/seller/products',
+  sellerProductNew: '/seller/products/new',
+  sellerProductEdit: (id: string) => `/seller/products/${id}/edit`,
   sellerInventory: '/seller/inventory',
   sellerAuctions: '/seller/auctions',
   sellerAuctionNew: '/seller/auctions/new',
