@@ -12,6 +12,8 @@ export const auctionSocket: Socket = io(`${SOCKET_URL}/auction`, {
   path: '/socket.io',
   transports: ['websocket', 'polling'],
   withCredentials: true,
+  reconnectionAttempts: 3,
+  timeout: 5000,
   auth: (cb) => {
     const token = tokenStore.get()
     cb({ token: token ? `Bearer ${token}` : undefined })

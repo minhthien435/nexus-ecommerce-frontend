@@ -82,6 +82,7 @@ export const ENDPOINTS = {
   },
 
   admin: {
+    dashboardStats: '/admin/dashboard/stats',
     users: '/admin/users',
     user: (id: string) => `/admin/users/${id}`,
     lockUser: (id: string) => `/admin/users/${id}/lock`,

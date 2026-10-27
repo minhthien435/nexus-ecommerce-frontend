@@ -665,3 +665,83 @@ export interface RestockBody {
   quantity: number
   idempotencyKey: string
 }
+
+// ---- Admin Dashboard (STORY-ADM-01) ----
+
+export interface AdminDashboardOverview {
+  totalRevenue: string
+  totalOrders: number
+  successfulOrders: number
+  pendingOrders: number
+  cancelledOrders: number
+  totalProducts: number
+  activeProducts: number
+  inactiveProducts: number
+  totalSkus: number
+  totalCategories: number
+  totalUsers: number
+  activeUsers: number
+  suspendedUsers: number
+  totalInventoryItems: number
+  outOfStockCount: number
+  lowStockCount: number
+}
+
+export interface AdminPaymentBreakdown {
+  method: string
+  count: number
+  totalAmount: string
+}
+
+export interface AdminCategoryBreakdown {
+  id: string
+  name: string
+  count: number
+}
+
+export interface AdminRecentUser {
+  id: string
+  email: string
+  fullName: string
+  status: UserStatus
+  createdAt: string
+  roles: string[]
+}
+
+export interface AdminRecentProduct {
+  id: string
+  name: string
+  status: string
+  brand: string | null
+  createdAt: string
+}
+
+export interface AdminRecentOrder {
+  id: string
+  orderNumber: string
+  status: string
+  total: string
+  currency: string
+  paymentMethod: string
+  buyerName: string | null
+  buyerEmail: string | null
+  createdAt: string
+}
+
+export interface AdminSystemHealth {
+  status: string
+  database: string
+  serverUptime: number
+  nodeVersion: string
+  timestamp: string
+}
+
+export interface AdminDashboardStats {
+  overview: AdminDashboardOverview
+  paymentBreakdown: AdminPaymentBreakdown[]
+  categoryBreakdown: AdminCategoryBreakdown[]
+  recentUsers: AdminRecentUser[]
+  recentProducts: AdminRecentProduct[]
+  recentOrders: AdminRecentOrder[]
+  systemHealth: AdminSystemHealth
+}
