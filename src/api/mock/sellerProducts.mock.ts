@@ -11,6 +11,7 @@ import type {
   SellerProductUpdateBody,
   SellerSku,
   SellerSkuBody,
+  SellerSkuUpdateBody,
 } from '@/types'
 import { ApiError } from '../client/errors'
 import seedCategories from './seed/categories.json'
@@ -77,9 +78,9 @@ function find(id: string) {
   return product
 }
 
-function checkSku(body: Partial<SellerSkuBody>, current?: SellerSku) {
+function checkSku(body: SellerSkuUpdateBody, current?: SellerSku) {
   const price = body.price ?? current?.price ?? 0
-  const original = body.originalPrice ?? current?.originalPrice
+  const original = body.originalPrice === undefined ? current?.originalPrice : body.originalPrice
   if (original != null && original < price) throw badRequest('Original price must be greater than or equal to the selling price')
 }
 
@@ -158,13 +159,13 @@ export async function addSku(productId: string, body: SellerSkuBody): Promise<Se
   return sku
 }
 
-export async function updateSku(id: string, body: Partial<SellerSkuBody>): Promise<SellerSku> {
+export async function updateSku(id: string, body: SellerSkuUpdateBody): Promise<SellerSku> {
   await mockDelay()
   const product = products.find((p) => p.skus.some((s) => s.id === id))
   const current = product?.skus.find((s) => s.id === id)
   if (!product || !current) throw new ApiError({ statusCode: 404, errorCode: 'NOT_FOUND', message: 'SKU not found' })
   checkSku(body, current)
-  const sku = { ...current, ...body, originalPrice: body.originalPrice ?? current.originalPrice }
+  const sku = { ...current, ...body, originalPrice: body.originalPrice === undefined ? current.originalPrice : body.originalPrice }
   save({ ...product, skus: product.skus.map((s) => (s.id === id ? sku : s)) })
   return sku
 }

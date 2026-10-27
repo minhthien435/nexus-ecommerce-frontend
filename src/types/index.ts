@@ -608,6 +608,9 @@ export interface SellerProductQuery extends PageParams {
 
 export type SellerSkuBody = Omit<SellerSku, 'id' | 'skuCode' | 'originalPrice'> & { originalPrice?: number }
 
+/** PATCH /catalog/skus/:id: originalPrice = null để bỏ giá gốc (không gửi thì BE giữ giá cũ) */
+export type SellerSkuUpdateBody = Partial<Omit<SellerSkuBody, 'originalPrice'>> & { originalPrice?: number | null }
+
 /** POST /catalog/seller/products: 1–5 ảnh (đúng 1 ảnh chính), ít nhất 1 SKU. BE luôn tạo ở DRAFT */
 export interface SellerProductBody {
   categoryId: string

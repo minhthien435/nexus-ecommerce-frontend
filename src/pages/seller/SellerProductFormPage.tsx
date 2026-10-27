@@ -1,5 +1,5 @@
-import { useMemo, useRef } from 'react'
-import { Field, Form, Formik, type FormikHelpers } from 'formik'
+import { useEffect, useMemo, useRef } from 'react'
+import { Field, Form, Formik, useFormikContext, type FormikHelpers } from 'formik'
 import { Link, useNavigate, useParams } from 'react-router'
 import { catalogApi, isSampleData, sellerProductsApi, toApiError } from '@/api'
 import FormField from '@/components/common/FormField'
@@ -27,6 +27,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { SellerProduct } from '@/types'
+import { scrollToFirstError } from '@/utils/scroll'
 
 const CARD = 'flex flex-col gap-4 rounded border border-line bg-surface p-4 sm:p-6'
 const TEXTAREA =
@@ -40,10 +41,25 @@ async function syncSkus(product: SellerProduct, rows: SkuRow[]) {
     if (!row.id) return sellerProductsApi.addSku(product.id, body)
     const before = product.skus.find((sku) => sku.id === row.id)
     const changed = !before || JSON.stringify(body) !== JSON.stringify(toSkuBody(toSkuRow(before)))
-    return changed ? sellerProductsApi.updateSku(row.id, body) : null
+    // Ô giá gốc để trống: gửi null để BE bỏ giá gốc (không gửi thì BE giữ giá cũ)
+    return changed ? sellerProductsApi.updateSku(row.id, { ...body, originalPrice: body.originalPrice ?? null }) : null
   })
   const removed = product.skus.filter((sku) => sku.isActive && !kept.has(sku.id)).map((sku) => sellerProductsApi.deleteSku(sku.id))
   await Promise.all([...jobs, ...removed])
+}
+
+const FORM_ID = 'seller-product-form'
+
+/** Bấm lưu mà form còn lỗi: form dài nên đưa người dùng tới lỗi đầu tiên, kể cả khi nó nằm ngoài màn hình */
+function ScrollToFirstError() {
+  const { submitCount, isSubmitting, isValid } = useFormikContext<ProductFormValues>()
+  const handled = useRef(0)
+  useEffect(() => {
+    if (isSubmitting || submitCount === handled.current) return
+    handled.current = submitCount
+    if (!isValid) scrollToFirstError(document.getElementById(FORM_ID))
+  }, [submitCount, isSubmitting, isValid])
+  return null
 }
 
 // /seller/products/new và /seller/products/:id/edit (FE-302). Sản phẩm mới luôn lưu ở DRAFT;
@@ -135,7 +151,8 @@ export default function SellerProductFormPage() {
           }
           const categoryInvalid = Boolean(touched.categoryId && errors.categoryId)
           return (
-            <Form noValidate className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+            <Form id={FORM_ID} noValidate className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+              <ScrollToFirstError />
               <div className="flex min-w-0 flex-col gap-4">
                 <section className={CARD} aria-labelledby="basic-h">
                   <h2 id="basic-h" className="m-0 text-base font-semibold">

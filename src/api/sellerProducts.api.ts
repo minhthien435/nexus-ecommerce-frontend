@@ -10,6 +10,7 @@ import type {
   SellerProductUpdateBody,
   SellerSku,
   SellerSkuBody,
+  SellerSkuUpdateBody,
 } from '@/types'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
@@ -49,7 +50,8 @@ const toSku = (raw: RawSku): SellerSku => ({
   skuCode: raw.skuCode,
   attributes: raw.attributes ?? raw.variantAttributes ?? {},
   price: Number(raw.price),
-  originalPrice: raw.originalPrice == null ? null : Number(raw.originalPrice),
+  // BE đọc cột NULL thành 0 (Number(null)); giá gốc 0 cũng vô nghĩa nên coi như không có
+  originalPrice: Number(raw.originalPrice) > 0 ? Number(raw.originalPrice) : null,
   weightGrams: Number(raw.weightGrams),
   lengthCm: Number(raw.lengthCm),
   widthCm: Number(raw.widthCm),
@@ -125,7 +127,7 @@ export async function addSku(productId: string, body: SellerSkuBody): Promise<Se
   return toSku(data)
 }
 
-export async function updateSku(id: string, body: Partial<SellerSkuBody>): Promise<SellerSku> {
+export async function updateSku(id: string, body: SellerSkuUpdateBody): Promise<SellerSku> {
   const { data } = await http.patch<RawSku>(ENDPOINTS.sellerProducts.sku(id), body)
   return toSku(data)
 }
