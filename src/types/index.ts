@@ -625,59 +625,43 @@ export interface SellerProductBody {
 /** PATCH /catalog/seller/products/:id: không gồm SKU (SKU sửa riêng qua /catalog/skus/:id) */
 export type SellerProductUpdateBody = Partial<Omit<SellerProductBody, 'skus'>>
 
-// ---- Seller Hub: tồn kho (FE-303). BE chưa có API, theo kế hoạch Admin/Seller/Support 26/10 mục 3 ----
+// ---- Seller Hub: tồn kho (FE-303), BE /fulfillment/seller/inventory (Khoa) ----
 
-/** Tồn kho 1 SKU ở 1 kho. available = onHand - reserved (reserved = đang giữ cho đơn chờ thanh toán) */
+/** Tồn kho 1 SKU ở kho mặc định. available = onHand - reserved - hàng hỏng/khoá (reserved = giữ cho đơn chờ thanh toán) */
 export interface InventoryItem {
   skuId: string
   skuCode: string
   productName: string
-  /** Ví dụ "Black / L"; rỗng với sản phẩm 1 biến thể */
+  /** Ví dụ "Black / L" */
   variant: string
-  imageUrl: string
-  warehouseName: string
+  /** false: SKU đã tắt, không bán */
+  isActive: boolean
   onHand: number
   reserved: number
   available: number
 }
 
+/** Số liệu 4 thẻ. BE chưa có API tổng hợp nên FE cộng từ 1 trang tối đa 100 SKU; partial = seller có hơn 100 SKU */
 export interface InventorySummary {
   totalSkus: number
   onHand: number
   reserved: number
   /** Số SKU có available <= LOW_STOCK_THRESHOLD */
   lowStock: number
-}
-
-export interface InventoryPage extends Paginated<InventoryItem> {
-  summary: InventorySummary
+  partial: boolean
 }
 
 export interface InventoryQuery extends PageParams {
+  /** Tìm theo tên sản phẩm hoặc mã SKU */
   search?: string
-  /** LOW: còn ít (1..ngưỡng), OUT: hết hàng */
-  stock?: 'LOW' | 'OUT'
 }
 
-/** RESTOCK: nhập thêm. RESERVE / RELEASE: giữ / nhả cho đơn chờ thanh toán. SALE: đã bán. ADJUST: kiểm kê */
-export type InventoryLedgerType = 'RESTOCK' | 'RESERVE' | 'RELEASE' | 'SALE' | 'ADJUST'
+/** Số tồn mới của 1 SKU sau khi nhập hàng */
+export type InventoryStock = Pick<InventoryItem, 'skuId' | 'onHand' | 'reserved' | 'available'>
 
-export interface InventoryLedgerEntry {
-  id: string
-  skuCode: string
-  productName: string
-  type: InventoryLedgerType
-  /** Có dấu: + nhập vào, - xuất ra */
-  quantity: number
-  /** Tồn (onHand) sau giao dịch */
-  balanceAfter: number
-  note: string | null
-  createdAt: string
-}
-
-/** POST nhập thêm hàng vào kho mặc định (ghi 1 dòng RESTOCK) */
+/** POST nhập thêm hàng vào kho mặc định. Cùng idempotencyKey thì BE chỉ cộng 1 lần (bấm 2 lần, gửi lại sau lỗi mạng) */
 export interface RestockBody {
   skuId: string
   quantity: number
-  note?: string
+  idempotencyKey: string
 }

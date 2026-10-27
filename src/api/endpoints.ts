@@ -60,7 +60,6 @@ export const ENDPOINTS = {
   sellerInventory: {
     list: '/fulfillment/seller/inventory',
     adjust: '/fulfillment/seller/inventory/adjust',
-    ledger: '/fulfillment/seller/inventory/ledger',
   },
 
   // Sprint 3.2 (kế hoạch BE 23/10, mục 4.1): đổi từ /auction/sessions sang /auctions

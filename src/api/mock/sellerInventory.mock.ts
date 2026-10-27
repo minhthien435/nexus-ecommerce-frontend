@@ -1,13 +1,11 @@
 // Tồn kho mẫu của Seller (cùng dạng sellerInventory.api.ts), giữ trong bộ nhớ tới khi tải lại trang.
-import { LOW_STOCK_THRESHOLD } from '@/constants/seller'
-import type { InventoryItem, InventoryLedgerEntry, InventoryPage, InventoryQuery, PageParams, Paginated, Product, RestockBody } from '@/types'
+import { INVENTORY_SUMMARY_LIMIT } from '@/constants/seller'
+import type { InventoryItem, InventoryQuery, InventoryStock, InventorySummary, Paginated, Product, RestockBody } from '@/types'
+import { summarizeStock } from '@/utils/inventory'
 import { ApiError } from '../client/errors'
 import seedProducts from './seed/products.json'
 import { paginate } from './query'
 import { mockDelay } from './store'
-
-const WAREHOUSES = ['HCMC Central Hub', 'Hanoi Distribution']
-const HOUR = 3_600_000
 
 let items: InventoryItem[] = (seedProducts as Product[]).map((p, i) => {
   const onHand = [36, 4, 0, 18, 2, 60, 9, 1][i % 8]
@@ -16,53 +14,42 @@ let items: InventoryItem[] = (seedProducts as Product[]).map((p, i) => {
     skuId: `${p.id}-sku-0`,
     skuCode: p.slug.toUpperCase().slice(0, 40),
     productName: p.name,
-    variant: i % 3 === 0 ? 'Black' : '',
-    imageUrl: p.imageUrl,
-    warehouseName: WAREHOUSES[i % WAREHOUSES.length],
+    variant: i % 3 === 0 ? 'Black' : 'Default',
+    isActive: i % 11 !== 5,
     onHand,
     reserved,
     available: onHand - reserved,
   }
 })
 
-let ledger: InventoryLedgerEntry[] = items.slice(0, 10).flatMap((item, i) => [
-  { id: `led-${i}-a`, skuCode: item.skuCode, productName: item.productName, type: 'RESTOCK' as const, quantity: item.onHand + 2, balanceAfter: item.onHand + 2, note: 'Initial stock', createdAt: new Date(Date.now() - (48 + i) * HOUR).toISOString() },
-  { id: `led-${i}-b`, skuCode: item.skuCode, productName: item.productName, type: 'SALE' as const, quantity: -2, balanceAfter: item.onHand, note: null, createdAt: new Date(Date.now() - (6 + i) * HOUR).toISOString() },
-]).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+// Giống BE: cùng idempotencyKey + cùng nội dung thì trả lại kết quả cũ, khác nội dung thì 409
+const restocks = new Map<string, { payload: string; result: InventoryStock }>()
 
-const stockOf = (item: InventoryItem) => (item.available <= 0 ? 'OUT' : item.available <= LOW_STOCK_THRESHOLD ? 'LOW' : 'OK')
-
-export async function getInventory({ page = 1, limit = 20, search, stock }: InventoryQuery = {}): Promise<InventoryPage> {
+export async function getInventory({ page = 1, limit = 20, search }: InventoryQuery = {}): Promise<Paginated<InventoryItem>> {
   await mockDelay()
   const q = search?.trim().toLowerCase()
-  const filtered = items.filter(
-    (item) => (!q || item.productName.toLowerCase().includes(q) || item.skuCode.toLowerCase().includes(q)) && (!stock || stockOf(item) === stock),
-  )
-  return {
-    ...structuredClone(paginate(filtered, { page, limit })),
-    summary: {
-      totalSkus: items.length,
-      onHand: items.reduce((sum, item) => sum + item.onHand, 0),
-      reserved: items.reduce((sum, item) => sum + item.reserved, 0),
-      lowStock: items.filter((item) => stockOf(item) !== 'OK').length,
-    },
+  const filtered = items.filter((item) => !q || item.productName.toLowerCase().includes(q) || item.skuCode.toLowerCase().includes(q))
+  return structuredClone(paginate(filtered, { page, limit }))
+}
+
+export async function getSummary(): Promise<InventorySummary> {
+  const { items: page, meta } = await getInventory({ limit: INVENTORY_SUMMARY_LIMIT })
+  return summarizeStock(page, meta.totalItems)
+}
+
+export async function restock({ skuId, quantity, idempotencyKey }: RestockBody): Promise<InventoryStock> {
+  await mockDelay()
+  const payload = `${skuId}:${quantity}`
+  const done = restocks.get(idempotencyKey)
+  if (done) {
+    if (done.payload !== payload) throw new ApiError({ statusCode: 409, errorCode: 'IDEMPOTENCY_KEY_REUSED', message: 'Idempotency key was already used with another payload' })
+    return done.result
   }
-}
-
-export async function getLedger({ page = 1, limit = 20 }: PageParams = {}): Promise<Paginated<InventoryLedgerEntry>> {
-  await mockDelay()
-  return structuredClone(paginate(ledger, { page, limit }))
-}
-
-export async function restock({ skuId, quantity, note }: RestockBody): Promise<InventoryItem> {
-  await mockDelay()
   const item = items.find((i) => i.skuId === skuId)
-  if (!item) throw new ApiError({ statusCode: 404, errorCode: 'NOT_FOUND', message: 'SKU not found' })
+  if (!item) throw new ApiError({ statusCode: 404, errorCode: 'SELLER_SKU_NOT_FOUND', message: 'SKU was not found for this seller' })
   const updated = { ...item, onHand: item.onHand + quantity, available: item.available + quantity }
   items = items.map((i) => (i.skuId === skuId ? updated : i))
-  ledger = [
-    { id: `led-${Date.now()}`, skuCode: item.skuCode, productName: item.productName, type: 'RESTOCK', quantity, balanceAfter: updated.onHand, note: note || null, createdAt: new Date().toISOString() },
-    ...ledger,
-  ]
-  return updated
+  const result = { skuId, onHand: updated.onHand, reserved: updated.reserved, available: updated.available }
+  restocks.set(idempotencyKey, { payload, result })
+  return result
 }

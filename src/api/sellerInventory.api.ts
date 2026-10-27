@@ -1,7 +1,8 @@
-// Seller Hub: tồn kho theo SKU và kho (FE-303). BE CHƯA CÓ (Khoa, kế hoạch Admin/Seller/Support 26/10 mục 3.2).
-// Dạng dữ liệu dưới đây là FE đề xuất; BE trả khác thì chỉ sửa các hàm to... trong file này.
-// Khi chạy dev mà BE chưa có route, api/index.ts tự dùng bản mock (nhãn "Sample data").
-import type { ApiEnvelope, InventoryItem, InventoryLedgerEntry, InventoryPage, InventoryQuery, InventorySummary, PageParams, Paginated, RestockBody } from '@/types'
+// Seller Hub: tồn kho theo SKU ở kho mặc định (FE-303), BE /fulfillment/seller/inventory (Khoa).
+// BE chưa có API tổng hợp số liệu và lịch sử nhập / xuất: 4 thẻ do FE tự cộng (getSummary), tab lịch sử ghi "Coming soon".
+import { INVENTORY_SUMMARY_LIMIT } from '@/constants/seller'
+import type { ApiEnvelope, InventoryItem, InventoryQuery, InventoryStock, InventorySummary, Paginated, RestockBody } from '@/types'
+import { summarizeStock } from '@/utils/inventory'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
@@ -12,27 +13,56 @@ interface RawPage<T> {
   limit: number
 }
 
+interface RawStockRow {
+  skuId: string
+  skuCode: string
+  attributes: Record<string, string> | null
+  isActive: boolean
+  productName: string
+  totalQuantity: number
+  reservedQuantity: number
+  availableQuantity: number
+}
+
+interface RawRestock {
+  skuId: string
+  totalQuantity: number
+  reservedQuantity: number
+  availableQuantity: number
+}
+
 const toMeta = ({ total, page, limit }: RawPage<unknown>) => {
   const totalPages = Math.max(1, Math.ceil(total / limit))
   return { page, limit, totalItems: total, totalPages, hasNextPage: page < totalPages, hasPrevPage: page > 1 }
 }
 
-// GET /fulfillment/seller/inventory?page&limit&search&stock=LOW|OUT → mỗi dòng 1 SKU ở 1 kho, kèm số tổng cho 4 thẻ
-export async function getInventory({ page = 1, limit = 20, search, stock }: InventoryQuery = {}): Promise<InventoryPage> {
-  const { data }: ApiEnvelope<RawPage<InventoryItem> & { summary: InventorySummary }> = await http.get(ENDPOINTS.sellerInventory.list, {
-    params: { page, limit, search: search || undefined, stock },
+const toItem = (raw: RawStockRow): InventoryItem => ({
+  skuId: raw.skuId,
+  skuCode: raw.skuCode,
+  productName: raw.productName,
+  variant: Object.values(raw.attributes ?? {}).join(' / '),
+  isActive: raw.isActive,
+  onHand: Number(raw.totalQuantity),
+  reserved: Number(raw.reservedQuantity),
+  available: Number(raw.availableQuantity),
+})
+
+// GET /fulfillment/seller/inventory?page&limit&search → mỗi dòng 1 SKU (kể cả SKU chưa nhập hàng: số 0)
+export async function getInventory({ page = 1, limit = 20, search }: InventoryQuery = {}): Promise<Paginated<InventoryItem>> {
+  const { data }: ApiEnvelope<RawPage<RawStockRow>> = await http.get(ENDPOINTS.sellerInventory.list, {
+    params: { page, limit, search: search || undefined },
   })
-  return { items: data.items, meta: toMeta(data), summary: data.summary }
+  return { items: data.items.map(toItem), meta: toMeta(data) }
 }
 
-// GET /fulfillment/seller/inventory/ledger?page&limit → sổ nhập / xuất, mới nhất trước
-export async function getLedger({ page = 1, limit = 20 }: PageParams = {}): Promise<Paginated<InventoryLedgerEntry>> {
-  const { data }: ApiEnvelope<RawPage<InventoryLedgerEntry>> = await http.get(ENDPOINTS.sellerInventory.ledger, { params: { page, limit } })
-  return { items: data.items, meta: toMeta(data) }
+// 4 thẻ số liệu: cộng từ 1 trang lớn nhất BE cho (100 SKU)
+export async function getSummary(): Promise<InventorySummary> {
+  const { items, meta } = await getInventory({ limit: INVENTORY_SUMMARY_LIMIT })
+  return summarizeStock(items, meta.totalItems)
 }
 
-// POST /fulfillment/seller/inventory/adjust { skuId, quantity, type: 'RESTOCK', note } → dòng tồn kho sau khi nhập
-export async function restock(body: RestockBody): Promise<InventoryItem> {
-  const { data } = await http.post<InventoryItem>(ENDPOINTS.sellerInventory.adjust, { ...body, type: 'RESTOCK' })
-  return data
+// POST /fulfillment/seller/inventory/adjust { skuId, quantity, idempotencyKey } → số tồn mới của SKU đó
+export async function restock(body: RestockBody): Promise<InventoryStock> {
+  const { data } = await http.post<RawRestock>(ENDPOINTS.sellerInventory.adjust, body)
+  return { skuId: data.skuId, onHand: Number(data.totalQuantity), reserved: Number(data.reservedQuantity), available: Number(data.availableQuantity) }
 }
