@@ -147,7 +147,7 @@ export default function SellerAuctionListPage() {
   const activeTabConfig = TABS.find((t) => t.key === currentTab) ?? TABS[0]
 
   return (
-    <main className="mx-auto flex max-w-[1180px] flex-col gap-4">
+    <div className="mx-auto flex max-w-[1180px] flex-col gap-4">
       <Breadcrumb
         items={[
           { label: 'Trang chủ', to: ROUTES.home },
@@ -428,6 +428,6 @@ export default function SellerAuctionListPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </main>
+    </div>
   )
 }

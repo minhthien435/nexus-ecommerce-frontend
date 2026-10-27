@@ -118,7 +118,7 @@ export default function CreateAuctionPage() {
 
   return (
     // Nằm trong StaffLayout (Seller Hub, FE-301): menu bên trái do layout lo
-    <main className="mx-auto flex max-w-[1180px] flex-col gap-4">
+    <div className="mx-auto flex max-w-[1180px] flex-col gap-4">
       <Breadcrumb items={[{ label: 'Seller Hub', to: ROUTES.seller }, { label: 'Auctions', to: ROUTES.sellerAuctions }, { label: 'New auction' }]} />
       <div className="flex min-w-0 flex-col gap-4">
         <div className="flex min-w-0 flex-col gap-4">
@@ -155,7 +155,7 @@ export default function CreateAuctionPage() {
           </SellerReputationGate>
         </div>
       </div>
-    </main>
+    </div>
   )
 }
 

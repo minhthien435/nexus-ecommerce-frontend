@@ -132,10 +132,10 @@ function StaffShell({ area }: { area: StaffArea }) {
           </button>
           <span className="font-semibold">{config.label}</span>
         </header>
-        <div className="min-w-0 px-4 py-4 sm:px-6 sm:py-6">
+        <main className="min-w-0 px-4 py-4 sm:px-6 sm:py-6">
           <Outlet />
           <PageScrollRestoration />
-        </div>
+        </main>
       </div>
     </div>
   )
