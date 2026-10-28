@@ -10,16 +10,16 @@ import { Button } from '@/components/ui/button'
 type TabKey = 'LIVE' | 'UPCOMING' | 'ENDED'
 
 const TABS: Array<{ key: TabKey; label: string; dot?: boolean }> = [
-  { key: 'LIVE', label: 'Đang diễn ra', dot: true },
-  { key: 'UPCOMING', label: 'Sắp diễn ra' },
-  { key: 'ENDED', label: 'Đã kết thúc' },
+  { key: 'LIVE', label: 'Live', dot: true },
+  { key: 'UPCOMING', label: 'Upcoming' },
+  { key: 'ENDED', label: 'Ended' },
 ]
 
 const SORT_OPTIONS = [
-  { value: 'ending_soon', label: 'Kết thúc sớm nhất' },
-  { value: 'price_asc', label: 'Giá: Thấp đến Cao' },
-  { value: 'price_desc', label: 'Giá: Cao đến Thấp' },
-  { value: 'popular', label: 'Nhiều lượt bid nhất' },
+  { value: 'ending_soon', label: 'Ending soonest' },
+  { value: 'price_asc', label: 'Price: Low to High' },
+  { value: 'price_desc', label: 'Price: High to Low' },
+  { value: 'popular', label: 'Most bids' },
 ]
 
 export default function AuctionListPage() {
@@ -28,17 +28,17 @@ export default function AuctionListPage() {
   const categorySelectId = useId()
   const sortSelectId = useId()
 
-  // Đọc state từ URL query
+  // Read state from URL query
   const currentTab = (searchParams.get('tab') as TabKey) || 'LIVE'
   const categoryId = searchParams.get('category') || ''
   const sort = searchParams.get('sort') || 'ending_soon'
   const endingSoon = searchParams.get('endingSoon') === 'true'
   const page = Number(searchParams.get('page') || 1)
 
-  // Tải danh mục
+  // Load categories
   const { data: categories = [] } = useAsync<Category[]>(() => catalogApi.getCategories(), [])
 
-  // Tải danh sách auction theo params dùng useAsync chuẩn của repo
+  // Load auction list according to params using standard useAsync
   const {
     data: auctionsData,
     loading: isLoading,
@@ -57,7 +57,7 @@ export default function AuctionListPage() {
     [currentTab, categoryId, sort, endingSoon, page]
   )
 
-  const error = rawError ? (rawError instanceof Error ? rawError.message : 'Không thể tải danh sách phiên đấu giá.') : null
+  const error = rawError ? (rawError instanceof Error ? rawError.message : 'Could not load auction sessions.') : null
 
   const updateParam = (key: string, value: string | null) => {
     startTransition(() => {
@@ -99,7 +99,7 @@ export default function AuctionListPage() {
 
   return (
     <div className="container mx-auto px-4 py-6 max-w-7xl space-y-6">
-      {/* Tiêu đề & Banner */}
+      {/* Title & Banner */}
       <div className="rounded-xl bg-gradient-to-r from-red-950/80 via-surface to-surface p-6 border border-line shadow-sm">
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full bg-red-500/10 border border-red-500/20 px-3 py-1 text-xs font-semibold text-rose-500 mb-2">
@@ -107,15 +107,15 @@ export default function AuctionListPage() {
             NEXUS LIVE AUCTIONS
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight m-0">
-            Sàn Đấu Giá Trực Tuyến Thời Gian Thực
+            Real-Time Online Auctions
           </h1>
           <p className="mt-2 text-sm text-muted m-0">
-            Khám phá và tham gia trả giá cho các món đồ xa xỉ, sưu tầm hiếm có. Tất cả giao dịch đều được bảo chứng 100% bởi Nexus Escrow Protection.
+            Discover and bid on luxury goods and rare collectibles. All transactions are 100% secured by Nexus Escrow Protection.
           </p>
         </div>
       </div>
 
-      {/* Tabs chuyển đổi trạng thái */}
+      {/* Tabs */}
       <div className="flex border-b border-line gap-2 overflow-x-auto pb-px">
         {TABS.map((tab) => {
           const isActive = currentTab === tab.key
@@ -137,13 +137,13 @@ export default function AuctionListPage() {
         })}
       </div>
 
-      {/* Thanh bộ lọc & sắp xếp */}
+      {/* Filter & Sort Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-4">
         <div className="flex flex-wrap items-center gap-3">
-          {/* Lọc danh mục */}
+          {/* Category Filter */}
           <div className="flex items-center gap-2">
             <label htmlFor={categorySelectId} className="text-xs font-medium text-muted">
-              Danh mục:
+              Category:
             </label>
             <select
               id={categorySelectId}
@@ -151,7 +151,7 @@ export default function AuctionListPage() {
               onChange={(e) => updateParam('category', e.target.value)}
               className="rounded border border-line bg-surface px-3 py-1.5 text-xs font-medium text-foreground focus:border-action focus:outline-none"
             >
-              <option value="">Tất cả danh mục</option>
+              <option value="">All Categories</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -160,7 +160,7 @@ export default function AuctionListPage() {
             </select>
           </div>
 
-          {/* Quick filter: Sắp kết thúc trong 1 giờ (chỉ hiện ở tab LIVE) */}
+          {/* Quick filter: Ending within 1 hour (Live tab only) */}
           {currentTab === 'LIVE' && (
             <label className="flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer select-none">
               <input
@@ -171,7 +171,7 @@ export default function AuctionListPage() {
               />
               <span className="flex items-center gap-1">
                 <Icon name="alarm" className="text-sm text-amber-500" />
-                Kết thúc trong 1 giờ
+                Ending within 1 hour
               </span>
             </label>
           )}
@@ -184,15 +184,15 @@ export default function AuctionListPage() {
               className="text-xs text-muted hover:text-foreground h-8 px-2"
             >
               <Icon name="close" className="text-sm mr-1" />
-              Xóa bộ lọc
+              Clear filters
             </Button>
           )}
         </div>
 
-        {/* Sắp xếp */}
+        {/* Sort */}
         <div className="flex items-center gap-2">
           <label htmlFor={sortSelectId} className="text-xs font-medium text-muted">
-            Sắp xếp:
+            Sort by:
           </label>
           <select
             id={sortSelectId}
@@ -209,7 +209,7 @@ export default function AuctionListPage() {
         </div>
       </div>
 
-      {/* Nội dung danh sách / Loading / Empty / Error */}
+      {/* List / Loading / Empty / Error */}
       {isLoading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
           {Array.from({ length: 10 }).map((_, i) => (
@@ -227,10 +227,10 @@ export default function AuctionListPage() {
       ) : error ? (
         <div className="rounded-lg border border-rose-200 bg-rose-50/50 dark:bg-rose-950/20 p-8 text-center space-y-3">
           <Icon name="error" className="mx-auto text-3xl text-rose-500" />
-          <h3 className="text-base font-bold text-foreground m-0">Không thể tải dữ liệu đấu giá</h3>
+          <h3 className="text-base font-bold text-foreground m-0">Unable to load auction data</h3>
           <p className="text-xs text-muted max-w-md mx-auto m-0">{error}</p>
           <Button size="sm" onClick={reload}>
-            Thử lại
+            Try again
           </Button>
         </div>
       ) : auctions.length === 0 ? (
@@ -238,17 +238,17 @@ export default function AuctionListPage() {
           <Icon name="gavel" className="mx-auto text-4xl text-muted/40" />
           <h3 className="text-base font-bold text-foreground m-0">
             {currentTab === 'LIVE'
-              ? 'Hiện không có phiên đấu giá nào đang diễn ra'
+              ? 'No live auctions currently underway'
               : currentTab === 'UPCOMING'
-              ? 'Chưa có phiên đấu giá sắp tới nào'
-              : 'Chưa có phiên đấu giá nào kết thúc'}
+              ? 'No upcoming auctions scheduled yet'
+              : 'No ended auctions yet'}
           </h3>
           <p className="text-xs text-muted max-w-sm mx-auto m-0">
-            Vui lòng thử lại với các bộ lọc khác hoặc quay lại sau để cập nhật các phiên đấu giá mới nhất.
+            Please try different filters or check back later for the latest auction sessions.
           </p>
           {(categoryId || endingSoon) && (
             <Button size="sm" variant="secondary" onClick={handleClearFilters}>
-              Xóa bộ lọc
+              Clear filters
             </Button>
           )}
         </div>
@@ -260,7 +260,7 @@ export default function AuctionListPage() {
             ))}
           </div>
 
-          {/* Phân trang */}
+          {/* Pagination */}
           {meta && meta.totalPages > 1 && (
             <div className="flex items-center justify-center gap-2 pt-6">
               <Button
@@ -270,10 +270,10 @@ export default function AuctionListPage() {
                 onClick={() => updateParam('page', String(meta.page - 1))}
               >
                 <Icon name="chevron_left" className="text-base mr-1" />
-                Trang trước
+                Previous
               </Button>
               <span className="text-xs font-medium text-muted px-3">
-                Trang <strong className="text-foreground">{meta.page}</strong> / {meta.totalPages}
+                Page <strong className="text-foreground">{meta.page}</strong> of {meta.totalPages}
               </span>
               <Button
                 variant="secondary"
@@ -281,7 +281,7 @@ export default function AuctionListPage() {
                 disabled={!meta.hasNextPage}
                 onClick={() => updateParam('page', String(meta.page + 1))}
               >
-                Trang sau
+                Next
                 <Icon name="chevron_right" className="text-base ml-1" />
               </Button>
             </div>

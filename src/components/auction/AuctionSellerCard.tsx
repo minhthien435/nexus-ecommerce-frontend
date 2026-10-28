@@ -46,7 +46,7 @@ export default function AuctionSellerCard({ seller }: AuctionSellerCardProps) {
           </div>
           <p className="m-0 mt-0.5 text-xs text-muted flex items-center gap-1.5">
             <Icon name="verified" className="text-sm text-action" />
-            <span>Điểm uy tín:</span>
+            <span>Reputation score:</span>
             <strong className="text-foreground font-semibold">{seller.reputationScore}/100</strong>
           </p>
         </div>
@@ -56,12 +56,12 @@ export default function AuctionSellerCard({ seller }: AuctionSellerCardProps) {
         <Button variant="secondary" size="sm" asChild className="flex-1 text-xs">
           <Link to={ROUTES.shop(seller.id)}>
             <Icon name="storefront" className="text-sm" />
-            Xem gian hàng
+            View store
           </Link>
         </Button>
         <Button variant="ghost" size="sm" className="text-xs" type="button">
           <Icon name="chat" className="text-sm" />
-          Nhắn tin
+          Message
         </Button>
       </div>
     </div>
