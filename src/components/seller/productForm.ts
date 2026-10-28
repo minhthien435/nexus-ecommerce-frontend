@@ -1,9 +1,10 @@
 // Dữ liệu và luật kiểm tra của form Thêm / Sửa sản phẩm (FE-302). Luật bám theo DTO của BE (NEX-203):
 // tên <= 255, 1–5 ảnh có đúng 1 ảnh chính, mỗi SKU có ít nhất 1 cặp thuộc tính, giá gốc >= giá bán,
-// cân nặng là số nguyên > 0, kích thước > 0.
+// cân nặng là số nguyên > 0, kích thước > 0. Ô số chỉ nhận chữ số và có trần (constants/seller).
 import * as Yup from 'yup'
-import { MAX_PRODUCT_IMAGES } from '@/constants/seller'
+import { MAX_PRODUCT_IMAGES, MAX_SKU_DIMENSION_CM, MAX_SKU_PRICE, MAX_SKU_WEIGHT_GRAMS } from '@/constants/seller'
 import type { Category, SellerProduct, SellerProductBody, SellerSku, SellerSkuBody } from '@/types'
+import { numberField } from '@/utils/numberField'
 
 export interface AttributeRow {
   key: string
@@ -117,17 +118,10 @@ export function leafCategories(tree: Category[], path: string[] = []): { id: str
   )
 }
 
-const money = (label: string) =>
-  Yup.number()
-    .transform((v, raw) => (raw === '' ? undefined : v))
-    .typeError(`${label} must be a number`)
-    .min(0, `${label} cannot be negative`)
-    .test('decimals', `${label} can have at most 2 decimals`, (v) => v == null || Number.isInteger(Math.round(v * 100)))
+const money = (label: string) => numberField(label, MAX_SKU_PRICE, { decimals: true, unit: '₫' })
 
-const positive = (label: string) =>
-  Yup.number()
-    .transform((v, raw) => (raw === '' ? undefined : v))
-    .typeError(`${label} must be a number`)
+const positive = (label: string, max: number, unit: string, decimals = true) =>
+  numberField(label, max, { decimals, unit })
     .required(`Enter the ${label.toLowerCase()}`)
     .moreThan(0, `${label} must be greater than 0`)
 
@@ -158,10 +152,10 @@ export const productSchema = Yup.object({
         originalPrice: money('Original price').when('price', ([price], s) =>
           typeof price === 'number' ? s.min(price, 'Original price must be at least the selling price') : s,
         ),
-        weightGrams: positive('Weight').integer('Weight must be a whole number of grams'),
-        lengthCm: positive('Length'),
-        widthCm: positive('Width'),
-        heightCm: positive('Height'),
+        weightGrams: positive('Weight', MAX_SKU_WEIGHT_GRAMS, ' g', false),
+        lengthCm: positive('Length', MAX_SKU_DIMENSION_CM, ' cm'),
+        widthCm: positive('Width', MAX_SKU_DIMENSION_CM, ' cm'),
+        heightCm: positive('Height', MAX_SKU_DIMENSION_CM, ' cm'),
       }),
     )
     .min(1, 'Add at least one variant')

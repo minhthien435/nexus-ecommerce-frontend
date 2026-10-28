@@ -13,7 +13,6 @@ import { MAX_CATEGORY_DEPTH as MAX_DEPTH, type CategoryRow } from '@/utils/categ
 interface CategoryValues {
   name: string
   slug: string
-  sortOrder: string
   parentId: string
   isActive: boolean
 }
@@ -45,12 +44,12 @@ const schema = Yup.object({
   slug: Yup.string()
     .trim()
     .matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { message: 'Use lowercase letters, numbers and dashes, e.g. "audio-gear"', excludeEmptyString: true }),
-  sortOrder: Yup.string().matches(/^\d*$/, 'Sort order must be 0 or a positive whole number'),
   isActive: Yup.boolean(),
 })
 
 // Thêm / sửa danh mục (FE-216, STORY-ADM-02).
 // Cha chỉ được chọn sao cho cây không vượt quá 3 cấp (NEX-201: Root -> Sub -> Leaf).
+// Đã bỏ trường sortOrder theo yêu cầu thiết kế mới.
 export default function CategoryFormDialog({ open, onOpenChange, editing, defaultParentId = null, rows, onSubmit }: CategoryFormDialogProps) {
   const { showToast } = useToast()
 
@@ -63,14 +62,12 @@ export default function CategoryFormDialog({ open, onOpenChange, editing, defaul
     ? {
         name: editing.node.name,
         slug: editing.node.slug,
-        sortOrder: editing.node.sortOrder != null ? String(editing.node.sortOrder) : '',
         parentId: editing.parentId ?? '',
         isActive: editing.node.isActive !== false,
       }
     : {
         name: '',
         slug: '',
-        sortOrder: '',
         parentId: defaultParentId ?? '',
         isActive: true,
       }
@@ -82,7 +79,6 @@ export default function CategoryFormDialog({ open, onOpenChange, editing, defaul
     }
     const finalSlug = values.slug.trim() || toSlug(values.name.trim())
     if (finalSlug) body.slug = finalSlug
-    if (values.sortOrder !== '') body.sortOrder = Number(values.sortOrder)
     const parentId = values.parentId || null
     if (!editing || parentId !== editing.parentId) body.parentId = parentId
 
@@ -144,30 +140,21 @@ export default function CategoryFormDialog({ open, onOpenChange, editing, defaul
                     }
                   />
 
-                  {/* Parent Selector & Sort Order */}
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="flex flex-col gap-1">
-                      <label htmlFor="field-parentId" className="text-[13px] font-semibold text-ink">
-                        Parent Category
-                      </label>
-                      <NativeSelect id="field-parentId" name="parentId" value={values.parentId} onChange={handleChange}>
-                        <option value="">None (Top-level Root)</option>
-                        {parents.map((row) => (
-                          <option key={row.node.id} value={row.node.id}>
-                            {'— '.repeat(row.depth - 1)}
-                            {row.node.name} (L{row.depth})
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    </div>
-
-                    <FormField
-                      name="sortOrder"
-                      label="Sort Order"
-                      inputMode="numeric"
-                      placeholder="0"
-                      hint="Smaller numbers appear first."
-                    />
+                  {/* Parent Selector */}
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="field-parentId" className="text-[13px] font-semibold text-ink">
+                      Parent Category
+                    </label>
+                    <NativeSelect id="field-parentId" name="parentId" value={values.parentId} onChange={handleChange}>
+                      <option value="">None (Top-level Root)</option>
+                      {parents.map((row) => (
+                        <option key={row.node.id} value={row.node.id}>
+                          {'— '.repeat(row.depth - 1)}
+                          {row.node.name} (L{row.depth})
+                        </option>
+                      ))}
+                    </NativeSelect>
+                    <p className="text-xs text-muted">Select a parent category to nest under, or leave as None for a root category.</p>
                   </div>
 
                   {/* Level indicator pill */}

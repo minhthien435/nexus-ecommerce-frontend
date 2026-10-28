@@ -6,7 +6,7 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute'
 import Icon from '@/components/common/Icon'
 import Logo from '@/components/common/Logo'
 import { ROUTES } from '@/constants/routes'
-import { STAFF_AREAS, staffAreasOf, type StaffArea } from '@/constants/staff'
+import { STAFF_AREAS, type StaffArea } from '@/constants/staff'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/lib/utils'
 
@@ -33,8 +33,6 @@ function StaffShell({ area }: { area: StaffArea }) {
   const config = STAFF_AREAS[area]
   const roles = user?.roles ?? []
   const menu = config.menu.filter((item) => !item.roles || item.roles.some((r) => roles.includes(r)))
-  // Các khu khác người này cũng vào được (ví dụ Admin xem cả Seller Hub, Support desk)
-  const otherAreas = staffAreasOf(roles).filter((key) => key !== area)
 
   useEffect(() => {
     if (!menuOpen) return
@@ -69,7 +67,18 @@ function StaffShell({ area }: { area: StaffArea }) {
           </button>
         </div>
 
-        <nav aria-label={config.label} className="flex-1 overflow-y-auto px-2">
+        {/* Lối về trang mua hàng: đặt ngay dưới logo, dạng nút có viền cho dễ thấy */}
+        <div className="px-3 pb-3">
+          <Link
+            to={ROUTES.home}
+            className="flex items-center justify-center gap-2 rounded border border-white/25 px-3 py-2 text-sm font-semibold text-white transition-colors hover:border-white/50 hover:bg-white/10"
+          >
+            <Icon name="storefront" className="text-[18px]" />
+            Back to marketplace
+          </Link>
+        </div>
+
+        <nav aria-label={config.label} className="flex-1 overflow-y-auto border-t border-white/10 px-2 pt-3">
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {menu.map((item) => (
               <li key={item.to}>
@@ -79,7 +88,8 @@ function StaffShell({ area }: { area: StaffArea }) {
                   className={({ isActive }) =>
                     cn(
                       'flex items-center gap-3 rounded px-3 py-2.5 text-sm transition-colors',
-                      isActive ? 'bg-brand font-semibold text-white' : 'text-white/80 hover:bg-white/10 hover:text-white',
+                      // bg-action (không phải bg-brand): chữ trắng trên brand chỉ 3:1, trên action 5.2:1
+                      isActive ? 'bg-action font-semibold text-white' : 'text-white/80 hover:bg-white/10 hover:text-white',
                     )
                   }
                 >
@@ -89,31 +99,11 @@ function StaffShell({ area }: { area: StaffArea }) {
               </li>
             ))}
           </ul>
-
-          {otherAreas.length > 0 && (
-            <>
-              <p className="m-0 mt-5 mb-1 px-3 text-[11px] font-semibold tracking-[0.12em] text-white/50 uppercase">Switch to</p>
-              <ul className="m-0 flex list-none flex-col gap-1 p-0">
-                {otherAreas.map((key) => (
-                  <li key={key}>
-                    <Link to={STAFF_AREAS[key].home} className="flex items-center gap-3 rounded px-3 py-2 text-sm text-white/70 hover:bg-white/10 hover:text-white">
-                      <Icon name="arrow_forward" className="text-[18px]" />
-                      {STAFF_AREAS[key].label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
         </nav>
 
         <div className="border-t border-white/10 px-4 py-3 text-sm">
           <p className="m-0 truncate font-semibold">{user?.fullName}</p>
           <p className="m-0 truncate text-xs text-white/60">{user?.email}</p>
-          <Link to={ROUTES.home} className="mt-2 inline-flex items-center gap-1.5 text-xs text-white/80 hover:text-white">
-            <Icon name="storefront" className="text-[16px]" />
-            Back to marketplace
-          </Link>
         </div>
       </aside>
 
@@ -131,6 +121,10 @@ function StaffShell({ area }: { area: StaffArea }) {
             <Icon name="menu" className="text-[24px]" />
           </button>
           <span className="font-semibold">{config.label}</span>
+          <Link to={ROUTES.home} className="ml-auto inline-flex items-center gap-1 rounded border border-line px-2.5 py-1.5 text-xs font-semibold text-ink hover:border-action hover:text-action">
+            <Icon name="storefront" className="text-[16px]" />
+            Marketplace
+          </Link>
         </header>
         <main className="min-w-0 px-4 py-4 sm:px-6 sm:py-6">
           <Outlet />

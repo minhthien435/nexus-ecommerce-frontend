@@ -96,7 +96,7 @@ export default function PromoCarousel({ className }: { className?: string }) {
             >
               <div className={cn('grid min-h-[240px] items-center sm:grid-cols-[1fr_minmax(0,360px)]', slide.className)}>
                 <div className="px-6 py-8 sm:px-16">
-                  <span className="rounded bg-white/90 px-2 py-0.5 text-xs font-bold text-action">{slide.tag}</span>
+                  <span className="rounded bg-white px-2 py-0.5 text-xs font-bold text-action">{slide.tag}</span>
                   <h3 className="mt-3 mb-0 text-2xl leading-tight font-bold sm:text-[30px]">{slide.title}</h3>
                   <p className="mt-2 mb-0 max-w-[520px] text-[15px] opacity-90">{slide.text}</p>
                   {slide.href.includes('#') ? (
@@ -136,7 +136,7 @@ export default function PromoCarousel({ className }: { className?: string }) {
             aria-label={`Go to promotion ${i + 1}`}
             aria-current={i === index}
             className={cn(
-              'h-2 rounded-full border-0 p-0 transition-all duration-200',
+              'h-2 rounded-full border-0 p-0 transition-colors duration-200',
               i === index ? 'w-6 bg-action' : 'w-2 bg-line hover:bg-muted',
             )}
           />

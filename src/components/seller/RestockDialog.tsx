@@ -6,8 +6,10 @@ import FormField from '@/components/common/FormField'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { NativeSelect } from '@/components/ui/native-select'
+import { MAX_RESTOCK_QUANTITY } from '@/constants/seller'
 import { useToast } from '@/hooks/useToast'
 import type { InventoryItem, InventoryStock } from '@/types'
+import { numberField } from '@/utils/numberField'
 
 interface RestockDialogProps {
   open: boolean
@@ -26,13 +28,7 @@ interface Values {
 
 const schema = Yup.object({
   skuId: Yup.string().required('Choose a SKU'),
-  quantity: Yup.number()
-    .transform((v, raw) => (raw === '' ? undefined : v))
-    .typeError('Enter a whole number')
-    .required('Enter how many units arrived')
-    .integer('Enter a whole number')
-    .min(1, 'At least 1 unit')
-    .max(100000, 'At most 100,000 units at a time'),
+  quantity: numberField('Units', MAX_RESTOCK_QUANTITY).required('Enter how many units arrived').min(1, 'At least 1 unit'),
 })
 
 const labelOf = (item: InventoryItem) => `${item.productName.slice(0, 60)}${item.variant ? ` · ${item.variant}` : ''} (${item.skuCode})`
@@ -91,7 +87,7 @@ export default function RestockDialog({ open, onOpenChange, items, skuId, onRest
                 </Field>
                 {touched.skuId && errors.skuId && <p className="m-0 text-xs font-medium text-danger">{errors.skuId}</p>}
               </div>
-              <FormField name="quantity" label="Units received" required inputMode="numeric" />
+              <FormField name="quantity" label="Units received" required inputMode="numeric" maxLength={6} />
               <DialogFooter>
                 <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => onOpenChange(false)}>
                   Cancel

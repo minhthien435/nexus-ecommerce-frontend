@@ -73,12 +73,13 @@ export default function SkuFields() {
               </FieldArray>
 
               <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
-                <FormField name={`skus.${i}.price`} label="Price (₫)" required inputMode="numeric" className="md:col-span-2" />
-                <FormField name={`skus.${i}.originalPrice`} label="Original price (₫)" inputMode="numeric" hint="Shown crossed out" className="md:col-span-2" />
-                <FormField name={`skus.${i}.weightGrams`} label="Weight (g)" required inputMode="numeric" className="col-span-2 md:col-span-2" />
-                <FormField name={`skus.${i}.lengthCm`} label="Length (cm)" required inputMode="numeric" className="md:col-span-2" />
-                <FormField name={`skus.${i}.widthCm`} label="Width (cm)" required inputMode="numeric" className="md:col-span-2" />
-                <FormField name={`skus.${i}.heightCm`} label="Height (cm)" required inputMode="numeric" className="col-span-2 md:col-span-2" />
+                {/* maxLength vừa đủ cho số lớn nhất được phép (constants/seller), kể cả ".00" */}
+                <FormField name={`skus.${i}.price`} label="Price (₫)" required inputMode="decimal" maxLength={13} className="md:col-span-2" />
+                <FormField name={`skus.${i}.originalPrice`} label="Original price (₫)" inputMode="decimal" maxLength={13} hint="Shown crossed out" className="md:col-span-2" />
+                <FormField name={`skus.${i}.weightGrams`} label="Weight (g)" required inputMode="numeric" maxLength={7} className="col-span-2 md:col-span-2" />
+                <FormField name={`skus.${i}.lengthCm`} label="Length (cm)" required inputMode="decimal" maxLength={7} className="md:col-span-2" />
+                <FormField name={`skus.${i}.widthCm`} label="Width (cm)" required inputMode="decimal" maxLength={7} className="md:col-span-2" />
+                <FormField name={`skus.${i}.heightCm`} label="Height (cm)" required inputMode="decimal" maxLength={7} className="col-span-2 md:col-span-2" />
               </div>
             </fieldset>
           ))}

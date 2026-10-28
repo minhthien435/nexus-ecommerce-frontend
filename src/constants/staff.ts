@@ -2,7 +2,8 @@ import type { Role } from '@/types'
 import { ROLES } from './business'
 import { ROUTES } from './routes'
 
-// Các khu nhân viên dùng StaffLayout (FE-301): ai được vào (ma trận quyền SRS §2.7) và menu bên trái.
+// Các khu nhân viên dùng StaffLayout (FE-301): ai được vào và menu bên trái.
+// Mỗi khu chỉ cho đúng 1 role (Admin không vào Seller Hub / Support desk), không gộp quyền giữa các khu.
 // Trang chưa làm vẫn có mục, mở ra là Coming soon.
 
 export type StaffArea = 'seller' | 'admin' | 'support'
@@ -19,7 +20,7 @@ export interface StaffMenuItem {
 
 export interface StaffAreaConfig {
   label: string
-  /** Trang mở ra khi bấm vào khu (link trên Header, "Switch to") */
+  /** Trang mở ra khi bấm vào khu (link trên Header, menu tài khoản) */
   home: string
   icon: string
   roles: readonly Role[]
@@ -31,7 +32,7 @@ export const STAFF_AREAS: Record<StaffArea, StaffAreaConfig> = {
     label: 'Seller Hub',
     home: ROUTES.seller,
     icon: 'storefront',
-    roles: [ROLES.SELLER, ROLES.ADMIN],
+    roles: [ROLES.SELLER],
     menu: [
       { to: ROUTES.sellerProducts, icon: 'sell', label: 'Products' },
       { to: ROUTES.sellerInventory, icon: 'inventory_2', label: 'Inventory' },
@@ -54,7 +55,7 @@ export const STAFF_AREAS: Record<StaffArea, StaffAreaConfig> = {
     label: 'Support desk',
     home: ROUTES.support,
     icon: 'support_agent',
-    roles: [ROLES.SUPPORT_STAFF, ROLES.ADMIN],
+    roles: [ROLES.SUPPORT_STAFF],
     menu: [
       { to: ROUTES.supportOrders, icon: 'receipt_long', label: 'Orders' },
       { to: ROUTES.supportDisputes, icon: 'support_agent', label: 'Disputes' },

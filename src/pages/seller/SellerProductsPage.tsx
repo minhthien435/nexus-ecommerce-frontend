@@ -142,7 +142,6 @@ export default function SellerProductsPage() {
                 )}
               >
                 {tab.label}
-                {active && data && <span className="ml-1 font-normal tabular-nums">({data.meta.totalItems.toLocaleString('en-US')})</span>}
               </button>
             )
           })}
