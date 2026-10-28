@@ -141,8 +141,9 @@ function toProductDetail(raw: RawProduct): ProductDetail {
     description: raw.description ?? null,
     images: [...new Set([product.imageUrl, ...(raw.images ?? []).map(imageUrlOf)].filter(Boolean))].slice(0, 5),
     specs: raw.specs ?? toSpecs(raw.attributes),
-    // Sản phẩm chưa có SKU thì coi cả sản phẩm là 1 SKU để vẫn chọn số lượng / thêm vào giỏ được
-    skus: skus.length
+    // BE trả skus: [] khi không SKU nào còn bán: giữ rỗng để trang báo "Currently unavailable" (trước đây bịa SKU giá 0₫, 99 cái).
+    // Chỉ khi BE không gửi trường skus mới coi cả sản phẩm là 1 SKU.
+    skus: raw.skus
       ? skus
       : [
           {

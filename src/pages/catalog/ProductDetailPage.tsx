@@ -46,7 +46,9 @@ function ProductView({ product }: { product: ProductDetail }) {
   const [adding, setAdding] = useState(false)
 
   const sku = findSku(product.skus, selection)
-  const stock = product.status === 'OUT_OF_STOCK' ? 0 : (sku?.availableQuantity ?? 0)
+  // Không còn SKU nào bán: không có giá để hiện, khoá mua
+  const unavailable = product.skus.length === 0
+  const stock =product.status === 'OUT_OF_STOCK' ? 0 : (sku?.availableQuantity ?? 0)
   const soldOut = stock <= 0
   const price = sku?.price ?? product.price
   const currency = sku?.currency ?? product.currency
@@ -106,25 +108,34 @@ function ProductView({ product }: { product: ProductDetail }) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded bg-canvas px-4 py-3">
-            <span className="text-3xl font-bold text-price tabular-nums">{formatMoney(price, currency)}</span>
-            {discount > 0 && (
-              <>
-                <span className="text-sm text-muted tabular-nums line-through">{formatMoney(originalPrice, currency)}</span>
-                <span className="rounded bg-price px-1.5 py-0.5 text-xs font-bold text-white">-{discount}%</span>
-              </>
-            )}
-          </div>
+          {unavailable ? (
+            <div className="flex flex-col gap-0.5 rounded bg-canvas px-4 py-3">
+              <p className="m-0 text-lg font-semibold text-ink">Currently unavailable</p>
+              <p className="m-0 text-[13px] text-muted">The seller has no stock for this product right now.</p>
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded bg-canvas px-4 py-3">
+                <span className="text-3xl font-bold text-price tabular-nums">{formatMoney(price, currency)}</span>
+                {discount > 0 && (
+                  <>
+                    <span className="text-sm text-muted tabular-nums line-through">{formatMoney(originalPrice, currency)}</span>
+                    <span className="rounded bg-price px-1.5 py-0.5 text-xs font-bold text-white">-{discount}%</span>
+                  </>
+                )}
+              </div>
 
-          <VariantPicker skus={product.skus} selection={selection} onChange={changeSelection} />
+              <VariantPicker skus={product.skus} selection={selection} onChange={changeSelection} />
 
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-[13px] text-muted">Quantity</span>
-            <QuantityInput value={quantity} max={stock} onChange={setQuantity} disabled={soldOut} />
-            <span className={soldOut ? 'text-[13px] font-semibold text-danger' : 'text-[13px] text-muted'} aria-live="polite">
-              {soldOut ? 'Out of stock' : stock <= 10 ? `Only ${stock} left` : `${stock} in stock`}
-            </span>
-          </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-[13px] text-muted">Quantity</span>
+                <QuantityInput value={quantity} max={stock} onChange={setQuantity} disabled={soldOut} />
+                <span className={soldOut ? 'text-[13px] font-semibold text-danger' : 'text-[13px] text-muted'} aria-live="polite">
+                  {soldOut ? 'Out of stock' : stock <= 10 ? `Only ${stock} left` : `${stock} in stock`}
+                </span>
+              </div>
+            </>
+          )}
 
           {/* BR-03: hết hàng thì khoá nút mua nhưng vẫn hiện trang */}
           <div className="grid gap-3 sm:grid-cols-2">
