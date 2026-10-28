@@ -406,9 +406,8 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
                   name="role"
                   className="w-full h-11 pl-10 pr-8 border border-border rounded-xl text-sm bg-surface text-text transition-all outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand cursor-pointer"
                 >
-                  <option value="BUYER">— Select Role — (Mặc định: BUYER)</option>
-                  <option value="BUYER">BUYER — Người mua sắm &amp; Tham gia đấu giá</option>
-                  <option value="SELLER">SELLER — Người bán &amp; Tổ chức đấu giá</option>
+                  <option value="BUYER">Buyer: shop and join auctions</option>
+                  <option value="SELLER">Seller: sell products and host auctions</option>
                 </Field>
               </div>
             </div>
