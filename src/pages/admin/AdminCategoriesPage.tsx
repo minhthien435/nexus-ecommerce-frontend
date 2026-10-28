@@ -87,10 +87,12 @@ export default function AdminCategoriesPage() {
         </Button>
       </header>
 
-      <p className="m-0 rounded border border-line bg-surface px-4 py-3 text-[13px] text-muted">
-        <Icon name="info" className="mr-1 align-[-4px] text-[18px] text-action" />
-        Up to {MAX_CATEGORY_DEPTH} levels. Hidden categories (and their sub-categories) are not shown to buyers. A category that still has products or sub-categories cannot be deleted.
-      </p>
+      <div className="flex gap-2 rounded border border-line bg-surface px-4 py-3 text-[13px] text-muted">
+        <Icon name="info" className="shrink-0 text-[18px] text-action" />
+        <p className="m-0 max-w-[75ch]">
+          Up to {MAX_CATEGORY_DEPTH} levels. Hidden categories (and their sub-categories) are not shown to buyers. A category that still has products or sub-categories cannot be deleted.
+        </p>
+      </div>
 
       {tree.error ? (
         <SectionError error={tree.error} onRetry={tree.reload} />

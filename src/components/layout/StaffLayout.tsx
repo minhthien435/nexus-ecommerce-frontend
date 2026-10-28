@@ -88,7 +88,8 @@ function StaffShell({ area }: { area: StaffArea }) {
                   className={({ isActive }) =>
                     cn(
                       'flex items-center gap-3 rounded px-3 py-2.5 text-sm transition-colors',
-                      isActive ? 'bg-brand font-semibold text-white' : 'text-white/80 hover:bg-white/10 hover:text-white',
+                      // bg-action (không phải bg-brand): chữ trắng trên brand chỉ 3:1, trên action 5.2:1
+                      isActive ? 'bg-action font-semibold text-white' : 'text-white/80 hover:bg-white/10 hover:text-white',
                     )
                   }
                 >

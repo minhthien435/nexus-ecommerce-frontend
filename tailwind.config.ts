@@ -21,7 +21,7 @@ const palette = {
   surface: '#ffffff',
   line: '#e5e7eb', // viền 1px
   ink: '#111827', // chữ chính
-  muted: '#6b7280', // chữ phụ
+  muted: '#636b76', // chữ phụ: >= 4.5:1 cả trên nền canvas (#6b7280 chỉ 4.43)
   danger: '#dc2626',
 }
 
@@ -57,7 +57,7 @@ export default {
         line: palette.line,
         ink: palette.ink,
         muted: { DEFAULT: palette.muted, foreground: palette.muted },
-        success: '#16a34a',
+        success: '#15803d', // xanh đủ tương phản (5:1) cho cả chữ xanh lẫn chữ trắng trên nền xanh
         danger: palette.danger,
 
         // Tên cũ các trang Auth đang dùng: text-text, text-text-secondary, border-border, bg-bg

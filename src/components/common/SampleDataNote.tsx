@@ -8,8 +8,9 @@ import { cn } from '@/lib/utils'
 export default function SampleDataNote({ subject, className }: { subject: string; className?: string }) {
   return (
     <p className={cn('m-0 flex items-center gap-2 rounded border border-dashed border-amber/60 bg-amber/10 px-3 py-2 text-[13px] text-ink', className)}>
-      <Icon name="info" className="text-[18px] text-amber-on-white" />
-      Sample data: the {subject} API is not ready on the backend yet (shown in development only).
+      <Icon name="info" className="shrink-0 text-[18px] text-amber-on-white" />
+      {/* Giới hạn ~75 ký tự mỗi dòng cho dễ đọc, khung vẫn rộng hết cột */}
+      <span className="max-w-[75ch]">Sample data: the {subject} API is not ready on the backend yet (shown in development only).</span>
     </p>
   )
 }

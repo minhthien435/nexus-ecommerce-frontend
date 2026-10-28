@@ -27,7 +27,7 @@ export default function CountdownChip({ endTime, short = false, size = 'md', cla
       className={cn(
         'inline-block rounded font-bold whitespace-nowrap tabular-nums',
         SIZES[size],
-        ended ? 'bg-line text-muted' : 'bg-amber text-amber-ink',
+        ended ? 'bg-line text-ink' : 'bg-amber text-amber-ink',
         className,
       )}
     >

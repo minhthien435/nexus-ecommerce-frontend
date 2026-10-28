@@ -64,7 +64,7 @@ export default function ProductCard({ product, variant = 'default', onAddToCart 
         )}
       </Link>
 
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
+      <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
         {variant === 'new' && (
           <p className="m-0 truncate text-xs text-muted">
             {product.seller.shopName} • <span className="text-success">Verified</span>
@@ -141,7 +141,7 @@ export function ProductCardSkeleton() {
   return (
     <div className={CARD} aria-hidden="true">
       <div className="skeleton aspect-square rounded-none" />
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
+      <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
         <div className="skeleton h-3.5" />
         <div className="skeleton h-3.5 w-[70%]" />
         <div className="skeleton mt-1 h-5 w-1/2" />
