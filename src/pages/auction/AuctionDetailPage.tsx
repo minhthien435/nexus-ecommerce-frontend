@@ -19,7 +19,7 @@ export default function AuctionDetailPage() {
   const { user } = useAuth()
   const { id = '' } = useParams<{ id: string }>()
 
-  // Tải chi tiết phiên đấu giá ban đầu từ API
+  // Load initial auction details from API
   const {
     data: auction,
     loading: isLoading,
@@ -27,7 +27,7 @@ export default function AuctionDetailPage() {
     reload,
   } = useAsync<AuctionDetail>(() => auctionApi.getAuction(id), [id])
 
-  // Hook realtime kết nối Socket.IO
+  // Realtime Socket.IO hook
   const roomState = useAuctionRoom(
     id,
     {
@@ -39,7 +39,7 @@ export default function AuctionDetailPage() {
     user?.id
   )
 
-  // Đồng bộ dữ liệu khi API detail trả về
+  // Sync data when API detail returns
   const { syncAuctionData } = roomState
   useEffect(() => {
     if (auction) {
@@ -58,7 +58,7 @@ export default function AuctionDetailPage() {
   const error = rawError
     ? rawError instanceof Error
       ? rawError.message
-      : 'Không thể tải thông tin phòng đấu giá.'
+      : 'Could not load auction room details.'
     : null
 
   if (isLoading && !auction) {
@@ -84,16 +84,16 @@ export default function AuctionDetailPage() {
     return (
       <div className="container mx-auto px-4 py-16 max-w-lg text-center space-y-4">
         <Icon name="error" className="mx-auto text-4xl text-rose-500" />
-        <h2 className="text-xl font-bold text-foreground m-0">Không tìm thấy phòng đấu giá</h2>
+        <h2 className="text-xl font-bold text-foreground m-0">Auction room not found</h2>
         <p className="text-sm text-muted m-0">
-          {error || 'Phiên đấu giá có thể đã bị gỡ bỏ hoặc đường dẫn không chính xác.'}
+          {error || 'This auction may have been removed or the URL is incorrect.'}
         </p>
         <div className="flex justify-center gap-3 pt-2">
           <Button variant="secondary" size="sm" asChild>
-            <Link to={ROUTES.auctions}>Quay lại danh sách</Link>
+            <Link to={ROUTES.auctions}>Back to auctions</Link>
           </Button>
           <Button size="sm" onClick={reload}>
-            Thử lại
+            Try again
           </Button>
         </div>
       </div>
@@ -111,11 +111,11 @@ export default function AuctionDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <nav className="flex items-center gap-1.5" aria-label="Breadcrumb">
           <Link to={ROUTES.home} className="hover:text-foreground">
-            Trang chủ
+            Home
           </Link>
           <span>/</span>
           <Link to={ROUTES.auctions} className="hover:text-foreground">
-            Đấu giá
+            Auctions
           </Link>
           <span>/</span>
           <span className="truncate max-w-[200px] sm:max-w-xs text-foreground font-medium">
@@ -127,12 +127,12 @@ export default function AuctionDetailPage() {
           {roomState.isConnected ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
               <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Realtime Socket: Sẵn sàng
+              Realtime Socket: Connected
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
               <span className="size-1.5 rounded-full bg-amber-500" />
-              Đang kết nối Realtime...
+              Connecting Realtime...
             </span>
           )}
         </div>
@@ -140,9 +140,9 @@ export default function AuctionDetailPage() {
 
       {/* Main 2-column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* CỘT TRÁI: Gallery & Chi tiết sản phẩm & Seller */}
+        {/* LEFT COLUMN: Gallery & Product Details & Seller */}
         <div className="lg:col-span-7 space-y-6">
-          {/* Gallery hình ảnh */}
+          {/* Gallery */}
           <div className="space-y-3">
             <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-line bg-surface flex items-center justify-center">
               <img
@@ -179,24 +179,24 @@ export default function AuctionDetailPage() {
             )}
           </div>
 
-          {/* Tiêu đề & Thông tin cơ bản */}
+          {/* Title & Basic Info */}
           <div className="space-y-2 border-b border-line pb-4">
             <h1 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight m-0 leading-snug">
               {auction.product.name}
             </h1>
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
               <span>
-                Mã sản phẩm: <strong className="font-mono text-foreground">{auction.product.slug}</strong>
+                Product Code: <strong className="font-mono text-foreground">{auction.product.slug}</strong>
               </span>
               <span>•</span>
               <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
                 <Icon name="verified" className="text-sm" />
-                Kiểm định chính hãng 100%
+                100% Verified Authentic
               </span>
             </div>
           </div>
 
-          {/* Tabs Mô tả & Thông số & Bảo chứng */}
+          {/* Tabs: Description & Specs & Escrow */}
           <div className="space-y-4">
             <div className="flex border-b border-line gap-4 text-sm font-semibold">
               <button
@@ -208,7 +208,7 @@ export default function AuctionDetailPage() {
                     : 'border-transparent text-muted hover:text-foreground'
                 }`}
               >
-                Mô tả sản phẩm
+                Description
               </button>
               <button
                 type="button"
@@ -219,7 +219,7 @@ export default function AuctionDetailPage() {
                     : 'border-transparent text-muted hover:text-foreground'
                 }`}
               >
-                Thông số kỹ thuật
+                Specifications
               </button>
               <button
                 type="button"
@@ -230,7 +230,7 @@ export default function AuctionDetailPage() {
                     : 'border-transparent text-muted hover:text-foreground'
                 }`}
               >
-                Bảo chứng Nexus Escrow
+                Nexus Escrow Protection
               </button>
             </div>
 
@@ -239,12 +239,12 @@ export default function AuctionDetailPage() {
                 <div className="space-y-3">
                   <p className="m-0">
                     {auction.description ||
-                      'Sản phẩm nguyên bản 100%, bảo quản trong môi trường tiêu chuẩn chuyên dụng. Toàn bộ hình ảnh thực tế được chụp trực tiếp từ sản phẩm đem ra đấu giá.'}
+                      '100% authentic item, preserved under professional climate-controlled conditions. All photos are captured directly from the physical item on auction.'}
                   </p>
                   <div className="rounded-lg bg-canvas p-3 border border-line text-xs text-muted space-y-1">
-                    <div className="font-semibold text-foreground">Cam kết tình trạng:</div>
-                    <div>• Ngoại hình: 99% không tì vết, mọi chức năng hoạt động hoàn hảo.</div>
-                    <div>• Xuất xứ: Phân phối chính hãng, đầy đủ hóa đơn chứng từ kèm theo.</div>
+                    <div className="font-semibold text-foreground">Condition guarantee:</div>
+                    <div>• Physical condition: 99% flawless, fully operational.</div>
+                    <div>• Provenance: Officially distributed with complete invoices and provenance documentation.</div>
                   </div>
                 </div>
               )}
@@ -254,10 +254,10 @@ export default function AuctionDetailPage() {
                   <table className="w-full text-xs">
                     <tbody className="divide-y divide-line">
                       {(auction.specs || [
-                        { name: 'Model / Tên sản phẩm', value: auction.product.name },
-                        { name: 'Bảo hành', value: '12 tháng chính hãng' },
-                        { name: 'Tình trạng', value: 'Like New 99%' },
-                        { name: 'Quy cách đóng gói', value: 'Hộp chuẩn, đầy đủ phụ kiện zin' },
+                        { name: 'Model / Item Name', value: auction.product.name },
+                        { name: 'Warranty', value: '12 months manufacturer warranty' },
+                        { name: 'Condition', value: 'Like New 99%' },
+                        { name: 'Packaging', value: 'Original box, all genuine accessories included' },
                       ]).map((spec, i) => (
                         <tr key={i} className="hover:bg-canvas/50">
                           <td className="py-2.5 px-4 font-medium text-muted w-1/3 bg-canvas/30">
@@ -276,18 +276,18 @@ export default function AuctionDetailPage() {
                   <div className="flex items-start gap-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 p-3 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200">
                     <Icon name="security" className="text-lg text-emerald-600 shrink-0 mt-0.5" />
                     <div>
-                      <strong className="block font-semibold mb-0.5">Cơ chế bảo vệ thanh toán Ký quỹ (Escrow)</strong>
-                      Số tiền thắng đấu giá của bạn sẽ được Nexus giữ an toàn tuyệt đối. Tiền chỉ được chuyển giao cho người bán sau khi bạn đã nhận hàng, kiểm tra sản phẩm đúng mô tả trong vòng 48 giờ.
+                      <strong className="block font-semibold mb-0.5">Escrow Payment Protection</strong>
+                      Your winning bid payment is held securely in escrow by Nexus. Funds are only released to the seller after you receive and inspect the item within 48 hours.
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3 pt-1">
                     <div className="rounded border border-line p-2.5">
-                      <strong className="block text-foreground font-medium mb-1">Đồng kiểm khi nhận hàng</strong>
-                      Mở hộp kiểm tra cùng shipper trước khi ký nhận.
+                      <strong className="block text-foreground font-medium mb-1">Inspection upon delivery</strong>
+                      Unbox and inspect with the courier before signing receipt.
                     </div>
                     <div className="rounded border border-line p-2.5">
-                      <strong className="block text-foreground font-medium mb-1">100% Hoàn tiền</strong>
-                      Hoàn tiền ngay lập tức nếu phát hiện hàng giả, sai lệch mô tả.
+                      <strong className="block text-foreground font-medium mb-1">100% Refund guarantee</strong>
+                      Immediate full refund if the item is counterfeit or deviates from description.
                     </div>
                   </div>
                 </div>
@@ -297,17 +297,17 @@ export default function AuctionDetailPage() {
 
           {/* Seller Card */}
           <div className="space-y-2 pt-2">
-            <h3 className="text-sm font-semibold text-foreground m-0">Thông tin người bán</h3>
+            <h3 className="text-sm font-semibold text-foreground m-0">Seller information</h3>
             <AuctionSellerCard seller={auction.seller} />
           </div>
         </div>
 
-        {/* CỘT PHẢI: Bidding Console (Sticky) & Bid History */}
+        {/* RIGHT COLUMN: Bidding Console (Sticky) & Bid History */}
         <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-20">
-          {/* Console Đấu Giá Realtime */}
+          {/* Realtime Bidding Console */}
           <BiddingConsole auction={auction} roomState={roomState} />
 
-          {/* Lịch Sử Đặt Giá Realtime */}
+          {/* Realtime Bid History */}
           <BidHistoryTable bids={roomState.bidHistory} />
         </div>
       </div>

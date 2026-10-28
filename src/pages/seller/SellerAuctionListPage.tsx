@@ -40,24 +40,24 @@ interface TabOption {
 const TABS: TabOption[] = [
   {
     key: 'LIVE',
-    label: 'Đang diễn ra',
+    label: 'Live',
     icon: 'play_arrow',
-    emptyTitle: 'Không có phiên đấu giá nào đang diễn ra',
-    emptyDesc: 'Các phiên đấu giá đang mở nhận lượt đặt giá sẽ hiển thị tại đây.',
+    emptyTitle: 'No live auctions currently running',
+    emptyDesc: 'Auctions currently accepting bids will appear here.',
   },
   {
     key: 'UPCOMING',
-    label: 'Sắp diễn ra',
+    label: 'Upcoming',
     icon: 'schedule',
-    emptyTitle: 'Chưa có phiên đấu giá nào sắp diễn ra',
-    emptyDesc: 'Lên lịch trước phiên đấu giá để khách hàng có thời gian theo dõi.',
+    emptyTitle: 'No upcoming auctions scheduled',
+    emptyDesc: 'Schedule auctions in advance to let bidders preview and prepare.',
   },
   {
     key: 'ENDED',
-    label: 'Đã kết thúc',
+    label: 'Ended',
     icon: 'history',
-    emptyTitle: 'Chưa có phiên đấu giá nào kết thúc',
-    emptyDesc: 'Danh sách các phiên đấu giá đã đóng hoặc kết thúc sẽ lưu tại đây.',
+    emptyTitle: 'No ended auctions yet',
+    emptyDesc: 'Closed or completed auctions will be listed here.',
   },
 ]
 
@@ -65,9 +65,9 @@ function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return '—'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleString('vi-VN', {
+  return d.toLocaleString('en-US', {
     day: '2-digit',
-    month: '2-digit',
+    month: 'short',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
@@ -86,11 +86,11 @@ export default function SellerAuctionListPage() {
   const score = typeof user?.reputationScore === 'number' ? user.reputationScore : 100
   const isBlocked = Boolean(user && score < 50)
 
-  // Dialog kết thúc sớm
+  // Early end confirmation dialog
   const [endingAuction, setEndingAuction] = useState<Auction | null>(null)
   const [isEndingSubmitting, setIsEndingSubmitting] = useState(false)
 
-  // Fetch danh sách phiên của Seller
+  // Fetch Seller auctions
   const auctions = useAsync(
     async () => {
       if (isBlocked) return null
@@ -128,15 +128,15 @@ export default function SellerAuctionListPage() {
       await sellerApi.endAuctionEarly(endingAuction.id)
       showToast({
         type: 'success',
-        title: 'Thành công',
-        message: `Đã kết thúc sớm phiên đấu giá #${endingAuction.id}.`,
+        title: 'Success',
+        message: `Successfully ended auction #${endingAuction.id} early.`,
       })
       setEndingAuction(null)
       auctions.reload()
     } catch (err) {
       showToast({
         type: 'error',
-        title: 'Lỗi khi kết thúc phiên',
+        title: 'Failed to end auction',
         message: toApiError(err).message,
       })
     } finally {
@@ -150,21 +150,20 @@ export default function SellerAuctionListPage() {
     <div className="mx-auto flex max-w-[1180px] flex-col gap-4">
       <Breadcrumb
         items={[
-          { label: 'Trang chủ', to: ROUTES.home },
-          { label: 'Seller Center', to: ROUTES.seller },
-          { label: 'Quản lý phiên đấu giá' },
+          { label: 'Home', to: ROUTES.home },
+          { label: 'Seller Hub', to: ROUTES.seller },
+          { label: 'Auctions' },
         ]}
       />
 
       <div className="flex min-w-0 flex-col gap-4">
-
         <div className="flex min-w-0 flex-col gap-4">
           {/* Header */}
           <header className="flex flex-col gap-4 rounded border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
-              <h1 className="m-0 text-xl font-semibold sm:text-2xl">Quản lý phiên đấu giá</h1>
+              <h1 className="m-0 text-xl font-semibold sm:text-2xl">Auction Management</h1>
               <p className="m-0 mt-1 text-sm text-muted">
-                Theo dõi, giám sát và quản lý trạng thái các phiên đấu giá sản phẩm của bạn.
+                Monitor and manage the status of your product auction sessions.
               </p>
             </div>
 
@@ -172,13 +171,13 @@ export default function SellerAuctionListPage() {
               {isBlocked ? (
                 <Button disabled variant="secondary" className="cursor-not-allowed opacity-60">
                   <Icon name="add" className="text-[18px]" />
-                  Tạo phiên mới
+                  Create auction
                 </Button>
               ) : (
                 <Button asChild>
                   <Link to={ROUTES.sellerAuctionNew}>
                     <Icon name="add" className="text-[18px]" />
-                    Tạo phiên mới
+                    Create auction
                   </Link>
                 </Button>
               )}
@@ -187,7 +186,7 @@ export default function SellerAuctionListPage() {
 
           {isSampleData('seller') && <SampleDataNote subject="seller" />}
 
-          {/* Reputation Gate: Nếu điểm uy tín < 50 thì hiện Empty State cảnh báo theo yêu cầu */}
+          {/* Reputation Gate */}
           <SellerReputationGate>
             {/* Tabs */}
             <div className="flex border-b border-line bg-surface px-4 pt-2">
@@ -240,7 +239,7 @@ export default function SellerAuctionListPage() {
                 action={
                   currentTab !== 'ENDED' ? (
                     <Button asChild>
-                      <Link to={ROUTES.sellerAuctionNew}>Tạo phiên đấu giá ngay</Link>
+                      <Link to={ROUTES.sellerAuctionNew}>Schedule an auction now</Link>
                     </Button>
                   ) : undefined
                 }
@@ -253,12 +252,12 @@ export default function SellerAuctionListPage() {
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
                       <tr className="border-b border-line bg-canvas/50 text-xs font-semibold text-muted uppercase tracking-wider">
-                        <th className="py-3 px-4">Sản phẩm / Phiên</th>
-                        <th className="py-3 px-4">Giá hiện tại</th>
-                        <th className="py-3 px-4 text-center">Lượt bid</th>
-                        <th className="py-3 px-4">Thời gian</th>
-                        <th className="py-3 px-4 text-center">Trạng thái</th>
-                        <th className="py-3 px-4 text-right">Thao tác</th>
+                        <th className="py-3 px-4">Product / Lot</th>
+                        <th className="py-3 px-4">Current price</th>
+                        <th className="py-3 px-4 text-center">Bids</th>
+                        <th className="py-3 px-4">Timeline</th>
+                        <th className="py-3 px-4 text-center">Status</th>
+                        <th className="py-3 px-4 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line">
@@ -270,12 +269,12 @@ export default function SellerAuctionListPage() {
 
                         return (
                           <tr key={auction.id} className="transition-colors hover:bg-canvas/40">
-                            {/* Cột 1: Ảnh + Tên */}
+                            {/* Column 1: Image + Name */}
                             <td className="py-3 px-4">
                               <div className="flex items-center gap-3">
                                 <img
                                   src={image}
-                                  alt={product?.name ?? 'Sản phẩm đấu giá'}
+                                  alt={product?.name ?? 'Auction item'}
                                   className="size-12 shrink-0 rounded border border-line object-cover bg-canvas"
                                   onError={(e) => {
                                     ;(e.currentTarget as HTMLImageElement).src = FALLBACK_PRODUCT_IMAGE
@@ -285,55 +284,55 @@ export default function SellerAuctionListPage() {
                                   <Link
                                     to={ROUTES.auction(auction.id)}
                                     className="font-medium text-foreground hover:text-action hover:underline line-clamp-1"
-                                    title={product?.name ?? `Phiên đấu giá #${auction.id}`}
+                                    title={product?.name ?? `Auction #${auction.id}`}
                                   >
-                                    {product?.name ?? `Phiên đấu giá #${auction.id}`}
+                                    {product?.name ?? `Auction #${auction.id}`}
                                   </Link>
-                                  <span className="text-xs text-muted block mt-0.5">Mã phiên: #{auction.id}</span>
+                                  <span className="text-xs text-muted block mt-0.5">Session ID: #{auction.id}</span>
                                 </div>
                               </div>
                             </td>
 
-                            {/* Cột 2: Giá */}
+                            {/* Column 2: Price */}
                             <td className="py-3 px-4 whitespace-nowrap">
                               <div className="font-semibold text-action">
                                 {formatMoney(auction.currentPrice || auction.startPrice)}
                               </div>
                               <span className="text-xs text-muted block">
-                                {auction.bidCount && auction.bidCount > 0 ? 'Giá cao nhất' : 'Khởi điểm'}
+                                {auction.bidCount && auction.bidCount > 0 ? 'Highest bid' : 'Starting price'}
                               </span>
                             </td>
 
-                            {/* Cột 3: Lượt bid */}
+                            {/* Column 3: Bid Count */}
                             <td className="py-3 px-4 text-center whitespace-nowrap">
                               <span className="inline-flex items-center rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium">
                                 {auction.bidCount ?? 0}
                               </span>
                             </td>
 
-                            {/* Cột 4: Thời gian */}
+                            {/* Column 4: Timeline */}
                             <td className="py-3 px-4 whitespace-nowrap">
                               {isLive ? (
                                 <div className="flex flex-col gap-1 items-start">
                                   <CountdownChip endTime={auction.endTime} size="sm" />
                                   <span className="text-xs text-muted">
-                                    Đến {formatDateTime(auction.endTime)}
+                                    Until {formatDateTime(auction.endTime)}
                                   </span>
                                 </div>
                               ) : isUpcoming ? (
                                 <div className="text-xs">
-                                  <span className="text-muted block">Bắt đầu:</span>
+                                  <span className="text-muted block">Starts:</span>
                                   <span className="font-medium">{formatDateTime(auction.startTime)}</span>
                                 </div>
                               ) : (
                                 <div className="text-xs">
-                                  <span className="text-muted block">Kết thúc:</span>
+                                  <span className="text-muted block">Ended:</span>
                                   <span className="font-medium">{formatDateTime(auction.endTime)}</span>
                                 </div>
                               )}
                             </td>
 
-                            {/* Cột 5: Trạng thái */}
+                            {/* Column 5: Status */}
                             <td className="py-3 px-4 text-center whitespace-nowrap">
                               {isLive ? (
                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-400">
@@ -342,20 +341,20 @@ export default function SellerAuctionListPage() {
                                 </span>
                               ) : isUpcoming ? (
                                 <span className="inline-flex items-center rounded-full bg-amber/20 px-2.5 py-0.5 text-xs font-semibold text-amber-ink">
-                                  Sắp mở
+                                  Upcoming
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-muted">
-                                  Kết thúc
+                                  Ended
                                 </span>
                               )}
                             </td>
 
-                            {/* Cột 6: Thao tác */}
+                            {/* Column 6: Actions */}
                             <td className="py-3 px-4 text-right whitespace-nowrap">
                               <div className="flex items-center justify-end gap-2">
                                 <Button asChild variant="secondary" size="sm">
-                                  <Link to={ROUTES.auction(auction.id)}>Xem chi tiết</Link>
+                                  <Link to={ROUTES.auction(auction.id)}>View details</Link>
                                 </Button>
 
                                 {isLive && (
@@ -365,7 +364,7 @@ export default function SellerAuctionListPage() {
                                     size="sm"
                                     onClick={() => setEndingAuction(auction)}
                                   >
-                                    Kết thúc sớm
+                                    End early
                                   </Button>
                                 )}
                               </div>
@@ -377,7 +376,7 @@ export default function SellerAuctionListPage() {
                   </table>
                 </div>
 
-                {/* Phân trang */}
+                {/* Pagination */}
                 {auctions.data.meta && (
                   <div className="mt-2 flex justify-center">
                     <Pagination meta={auctions.data.meta} onPageChange={handlePageChange} />
@@ -389,22 +388,22 @@ export default function SellerAuctionListPage() {
         </div>
       </div>
 
-      {/* Confirmation Dialog kết thúc sớm */}
+      {/* Confirmation Dialog for Early End */}
       <Dialog open={Boolean(endingAuction)} onOpenChange={(open) => !open && setEndingAuction(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-rose-600">
               <Icon name="warning" className="text-[22px]" />
-              Xác nhận kết thúc sớm phiên đấu giá
+              Confirm early auction end
             </DialogTitle>
             <DialogDescription className="pt-2">
-              Bạn có chắc chắn muốn kết thúc sớm phiên đấu giá{' '}
+              Are you sure you want to end auction{' '}
               <strong className="text-foreground">
                 {endingAuction?.product?.name ?? `#${endingAuction?.id}`}
               </strong>
               ?
               <br />
-              Phiên đấu giá sẽ dừng nhận lượt đặt giá ngay lập tức và xác định người trả giá cao nhất làm người chiến thắng.
+              Bidding will stop immediately and the highest bidder will be finalized as the winner.
             </DialogDescription>
           </DialogHeader>
 
@@ -415,7 +414,7 @@ export default function SellerAuctionListPage() {
               disabled={isEndingSubmitting}
               onClick={() => setEndingAuction(null)}
             >
-              Hủy
+              Cancel
             </Button>
             <Button
               type="button"
@@ -423,7 +422,7 @@ export default function SellerAuctionListPage() {
               disabled={isEndingSubmitting}
               onClick={handleEndEarlyConfirm}
             >
-              {isEndingSubmitting ? 'Đang xử lý...' : 'Xác nhận kết thúc'}
+              {isEndingSubmitting ? 'Processing...' : 'Confirm end'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -124,5 +124,47 @@
     "lockedUntil": null,
     "createdAt": "2026-09-25T08:00:00.000Z",
     "trustLevel": "RESTRICTED"
+  },
+  {
+    "id": "usr-seller-demo",
+    "email": "seller.demo@nexus.vn",
+    "password": "Demo@123456",
+    "fullName": "Nexus Demo Seller",
+    "phoneNumber": "0912345678",
+    "identityNumber": "001199004567",
+    "gender": "FEMALE",
+    "dateOfBirth": "1990-11-02",
+    "address": "12 Hàng Gai, Hoàn Kiếm, Hà Nội",
+    "avatarUrl": null,
+    "roles": [
+      "SELLER"
+    ],
+    "status": "ACTIVE",
+    "reputationScore": 95,
+    "failedLoginAttempts": 0,
+    "lockedUntil": null,
+    "createdAt": "2026-09-15T08:00:00.000Z",
+    "trustLevel": "VIP"
+  },
+  {
+    "id": "usr-buyer-demo",
+    "email": "buyer.demo@nexus.vn",
+    "password": "Demo@123456",
+    "fullName": "Nexus Demo Buyer",
+    "phoneNumber": "0987654321",
+    "identityNumber": "001199009999",
+    "gender": "MALE",
+    "dateOfBirth": "1995-05-15",
+    "address": "45 Nguyễn Huệ, Quận 1, TP.HCM",
+    "avatarUrl": null,
+    "roles": [
+      "BUYER"
+    ],
+    "status": "ACTIVE",
+    "reputationScore": 88,
+    "failedLoginAttempts": 0,
+    "lockedUntil": null,
+    "createdAt": "2026-09-15T08:00:00.000Z",
+    "trustLevel": "STANDARD"
   }
 ]

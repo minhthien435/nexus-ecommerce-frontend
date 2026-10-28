@@ -40,12 +40,13 @@ export const STAFF_AREAS: Record<StaffArea, StaffAreaConfig> = {
       { to: ROUTES.sellerOrders, icon: 'receipt_long', label: 'Orders' },
     ],
   },
-  admin: {
+    admin: {
     label: 'Admin console',
-    home: ROUTES.adminUsers,
+    home: ROUTES.admin,
     icon: 'shield',
     roles: [ROLES.ADMIN],
     menu: [
+      { to: ROUTES.admin, icon: 'dashboard', label: 'Dashboard', end: true },
       { to: ROUTES.adminUsers, icon: 'person', label: 'Users' },
       { to: ROUTES.adminCategories, icon: 'category', label: 'Categories' },
     ],

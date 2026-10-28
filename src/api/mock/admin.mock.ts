@@ -1,7 +1,7 @@
 // Mock màn Admin (FE-215, FE-216). Cùng tên hàm, tham số và kiểu trả về với admin.api.ts.
 // Luật giống BE: chỉ ADMIN gọi được; không khoá / xoá / bỏ quyền ADMIN của admin cuối cùng;
 // không khoá / mở khoá tài khoản SUSPENDED; danh mục tối đa 3 cấp; không xoá danh mục còn con hoặc còn sản phẩm.
-import type { AdminUser, AdminUserQuery, Category, CategoryBody, Paginated, Role } from '@/types'
+import type { AdminDashboardStats, AdminUser, AdminUserQuery, Category, CategoryBody, Paginated, Role } from '@/types'
 import { ApiError } from '../client/errors'
 import { allCategories, normalizeText } from './catalogData'
 import { paginate } from './query'
@@ -248,4 +248,116 @@ export async function deleteCategory(id: string): Promise<null> {
   if (products > 0) throw fail(409, 'CONFLICT', `This category still has ${products} product(s). Move or remove them first.`)
   await saveTree(detach(tree, id).tree)
   return null
+}
+
+// GET /admin/dashboard/stats: Mock số liệu tổng quan
+export async function getDashboardStats(): Promise<AdminDashboardStats> {
+  await mockDelay()
+  await requireAdmin()
+  return {
+    overview: {
+      totalRevenue: '1254800000',
+      totalOrders: 158,
+      successfulOrders: 142,
+      pendingOrders: 11,
+      cancelledOrders: 5,
+      totalProducts: 48,
+      activeProducts: 42,
+      inactiveProducts: 6,
+      totalSkus: 120,
+      totalCategories: 18,
+      totalUsers: 95,
+      activeUsers: 91,
+      suspendedUsers: 4,
+      totalInventoryItems: 120,
+      outOfStockCount: 3,
+      lowStockCount: 8,
+    },
+    paymentBreakdown: [
+      { method: 'COD', count: 98, totalAmount: '782000000' },
+      { method: 'STRIPE', count: 60, totalAmount: '472800000' },
+    ],
+    categoryBreakdown: [
+      { id: 'cat-1', name: 'Electronics & Computers', count: 18 },
+      { id: 'cat-2', name: 'Home & Kitchen', count: 12 },
+      { id: 'cat-3', name: 'Audio & Headphones', count: 8 },
+      { id: 'cat-4', name: 'Fashion & Watches', count: 6 },
+    ],
+    recentUsers: [
+      {
+        id: 'usr-1',
+        email: 'hoang.leminh9012k6@gmail.com',
+        fullName: 'Lê Minh Hoàng',
+        status: 'ACTIVE',
+        createdAt: new Date().toISOString(),
+        roles: ['BUYER', 'ADMIN'],
+      },
+      {
+        id: 'usr-2',
+        email: 'seller.demo@nexus.vn',
+        fullName: 'Nexus Demo Seller',
+        status: 'ACTIVE',
+        createdAt: new Date(Date.now() - 3600000).toISOString(),
+        roles: ['BUYER', 'SELLER'],
+      },
+    ],
+    recentProducts: [
+      {
+        id: 'prod-1',
+        name: 'Bàn phím cơ không dây Nexus Pro',
+        status: 'ACTIVE',
+        brand: 'Nexus Gear',
+        createdAt: new Date().toISOString(),
+      },
+      {
+        id: 'prod-2',
+        name: 'Tai nghe Chống ồn Không dây Studio',
+        status: 'ACTIVE',
+        brand: 'AudioTech',
+        createdAt: new Date(Date.now() - 7200000).toISOString(),
+      },
+    ],
+    recentOrders: [
+      {
+        id: 'ord-001',
+        orderNumber: 'ORD-20261027-001',
+        status: 'DELIVERED',
+        total: '3450000',
+        currency: 'VND',
+        paymentMethod: 'STRIPE',
+        buyerName: 'Hải Nguyên Trần',
+        buyerEmail: 'hainguyen1182005@gmail.com',
+        createdAt: new Date().toISOString(),
+      },
+      {
+        id: 'ord-002',
+        orderNumber: 'ORD-20261027-002',
+        status: 'PROCESSING',
+        total: '1250000',
+        currency: 'VND',
+        paymentMethod: 'COD',
+        buyerName: 'Thanh Thảo',
+        buyerEmail: 'ngthao2056@gmail.com',
+        createdAt: new Date(Date.now() - 1800000).toISOString(),
+      },
+      {
+        id: 'ord-003',
+        orderNumber: 'ORD-20261027-003',
+        status: 'PAID',
+        total: '45000000',
+        currency: 'VND',
+        paymentMethod: 'STRIPE',
+        buyerName: 'Công Thành',
+        buyerEmail: 'nhocthanh1809@gmail.com',
+        createdAt: new Date(Date.now() - 7200000).toISOString(),
+      },
+    ],
+    systemHealth: {
+      status: 'HEALTHY',
+      database: 'ONLINE',
+      serverUptime: 86400,
+      nodeVersion: 'v20.12.0',
+      timestamp: new Date().toISOString(),
+    },
+  }
 }

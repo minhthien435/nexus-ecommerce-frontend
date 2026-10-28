@@ -183,7 +183,7 @@ export function useAuctionRoom(
             setRemainingSeconds((prev) => prev + 60)
             setIsSniped(true)
             setSnipedInfo({
-              message: 'Phiên đấu giá được gia hạn thêm 60 giây do có giá thầu phút chót!',
+              message: 'Auction extended by 60 seconds due to a last-minute bid!',
               extensionCount: 1,
             })
             setTimeout(() => setIsSniped(false), 5000)
@@ -258,7 +258,7 @@ export function useAuctionRoom(
       if (data.sessionId && data.sessionId !== sessionId) return
       setIsSniped(true)
       setSnipedInfo({
-        message: data.message || 'Phiên đấu giá đã được tự động gia hạn thêm thời gian!',
+        message: data.message || 'Auction automatically extended!',
         extensionCount: data.extensionCount,
         newEndTime: data.newEndTime,
       })
@@ -306,10 +306,10 @@ export function useAuctionRoom(
   const placeBid = useCallback(
     async (amount: number, activeUserId?: string): Promise<{ success: boolean; message?: string }> => {
       if (amount <= currentPriceRef.current) {
-        return { success: false, message: 'Giá đặt phải lớn hơn giá hiện tại' }
+        return { success: false, message: 'Bid amount must be greater than current price' }
       }
       if (remainingSecondsRef.current <= 0) {
-        return { success: false, message: 'Phiên đấu giá đã kết thúc' }
+        return { success: false, message: 'Auction has ended' }
       }
 
       const uid = activeUserId || currentUserIdRef.current
@@ -322,7 +322,7 @@ export function useAuctionRoom(
           if (uid) setHighestBidderId(uid)
           setBidHistory((prev) => [
             {
-              bidderMaskedName: 'Bạn',
+              bidderMaskedName: 'You',
               amount,
               bidTime: new Date().toISOString(),
               bidderId: uid,
@@ -334,7 +334,7 @@ export function useAuctionRoom(
             setRemainingSeconds((prev) => prev + 60)
             setIsSniped(true)
             setSnipedInfo({
-              message: 'Bạn vừa kích hoạt tính năng chống giật phút chót (Anti-sniping)! Phiên gia hạn 60 giây.',
+              message: 'You activated anti-sniping protection! Auction extended by 60 seconds.',
               extensionCount: 1,
             })
             setTimeout(() => setIsSniped(false), 5000)
@@ -350,7 +350,7 @@ export function useAuctionRoom(
         if (uid) setHighestBidderId(uid)
         setBidHistory((prev) => [
           {
-            bidderMaskedName: 'Bạn',
+            bidderMaskedName: 'You',
             amount: result.amount,
             bidTime: result.bidTime,
             bidderId: uid,
@@ -371,12 +371,12 @@ export function useAuctionRoom(
             setUserBidStatus('outbid')
             return {
               success: false,
-              message: err.message || 'Giá thầu của bạn đã bị người khác vượt qua trước!',
+              message: err.message || 'You have been outbid by someone else!',
             }
           }
           return { success: false, message: err.message }
         }
-        return { success: false, message: 'Không thể đặt giá thầu, vui lòng thử lại.' }
+        return { success: false, message: 'Could not place bid, please try again.' }
       } finally {
         setIsSubmitting(false)
       }

@@ -5,7 +5,7 @@ import Badge from '@/components/common/Badge'
 function formatDateTime(iso: string) {
   try {
     const d = new Date(iso)
-    return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   } catch {
     return iso
   }
@@ -24,7 +24,7 @@ export default function BidHistoryTable({ bids }: BidHistoryTableProps) {
           <path d="M3 3v5h5" />
           <path d="M12 7v5l4 2" />
         </svg>
-        Chưa có lượt đặt giá nào. Hãy là người đầu tiên đưa ra mức giá!
+        No bids yet. Be the first to place a bid!
       </div>
     )
   }
@@ -38,11 +38,11 @@ export default function BidHistoryTable({ bids }: BidHistoryTableProps) {
             <path d="M3 3v5h5" />
             <path d="M12 7v5l4 2" />
           </svg>
-          Lịch sử đặt giá ({bids.length})
+          Bid history ({bids.length})
         </h3>
         <span className="flex items-center gap-1.5 text-xs text-muted">
           <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-          Cập nhật trực tiếp
+          Live updates
         </span>
       </div>
 
@@ -50,16 +50,16 @@ export default function BidHistoryTable({ bids }: BidHistoryTableProps) {
         <table className="w-full text-left text-sm">
           <thead className="sticky top-0 bg-canvas text-xs text-muted border-b border-line">
             <tr>
-              <th className="py-2.5 px-4 font-medium">Người đấu giá</th>
-              <th className="py-2.5 px-4 font-medium text-right">Mức giá</th>
-              <th className="py-2.5 px-4 font-medium text-right">Thời gian</th>
+              <th className="py-2.5 px-4 font-medium">Bidder</th>
+              <th className="py-2.5 px-4 font-medium text-right">Amount</th>
+              <th className="py-2.5 px-4 font-medium text-right">Time</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line/60">
             {bids.map((bid, index) => {
               const isHighest = index === 0
               const isYou = bid.bidderMaskedName.includes('You') || bid.bidderMaskedName.includes('Bạn')
-              const displayName = isYou ? 'Bạn' : bid.bidderMaskedName
+              const displayName = isYou ? 'You' : bid.bidderMaskedName
 
               return (
                 <tr
@@ -79,12 +79,12 @@ export default function BidHistoryTable({ bids }: BidHistoryTableProps) {
                       </span>
                       {isHighest && (
                         <Badge variant="soft" className="text-[10px] px-1.5 py-0 bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-                          Dẫn đầu
+                          Leading
                         </Badge>
                       )}
                       {isYou && !isHighest && (
                         <Badge variant="soft" className="text-[10px] px-1.5 py-0 bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
-                          Bạn
+                          You
                         </Badge>
                       )}
                     </div>

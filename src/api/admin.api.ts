@@ -1,5 +1,5 @@
 // Màn Admin gọi BE thật (FE-215, FE-216). Mọi API cần role ADMIN và quyền tương ứng (BE kiểm tra).
-import type { AdminUser, AdminUserQuery, Category, CategoryBody, Paginated } from '@/types'
+import type { AdminDashboardStats, AdminUser, AdminUserQuery, Category, CategoryBody, Paginated } from '@/types'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
@@ -96,4 +96,10 @@ export async function updateCategory(id: string, body: Partial<CategoryBody>): P
 export async function deleteCategory(id: string): Promise<null> {
   await http.delete<unknown>(ENDPOINTS.admin.category(id))
   return null
+}
+
+// GET /admin/dashboard/stats: Thống kê tổng quan sàn cho Admin (STORY-ADM-01)
+export async function getDashboardStats(): Promise<AdminDashboardStats> {
+  const { data } = await http.get<AdminDashboardStats>(ENDPOINTS.admin.dashboardStats)
+  return data
 }

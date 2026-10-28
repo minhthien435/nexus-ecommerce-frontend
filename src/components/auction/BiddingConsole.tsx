@@ -39,14 +39,14 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
   const [enteredAmount, setEnteredAmount] = useState<number | null>(null)
   const [inputError, setInputError] = useState<string | null>(null)
 
-  // Giá hiển thị: nếu user đã nhập và >= minNextBid thì dùng, ngược lại mặc định minNextBid
+  // Bid amount to display: if user entered amount >= minNextBid use it, otherwise default to minNextBid
   const activeBidAmount = enteredAmount != null && enteredAmount >= minNextBid ? enteredAmount : minNextBid
 
   const isSeller = Boolean(user && user.id === auction.seller.id)
   const isEnded = remainingSeconds <= 0 || auction.status === 'ENDED' || Boolean(winner)
   const isUpcoming = auction.status === 'SCHEDULED' && remainingSeconds > 0
 
-  // 1. BR-5.2.2: Chống tự nâng giá (Self-Outbid Prohibition)
+  // 1. BR-5.2.2: Self-Outbid Prohibition
   const isLeading = Boolean(
     user && (
       (highestBidderId && highestBidderId === user.id) ||
@@ -55,17 +55,17 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
     )
   )
 
-  // 2. SRS & BR: Kiểm tra uy tín tối thiểu để đấu giá (yêu cầu >= 50 điểm)
+  // 2. Minimum reputation check (requires >= 50 score)
   const userRep = typeof user?.reputationScore === 'number' ? user.reputationScore : 100
   const isLowRep = Boolean(user && userRep < 50)
 
-  // 3. Kiểm tra số tiền hợp lệ (>= minNextBid)
+  // 3. Minimum bid validation (>= minNextBid)
   const isInvalidAmount = activeBidAmount < minNextBid
 
-  // Tổng hợp điều kiện disable nút đặt giá
+  // Combined disable condition
   const isBidDisabled = isLeading || isEnded || isLowRep || isInvalidAmount || isSubmitting
 
-  // Cộng thêm tiền vào mức giá đang chọn
+  // Quick increment
   const handleQuickAdd = (addAmount: number) => {
     if (isLeading || isEnded || isLowRep) return
     const base = activeBidAmount >= minNextBid ? activeBidAmount : minNextBid
@@ -74,14 +74,14 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
     setInputError(null)
   }
 
-  // Đặt lại mức tối thiểu
+  // Reset to minimum
   const handleSetMinBid = () => {
     if (isLeading || isEnded || isLowRep) return
     setEnteredAmount(minNextBid)
     setInputError(null)
   }
 
-  // Tăng / giảm từng bước giá (+/- 1 step)
+  // Step change (+/- 1 step)
   const handleStepChange = (direction: 1 | -1) => {
     if (isLeading || isEnded || isLowRep) return
     const base = activeBidAmount >= minNextBid ? activeBidAmount : minNextBid
@@ -94,7 +94,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
     const value = Number(e.target.value.replace(/\D/g, ''))
     setEnteredAmount(value)
     if (value < minNextBid) {
-      setInputError(`Mức giá tối thiểu hợp lệ là ${formatVND(minNextBid)}`)
+      setInputError(`Minimum valid bid is ${formatVND(minNextBid)}`)
     } else {
       setInputError(null)
     }
@@ -105,8 +105,8 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
 
     if (isLeading) {
       showToast({
-        title: 'Không thể đặt giá',
-        message: 'Bạn đang là người trả giá cao nhất. Vui lòng chờ người khác đặt giá trước khi nâng tiếp.',
+        title: 'Cannot place bid',
+        message: 'You are currently the highest bidder. Please wait for counter-bids before bidding again.',
         type: 'error',
       })
       return
@@ -114,31 +114,31 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
 
     if (isLowRep) {
       showToast({
-        title: 'Điểm uy tín không đủ',
-        message: 'Tài khoản cần có điểm uy tín tối thiểu từ 50 để tham gia đặt giá.',
+        title: 'Insufficient reputation score',
+        message: 'A minimum reputation score of 50 is required to participate in bidding.',
         type: 'error',
       })
       return
     }
 
     if (activeBidAmount < minNextBid) {
-      setInputError(`Mức giá phải tối thiểu là ${formatVND(minNextBid)}`)
+      setInputError(`Bid amount must be at least ${formatVND(minNextBid)}`)
       return
     }
 
     const res = await placeBid(activeBidAmount, user?.id)
     if (res.success) {
       showToast({
-        title: 'Đặt giá thành công!',
-        message: `Bạn đã đặt mức giá ${formatVND(activeBidAmount)} dẫn đầu phiên đấu giá.`,
+        title: 'Bid placed successfully!',
+        message: `You placed a leading bid of ${formatVND(activeBidAmount)}.`,
         type: 'success',
       })
       setInputError(null)
-      setEnteredAmount(null) // Reset về minNextBid mới
+      setEnteredAmount(null) // Reset to new minNextBid
     } else {
       showToast({
-        title: 'Đặt giá không thành công',
-        message: res.message || 'Vui lòng kiểm tra lại mức giá và thử lại.',
+        title: 'Bid submission failed',
+        message: res.message || 'Please verify the bid amount and try again.',
         type: 'error',
       })
       if (res.message) {
@@ -147,51 +147,51 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
     }
   }
 
-  // Nội dung chữ trên nút đặt giá
+  // Button text
   const getButtonText = () => {
-    if (isSubmitting) return 'Đang gửi giá thầu...'
-    if (isLeading) return 'Bạn đang dẫn đầu - Chờ người khác đặt giá'
-    if (isEnded) return 'Phiên đấu giá đã kết thúc'
-    if (isLowRep) return 'Điểm uy tín không đủ để đặt giá'
-    if (isInvalidAmount) return `Mức giá tối thiểu ${formatVND(minNextBid)}`
-    return `Đặt giá ${formatVND(activeBidAmount)}`
+    if (isSubmitting) return 'Submitting bid...'
+    if (isLeading) return 'You are leading - Waiting for others'
+    if (isEnded) return 'Auction ended'
+    if (isLowRep) return 'Insufficient reputation score'
+    if (isInvalidAmount) return `Minimum bid ${formatVND(minNextBid)}`
+    return `Place bid ${formatVND(activeBidAmount)}`
   }
 
-  // Helper text bên dưới nút khi disabled
+  // Helper text when disabled
   const helperInfo = useMemo(() => {
     if (isLeading) {
       return {
         color: 'text-amber-600 dark:text-amber-400',
         icon: 'info',
-        text: 'Bạn đang là người trả giá cao nhất. Vui lòng chờ người khác đặt giá trước khi nâng tiếp.',
+        text: 'You are currently the highest bidder. Please wait for counter-bids before bidding again.',
       }
     }
     if (isLowRep) {
       return {
         color: 'text-rose-500',
         icon: 'error',
-        text: `Điểm uy tín của bạn là ${userRep}/100. Cần tối thiểu 50 điểm để tham gia đấu giá.`,
+        text: `Your reputation score is ${userRep}/100. A minimum of 50 is required to participate in bidding.`,
       }
     }
     if (isEnded) {
       return {
         color: 'text-muted',
         icon: 'lock',
-        text: 'Phiên đấu giá đã kết thúc, không thể gửi thêm giá thầu.',
+        text: 'The auction has concluded. No further bids can be accepted.',
       }
     }
     return null
   }, [isLeading, isLowRep, isEnded, userRep])
 
   const statusLabel = useMemo(() => {
-    if (isEnded) return { text: 'ĐÃ KẾT THÚC', variant: 'soft' as const, className: 'bg-line text-muted' }
-    if (isUpcoming) return { text: 'SẮP DIỄN RA', variant: 'soft' as const, className: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200' }
-    return { text: 'ĐANG ĐẤU GIÁ', variant: 'live' as const, className: '' }
+    if (isEnded) return { text: 'ENDED', variant: 'soft' as const, className: 'bg-line text-muted' }
+    if (isUpcoming) return { text: 'UPCOMING', variant: 'soft' as const, className: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200' }
+    return { text: 'LIVE AUCTION', variant: 'live' as const, className: '' }
   }, [isEnded, isUpcoming])
 
   return (
     <div className="rounded-lg border border-line bg-surface p-5 shadow-sm space-y-4">
-      {/* Header trạng thái & Đồng hồ đếm ngược */}
+      {/* Status Header & Countdown Timer */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
         <div className="flex items-center gap-2">
           <Badge variant={statusLabel.variant} className={`px-2.5 py-1 text-xs uppercase tracking-wide ${statusLabel.className}`}>
@@ -199,14 +199,14 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
             {statusLabel.text}
           </Badge>
           <span className="text-xs text-muted">
-            Mã phiên: <strong className="font-mono text-foreground">{auction.id}</strong>
+            Session ID: <strong className="font-mono text-foreground">{auction.id}</strong>
           </span>
         </div>
 
         <div className="flex items-center gap-2 text-right">
           <Icon name="timer" className="text-xl text-amber-500 animate-pulse" />
           <div>
-            <div className="text-[11px] uppercase tracking-wider text-muted font-medium">Thời gian còn lại</div>
+            <div className="text-[11px] uppercase tracking-wider text-muted font-medium">Time remaining</div>
             <div className="text-2xl font-black text-amber-600 dark:text-amber-400 font-mono tabular-nums leading-none">
               {isEnded ? '00:00:00' : formatCountdown(remainingSeconds)}
             </div>
@@ -214,23 +214,23 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
         </div>
       </div>
 
-      {/* Thông báo Anti-sniping active */}
+      {/* Anti-sniping notification banner */}
       {isSniped && (
         <div className="rounded border border-amber-300 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2.5 animate-fadeIn">
           <Icon name="alarm" className="text-base text-amber-600 mt-0.5 shrink-0" />
           <div>
-            <strong className="font-semibold block">⏱️ Kích hoạt tính năng chống giật phút chót!</strong>
-            {snipedInfo?.message || 'Phiên đấu giá vừa được tự động gia hạn thêm 60 giây do có giá thầu ở phút chót.'}
+            <strong className="font-semibold block">⏱️ Anti-sniping protection activated!</strong>
+            {snipedInfo?.message || 'Auction automatically extended by 60 seconds due to a last-minute bid.'}
           </div>
         </div>
       )}
 
-      {/* State Banner: Dẫn đầu / Bị vượt qua / Đã kết thúc */}
+      {/* State Banner: Leading / Outbid / Ended */}
       {isLeading && !isEnded && (
         <div className="rounded border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 p-3 text-xs text-emerald-800 dark:text-emerald-200 flex items-center gap-2 animate-fadeIn">
           <Icon name="check_circle" className="text-base text-emerald-600 shrink-0" />
           <span>
-            <strong>Tuyệt vời!</strong> Bạn đang là người trả giá cao nhất cho sản phẩm này.
+            <strong>Great!</strong> You are currently the highest bidder for this item.
           </span>
         </div>
       )}
@@ -240,7 +240,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
           <div className="flex items-center gap-2">
             <Icon name="warning" className="text-base text-rose-600 shrink-0" />
             <span>
-              <strong>Bạn đã bị vượt qua!</strong> Hãy nâng mức giá để tiếp tục dẫn đầu.
+              <strong>You have been outbid!</strong> Place a higher bid to regain the lead.
             </span>
           </div>
           <Button
@@ -249,7 +249,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
             className="h-7 text-xs border-rose-300 text-rose-700 hover:bg-rose-100 dark:border-rose-700 dark:text-rose-300"
             onClick={() => handleQuickAdd(bidStep)}
           >
-            Nâng giá ngay
+            Bid now
           </Button>
         </div>
       )}
@@ -257,16 +257,16 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
       {isEnded && (
         <div className="rounded border border-line bg-canvas p-4 text-center">
           <Icon name="emoji_events" className="mx-auto text-3xl text-amber-500 mb-1" />
-          <h4 className="text-base font-bold text-foreground m-0">Phiên đấu giá đã kết thúc</h4>
+          <h4 className="text-base font-bold text-foreground m-0">Auction ended</h4>
           <p className="text-sm text-muted mt-1 m-0">
             {winner ? (
               <>
-                Người chiến thắng: <strong className="text-foreground">{winner.winnerId}</strong> với mức giá{' '}
+                Winner: <strong className="text-foreground">{winner.winnerId}</strong> with winning bid of{' '}
                 <strong className="text-price">{formatVND(winner.finalPrice)}</strong>
               </>
             ) : (
               <>
-                Mức giá kết thúc:{' '}
+                Final price:{' '}
                 <strong className="text-price">{formatVND(currentPrice)}</strong>
               </>
             )}
@@ -274,12 +274,12 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
         </div>
       )}
 
-      {/* Khối giá hiện tại và các thông số bước giá */}
+      {/* Current Price Block & Bid Increments */}
       <div className="rounded-lg bg-canvas/70 p-4 border border-line/80 space-y-2">
         <div className="flex items-baseline justify-between">
-          <span className="text-xs uppercase font-medium text-muted">Giá hiện tại</span>
+          <span className="text-xs uppercase font-medium text-muted">Current price</span>
           <span className="text-xs text-muted">
-            {auction.bidCount} lượt đấu giá ({auction.bidderCount} người tham gia)
+            {auction.bidCount} bids ({auction.bidderCount} participants)
           </span>
         </div>
 
@@ -289,52 +289,52 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
           </span>
           {auction.highestBidderMasked && (
             <span className="text-xs text-muted">
-              bởi <span className="font-mono font-medium text-foreground">{auction.highestBidderMasked}</span>
+              by <span className="font-mono font-medium text-foreground">{auction.highestBidderMasked}</span>
             </span>
           )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-y-1 text-xs text-muted border-t border-line/60 pt-2">
           <span>
-            Bước giá: <strong className="text-foreground">+{formatVND(bidStep)}</strong>
+            Bid increment: <strong className="text-foreground">+{formatVND(bidStep)}</strong>
           </span>
           <span>
-            Giá tối thiểu lượt tới: <strong className="text-action font-semibold">{formatVND(minNextBid)}</strong>
+            Next minimum bid: <strong className="text-action font-semibold">{formatVND(minNextBid)}</strong>
           </span>
         </div>
       </div>
 
-      {/* Form Đặt Giá hoặc Cảnh báo quyền / Login */}
+      {/* Bidding Form or Restriction Notice / Login Prompt */}
       {!isEnded && !isUpcoming && (
         <div className="space-y-3 pt-1">
-          {/* Trường hợp Seller của item: Chặn theo BR-05 */}
+          {/* Seller restriction notice */}
           {isSeller ? (
             <div className="rounded border border-amber-200 bg-amber-50/60 dark:bg-amber-950/20 p-4 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2.5">
               <Icon name="info" className="text-base text-amber-600 shrink-0 mt-0.5" />
               <div>
-                <strong className="font-semibold block mb-0.5">Thông báo cho Người bán</strong>
-                Bạn là chủ sở hữu phiên đấu giá này. Theo quy chế đấu giá minh bạch, người bán không được tham gia đặt giá trên sản phẩm của chính mình.
+                <strong className="font-semibold block mb-0.5">Notice for Sellers</strong>
+                You own this auction listing. To ensure market integrity, sellers cannot bid on their own products.
               </div>
             </div>
           ) : !user ? (
-            /* Trường hợp khách chưa đăng nhập */
+            /* Unauthenticated guest prompt */
             <div className="rounded border border-line bg-canvas p-4 text-center space-y-2">
-              <p className="text-xs text-muted m-0">Vui lòng đăng nhập tài khoản để tham gia đặt giá thầu.</p>
+              <p className="text-xs text-muted m-0">Please sign in to place bids in this auction.</p>
               <Button asChild className="w-full">
                 <Link to={`${ROUTES.login}?redirect=${encodeURIComponent(location.pathname)}`}>
                   <Icon name="login" className="text-base mr-1.5" />
-                  Đăng nhập để đấu giá
+                  Sign in to bid
                 </Link>
               </Button>
             </div>
           ) : (
-            /* Form Đặt Giá Realtime */
+            /* Realtime Bid Form */
             <form onSubmit={handleSubmitBid} className="space-y-3">
-              {/* Nút tăng nhanh */}
+              {/* Quick Increment Buttons */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="text-xs font-medium text-muted block">
-                    Cộng thêm theo bước giá:
+                    Quick increments:
                   </label>
                   {activeBidAmount > minNextBid && (
                     <button
@@ -343,7 +343,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                       onClick={handleSetMinBid}
                       className="text-[11px] text-action hover:underline font-medium cursor-pointer disabled:opacity-40"
                     >
-                      Về mức tối thiểu ({formatVND(minNextBid)})
+                      Reset to minimum ({formatVND(minNextBid)})
                     </button>
                   )}
                 </div>
@@ -356,9 +356,9 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                     disabled={isLeading || isEnded || isLowRep || activeBidAmount === minNextBid}
                     className="text-xs py-1.5 font-medium disabled:opacity-40 disabled:cursor-not-allowed"
                     onClick={handleSetMinBid}
-                    title="Đặt mức giá tối thiểu hợp lệ"
+                    title="Set to minimum valid bid"
                   >
-                    Tối thiểu
+                    Minimum
                   </Button>
                   <Button
                     type="button"
@@ -367,7 +367,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                     disabled={isLeading || isEnded || isLowRep}
                     className="text-xs py-1.5 font-medium disabled:opacity-40 disabled:cursor-not-allowed"
                     onClick={() => handleQuickAdd(bidStep)}
-                    title={`Cộng thêm ${formatVND(bidStep)}`}
+                    title={`Add ${formatVND(bidStep)}`}
                   >
                     +{formatVND(bidStep)}
                   </Button>
@@ -378,7 +378,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                     disabled={isLeading || isEnded || isLowRep}
                     className="text-xs py-1.5 font-medium disabled:opacity-40 disabled:cursor-not-allowed"
                     onClick={() => handleQuickAdd(bidStep * 2)}
-                    title={`Cộng thêm ${formatVND(bidStep * 2)}`}
+                    title={`Add ${formatVND(bidStep * 2)}`}
                   >
                     +{formatVND(bidStep * 2)}
                   </Button>
@@ -389,17 +389,17 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                     disabled={isLeading || isEnded || isLowRep}
                     className="text-xs py-1.5 font-medium disabled:opacity-40 disabled:cursor-not-allowed"
                     onClick={() => handleQuickAdd(bidStep * 5)}
-                    title={`Cộng thêm ${formatVND(bidStep * 5)}`}
+                    title={`Add ${formatVND(bidStep * 5)}`}
                   >
                     +{formatVND(bidStep * 5)}
                   </Button>
                 </div>
               </div>
 
-              {/* Ô nhập giá số kèm nút - và + */}
+              {/* Number Input with - and + buttons */}
               <div className="space-y-1">
                 <label htmlFor="customBidInput" className="text-xs font-medium text-muted block">
-                  Số tiền muốn đặt (VNĐ):
+                  Your bid amount (VND):
                 </label>
                 <div className="flex items-center gap-2">
                   <Button
@@ -408,7 +408,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                     disabled={isLeading || isEnded || isLowRep || activeBidAmount <= minNextBid}
                     onClick={() => handleStepChange(-1)}
                     className="size-10 shrink-0 text-lg font-bold disabled:opacity-30 disabled:cursor-not-allowed"
-                    title="Giảm 1 bước giá"
+                    title="Decrease 1 increment"
                   >
                     -
                   </Button>
@@ -424,7 +424,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                       className="w-full rounded border border-line bg-surface px-3 py-2 text-base font-bold text-foreground tabular-nums text-center focus:border-action focus:outline-none focus:ring-1 focus:ring-action disabled:bg-canvas disabled:text-muted disabled:cursor-not-allowed"
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted">
-                      VNĐ
+                      VND
                     </span>
                   </div>
                   <Button
@@ -433,7 +433,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                     disabled={isLeading || isEnded || isLowRep}
                     onClick={() => handleStepChange(1)}
                     className="size-10 shrink-0 text-lg font-bold disabled:opacity-30 disabled:cursor-not-allowed"
-                    title="Tăng 1 bước giá"
+                    title="Increase 1 increment"
                   >
                     +
                   </Button>
@@ -446,7 +446,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                 )}
               </div>
 
-              {/* Nút gửi bid với trạng thái Disabled & Visual Feedback */}
+              {/* Submit Bid Button */}
               <div>
                 <Button
                   type="submit"
@@ -472,7 +472,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                   )}
                 </Button>
 
-                {/* Helper text giải thích bên dưới nút nếu đang bị disabled */}
+                {/* Helper text when disabled */}
                 {helperInfo && (
                   <p className={cn('text-xs font-medium text-center m-0 flex items-center justify-center gap-1.5 mt-2.5', helperInfo.color)}>
                     <Icon name={helperInfo.icon} className="text-sm shrink-0" />
@@ -485,11 +485,11 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
         </div>
       )}
 
-      {/* Quy tắc chống giật (Anti-sniping hint) */}
+      {/* Anti-sniping Protection Rule */}
       <div className="border-t border-line/60 pt-3 text-[11px] text-muted flex items-start gap-1.5">
         <Icon name="shield" className="text-sm text-action mt-0.5 shrink-0" />
         <span>
-          <strong>Quy tắc bảo vệ:</strong> Các lượt đặt giá trong 60 giây cuối sẽ tự động gia hạn thêm 60 giây để đảm bảo công bằng (tối đa 10 lần gia hạn).
+          <strong>Protection rule:</strong> Bids placed in the final 60 seconds automatically extend the auction by 60 seconds to ensure fair bidding (up to 10 extensions).
         </span>
       </div>
     </div>
