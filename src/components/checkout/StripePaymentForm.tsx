@@ -40,17 +40,26 @@ function RealStripeForm({
     setIsProcessing(true)
     setErrorMessage(null)
 
-    const result = await stripe.confirmPayment({
-      elements,
-      confirmParams: {
-        return_url: returnUrl,
-      },
-    })
+    try {
+      const result = await stripe.confirmPayment({
+        elements,
+        confirmParams: {
+          return_url: returnUrl,
+        },
+      })
 
-    if (result.error) {
+      if (result.error) {
+        setErrorMessage(
+          result.error.message || 'Payment confirmation failed. Please check your card information.',
+        )
+      }
+    } catch (error) {
       setErrorMessage(
-        result.error.message || 'Payment confirmation failed. Please check your card information.',
+        error instanceof Error
+          ? error.message
+          : 'Unable to connect to Stripe. Please try again.',
       )
+    } finally {
       setIsProcessing(false)
       submittingRef.current = false
     }

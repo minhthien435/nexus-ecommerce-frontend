@@ -14,6 +14,7 @@ import { formatOrderDate, ORDER_FLOW } from '@/constants/orders'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
+import { useCart } from '@/hooks/useCart'
 import { cn } from '@/lib/utils'
 import { formatMoney } from '@/utils/format'
 import type { Order, OrderStatusChange } from '@/types'
@@ -23,6 +24,7 @@ import type { Order, OrderStatusChange } from '@/types'
 export default function OrderDetailPage() {
   const { id = '' } = useParams()
   const { showToast } = useToast()
+  const { refresh: refreshCart } = useCart()
   const order = useAsync(() => ordersApi.getOrder(id), [id])
   const [confirmCancel, setConfirmCancel] = useState(false)
 
@@ -31,6 +33,7 @@ export default function OrderDetailPage() {
     if (!current) return
     try {
       const updated = await ordersApi.cancelOrder(current.id)
+      void refreshCart()
       // BE không trả đơn mới: tự đổi trạng thái và thêm 1 dòng lịch sử, không GET lại
       const change: OrderStatusChange = { status: 'CANCELLED', previousStatus: current.status, reason: 'Cancelled by buyer', changedAt: new Date().toISOString() }
       order.setData(() => updated ?? { ...current, status: 'CANCELLED', holdExpiresAt: null, history: [...current.history, change] })

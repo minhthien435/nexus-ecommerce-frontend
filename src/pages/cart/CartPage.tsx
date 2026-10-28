@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { toApiError } from '@/api'
 import Icon from '@/components/common/Icon'
@@ -14,7 +14,11 @@ import { formatVND } from '@/utils/format'
 const FREE_SHIPPING_THRESHOLD = 1000000 // 1.000.000₫
 
 export default function CartPage() {
-  const { cart, isLoading, updateQuantity, removeItem } = useCart()
+  const { cart, isLoading, updateQuantity, removeItem, refresh } = useCart()
+
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
   const { showToast } = useToast()
   const [deselectedIds, setDeselectedIds] = useState<Set<string>>(new Set())
   const [updatingId, setUpdatingId] = useState<string | null>(null)

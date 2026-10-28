@@ -14,6 +14,7 @@ import { formatOrderDate, isOrderStatus, ORDER_TABS } from '@/constants/orders'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
+import { useCart } from '@/hooks/useCart'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import { formatMoney } from '@/utils/format'
@@ -28,6 +29,7 @@ const PREVIEW_ITEMS = 3
 export default function OrdersPage() {
   const { user } = useAuth()
   const { showToast } = useToast()
+  const { refresh: refreshCart } = useCart()
   const [params, setParams] = useSearchParams()
   const rawStatus = params.get('status')
   const status = isOrderStatus(rawStatus) ? rawStatus : undefined
@@ -53,6 +55,7 @@ export default function OrdersPage() {
     if (!cancelling) return
     try {
       const updated = (await ordersApi.cancelOrder(cancelling.id)) ?? { ...cancelling, status: 'CANCELLED' as const, holdExpiresAt: null }
+      void refreshCart()
       orders.setData((current?: Paginated<Order>) => {
         if (!current) return current
         const items =
