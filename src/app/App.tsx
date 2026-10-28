@@ -9,8 +9,9 @@ import { router } from './router'
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
 
 export default function App() {
+  // locale="en": nút Google cùng ngôn ngữ với giao diện (không theo ngôn ngữ trình duyệt)
   return (
-    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID} locale="en">
       <ToastProvider>
         <AuthProvider>
           <CartProvider>

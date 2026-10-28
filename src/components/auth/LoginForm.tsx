@@ -176,9 +176,9 @@ export default function LoginForm() {
         <div
           role="alert"
           aria-live="polite"
-          className="mb-4 flex items-start gap-3 rounded-xl border border-danger/30 bg-danger/10 p-3 text-xs sm:text-sm text-danger"
+          className="mb-4 flex items-start gap-2.5 rounded border border-danger/25 bg-danger/5 px-3 py-2.5 text-sm leading-5 text-danger"
         >
-          <svg className="h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+          <svg className="mt-px size-[18px] shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path
               fillRule="evenodd"
               d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
@@ -186,9 +186,9 @@ export default function LoginForm() {
             />
           </svg>
           <div className="flex-1">
-            <p className="font-medium">{alertError}</p>
+            <p className="m-0 font-medium">{alertError}</p>
             {lockoutRemaining != null && lockoutRemaining > 0 && (
-              <p className="mt-0.5 text-xs opacity-90">
+              <p className="m-0 mt-0.5 text-xs opacity-90">
                 Try again in: <strong>{formatCountdown(lockoutRemaining ?? 0)}</strong>
               </p>
             )}
@@ -341,7 +341,7 @@ export default function LoginForm() {
             {/* Big Orange LOGIN Button */}
             <button
               type="submit"
-              className="w-full h-11 sm:h-12 bg-brand hover:bg-[#e05610] text-white font-bold text-sm tracking-wider uppercase rounded-xl shadow-xs cursor-pointer mt-3 transition-colors flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full h-11 sm:h-12 bg-action hover:bg-action-hover text-white font-bold text-sm tracking-wider uppercase rounded-xl shadow-xs cursor-pointer mt-3 transition-colors flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed"
               disabled={!captchaVerified || isSubmitting || (lockoutRemaining ?? 0) > 0}
             >
               {(lockoutRemaining ?? 0) > 0
