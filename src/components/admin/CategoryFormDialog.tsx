@@ -12,7 +12,6 @@ import { MAX_CATEGORY_DEPTH as MAX_DEPTH, type CategoryRow } from '@/utils/categ
 interface CategoryValues {
   name: string
   slug: string
-  sortOrder: string
   parentId: string
 }
 
@@ -35,10 +34,10 @@ const schema = Yup.object({
   slug: Yup.string()
     .trim()
     .matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { message: 'Use lowercase letters, numbers and dashes, e.g. "audio-gear"', excludeEmptyString: true }),
-  sortOrder: Yup.string().matches(/^\d*$/, 'Sort order must be 0 or a positive whole number'),
 })
 
 // Thêm / sửa danh mục (FE-216). Cha chỉ được chọn sao cho cây không vượt quá 3 cấp (NEX-201).
+// Không cho nhập thứ tự (sortOrder): thêm mới thì BE để 0, sửa thì giữ nguyên thứ tự cũ.
 export default function CategoryFormDialog({ open, onOpenChange, editing, defaultParentId = null, rows, onSubmit }: CategoryFormDialogProps) {
   const { showToast } = useToast()
   const subtree = editing ? depthOf(editing.node) : 1
@@ -47,13 +46,12 @@ export default function CategoryFormDialog({ open, onOpenChange, editing, defaul
   const parents = rows.filter((row) => !excluded.has(row.node.id) && row.depth + subtree <= MAX_DEPTH)
 
   const initial: CategoryValues = editing
-    ? { name: editing.node.name, slug: editing.node.slug, sortOrder: editing.node.sortOrder != null ? String(editing.node.sortOrder) : '', parentId: editing.parentId ?? '' }
-    : { name: '', slug: '', sortOrder: '', parentId: defaultParentId ?? '' }
+    ? { name: editing.node.name, slug: editing.node.slug, parentId: editing.parentId ?? '' }
+    : { name: '', slug: '', parentId: defaultParentId ?? '' }
 
   const submit = async (values: CategoryValues, { setErrors }: FormikHelpers<CategoryValues>) => {
     const body: CategoryBody = { name: values.name.trim() }
     if (values.slug.trim()) body.slug = values.slug.trim()
-    if (values.sortOrder !== '') body.sortOrder = Number(values.sortOrder)
     const parentId = values.parentId || null
     if (!editing || parentId !== editing.parentId) body.parentId = parentId
     try {
@@ -79,22 +77,19 @@ export default function CategoryFormDialog({ open, onOpenChange, editing, defaul
               <Form className="flex flex-col gap-4" noValidate>
                 <FormField name="name" label="Name" required />
                 <FormField name="slug" label="Slug" placeholder="Created from the name if left empty" hint="Used in links, e.g. /search?category=audio-gear" />
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="flex flex-col gap-1">
-                    <label htmlFor="field-parentId" className="text-[13px] font-semibold text-ink">
-                      Parent category
-                    </label>
-                    <NativeSelect id="field-parentId" name="parentId" value={values.parentId} onChange={handleChange}>
-                      <option value="">None (top level)</option>
-                      {parents.map((row) => (
-                        <option key={row.node.id} value={row.node.id}>
-                          {'— '.repeat(row.depth - 1)}
-                          {row.node.name}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  </div>
-                  <FormField name="sortOrder" label="Sort order" inputMode="numeric" placeholder="0" hint="Smaller numbers come first." />
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="field-parentId" className="text-[13px] font-semibold text-ink">
+                    Parent category
+                  </label>
+                  <NativeSelect id="field-parentId" name="parentId" value={values.parentId} onChange={handleChange}>
+                    <option value="">None (top level)</option>
+                    {parents.map((row) => (
+                      <option key={row.node.id} value={row.node.id}>
+                        {'— '.repeat(row.depth - 1)}
+                        {row.node.name}
+                      </option>
+                    ))}
+                  </NativeSelect>
                 </div>
                 <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                   <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => onOpenChange(false)}>
