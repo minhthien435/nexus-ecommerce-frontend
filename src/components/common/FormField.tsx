@@ -12,7 +12,9 @@ interface FormFieldProps {
   required?: boolean
   disabled?: boolean
   autoComplete?: string
-  inputMode?: 'text' | 'numeric' | 'tel' | 'email' | 'url'
+  inputMode?: 'text' | 'numeric' | 'decimal' | 'tel' | 'email' | 'url'
+  /** Số ký tự tối đa gõ được (ô số: chặn gõ số quá dài) */
+  maxLength?: number
   /** Dòng gợi ý nhỏ dưới ô nhập */
   hint?: ReactNode
   className?: string
