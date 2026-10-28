@@ -46,7 +46,13 @@ export default function LoginForm() {
       navigate(ROUTES.home)
     } catch (e) {
       const error = toApiError(e)
-      setAlertError(error?.message || 'Failed to sign in with Google.')
+      if (error?.errorCode === 'ACCOUNT_DELETED') {
+        setAlertError(error.message || 'This account has been deleted or does not exist.')
+      } else if (error?.errorCode === 'ACCOUNT_LOCKED' || error?.errorCode === 'ACCOUNT_SUSPENDED') {
+        setAlertError(error.message || 'Your account has been locked. Please contact support for assistance.')
+      } else {
+        setAlertError(error?.message || 'Failed to sign in with Google.')
+      }
     }
   }
 
@@ -139,6 +145,10 @@ export default function LoginForm() {
         }
         setLockoutRemaining(seconds)
         setAlertError(error.message || 'Your account has been temporarily locked due to 5 failed login attempts.')
+      } else if (error?.errorCode === 'ACCOUNT_DELETED') {
+        setAlertError(error.message || 'This account has been deleted or does not exist.')
+      } else if (error?.errorCode === 'ACCOUNT_LOCKED' || error?.errorCode === 'ACCOUNT_SUSPENDED') {
+        setAlertError(error.message || 'Your account has been locked. Please contact support for assistance.')
       } else if (error?.statusCode === 403 || error?.errorCode === 'FORBIDDEN') {
         setAlertError('Your account has been suspended. Please contact support.')
       } else if (error?.statusCode === 401 || error?.errorCode === 'UNAUTHORIZED') {

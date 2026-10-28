@@ -35,6 +35,10 @@ const EXACT: Record<string, string> = {
   'Số điện thoại phải bao gồm đúng 10 chữ số': 'Phone number must be exactly 10 digits.',
   'Tài khoản không tồn tại trong hệ thống': 'Account not found.',
   'Tài khoản người dùng không tồn tại': 'Account not found.',
+  'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ':
+    'Your account has been locked. Please contact support for assistance.',
+  'Tài khoản này đã bị xóa hoặc không còn tồn tại trên hệ thống':
+    'This account has been deleted or does not exist.',
   'Xác nhận mật khẩu phải là chuỗi': 'Please confirm your password.',
   'Đường dẫn đặt lại mật khẩu đã hết hạn hoặc không hợp lệ': 'Your reset session has expired. Please request a new code.',
 

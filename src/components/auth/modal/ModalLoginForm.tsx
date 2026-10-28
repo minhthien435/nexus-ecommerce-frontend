@@ -53,7 +53,13 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
       if (onSuccess) onSuccess(user)
     } catch (e) {
       const error = toApiError(e)
-      setAlertError(error?.message || 'Failed to sign in with Google.')
+      if (error?.errorCode === 'ACCOUNT_DELETED') {
+        setAlertError(error.message || 'This account has been deleted or does not exist.')
+      } else if (error?.errorCode === 'ACCOUNT_LOCKED' || error?.errorCode === 'ACCOUNT_SUSPENDED') {
+        setAlertError(error.message || 'Your account has been locked. Please contact support for assistance.')
+      } else {
+        setAlertError(error?.message || 'Failed to sign in with Google.')
+      }
     }
   }
 
@@ -151,6 +157,14 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
           error.message ||
           'Account is temporarily locked due to too many failed attempts. Please try again later.'
         )
+      } else if (error?.errorCode === 'ACCOUNT_DELETED') {
+        setAlertError(error.message || 'This account has been deleted or does not exist.')
+      } else if (error?.errorCode === 'ACCOUNT_LOCKED' || error?.errorCode === 'ACCOUNT_SUSPENDED') {
+        setAlertError(error.message || 'Your account has been locked. Please contact support for assistance.')
+      } else if (error?.statusCode === 403 || error?.errorCode === 'FORBIDDEN') {
+        setAlertError('Your account has been suspended. Please contact support.')
+      } else if (error?.statusCode === 401 || error?.errorCode === 'UNAUTHORIZED') {
+        setAlertError('Invalid email or password.')
       } else if (Object.keys(error?.fieldErrors ?? {}).length > 0) {
         setErrors(error.fieldErrors)
       } else {
