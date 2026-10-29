@@ -5,6 +5,7 @@ import StripePaymentForm from '@/components/checkout/StripePaymentForm'
 import Icon from '@/components/common/Icon'
 import NexusLoader from '@/components/common/NexusLoader'
 import { Button } from '@/components/ui/button'
+import { STRIPE_MIN_ORDER_VND } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useCountdown } from '@/hooks/useCountdown'
@@ -20,13 +21,16 @@ export default function PaymentPage() {
   const payment = useAsync(async () => {
     if (!orderId) return null
     const order = await ordersApi.getOrder(orderId)
-    if (order.status !== 'PENDING_PAYMENT') return { order, intent: null }
+    if (order.status !== 'PENDING_PAYMENT') return { order, intent: null, tooSmall: false }
+    // Dưới mức tối thiểu của Stripe: không gọi create-intent (BE sẽ lỗi 500), báo rõ lý do
+    if (order.totalAmount < STRIPE_MIN_ORDER_VND) return { order, intent: null, tooSmall: true }
     const intent = await paymentsApi.createStripeIntent({ orderId })
-    return { order, intent }
+    return { order, intent, tooSmall: false }
   }, [orderId])
 
   const order = payment.data?.order
   const intent = payment.data?.intent
+  const tooSmall = payment.data?.tooSmall ?? false
   const remainingSeconds = useCountdown(order?.holdExpiresAt)
   const totalAmount = intent?.amount || order?.totalAmount || 0
 
@@ -42,6 +46,34 @@ export default function PaymentPage() {
     return (
       <main className="page-container py-16">
         <NexusLoader fullScreen />
+      </main>
+    )
+  }
+
+  // Đơn quá nhỏ để trả bằng thẻ (thường là 1 đơn con khi giỏ có hàng của nhiều shop)
+  if (order && tooSmall) {
+    return (
+      <main className="page-container py-16 text-center max-w-md mx-auto">
+        <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 bg-amber-500/10 text-amber-600">
+          <Icon name="credit_card" className="text-3xl" />
+        </div>
+        <h1 className="text-xl font-bold text-text mb-2">This order is too small to pay by card</h1>
+        <p className="text-sm text-text-secondary mb-6 leading-relaxed">
+          Card payments need at least {formatVND(STRIPE_MIN_ORDER_VND)} per order, and this order is {formatVND(order.totalAmount)}. Cancel it from the
+          order page (the items go back to your cart), then check out again with Cash on Delivery or add more items.
+        </p>
+        <div className="flex justify-center gap-3">
+          <Link to={ROUTES.account.order(order.id)}>
+            <Button size="sm" className="text-xs">
+              Open order
+            </Button>
+          </Link>
+          <Link to={ROUTES.cart}>
+            <Button variant="secondary" size="sm" className="text-xs">
+              Back to Cart
+            </Button>
+          </Link>
+        </div>
       </main>
     )
   }

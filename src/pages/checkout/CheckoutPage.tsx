@@ -9,11 +9,13 @@ import CheckoutSummaryCard from '@/components/checkout/CheckoutSummaryCard'
 import NexusLoader from '@/components/common/NexusLoader'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
+import { STRIPE_MIN_ORDER_VND } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useCart } from '@/hooks/useCart'
 import { useToast } from '@/hooks/useToast'
 import type { Address, CartItem, CheckoutLocationState, PaymentMethod } from '@/types'
+import { formatVND } from '@/utils/format'
 
 export default function CheckoutPage() {
   const navigate = useNavigate()
@@ -29,7 +31,7 @@ export default function CheckoutPage() {
   const addresses = useMemo(() => addressesQuery.data ?? [], [addressesQuery.data])
 
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null)
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('STRIPE')
+  const [chosenMethod, setPaymentMethod] = useState<PaymentMethod>('STRIPE')
   const [isSubmitting, setIsSubmitting] = useState(false)
   // Khoá đồng bộ: 2 cú bấm sát nhau vẫn chạy trước khi React kịp render nút disabled
   const submittingRef = useRef(false)
@@ -56,6 +58,9 @@ export default function CheckoutPage() {
   )
   const shippingFee = 0
   const totalAmount = subtotal + shippingFee
+  // Đơn dưới mức tối thiểu của Stripe: khoá thẻ, dùng COD (lựa chọn của người mua giữ nguyên, thêm hàng thì tự quay lại)
+  const cardTooSmall = totalAmount < STRIPE_MIN_ORDER_VND
+  const paymentMethod: PaymentMethod = cardTooSmall ? 'COD' : chosenMethod
 
   const handleAddressCreated = (newAddress: Address) => {
     addressesQuery.setData((prev = []) => [newAddress, ...prev])
@@ -203,6 +208,7 @@ export default function CheckoutPage() {
           <CheckoutPaymentMethod
             selectedMethod={paymentMethod}
             onChangeMethod={setPaymentMethod}
+            cardDisabledReason={cardTooSmall ? `Card payment needs an order of at least ${formatVND(STRIPE_MIN_ORDER_VND)}.` : null}
           />
         </div>
 
