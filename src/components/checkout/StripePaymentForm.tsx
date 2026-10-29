@@ -28,13 +28,17 @@ function RealStripeForm({
   const elements = useElements()
   const [isProcessing, setIsProcessing] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  // Khung nhập thẻ của Stripe đã hiện xong chưa / tải lỗi. Chưa xong mà bấm Pay thì Stripe báo
+  // "elements should have a mounted Payment Element", nên nút chỉ bật khi khung đã sẵn sàng.
+  const [elementReady, setElementReady] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
   // Khoá đồng bộ chống bấm "Pay Now" 2 lần trước khi nút kịp disabled
   const submittingRef = useRef(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!stripe || !elements || submittingRef.current) return
+    if (!stripe || !elements || !elementReady || submittingRef.current) return
 
     submittingRef.current = true
     setIsProcessing(true)
@@ -49,16 +53,16 @@ function RealStripeForm({
       })
 
       if (result.error) {
+        // Lỗi thẻ / thông tin nhập: Stripe viết sẵn câu cho người mua. Lỗi khác là lỗi kỹ thuật: chỉ ghi console
+        const forBuyer = result.error.type === 'card_error' || result.error.type === 'validation_error'
+        if (!forBuyer) console.error('[stripe] confirmPayment', result.error)
         setErrorMessage(
-          result.error.message || 'Payment confirmation failed. Please check your card information.',
+          (forBuyer && result.error.message) || 'Payment could not be completed. Please check your card information and try again.',
         )
       }
     } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Unable to connect to Stripe. Please try again.',
-      )
+      console.error('[stripe] confirmPayment', error)
+      setErrorMessage('We could not reach the payment service. Please check your connection and try again.')
     } finally {
       setIsProcessing(false)
       submittingRef.current = false
@@ -67,11 +71,37 @@ function RealStripeForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {!elementReady && !loadFailed && (
+        <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading card form">
+          <div className="skeleton h-10" />
+          <div className="grid grid-cols-2 gap-2">
+            <div className="skeleton h-10" />
+            <div className="skeleton h-10" />
+          </div>
+        </div>
+      )}
       <PaymentElement
         options={{
           layout: 'tabs',
         }}
+        onReady={() => setElementReady(true)}
+        onLoadError={(event) => {
+          console.error('[stripe] Payment Element failed to load', event.error)
+          setLoadFailed(true)
+        }}
       />
+
+      {loadFailed && (
+        <div role="alert" className="flex items-start gap-2 rounded border border-danger/25 bg-danger/5 px-3 py-2.5 text-sm text-danger">
+          <Icon name="error" className="mt-px shrink-0 text-[18px]" />
+          <div className="flex flex-col gap-1.5">
+            <p className="m-0">The card form could not load. Please reload the page. If it still fails, try another browser or turn off ad blockers for this site.</p>
+            <button type="button" onClick={() => window.location.reload()} className="w-fit cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-action underline">
+              Reload page
+            </button>
+          </div>
+        </div>
+      )}
 
       {errorMessage && (
         <div className="p-3 rounded bg-danger/10 border border-danger/30 text-danger text-xs flex items-center gap-2">
@@ -82,13 +112,15 @@ function RealStripeForm({
 
       <Button
         type="submit"
-        disabled={!stripe || isProcessing}
+        disabled={!stripe || !elementReady || isProcessing}
         className="w-full py-5 text-sm font-bold uppercase tracking-wider bg-action hover:bg-action/90 text-white rounded shadow-xs cursor-pointer transition-all disabled:opacity-60"
       >
         {isProcessing ? (
           <span className="opacity-80 animate-pulse tracking-widest">
             Processing...
           </span>
+        ) : !elementReady && !loadFailed ? (
+          'Loading card form…'
         ) : (
           `Pay Now • ${formatVND(amount)}`
         )}
