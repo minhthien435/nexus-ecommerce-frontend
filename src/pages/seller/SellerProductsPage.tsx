@@ -100,6 +100,9 @@ export default function SellerProductsPage() {
     try {
       await sellerProductsApi.deleteProduct(deleting.id)
       showToast({ type: 'success', title: 'Product deleted', message: deleting.name })
+      // Bỏ dòng đó ngay (trong lúc tải lại, dòng cũ không còn bấm xoá lần 2 được), rồi tải lại để bù dòng cho trang
+      const removedId = deleting.id
+      result.setData((page) => page && { ...page, items: page.items.filter((p) => p.id !== removedId) })
       result.reload()
     } catch (e) {
       showToast({ type: 'error', title: 'Could not delete the product', message: toApiError(e).message })
