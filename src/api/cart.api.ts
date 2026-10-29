@@ -77,6 +77,10 @@ function toCart(raw: RawBackendCart): Cart {
           : false
     const isPriceChanged = it.priceChanged ?? false
     const previousPrice = it.unitPriceSnapshot ? Number(it.unitPriceSnapshot) : undefined
+    // BE chỉ nhả món khi có thao tác ghi (sửa / xoá / checkout) sau hạn giữ, lúc đọc giỏ vẫn báo isReserved.
+    // Quá hạn giữ thì coi như đã nhả (BE cho sửa / xoá / đặt lại), tránh khoá mãi món của đơn đã huỷ
+    const reservationOver = it.reservationExpiresAt != null && new Date(it.reservationExpiresAt).getTime() <= Date.now()
+    const isReserved = !reservationOver && (it.isReserved ?? Boolean(it.reservedOrderId))
 
     return {
       id: it.id ?? it.skuId,
@@ -91,9 +95,9 @@ function toCart(raw: RawBackendCart): Cart {
       isOutOfStock,
       isPriceChanged,
       previousPrice,
-      isReserved: it.isReserved ?? Boolean(it.reservedOrderId),
-      reservedOrderId: it.reservedOrderId ?? null,
-      reservationExpiresAt: it.reservationExpiresAt ?? null,
+      isReserved,
+      reservedOrderId: isReserved ? (it.reservedOrderId ?? null) : null,
+      reservationExpiresAt: isReserved ? (it.reservationExpiresAt ?? null) : null,
     }
   })
 
