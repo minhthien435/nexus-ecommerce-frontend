@@ -82,7 +82,7 @@ export default function PaymentResultPage() {
       </nav>
 
       {/* Stepper */}
-      <CheckoutSteps currentStep="confirmation" />
+      <CheckoutSteps currentStep="confirmation" complete={effectiveStatus === 'SUCCESS'} />
 
       {/* Main Status Showcase Card */}
       <div className="rounded border border-line bg-surface p-6 sm:p-10 shadow-2xs text-center mb-8">
