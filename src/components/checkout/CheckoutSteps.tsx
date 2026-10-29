@@ -21,9 +21,15 @@ const STEPS: readonly { key: CheckoutStep; label: string }[] = [
   { key: 'confirmation', label: 'Confirmation' },
 ]
 
-// Bước đã qua bấm được để quay lại. Chỉ bước giỏ hàng: khi đã sang trang thanh toán thì đơn đã tạo,
-// quay lại bước "Review & Shipping" sẽ đặt trùng đơn
-const BACK_LINKS: Partial<Record<CheckoutStep, string>> = { cart: ROUTES.cart }
+// Chỉ cho phép 2 bước đầu click quay lại:
+// 1. Shopping Cart: quay lại trang giỏ hàng (/cart)
+// 2. Review & Shipping: vì đơn đã được tạo và hàng đang giữ chỗ, click sẽ mở trang
+//    Đơn hàng (/account/orders?status=PENDING_PAYMENT) để xem chi tiết, thanh toán tiếp hoặc hủy đơn
+// Bước Payment và Confirmation: không gán link tự do vì bắt buộc phải qua luồng thanh toán bảo mật
+const BACK_LINKS: Partial<Record<CheckoutStep, string>> = {
+  cart: ROUTES.cart,
+  shipping: `${ROUTES.account.orders}?status=PENDING_PAYMENT`,
+}
 
 const STEP_BODY = 'relative z-10 flex flex-col items-center gap-1.5'
 
@@ -47,6 +53,7 @@ export default function CheckoutSteps({ currentStep, complete = false, back }: C
           const isCompleted = index < current || (index === current && complete)
           const isActive = index === current && !complete
           const backLink = index < current ? BACK_LINKS[step.key] : undefined
+
           const body = (
             <>
               <span
@@ -57,7 +64,13 @@ export default function CheckoutSteps({ currentStep, complete = false, back }: C
               >
                 {isCompleted ? <Icon name="check" className="text-[16px]" /> : index + 1}
               </span>
-              <span className={cn('px-1 text-center text-[11px] leading-tight sm:text-xs', isActive || (isCompleted && index === current) ? 'font-semibold text-text' : 'text-text-secondary')}>
+              <span
+                className={cn(
+                  'px-1 text-center text-[11px] leading-tight sm:text-xs transition-colors',
+                  isActive || (isCompleted && index === current) ? 'font-semibold text-text' : 'text-text-secondary',
+                  backLink && 'group-hover:text-action group-hover:underline',
+                )}
+              >
                 {step.label}
               </span>
             </>
@@ -72,7 +85,11 @@ export default function CheckoutSteps({ currentStep, complete = false, back }: C
                 />
               )}
               {backLink ? (
-                <Link to={backLink} className={cn(STEP_BODY, 'rounded transition-opacity hover:opacity-80')} title={`Back to ${step.label}`}>
+                <Link
+                  to={backLink}
+                  className={cn(STEP_BODY, 'group rounded transition-opacity hover:opacity-90 cursor-pointer')}
+                  title={step.key === 'shipping' ? 'View pending orders and shipping details' : `Back to ${step.label}`}
+                >
                   {body}
                 </Link>
               ) : (
