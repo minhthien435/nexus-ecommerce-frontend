@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ordersApi, paymentsApi } from '@/api'
 import CheckoutSteps from '@/components/checkout/CheckoutSteps'
+import ReviewOrderPanel from '@/components/checkout/ReviewOrderPanel'
 import StripePaymentForm from '@/components/checkout/StripePaymentForm'
 import Icon from '@/components/common/Icon'
 import NexusLoader from '@/components/common/NexusLoader'
@@ -15,6 +17,7 @@ export default function PaymentPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const orderId = searchParams.get('orderId') || ''
+  const [reviewOpen, setReviewOpen] = useState(false)
 
   // Đọc đơn trước: số tiền và hạn giữ hàng lấy từ BE (không tin URL). Đơn không còn chờ thanh toán
   // (đã trả, đã huỷ, hết hạn) thì không tạo PaymentIntent. Gọi lại create-intent khi F5: BE trả lại intent cũ
@@ -153,14 +156,14 @@ export default function PaymentPage() {
         <span className="text-text font-semibold">Payment</span>
       </nav>
 
-      {/* Stepper */}
-      {/* Đơn đã tạo: "quay lại" = để thanh toán sau ở trang đơn (vẫn giữ hàng tới hết 15 phút) */}
-      <CheckoutSteps currentStep="payment" back={{ to: ROUTES.account.order(orderId), label: 'Pay later' }} />
+      {/* Stepper. "Back to review": xem lại địa chỉ / món của đơn đã tạo ngay trên trang này (không quay lại form, tránh đặt trùng) */}
+      <CheckoutSteps currentStep="payment" back={{ label: 'Back to review', onClick: () => setReviewOpen(true) }} />
 
       {/* 2-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Stripe Elements Form */}
-        <div className="lg:col-span-8">
+        <div className="flex flex-col gap-4 lg:col-span-8">
+          {reviewOpen && order && <ReviewOrderPanel order={order} onClose={() => setReviewOpen(false)} />}
           <StripePaymentForm
             clientSecret={intent.clientSecret}
             amount={totalAmount}
@@ -200,6 +203,12 @@ export default function PaymentPage() {
                 {formatVND(totalAmount)}
               </span>
             </div>
+
+            {/* Đơn đã tạo: để thanh toán sau ở trang đơn (vẫn giữ hàng tới hết 15 phút) */}
+            <Link to={ROUTES.account.order(orderId)} className="flex items-center justify-center gap-1 text-xs font-semibold text-text-secondary hover:text-action">
+              <Icon name="schedule" className="text-[16px]" />
+              Pay later from My orders
+            </Link>
 
             {/* Trust Badges */}
             <div className="pt-2 space-y-2 text-[11px] text-text-secondary">
