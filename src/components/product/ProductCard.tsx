@@ -91,12 +91,15 @@ export default function ProductCard({ product, variant = 'default', onAddToCart 
           </p>
         )}
 
-        <p className="m-0 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-          <strong className="text-base font-semibold text-price">{formatMoney(product.price, product.currency)}</strong>
-          {variant !== 'new' && product.originalPrice != null && product.originalPrice > product.price && (
-            <s className="text-xs text-muted">{formatMoney(product.originalPrice, product.currency)}</s>
-          )}
-        </p>
+        {/* Hết hàng mà BE không trả giá: bỏ dòng giá (không hiện 0₫); ảnh và nút đã ghi "Out of stock" */}
+        {soldOut && product.price <= 0 ? null : (
+          <p className="m-0 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+            <strong className="text-base font-semibold text-price">{formatMoney(product.price, product.currency)}</strong>
+            {variant !== 'new' && product.originalPrice != null && product.originalPrice > product.price && (
+              <s className="text-xs text-muted">{formatMoney(product.originalPrice, product.currency)}</s>
+            )}
+          </p>
+        )}
 
         {variant === 'deal' && (
           <div className="mt-auto flex flex-col gap-1">
