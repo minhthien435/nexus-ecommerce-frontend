@@ -1,5 +1,5 @@
 // Màn Admin gọi BE thật (FE-215, FE-216). Mọi API cần role ADMIN và quyền tương ứng (BE kiểm tra).
-import type { AdminDashboardStats, AdminUser, AdminUserQuery, Category, CategoryBody, Paginated } from '@/types'
+import type { AdminDashboardStats, AdminUser, AdminUserQuery, Category, CategoryBody, Paginated, SavedCategory } from '@/types'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
@@ -83,13 +83,13 @@ export async function getCategoryTree(): Promise<Category[]> {
   return sortTree(data)
 }
 
-export async function createCategory(body: CategoryBody): Promise<Category> {
-  const { data } = await http.post<Category>(ENDPOINTS.admin.categories, body)
+export async function createCategory(body: CategoryBody): Promise<SavedCategory> {
+  const { data } = await http.post<SavedCategory>(ENDPOINTS.admin.categories, body)
   return data
 }
 
-export async function updateCategory(id: string, body: Partial<CategoryBody>): Promise<Category> {
-  const { data } = await http.patch<Category>(ENDPOINTS.admin.category(id), body)
+export async function updateCategory(id: string, body: Partial<CategoryBody>): Promise<SavedCategory> {
+  const { data } = await http.patch<SavedCategory>(ENDPOINTS.admin.category(id), body)
   return data
 }
 

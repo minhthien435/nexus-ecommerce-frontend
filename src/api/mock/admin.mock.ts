@@ -1,7 +1,7 @@
 // Mock màn Admin (FE-215, FE-216). Cùng tên hàm, tham số và kiểu trả về với admin.api.ts.
 // Luật giống BE: chỉ ADMIN gọi được; không khoá / xoá / bỏ quyền ADMIN của admin cuối cùng;
 // không khoá / mở khoá tài khoản SUSPENDED; danh mục tối đa 3 cấp; không xoá danh mục còn con hoặc còn sản phẩm.
-import type { AdminDashboardStats, AdminUser, AdminUserQuery, Category, CategoryBody, Paginated, Role } from '@/types'
+import type { AdminDashboardStats, AdminUser, AdminUserQuery, Category, CategoryBody, Paginated, Role, SavedCategory } from '@/types'
 import { ApiError } from '../client/errors'
 import { allCategories, normalizeText } from './catalogData'
 import { paginate } from './query'
@@ -194,7 +194,7 @@ export async function getCategoryTree(): Promise<Category[]> {
   return withFlags(await allCategories())
 }
 
-export async function createCategory(body: CategoryBody): Promise<Category> {
+export async function createCategory(body: CategoryBody): Promise<SavedCategory> {
   await mockDelay()
   await requireAdmin()
   const name = body.name?.trim()
@@ -205,10 +205,10 @@ export async function createCategory(body: CategoryBody): Promise<Category> {
   ensureUniqueSlug(tree, slug)
   const node: Category = { id: `cat-${crypto.randomUUID().slice(0, 8)}`, name, slug, isActive: body.isActive ?? true, sortOrder: body.sortOrder }
   await saveTree(attach(tree, node, body.parentId ?? null))
-  return node
+  return { ...node, parentId: body.parentId ?? null }
 }
 
-export async function updateCategory(id: string, body: Partial<CategoryBody>): Promise<Category> {
+export async function updateCategory(id: string, body: Partial<CategoryBody>): Promise<SavedCategory> {
   await mockDelay()
   await requireAdmin()
   const tree = await allCategories()
@@ -230,7 +230,7 @@ export async function updateCategory(id: string, body: Partial<CategoryBody>): P
   // Giữ nguyên vị trí khi chỉ đổi tên: gắn lại đúng chỗ cũ
   const next = moving ? attach(without, updated, parentId) : replaceNode(tree, updated)
   await saveTree(next)
-  return updated
+  return { ...updated, parentId }
 }
 
 const replaceNode = (tree: Category[], node: Category): Category[] =>

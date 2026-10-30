@@ -25,6 +25,41 @@ export interface CategoryRow {
 export const flattenCategories = (nodes: Category[], depth = 1, parentId: string | null = null): CategoryRow[] =>
   nodes.flatMap((node) => [{ node, depth, parentId }, ...flattenCategories(node.children ?? [], depth + 1, node.id)])
 
+// ---- Sửa cây tại chỗ bằng dữ liệu BE trả về sau khi thêm / sửa / xoá (không GET lại cả cây) ----
+
+const bySortOrder = (a: Category, b: Category) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name)
+
+/** Bỏ danh mục có id này (kèm các con) khỏi cây */
+export function removeCategoryNode(tree: Category[], id: string): Category[] {
+  return tree
+    .filter((node) => node.id !== id)
+    .map((node) => (node.children?.length ? { ...node, children: removeCategoryNode(node.children, id) } : node))
+}
+
+/**
+ * Đặt danh mục BE vừa trả về (thêm mới, hoặc sửa / đổi cha) vào đúng chỗ trong cây.
+ * Sửa thì giữ nguyên các danh mục con; các danh mục cùng cha được sắp lại theo sortOrder, rồi tên.
+ */
+export function upsertCategoryNode(tree: Category[], saved: Category & { parentId?: string | null }): Category[] {
+  const existing = flattenCategories(tree).find((row) => row.node.id === saved.id)?.node
+  const node: Category = {
+    ...existing,
+    id: saved.id,
+    name: saved.name,
+    slug: saved.slug,
+    isActive: saved.isActive !== false,
+    sortOrder: saved.sortOrder,
+  }
+  const parentId = saved.parentId ?? null
+  const insert = (nodes: Category[], parent: string | null): Category[] =>
+    parent === null
+      ? [...nodes, node].sort(bySortOrder)
+      : nodes.map((n) =>
+          n.id === parent ? { ...n, children: [...(n.children ?? []), node].sort(bySortOrder) } : n.children?.length ? { ...n, children: insert(n.children, parent) } : n,
+        )
+  return insert(removeCategoryNode(tree, saved.id), parentId)
+}
+
 const KNOWN_CATEGORY_NAMES: Record<string, string> = {
   'electronicscomputers&accessories': 'Electronics, Computers & Accessories',
   'electronicscomputers&accessor': 'Electronics & Computers',

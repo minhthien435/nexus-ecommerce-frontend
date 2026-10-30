@@ -229,6 +229,9 @@ export interface Category {
   sortOrder?: number
 }
 
+/** Danh mục BE trả về sau khi thêm (201) / sửa (200): có parentId để FE đặt đúng chỗ trong cây mà không GET lại */
+export type SavedCategory = Category & { parentId: string | null }
+
 /** Sắp xếp kết quả tìm kiếm (NEX-202 AC-3). Bỏ trống = mặc định của BE (độ liên quan) */
 export type ProductSort = 'newest' | 'price_asc' | 'price_desc'
 

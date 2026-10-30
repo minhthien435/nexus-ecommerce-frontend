@@ -51,10 +51,22 @@ export default function SellerInventoryPage() {
     update({ search: String(new FormData(event.currentTarget).get('search') ?? '').trim() || undefined })
   }
 
-  // Nhập xong: sửa số của đúng dòng đó, tải lại 4 thẻ
+  // Nhập xong: chỉ dùng số tồn mới BE trả về (1 request), sửa đúng dòng đó và tự cộng 4 thẻ.
+  // Thẻ chỉ tính 100 SKU đầu (partial) thì không biết SKU này có nằm trong đó không: lúc đó mới tải lại thẻ
   const applyRestock = (next: InventoryStock) => {
+    const before = stock.data?.items.find((item) => item.skuId === next.skuId)
     stock.setData((page) => page && { ...page, items: page.items.map((item) => (item.skuId === next.skuId ? { ...item, ...next } : item)) })
-    summary.reload()
+    if (!before || summary.data?.partial) return summary.reload()
+    const isLow = (available: number) => (available <= LOW_STOCK_THRESHOLD ? 1 : 0)
+    summary.setData(
+      (totals) =>
+        totals && {
+          ...totals,
+          onHand: totals.onHand + next.onHand - before.onHand,
+          reserved: totals.reserved + next.reserved - before.reserved,
+          lowStock: totals.lowStock - isLow(before.available) + isLow(next.available),
+        },
+    )
   }
 
   const totals = summary.data

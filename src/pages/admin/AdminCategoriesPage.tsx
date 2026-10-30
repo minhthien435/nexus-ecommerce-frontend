@@ -11,7 +11,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { CategoryBody } from '@/types'
-import { flattenCategories, MAX_CATEGORY_DEPTH, type CategoryRow } from '@/utils/category'
+import { flattenCategories, MAX_CATEGORY_DEPTH, removeCategoryNode, upsertCategoryNode, type CategoryRow } from '@/utils/category'
 
 type FormState = { mode: 'create'; parentId: string | null } | { mode: 'edit'; row: CategoryRow } | null
 
@@ -82,11 +82,11 @@ export default function AdminCategoriesPage() {
     setCollapsed(new Set(withChildren))
   }
 
+  // Mỗi thao tác chỉ 1 request: BE trả lại danh mục (200 / 201), FE đặt đúng chỗ trong cây, không GET lại cả cây
   const save = async (body: CategoryBody) => {
-    if (form?.mode === 'edit') await adminApi.updateCategory(form.row.node.id, body)
-    else await adminApi.createCategory(body)
+    const saved = form?.mode === 'edit' ? await adminApi.updateCategory(form.row.node.id, body) : await adminApi.createCategory(body)
+    tree.setData((nodes) => nodes && upsertCategoryNode(nodes, saved))
     showToast({ type: 'success', title: form?.mode === 'edit' ? 'Category updated' : 'Category added', message: body.name })
-    tree.reload()
   }
 
   // Ẩn danh mục: người mua không thấy nó (và các danh mục con) ở Home / tìm kiếm
@@ -94,9 +94,9 @@ export default function AdminCategoriesPage() {
     const next = row.node.isActive === false
     setTogglingId(row.node.id)
     try {
-      await adminApi.updateCategory(row.node.id, { isActive: next })
+      const saved = await adminApi.updateCategory(row.node.id, { isActive: next })
+      tree.setData((nodes) => nodes && upsertCategoryNode(nodes, saved))
       showToast({ type: 'success', title: next ? 'Category is now active' : 'Category hidden from buyers', message: row.node.name })
-      tree.reload()
     } catch (e) {
       showToast({ type: 'error', title: 'Could not change status', message: toApiError(e).message })
     } finally {
@@ -108,8 +108,9 @@ export default function AdminCategoriesPage() {
     if (!deleting) return
     try {
       await adminApi.deleteCategory(deleting.node.id)
+      const removedId = deleting.node.id
+      tree.setData((nodes) => nodes && removeCategoryNode(nodes, removedId))
       showToast({ type: 'success', title: 'Category deleted', message: deleting.node.name })
-      tree.reload()
     } catch (e) {
       const err = toApiError(e)
       showToast({
