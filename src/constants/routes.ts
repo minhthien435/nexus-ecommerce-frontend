@@ -34,6 +34,9 @@ export const ROUTES = {
   sellerProductNew: '/seller/products/new',
   sellerProductEdit: (id: string) => `/seller/products/${id}/edit`,
   sellerInventory: '/seller/inventory',
+  // Hồ sơ shop của seller (kế hoạch Seller Shop). sellerRegister: người mua mở shop, ngoài khung Seller Hub (Nguyên)
+  sellerShop: '/seller/shop',
+  sellerRegister: '/seller/register',
   sellerAuctions: '/seller/auctions',
   sellerAuctionNew: '/seller/auctions/new',
   sellerOrders: '/seller/orders',

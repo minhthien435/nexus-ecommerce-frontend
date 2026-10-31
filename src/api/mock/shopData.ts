@@ -25,8 +25,9 @@ let shops: ShopRecord[] = sellerIds.map((sellerId, i) => {
     slug: name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
     headline: 'Handpicked Vietnamese goods, shipped with escrow protection',
     description: `${name} sells ${own.length} products on Nexus. Every order is packed by hand and shipped within 24 hours.`,
-    logoUrl: own[0].imageUrl,
-    bannerUrl: own[own.length - 1].imageUrl,
+    // Link đầy đủ như BE thật lưu (ảnh mẫu nằm trong /public của FE)
+    logoUrl: new URL(own[0].imageUrl, location.origin).href,
+    bannerUrl: new URL(own[own.length - 1].imageUrl, location.origin).href,
     phone: `09${String(10000000 + i * 1234567).slice(0, 8)}`,
     email: null,
     identityNumber: `0792030${String(10000 + i)}`,

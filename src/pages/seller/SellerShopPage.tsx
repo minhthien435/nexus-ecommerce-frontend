@@ -1,0 +1,216 @@
+import { useRef } from 'react'
+import { Field, Form, Formik, type FormikHelpers } from 'formik'
+import { Link } from 'react-router'
+import * as Yup from 'yup'
+import { isSampleData, sellerShopApi, toApiError } from '@/api'
+import EmptyState from '@/components/common/EmptyState'
+import FormField from '@/components/common/FormField'
+import SampleDataNote from '@/components/common/SampleDataNote'
+import { SectionError } from '@/components/common/Section'
+import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
+import { Button } from '@/components/ui/button'
+import { ROUTES } from '@/constants/routes'
+import { SHOP_TRUST_LEVELS } from '@/constants/shop'
+import { useAsync } from '@/hooks/useAsync'
+import { useToast } from '@/hooks/useToast'
+import { cn } from '@/lib/utils'
+import type { MyShop, UpdateShopBody } from '@/types'
+import { PATTERNS } from '@/utils/validators'
+
+const CARD = 'flex flex-col gap-4 rounded border border-line bg-surface p-4 sm:p-6'
+const TEXTAREA =
+  'min-h-28 w-full rounded border border-input bg-surface px-3 py-2 font-sans text-sm text-ink outline-none placeholder:text-muted focus-visible:border-action focus-visible:ring-[3px] focus-visible:ring-ring/20 aria-invalid:border-destructive'
+
+type Values = Required<{ [K in keyof UpdateShopBody]: string }>
+
+const LINK_MESSAGE = 'Enter a full link starting with https://'
+const validLink = Yup.string().url().matches(/^https?:\/\//i)
+
+// Link ảnh chỉ kiểm tra khi người dùng sửa ô đó: link đang lưu (vd ảnh cũ, link nội bộ) không chặn việc lưu ô khác
+const httpsLink = (saved: string) =>
+  Yup.string()
+    .trim()
+    .test('link', LINK_MESSAGE, (value) => !value || value === saved || validLink.isValidSync(value))
+
+const schemaFor = (saved: Values) =>
+  Yup.object({
+    headline: Yup.string().trim().max(255, 'Up to 255 characters'),
+    description: Yup.string().trim().max(2000, 'Up to 2,000 characters'),
+    logoUrl: httpsLink(saved.logoUrl),
+    bannerUrl: httpsLink(saved.bannerUrl),
+    phone: Yup.string().trim().required('Enter the shop hotline').matches(PATTERNS.phoneNumber, 'Enter a Vietnamese phone number, e.g. 0901234567'),
+    warehouseAddress: Yup.string().trim().required('Enter the warehouse address').max(500, 'Up to 500 characters'),
+  })
+
+const toValues = (shop: MyShop): Values => ({
+  headline: shop.headline ?? '',
+  description: shop.description ?? '',
+  logoUrl: shop.logoUrl ?? '',
+  bannerUrl: shop.bannerUrl ?? '',
+  phone: shop.phone,
+  warehouseAddress: shop.warehouseAddress ?? '',
+})
+
+// CCCD / mã số thuế: chỉ hiện 4 số cuối
+const masked = (value: string) => (value.length > 4 ? `${'•'.repeat(value.length - 4)}${value.slice(-4)}` : value)
+
+// /seller/shop: hồ sơ shop của seller (kế hoạch Seller Shop, GET / PATCH /identity/seller/shop/me).
+// Tên shop, link, CCCD không sửa ở đây. Lưu 1 request, dùng luôn shop BE trả về.
+export default function SellerShopPage() {
+  const { showToast } = useToast()
+  const shop = useAsync(() => sellerShopApi.getMyShop(), [])
+  const submitting = useRef(false)
+
+  const save = async (values: Values, { setErrors, resetForm }: FormikHelpers<Values>) => {
+    const current = shop.data
+    if (!current || submitting.current) return
+    // Chỉ gửi ô đã đổi
+    const before = toValues(current)
+    const body = Object.fromEntries(
+      (Object.keys(values) as (keyof Values)[]).filter((key) => values[key].trim() !== before[key]).map((key) => [key, values[key].trim()]),
+    ) as UpdateShopBody
+    submitting.current = true
+    try {
+      const saved = await sellerShopApi.updateMyShop(body)
+      shop.setData(() => saved)
+      resetForm({ values: toValues(saved) })
+      showToast({ type: 'success', title: 'Shop profile saved', message: saved.name })
+    } catch (e) {
+      const error = toApiError(e)
+      if (Object.keys(error.fieldErrors).length) setErrors(error.fieldErrors)
+      showToast({ type: 'error', title: 'Could not save the shop profile', message: error.message })
+    } finally {
+      submitting.current = false
+    }
+  }
+
+  if (shop.error) return <SectionError error={shop.error} onRetry={shop.reload} />
+  if (shop.loading && !shop.data) {
+    return (
+      <div className="flex flex-col gap-3" aria-busy="true">
+        <div className="skeleton h-48 rounded" />
+        <div className="skeleton h-64 rounded" />
+      </div>
+    )
+  }
+
+  const data = shop.data
+  return (
+    <div className="flex flex-col gap-4">
+      <header>
+        <p className="m-0 text-xs text-muted">Seller Hub</p>
+        <h1 className="m-0 text-2xl font-semibold">Shop profile</h1>
+      </header>
+
+      {isSampleData('sellerShop') && <SampleDataNote subject="shop profile" />}
+
+      {!data ? (
+        <EmptyState
+          icon="storefront"
+          title="You have not opened a shop yet"
+          description="Open your shop to get a public shop page with your logo, banner and trust badge."
+          action={
+            <Button asChild>
+              <Link to={ROUTES.sellerRegister}>Open your shop</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          <ShopSummary shop={data} />
+
+          <Formik initialValues={toValues(data)} validationSchema={schemaFor(toValues(data))} onSubmit={save} enableReinitialize>
+            {({ isSubmitting, dirty, values, errors, touched }) => (
+              <Form noValidate className={CARD} aria-labelledby="shop-form-title">
+                <h2 id="shop-form-title" className="m-0 text-base font-semibold">
+                  Edit profile
+                </h2>
+                <FormField name="headline" label="Slogan" placeholder="One line buyers see under your shop name" maxLength={255} />
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="field-description" className="text-[13px] font-semibold text-ink">
+                    About the shop
+                  </label>
+                  <Field
+                    as="textarea"
+                    id="field-description"
+                    name="description"
+                    maxLength={2000}
+                    aria-invalid={Boolean(touched.description && errors.description)}
+                    className={TEXTAREA}
+                    placeholder="What you sell, where it comes from, your return policy…"
+                  />
+                  <p className="m-0 text-right text-xs text-muted tabular-nums">{values.description.length}/2000</p>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField name="logoUrl" label="Logo link" placeholder="https://…" inputMode="url" />
+                  <FormField name="bannerUrl" label="Banner link" placeholder="https://…" inputMode="url" />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField name="phone" label="Hotline" required inputMode="tel" maxLength={12} />
+                  <FormField name="warehouseAddress" label="Warehouse address" required hint="Where couriers pick up and return parcels" maxLength={500} />
+                </div>
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                  <Button type="reset" variant="secondary" disabled={!dirty || isSubmitting}>
+                    Discard changes
+                  </Button>
+                  <Button type="submit" disabled={!dirty || isSubmitting}>
+                    {isSubmitting ? 'Saving…' : 'Save profile'}
+                  </Button>
+                </div>
+              </Form>
+            )}
+          </Formik>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ShopSummary({ shop }: { shop: MyShop }) {
+  const level = SHOP_TRUST_LEVELS.find((l) => l.key === shop.trustLevel) ?? SHOP_TRUST_LEVELS[SHOP_TRUST_LEVELS.length - 1]
+  const fallback = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    if (e.currentTarget.src !== FALLBACK_PRODUCT_IMAGE) e.currentTarget.src = FALLBACK_PRODUCT_IMAGE
+  }
+  return (
+    <section aria-label="Shop summary" className="overflow-hidden rounded border border-line bg-surface">
+      <div className="relative aspect-[3/1] bg-canvas">
+        {shop.bannerUrl && <img src={shop.bannerUrl} alt="" className="size-full object-cover" onError={fallback} />}
+      </div>
+      <div className="flex flex-col gap-3 p-4 sm:p-5">
+        <div className="-mt-12 flex items-end gap-3">
+          <img src={shop.logoUrl || FALLBACK_PRODUCT_IMAGE} alt="" className="size-20 shrink-0 rounded-full border-4 border-surface bg-white object-cover" onError={fallback} />
+          <div className="min-w-0 pb-1">
+            <p className="m-0 truncate text-lg font-semibold" title={shop.name}>
+              {shop.name}
+            </p>
+            <span className={cn('inline-block rounded px-1.5 py-0.5 text-[11px] font-bold', level.badgeClass)} title={`Reputation ${shop.reputationScore}/100`}>
+              {level.label} · {shop.reputationScore}/100
+            </span>
+          </div>
+        </div>
+        {shop.headline && <p className="m-0 text-sm text-muted">{shop.headline}</p>}
+        <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
+          <dt className="text-muted">Shop link</dt>
+          <dd className="m-0 truncate">
+            <Link to={ROUTES.shop(shop.slug)} className="font-medium text-action hover:underline">
+              nexus.vn/shop/{shop.slug}
+            </Link>
+          </dd>
+          <dt className="text-muted">Status</dt>
+          <dd className="m-0">{shop.status === 'ACTIVE' ? 'Active' : shop.status.charAt(0) + shop.status.slice(1).toLowerCase()}</dd>
+          <dt className="text-muted">ID / tax number</dt>
+          <dd className="m-0 tabular-nums">{masked(shop.identityNumber)}</dd>
+          <dt className="text-muted">Products</dt>
+          <dd className="m-0 tabular-nums">{shop.totalProducts.toLocaleString('en-US')}</dd>
+          <dt className="text-muted">Rating</dt>
+          <dd className="m-0 tabular-nums">
+            {shop.ratingAvg.toFixed(1)} / 5 ({shop.reviewCount.toLocaleString('en-US')} reviews)
+          </dd>
+          <dt className="text-muted">Opened</dt>
+          <dd className="m-0">{new Date(shop.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</dd>
+        </dl>
+        <p className="m-0 text-xs text-muted">Contact the Nexus team to change the shop name, link or ID number.</p>
+      </div>
+    </section>
+  )
+}
