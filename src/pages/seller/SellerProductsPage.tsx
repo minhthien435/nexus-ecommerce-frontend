@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { isSampleData, sellerProductsApi, toApiError } from '@/api'
 import EmptyState from '@/components/common/EmptyState'
 import ConfirmDialog from '@/components/common/ConfirmDialog'
+import BulkImportModal from '@/components/seller/BulkImportModal'
 import Icon from '@/components/common/Icon'
 import Pagination from '@/components/common/Pagination'
 import SampleDataNote from '@/components/common/SampleDataNote'
@@ -45,6 +46,7 @@ export default function SellerProductsPage() {
   const [params, setParams] = useSearchParams()
   const [deleting, setDeleting] = useState<SellerProduct | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [importing, setImporting] = useState(false)
 
   const query: SellerProductQuery = {
     status: (params.get('status') as SellerProductStatus) || undefined,
@@ -128,12 +130,18 @@ export default function SellerProductsPage() {
           <p className="m-0 text-xs text-muted">Seller Hub</p>
           <h1 className="m-0 text-2xl font-semibold">Products</h1>
         </div>
-        <Button asChild>
-          <Link to={ROUTES.sellerProductNew}>
-            <Icon name="add" className="text-[18px]" />
-            Add product
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setImporting(true)}>
+            <Icon name="upload_file" className="text-[18px]" />
+            Import CSV
+          </Button>
+          <Button asChild>
+            <Link to={ROUTES.sellerProductNew}>
+              <Icon name="add" className="text-[18px]" />
+              Add product
+            </Link>
+          </Button>
+        </div>
       </header>
 
       {isSampleData('sellerProducts') && <SampleDataNote subject="seller product" />}
@@ -256,6 +264,9 @@ export default function SellerProductsPage() {
           <Pagination meta={data.meta} onPageChange={(page) => update({ page: page > 1 ? String(page) : undefined })} />
         </>
       )}
+
+      {/* Nhập CSV xong: tải lại danh sách (BE chỉ trả số dòng, không trả sản phẩm mới) */}
+      <BulkImportModal open={importing} onOpenChange={setImporting} onImported={result.reload} />
 
       <ConfirmDialog
         open={Boolean(deleting)}
