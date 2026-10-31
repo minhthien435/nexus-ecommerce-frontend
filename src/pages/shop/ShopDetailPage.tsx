@@ -66,7 +66,7 @@ export default function ShopDetailPage() {
   }
 
   return (
-    <main className="container mx-auto px-4 py-6 max-w-7xl space-y-6">
+    <main className="container mx-auto px-4 py-4 sm:py-6 max-w-7xl space-y-4 sm:space-y-5">
       {/* 1. Sample Data Notice (Dev mode indicator) */}
       <SampleDataNote subject="shop" />
 

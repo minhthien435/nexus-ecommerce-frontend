@@ -62,3 +62,4 @@ export default function ShopReviewsTab({ shop }: ShopReviewsTabProps) {
     </div>
   )
 }
+

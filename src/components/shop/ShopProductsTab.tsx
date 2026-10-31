@@ -111,9 +111,9 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
   const hasActiveFilters = Boolean(keyword || categoryId || sort !== 'newest')
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-5">
       {/* Filter and Search Bar */}
-      <div className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between shadow-xs">
+      <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3 sm:flex-row sm:items-center sm:justify-between shadow-xs">
         {/* Search Input */}
         <form onSubmit={handleSearchSubmit} className="relative flex-1 max-w-md">
           <Input
