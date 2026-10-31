@@ -54,12 +54,25 @@ export const ENDPOINTS = {
     status: (id: string) => `/catalog/seller/products/${id}/status`,
     skus: (productId: string) => `/catalog/products/${productId}/skus`,
     sku: (id: string) => `/catalog/skus/${id}`,
+    // Nhập nhiều sản phẩm bằng file CSV (multipart, trường "file"). BE CHƯA CÓ (kế hoạch Seller Shop §2.4)
+    bulk: '/catalog/seller/products/bulk',
   },
 
-  // Seller Hub: tồn kho. BE CHƯA CÓ: list và adjust theo kế hoạch 26/10 mục 3.2, ledger là FE đề xuất
+  // Seller Hub: tồn kho (Khoa, a6280fe)
   sellerInventory: {
     list: '/fulfillment/seller/inventory',
     adjust: '/fulfillment/seller/inventory/adjust',
+  },
+
+  // Shop công khai và shop của chính seller. BE CHƯA CÓ (kế hoạch Seller Shop §2.2, §2.3)
+  shops: {
+    detail: (idOrSlug: string) => `/catalog/shops/${idOrSlug}`,
+    products: (idOrSlug: string) => `/catalog/shops/${idOrSlug}/products`,
+    auctions: (idOrSlug: string) => `/catalog/shops/${idOrSlug}/auctions`,
+  },
+  sellerShop: {
+    register: '/identity/seller/register',
+    me: '/identity/seller/shop/me',
   },
 
   // Sprint 3.2 (kế hoạch BE 23/10, mục 4.1): đổi từ /auction/sessions sang /auctions

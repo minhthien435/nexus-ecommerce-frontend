@@ -669,6 +669,92 @@ export interface RestockBody {
   idempotencyKey: string
 }
 
+// ---- Seller Shop: mở shop, trang shop công khai, nhập CSV (kế hoạch "Seller Shop, Onboarding & Bulk Import" §4) ----
+
+/**
+ * Cấp uy tín của shop theo hợp đồng API kế hoạch Shop: VIP >= 90, GOLD >= 75, SILVER >= 50, STANDARD < 50.
+ * Khác TrustLevelKey (SRS BR-02: VIP / TRUSTED / STANDARD / RESTRICTED / UNTRUSTED) của người mua: nhóm còn chốt lại.
+ */
+export type ShopTrustLevel = 'VIP' | 'GOLD' | 'SILVER' | 'STANDARD'
+export type ShopStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'CLOSED'
+
+/** GET /catalog/shops/:idOrSlug: hồ sơ shop công khai */
+export interface ShopProfile {
+  id: string
+  sellerId: string
+  name: string
+  slug: string
+  headline: string | null
+  description: string | null
+  logoUrl: string | null
+  bannerUrl: string | null
+  reputationScore: number
+  trustLevel: ShopTrustLevel
+  ratingAvg: number
+  reviewCount: number
+  followerCount: number
+  totalProducts: number
+  activeAuctionsCount: number
+  warehouseAddress: string | null
+  createdAt: string
+}
+
+/** GET / PATCH /identity/seller/shop/me: shop của chính seller (thêm thông tin liên hệ, định danh, trạng thái) */
+export interface MyShop extends ShopProfile {
+  phone: string
+  email: string | null
+  identityNumber: string
+  status: ShopStatus
+}
+
+/** POST /identity/seller/register: mở shop. Thành công thì BE cấp luôn quyền SELLER */
+export interface RegisterShopBody {
+  name: string
+  /** Bỏ trống thì BE sinh từ tên (trùng thì thêm 4 ký tự) */
+  slug?: string
+  headline?: string
+  description?: string
+  logoUrl?: string
+  bannerUrl?: string
+  phone: string
+  email?: string
+  warehouseAddress: string
+  /** Số CCCD hoặc mã số thuế */
+  identityNumber: string
+}
+
+/** Kết quả POST /identity/seller/register (201) */
+export type RegisteredShop = Pick<MyShop, 'id' | 'sellerId' | 'name' | 'slug' | 'headline' | 'status' | 'reputationScore' | 'trustLevel' | 'createdAt'>
+
+/** PATCH /identity/seller/shop/me: chỉ các trường này sửa được (tên, slug, định danh thì không) */
+export type UpdateShopBody = Partial<Pick<RegisterShopBody, 'headline' | 'description' | 'logoUrl' | 'bannerUrl' | 'phone' | 'warehouseAddress'>>
+
+export type ShopProductSort = 'newest' | 'popular' | 'price_asc' | 'price_desc'
+
+/** GET /catalog/shops/:idOrSlug/products */
+export interface ShopProductQuery extends PageParams {
+  keyword?: string
+  categoryId?: string
+  minPrice?: number
+  maxPrice?: number
+  sort?: ShopProductSort
+}
+
+/** Một dòng CSV nhập không được (row = số dòng trong file, tính cả dòng tiêu đề) */
+export interface BulkImportError {
+  row: number
+  skuCode: string
+  reason: string
+}
+
+/** POST /catalog/seller/products/bulk (multipart, trường "file") */
+export interface BulkImportResult {
+  totalRows: number
+  importedCount: number
+  failedCount: number
+  errors: BulkImportError[]
+}
+
 // ---- Admin Dashboard (STORY-ADM-01) ----
 
 export interface AdminDashboardOverview {

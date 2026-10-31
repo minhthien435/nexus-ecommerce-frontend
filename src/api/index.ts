@@ -16,6 +16,9 @@ import * as paymentsReal from './payments.api'
 import * as sellerReal from './seller.api'
 import * as sellerInventoryReal from './sellerInventory.api'
 import * as sellerProductsReal from './sellerProducts.api'
+import * as productImportReal from './productImport.api'
+import * as sellerShopReal from './sellerShop.api'
+import * as shopsReal from './shops.api'
 import * as usersReal from './users.api'
 import { isApiError, isComingSoon } from './client/errors'
 import * as adminMock from './mock/admin.mock'
@@ -29,6 +32,9 @@ import * as paymentsMock from './mock/payments.mock'
 import * as sellerMock from './mock/seller.mock'
 import * as sellerInventoryMock from './mock/sellerInventory.mock'
 import * as sellerProductsMock from './mock/sellerProducts.mock'
+import * as productImportMock from './mock/productImport.mock'
+import * as sellerShopMock from './mock/sellerShop.mock'
+import * as shopsMock from './mock/shops.mock'
 import * as usersMock from './mock/users.mock'
 
 export const API_MODE = import.meta.env.VITE_API_MODE === 'real' ? 'real' : 'mock'
@@ -41,7 +47,16 @@ const pick = <M extends object, R extends Partial<M>>(mock: M, real: R): M => (i
 // Module Sprint 3 mà BE đang làm dở: chạy real nhưng BE chưa có route (404 "Cannot GET ...", isComingSoon) thì
 // CHỈ KHI CHẠY DEV lấy dữ liệu mẫu từ mock, để vẫn làm và test được giao diện. Trang hiện nhãn "Sample data"
 // (isSampleData). Bản build không bao giờ thay dữ liệu thật bằng dữ liệu mẫu. BE xong thì tự gọi BE, không phải sửa gì.
-type SampleModule = 'orders' | 'payments' | 'auctions' | 'seller' | 'sellerProducts' | 'sellerInventory'
+type SampleModule =
+  | 'orders'
+  | 'payments'
+  | 'auctions'
+  | 'seller'
+  | 'sellerProducts'
+  | 'sellerInventory'
+  | 'shops'
+  | 'sellerShop'
+  | 'productImport'
 const sampleModules = new Set<SampleModule>()
 export const isSampleData = (module: SampleModule) => sampleModules.has(module)
 
@@ -123,6 +138,10 @@ export const sellerApi = withSampleFallback('seller', sellerMock, sellerReal)
 // Seller Hub FE-302 (BE đã có) và FE-303 (BE chưa có: khi chạy dev hiện tồn kho mẫu)
 export const sellerProductsApi = withSampleFallback('sellerProducts', sellerProductsMock, sellerProductsReal)
 export const sellerInventoryApi = withSampleFallback('sellerInventory', sellerInventoryMock, sellerInventoryReal)
+// Kế hoạch Seller Shop (BE chưa có): trang shop công khai, mở shop / hồ sơ shop, nhập sản phẩm bằng CSV
+export const shopsApi = withSampleFallback('shops', shopsMock, shopsReal)
+export const sellerShopApi = withSampleFallback('sellerShop', sellerShopMock, sellerShopReal)
+export const productImportApi = withSampleFallback('productImport', productImportMock, productImportReal)
 const adminImpl = pick(adminMock, adminReal)
 export const adminApi = {
   ...adminImpl,
