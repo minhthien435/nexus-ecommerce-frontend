@@ -1,30 +1,33 @@
-// Thanh toán Stripe (Sprint 3.1: NEX-302, FE-305 dùng). Webhook do Stripe gọi thẳng BE, FE không gọi.
+// Thanh toán qua PayOS (NEX-302, BE 8ffdc1f). FE chỉ xin link thanh toán rồi chuyển người dùng sang PayOS.
+// PayOS báo kết quả cho BE qua webhook (FE không gọi); FE quay về thì hỏi BE trạng thái đơn. Không có key PayOS nào ở FE.
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
-export interface StripeIntent {
-  clientSecret: string
-  /** Số tiền BE tính từ đơn (không tin số FE gửi) */
+/** CreatePayosPaymentLinkDto của BE. Mỗi đơn 1 link: gọi lại khi link cũ còn hiệu lực thì BE trả lại link cũ */
+export interface PayosLinkBody {
+  orderId: string
+  /** Tuỳ chọn, tối đa 100 ký tự: cùng key thì BE trả lại đúng lần tạo trước */
+  idempotencyKey?: string
+}
+
+/** CreatePayosPaymentLinkResult của BE */
+export interface PayosPaymentLink {
+  paymentId: string
+  orderId: string
+  /** Mã số PayOS cấp cho lần trả này. PayOS gắn ?orderCode=… khi đưa người dùng quay về FE */
+  orderCode: number
+  paymentLinkId: string
+  /** Trang thanh toán của PayOS (quét VietQR / chuyển khoản) */
+  checkoutUrl: string
+  /** Chuỗi VietQR (không phải ảnh) */
+  qrCode: string
   amount: number
   currency: string
+  status: string
 }
 
-/**
- * BE (NEX-302) chỉ nhận { orderId }: mỗi đơn 1 PaymentIntent. Giỏ nhiều shop → nhiều đơn → trả từng đơn.
- * Gọi lại cho cùng đơn (F5 trang thanh toán) BE trả lại PaymentIntent cũ, không tạo thêm.
- */
-export interface StripeIntentBody {
-  orderId: string
-}
-
-interface RawStripeIntent {
-  clientSecret: string
-  amount: string | number
-  currency: string
-}
-
-// POST /commerce/payments/stripe/create-intent → clientSecret để mount khung thẻ Stripe Elements
-export async function createStripeIntent(body: StripeIntentBody): Promise<StripeIntent> {
-  const { data } = await http.post<RawStripeIntent>(ENDPOINTS.payments.stripeIntent, body)
-  return { clientSecret: data.clientSecret, amount: Number(data.amount), currency: data.currency }
+// POST /commerce/payments/payos/create-link → checkoutUrl để chuyển người dùng sang PayOS
+export async function createPayosLink(body: PayosLinkBody): Promise<PayosPaymentLink> {
+  const { data } = await http.post<PayosPaymentLink>(ENDPOINTS.payments.payosLink, body)
+  return data
 }

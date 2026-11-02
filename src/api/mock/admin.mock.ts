@@ -275,7 +275,7 @@ export async function getDashboardStats(): Promise<AdminDashboardStats> {
     },
     paymentBreakdown: [
       { method: 'COD', count: 98, totalAmount: '782000000' },
-      { method: 'STRIPE', count: 60, totalAmount: '472800000' },
+      { method: 'PAYOS', count: 60, totalAmount: '472800000' },
     ],
     categoryBreakdown: [
       { id: 'cat-1', name: 'Electronics & Computers', count: 18 },
@@ -324,7 +324,7 @@ export async function getDashboardStats(): Promise<AdminDashboardStats> {
         status: 'DELIVERED',
         total: '3450000',
         currency: 'VND',
-        paymentMethod: 'STRIPE',
+        paymentMethod: 'PAYOS',
         buyerName: 'Hải Nguyên Trần',
         buyerEmail: 'hainguyen1182005@gmail.com',
         createdAt: new Date().toISOString(),
@@ -346,7 +346,7 @@ export async function getDashboardStats(): Promise<AdminDashboardStats> {
         status: 'PAID',
         total: '45000000',
         currency: 'VND',
-        paymentMethod: 'STRIPE',
+        paymentMethod: 'PAYOS',
         buyerName: 'Công Thành',
         buyerEmail: 'nhocthanh1809@gmail.com',
         createdAt: new Date(Date.now() - 7200000).toISOString(),

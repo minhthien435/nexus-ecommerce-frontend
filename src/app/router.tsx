@@ -92,6 +92,7 @@ export const router = createBrowserRouter([
           { path: ROUTES.checkout, element: <CheckoutPage /> },
           { path: ROUTES.checkoutPayment, element: <PaymentPage /> },
           { path: ROUTES.checkoutResult, element: <PaymentResultPage /> },
+          { path: ROUTES.checkoutPaymentResult, element: <PaymentResultPage /> },
         ],
       },
       ...PROTECTED_GROUPS.map(({ roles, paths }) => ({
