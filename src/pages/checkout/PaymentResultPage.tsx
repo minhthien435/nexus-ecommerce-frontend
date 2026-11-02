@@ -13,9 +13,9 @@ import { orderIdOfPayosCode } from '@/utils/payosReturn'
 
 type ResultStatus = 'SUCCESS' | 'FAILED' | 'PENDING'
 
-// PayOS báo "PAID" ngay khi đưa người dùng quay về, nhưng đơn chỉ thành PAID khi webhook tới BE: hỏi lại vài lần
-const POLL_INTERVAL_MS = 3000
-const MAX_POLLS = 5
+// PayOS báo "PAID" ngay khi đưa người dùng quay về, nhưng đơn chỉ thành PAID khi webhook tới BE (có lúc trễ vài phút).
+// Hỏi lại BE giãn dần, tổng khoảng 2 phút; hết lượt thì người mua tự bấm "Refresh status"
+const POLL_DELAYS_MS = [3000, 3000, 5000, 5000, 10_000, 10_000, 15_000, 15_000, 20_000, 30_000]
 
 /** Trạng thái thật lấy từ đơn trên BE. URL của PayOS chỉ để biết người mua đã bấm huỷ trên trang PayOS */
 function resultOf(order: Order, payosCancelled: boolean): ResultStatus {
@@ -49,16 +49,23 @@ export default function PaymentResultPage() {
     effectiveStatus = 'PENDING'
   }
 
-  const shouldPoll = effectiveStatus === 'PENDING' && !!order && isPayosReturn && polls < MAX_POLLS
+  const shouldPoll = effectiveStatus === 'PENDING' && !!order && isPayosReturn && polls < POLL_DELAYS_MS.length
+  const stillWaiting = effectiveStatus === 'PENDING' && !!order && isPayosReturn && !shouldPoll
   const { reload } = orderQuery
   useEffect(() => {
     if (!shouldPoll || orderQuery.loading) return undefined
     const timer = setTimeout(() => {
       setPolls((n) => n + 1)
       reload()
-    }, POLL_INTERVAL_MS)
+    }, POLL_DELAYS_MS[polls])
     return () => clearTimeout(timer)
-  }, [shouldPoll, orderQuery.loading, reload])
+  }, [shouldPoll, orderQuery.loading, reload, polls])
+
+  // Hỏi lại ngay và bắt đầu lại lượt chờ
+  const refreshStatus = () => {
+    setPolls(0)
+    reload()
+  }
 
   const paymentMethod = order?.paymentMethod ?? (searchParams.get('paymentMethod') === 'COD' ? 'COD' : 'PAYOS')
   const isCOD = paymentMethod === 'COD'
@@ -202,6 +209,24 @@ export default function PaymentResultPage() {
                 : 'Open My orders to see whether the payment went through.'}
             </p>
 
+            {shouldPoll && (
+              <p role="status" className="m-0 flex items-center justify-center gap-1.5 text-xs text-text-secondary">
+                <Icon name="autorenew" className="text-[16px] animate-spin" />
+                Checking with the bank…
+              </p>
+            )}
+
+            {/* Hết lượt tự hỏi: dặn không chuyển lần 2 (webhook có thể tới trễ) */}
+            {stillWaiting && (
+              <div role="status" className="p-3.5 rounded bg-amber-500/10 border border-amber-500/30 text-xs text-ink text-left space-y-1">
+                <p className="m-0 font-semibold">It is taking longer than usual.</p>
+                <p className="m-0 leading-relaxed">
+                  If you have already transferred the money, please do not pay again. The bank confirmation can take a few minutes. Your order
+                  number is <strong className="tabular-nums">{order?.orderCode}</strong>; contact support with it if the order is still pending later.
+                </p>
+              </div>
+            )}
+
             <div className="pt-4 flex justify-center gap-3">
               {canRetry && !isPayosReturn && (
                 <Link to={`${ROUTES.checkoutPayment}?orderId=${encodeURIComponent(orderId)}`}>
@@ -209,6 +234,12 @@ export default function PaymentResultPage() {
                     Go to Payment
                   </Button>
                 </Link>
+              )}
+              {stillWaiting && (
+                <Button variant="secondary" className="px-6 py-2.5 text-xs font-semibold" disabled={orderQuery.loading} onClick={refreshStatus}>
+                  <Icon name="autorenew" className="text-[16px]" />
+                  Refresh status
+                </Button>
               )}
               <Link to={orderId ? ROUTES.account.order(orderId) : ROUTES.account.orders}>
                 <Button className="px-6 py-2.5 bg-brand hover:bg-brand/90 text-white font-semibold text-xs tracking-wide uppercase">
