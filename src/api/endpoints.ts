@@ -31,8 +31,8 @@ export const ENDPOINTS = {
 
   cart: {
     root: '/commerce/cart',
+    // POST thêm món; PATCH { skuId, quantity } đổi số lượng, quantity 0 là xoá món (BE 4de7217)
     items: '/commerce/cart/items',
-    item: (skuId: string) => `/commerce/cart/items/${skuId}`,
   },
 
   // Sprint 3.1 (kế hoạch BE 23/10, mục 4.1)

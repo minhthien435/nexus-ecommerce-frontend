@@ -439,6 +439,8 @@ export interface AddToCartBody {
 }
 
 export interface UpdateCartItemBody {
+  skuId: string
+  /** 0 = xoá món khỏi giỏ */
   quantity: number
 }
 
