@@ -48,7 +48,7 @@ export default function CheckoutPage() {
     const available = cart.items.filter((item) => !item.isOutOfStock && !item.isReserved)
     if (!selectedItemIds) return available
     const selectedSet = new Set(selectedItemIds)
-    return available.filter((item) => selectedSet.has(item.id ?? item.skuId))
+    return available.filter((item) => selectedSet.has(item.id ?? item.skuId) || selectedSet.has(item.skuId))
   }, [cart.items, selectedItemIds])
 
   // Calculations. BE chưa tính phí ship (0₫) và chưa có voucher

@@ -54,11 +54,18 @@ export default function AdminUsersPage() {
   const result = useAsync(() => adminApi.listUsers(query), [JSON.stringify(query)])
   const hasFilters = Boolean(query.search || query.status || query.role)
 
-  // Sau khi khoá / đổi role: sửa đúng dòng đó, khỏi GET lại cả danh sách. Tải lại khi đã xoá user,
-  // hoặc khi đang lọc theo trạng thái / role (dòng có thể không còn thuộc bộ lọc nữa).
+  // Sau khi khoá / đổi role / xoá: chỉ dùng kết quả của request đó, không GET lại danh sách.
+  // user = null là vừa xoá; user không còn khớp bộ lọc trạng thái / role thì bỏ dòng khỏi trang, giảm tổng
   const applyChange = (user: AdminUser | null) => {
-    if (!user || query.status || query.role) return result.reload()
-    result.setData((page) => page && { ...page, items: page.items.map((u) => (u.id === user.id ? { ...u, ...user } : u)) })
+    const id = user?.id ?? openId
+    const leaves = !user || (query.status && user.status !== query.status) || (query.role && !user.roles.includes(query.role))
+    result.setData((page) => {
+      if (!page) return page
+      if (!leaves) return { ...page, items: page.items.map((u) => (u.id === id ? { ...u, ...user } : u)) }
+      const totalItems = Math.max(0, page.meta.totalItems - 1)
+      const totalPages = Math.max(1, Math.ceil(totalItems / page.meta.limit))
+      return { items: page.items.filter((u) => u.id !== id), meta: { ...page.meta, totalItems, totalPages, hasNextPage: page.meta.page < totalPages } }
+    })
   }
 
   const update = (patch: Record<string, string | undefined>) =>

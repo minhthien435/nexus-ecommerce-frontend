@@ -293,6 +293,8 @@ export default function StripePaymentForm({
           stripe={stripePromise}
           options={{
             clientSecret,
+            // Khung thẻ cùng ngôn ngữ với giao diện (không theo ngôn ngữ trình duyệt)
+            locale: 'en',
             appearance: {
               theme: 'stripe',
               variables: {

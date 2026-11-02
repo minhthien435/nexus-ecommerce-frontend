@@ -9,8 +9,8 @@ interface CheckoutStepsProps {
   currentStep: CheckoutStep
   /** Bước hiện tại cũng đã xong (trang kết quả khi đặt / trả thành công): hiện dấu tick thay cho số */
   complete?: boolean
-  /** Nút quay lại bên trái thanh tiến trình, ví dụ Checkout → giỏ hàng */
-  back?: { to: string; label: string }
+  /** Nút quay lại phía trên thanh tiến trình: link (Checkout → giỏ hàng) hoặc nút bấm (Payment → mở khung xem lại đơn) */
+  back?: { label: string } & ({ to: string } | { onClick: () => void })
 }
 
 // Số bước nằm trong vòng tròn, nhãn không ghi số nữa (tránh "4  4. Confirmation")
@@ -32,6 +32,7 @@ const BACK_LINKS: Partial<Record<CheckoutStep, string>> = {
 }
 
 const STEP_BODY = 'relative z-10 flex flex-col items-center gap-1.5'
+const BACK_CLASS = 'mb-3 inline-flex items-center gap-0.5 text-xs font-semibold text-text-secondary hover:text-action transition-colors'
 
 // Mỗi bước 1 cột bằng nhau, nhãn dưới vòng tròn: các đoạn nối luôn dài bằng nhau dù nhãn dài ngắn khác nhau
 export default function CheckoutSteps({ currentStep, complete = false, back }: CheckoutStepsProps) {
@@ -39,15 +40,18 @@ export default function CheckoutSteps({ currentStep, complete = false, back }: C
 
   return (
     <nav aria-label="Checkout progress" className="mb-6">
-      {back && (
-        <Link
-          to={back.to}
-          className="mb-3 inline-flex items-center gap-0.5 text-xs font-semibold text-text-secondary hover:text-action transition-colors"
-        >
-          <Icon name="chevron_left" className="text-[18px]" />
-          {back.label}
-        </Link>
-      )}
+      {back &&
+        ('to' in back ? (
+          <Link to={back.to} className={BACK_CLASS}>
+            <Icon name="chevron_left" className="text-[18px]" />
+            {back.label}
+          </Link>
+        ) : (
+          <button type="button" onClick={back.onClick} className={cn(BACK_CLASS, 'cursor-pointer border-0 bg-transparent p-0')}>
+            <Icon name="chevron_left" className="text-[18px]" />
+            {back.label}
+          </button>
+        ))}
       <ol className="m-0 grid max-w-3xl list-none grid-cols-4 p-0 mx-auto">
         {STEPS.map((step, index) => {
           const isCompleted = index < current || (index === current && complete)

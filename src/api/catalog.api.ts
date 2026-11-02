@@ -94,6 +94,8 @@ function toProduct(raw: RawProduct): Product {
   const primary = images.find((img) => typeof img !== 'string' && img.isPrimary) ?? images[0]
   // NEX-202 AC-2: giá sản phẩm là giá SKU thấp nhất (đọc minimumPrice từ BE nếu có)
   const price = Number(raw.price ?? raw.minimumPrice ?? raw.minPrice ?? (skus.length ? Math.min(...skus.map((s) => s.price)) : 0))
+  // Danh sách: BE trả minimumPrice null (và defaultSkuId null) khi không SKU nào còn bán: hết hàng, không hiện giá 0₫
+  const noSellableSku = raw.minimumPrice === null && raw.price == null && !skus.length
   const originalPrice = raw.originalPrice != null ? Number(raw.originalPrice) : null
   return {
     id: raw.id ?? '',
@@ -109,8 +111,9 @@ function toProduct(raw: RawProduct): Product {
     rating: raw.rating ?? 0,
     reviewCount: raw.reviewCount ?? 0,
     soldCount: raw.soldCount ?? 0,
-    availableQuantity:
-      raw.availableQuantity ?? (skus.length ? skus.reduce((sum, s) => sum + s.availableQuantity, 0) : UNKNOWN_STOCK),
+    availableQuantity: noSellableSku
+      ? 0
+      : (raw.availableQuantity ?? (skus.length ? skus.reduce((sum, s) => sum + s.availableQuantity, 0) : UNKNOWN_STOCK)),
     freeShipping: raw.freeShipping ?? false,
     categoryId: raw.categoryId ?? '',
     // BE trả sẵn { id, name, slug } (cả danh sách lẫn chi tiết): breadcrumb và bộ lọc đọc tên từ đây, khỏi gọi /categories
@@ -123,7 +126,7 @@ function toProduct(raw: RawProduct): Product {
     isDeal: raw.isDeal ?? false,
     isNew: raw.isNew ?? false,
     dealSoldPercent: raw.dealSoldPercent ?? null,
-    status: raw.status ?? 'ACTIVE',
+    status: noSellableSku ? 'OUT_OF_STOCK' : (raw.status ?? 'ACTIVE'),
     createdAt: raw.createdAt ?? '',
   }
 }

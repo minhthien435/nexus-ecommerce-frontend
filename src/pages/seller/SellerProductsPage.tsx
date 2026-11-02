@@ -71,13 +71,25 @@ export default function SellerProductsPage() {
     update({ search: String(new FormData(event.currentTarget).get('search') ?? '').trim() || undefined })
   }
 
-  // Bật / ẩn ngay trên bảng: sửa đúng dòng đó. Đang lọc theo trạng thái thì dòng rời tab, tải lại trang
+  // Mỗi thao tác chỉ 1 request: dùng kết quả BE trả về để sửa bảng, không tải lại danh sách.
+  // Bỏ 1 dòng (xoá, hoặc đổi trạng thái khi đang lọc theo tab) và giảm tổng; trang trống thì lùi 1 trang
+  const dropRow = (id: string) => {
+    result.setData((page) => {
+      if (!page) return page
+      const totalItems = Math.max(0, page.meta.totalItems - 1)
+      const totalPages = Math.max(1, Math.ceil(totalItems / page.meta.limit))
+      return { items: page.items.filter((p) => p.id !== id), meta: { ...page.meta, totalItems, totalPages, hasNextPage: page.meta.page < totalPages } }
+    })
+    if (data && data.items.length === 1 && query.page && query.page > 1) update({ page: query.page > 2 ? String(query.page - 1) : undefined })
+  }
+
+  // Bật / ẩn ngay trên bảng: sửa đúng dòng đó. Đang lọc theo trạng thái thì dòng rời tab
   const toggleStatus = async (product: SellerProduct) => {
     const next: SellerProductStatus = product.status === 'ACTIVE' ? 'HIDDEN' : 'ACTIVE'
     setBusyId(product.id)
     try {
       const updated = await sellerProductsApi.setProductStatus(product.id, next)
-      if (query.status) result.reload()
+      if (query.status && updated.status !== query.status) dropRow(updated.id)
       else result.setData((page) => page && { ...page, items: page.items.map((p) => (p.id === updated.id ? updated : p)) })
       showToast({ type: 'success', title: next === 'ACTIVE' ? 'Product is live' : 'Product hidden', message: product.name })
     } catch (e) {
@@ -100,10 +112,7 @@ export default function SellerProductsPage() {
     try {
       await sellerProductsApi.deleteProduct(deleting.id)
       showToast({ type: 'success', title: 'Product deleted', message: deleting.name })
-      // Bỏ dòng đó ngay (trong lúc tải lại, dòng cũ không còn bấm xoá lần 2 được), rồi tải lại để bù dòng cho trang
-      const removedId = deleting.id
-      result.setData((page) => page && { ...page, items: page.items.filter((p) => p.id !== removedId) })
-      result.reload()
+      dropRow(deleting.id)
     } catch (e) {
       showToast({ type: 'error', title: 'Could not delete the product', message: toApiError(e).message })
       throw e

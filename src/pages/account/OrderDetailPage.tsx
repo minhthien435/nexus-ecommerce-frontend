@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { isApiError, isSampleData, ordersApi, toApiError } from '@/api'
-import { loadLocations } from '@/api/locations'
 import Breadcrumb from '@/components/common/Breadcrumb'
 import ConfirmDialog from '@/components/common/ConfirmDialog'
 import EmptyState from '@/components/common/EmptyState'
@@ -9,6 +8,7 @@ import Icon from '@/components/common/Icon'
 import SampleDataNote from '@/components/common/SampleDataNote'
 import { SectionError } from '@/components/common/Section'
 import { OrderItemRow, OrderStatusPill, PaymentHoldBanner, PayNowButton } from '@/components/orders/OrderParts'
+import { useShippingAddressText } from '@/hooks/useShippingAddressText'
 import { Button } from '@/components/ui/button'
 import { formatOrderDate, ORDER_FLOW } from '@/constants/orders'
 import { ROUTES } from '@/constants/routes'
@@ -253,19 +253,7 @@ function PriceCard({ order }: { order: Order }) {
 
 function DeliveryCard({ order }: { order: Order }) {
   const address = order.shippingAddress
-  // BE chỉ lưu mã tỉnh / quận / phường: ghép tên bằng file tĩnh vn-locations.json (tải 1 lần, dùng chung với sổ địa chỉ).
-  // Chưa tải xong hoặc lỗi thì vẫn hiện số nhà / đường.
-  const hasCodes = Boolean(address?.provinceCode && address.districtCode && address.wardCode)
-  const locations = useAsync(() => (hasCodes ? loadLocations() : Promise.resolve(null)), [hasCodes])
-  const fullAddress =
-    address && hasCodes && locations.data
-      ? locations.data.format({
-          addressLine: address.fullAddress,
-          provinceCode: address.provinceCode!,
-          districtCode: address.districtCode!,
-          wardCode: address.wardCode!,
-        })
-      : address?.fullAddress
+  const fullAddress = useShippingAddressText(address)
   return (
     <section aria-labelledby="delivery-title" className={cn(CARD, 'p-4 sm:p-6')}>
       <h2 id="delivery-title" className="m-0 flex items-center gap-2 text-base font-semibold">
