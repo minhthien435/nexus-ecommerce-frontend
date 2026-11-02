@@ -23,13 +23,27 @@ export async function getShopProducts(
   const shop = findShop(idOrSlug)
   if (!shop) throw notFound()
   const q = keyword?.trim().toLowerCase()
-  const list = productsOfShop(shop).filter(
-    (p) =>
-      (!q || p.name.toLowerCase().includes(q)) &&
-      (!categoryId || p.categoryId === categoryId) &&
-      (minPrice == null || p.price >= minPrice) &&
-      (maxPrice == null || p.price <= maxPrice),
-  )
+  const list = productsOfShop(shop)
+    .map((p, idx) => {
+      // Mock 1 sản phẩm có availableQuantity = 0 để người dùng test trực tiếp trạng thái Hết hàng
+      const isOutOfStockMock = idx === 1
+      const availableQuantity = isOutOfStockMock ? 0 : (p.availableQuantity || 99)
+      return {
+        ...p,
+        // Không hiện số sao cho sản phẩm trong shop
+        rating: 0,
+        reviewCount: 0,
+        availableQuantity,
+        status: isOutOfStockMock ? ('OUT_OF_STOCK' as const) : p.status,
+      }
+    })
+    .filter(
+      (p) =>
+        (!q || p.name.toLowerCase().includes(q)) &&
+        (!categoryId || p.categoryId === categoryId) &&
+        (minPrice == null || p.price >= minPrice) &&
+        (maxPrice == null || p.price <= maxPrice),
+    )
   const sorted = [...list].sort((a, b) =>
     sort === 'price_asc' ? a.price - b.price : sort === 'price_desc' ? b.price - a.price : sort === 'popular' ? b.soldCount - a.soldCount : b.createdAt.localeCompare(a.createdAt),
   )

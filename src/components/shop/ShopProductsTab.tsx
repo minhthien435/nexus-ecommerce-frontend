@@ -261,7 +261,7 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
         <>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4">
             {items.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard key={product.id} product={product} showRating={false} />
             ))}
           </div>
 

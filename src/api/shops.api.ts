@@ -18,11 +18,36 @@ interface RawShopProduct {
   price: number | string | null
   originalPrice?: number | string | null
   thumbnail?: string | null
+  imageUrl?: string | null
+  skuId?: string | null
+  skuCode?: string | null
+  categoryName?: string | null
   status?: Product['status']
   rating?: number | string | null
+  reviewCount?: number | null
   soldCount?: number | null
+  availableQuantity?: number | string | null
+  available_quantity?: number | string | null
+  stock?: number | string | null
   categoryId?: string
   createdAt?: string
+}
+
+interface RawShopAuction {
+  id: string
+  productId?: string
+  skuId?: string
+  title?: string
+  startPrice: number | string
+  currentPrice: number | string
+  bidIncrement?: number | string
+  currency?: string
+  startsAt?: string
+  endsAt?: string
+  productSlug?: string
+  imageUrl?: string
+  bidCount?: number
+  status?: string
 }
 
 interface RawPage<T> {
@@ -50,29 +75,70 @@ const toShop = (raw: RawShop): ShopProfile => ({
 const toShopProduct = (raw: RawShopProduct): Product => {
   const price = Number(raw.price ?? 0)
   const originalPrice = raw.originalPrice != null ? Number(raw.originalPrice) : null
+  const rawQty = raw.availableQuantity ?? raw.available_quantity ?? raw.stock
+  const availableQuantity =
+    rawQty != null
+      ? Number(rawQty)
+      : raw.status === 'OUT_OF_STOCK' || price <= 0
+        ? 0
+        : 99
+  const isSoldOut = availableQuantity <= 0 || raw.status === 'OUT_OF_STOCK' || price <= 0
+
   return {
     id: raw.id,
     slug: raw.slug,
     name: raw.name,
     brand: raw.brand ?? null,
-    imageUrl: raw.thumbnail ?? '',
+    imageUrl: raw.imageUrl ?? raw.thumbnail ?? '',
     price,
     originalPrice,
     discountPercent: originalPrice && originalPrice > price ? Math.round((1 - price / originalPrice) * 100) : 0,
-    rating: Number(raw.rating ?? 0),
+    // Không hiện số sao cho sản phẩm trong shop
+    rating: 0,
     reviewCount: 0,
-    soldCount: raw.soldCount ?? 0,
-    // Hợp đồng chưa có tồn kho: không có giá thì coi như hết hàng (giống danh sách sản phẩm)
-    availableQuantity: price > 0 ? 99 : 0,
+    soldCount: Number(raw.soldCount ?? 0),
+    availableQuantity: isSoldOut ? 0 : availableQuantity,
     freeShipping: false,
     categoryId: raw.categoryId ?? '',
+    category: raw.categoryName && raw.categoryId ? { id: raw.categoryId, name: raw.categoryName, slug: '' } : null,
+    defaultSkuId: raw.skuId ?? null,
     seller: { id: '', shopName: '', trustLevel: 'STANDARD', reputationScore: 0 },
     isFeatured: false,
     isDeal: false,
     isNew: false,
     dealSoldPercent: null,
-    status: price > 0 ? (raw.status ?? 'ACTIVE') : 'OUT_OF_STOCK',
+    status: isSoldOut ? 'OUT_OF_STOCK' : (raw.status ?? 'ACTIVE'),
     createdAt: raw.createdAt ?? '',
+  }
+}
+
+const toShopAuction = (raw: RawShopAuction | Auction): Auction => {
+  if ('seller' in raw && 'bidStep' in raw) return raw as Auction
+  const r = raw as RawShopAuction
+  const startPrice = Number(r.startPrice ?? 0)
+  const currentPrice = Number(r.currentPrice ?? startPrice)
+  const bidStep = Number(r.bidIncrement ?? 10000)
+  return {
+    id: r.id,
+    status: (r.status as Auction['status']) ?? 'LIVE',
+    product: {
+      name: r.title ?? 'Auction Item',
+      slug: r.productSlug ?? '',
+      imageUrl: r.imageUrl ?? '',
+      categoryId: '',
+    },
+    seller: { id: '', shopName: '', trustLevel: 'STANDARD', reputationScore: 0 },
+    startPrice,
+    currentPrice,
+    bidStep,
+    minNextBid: currentPrice + bidStep,
+    bidCount: r.bidCount ?? 0,
+    bidderCount: 0,
+    highestBidderId: null,
+    highestBidderMasked: null,
+    isSpotlight: false,
+    startTime: r.startsAt ?? null,
+    endTime: r.endsAt ?? new Date().toISOString(),
   }
 }
 
@@ -93,6 +159,7 @@ export async function getShopProducts(idOrSlug: string, { page = 1, limit = 20, 
 
 // GET /catalog/shops/:idOrSlug/auctions: phiên đấu giá đang mở do shop tổ chức (công khai)
 export async function getShopAuctions(idOrSlug: string): Promise<Auction[]> {
-  const { data } = await http.get<Auction[] | RawPage<Auction>>(ENDPOINTS.shops.auctions(idOrSlug), { auth: false })
-  return Array.isArray(data) ? data : data.items
+  const { data } = await http.get<RawShopAuction[] | RawPage<RawShopAuction>>(ENDPOINTS.shops.auctions(idOrSlug), { auth: false })
+  const items = Array.isArray(data) ? data : (data?.items ?? [])
+  return items.map(toShopAuction)
 }
