@@ -113,10 +113,15 @@ export default function AdminDashboardPage() {
 
   // Payment Breakdown metrics
   const codStats = paymentBreakdown.find((p) => p.method?.toUpperCase() === 'COD') || { count: 0, totalAmount: '0' }
-  const stripeStats = paymentBreakdown.find((p) => p.method?.toUpperCase() === 'STRIPE') || { count: 0, totalAmount: '0' }
-  const totalPaymentCount = (codStats.count || 0) + (stripeStats.count || 0)
+  // Trả trực tuyến = mọi cách không phải COD (PAYOS, và STRIPE của các đơn đặt trước khi đổi sang PayOS)
+  const onlineRows = paymentBreakdown.filter((p) => p.method?.toUpperCase() !== 'COD')
+  const onlineStats = {
+    count: onlineRows.reduce((sum, p) => sum + (p.count || 0), 0),
+    totalAmount: String(onlineRows.reduce((sum, p) => sum + Number(p.totalAmount || 0), 0)),
+  }
+  const totalPaymentCount = (codStats.count || 0) + onlineStats.count
   const codPct = totalPaymentCount > 0 ? Math.round(((codStats.count || 0) / totalPaymentCount) * 100) : 50
-  const stripePct = totalPaymentCount > 0 ? 100 - codPct : 50
+  const onlinePct = totalPaymentCount > 0 ? 100 - codPct : 50
 
   // Category breakdown top
   const maxCategoryCount = Math.max(...categoryBreakdown.map((c) => c.count), 1)
@@ -235,7 +240,7 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* KPI 4: Payment Breakdown (COD vs Stripe) */}
+        {/* KPI 4: Payment Breakdown (COD vs trả trực tuyến) */}
         <div className="relative overflow-hidden rounded-xl border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">Payment Share</span>
@@ -251,18 +256,18 @@ export default function AdminDashboardPage() {
               </span>
               <span className="flex items-center gap-1.5 text-purple-600">
                 <span className="size-2 rounded-full bg-purple-500" />
-                Stripe: {stripePct}% ({stripeStats.count})
+                Online: {onlinePct}% ({onlineStats.count})
               </span>
             </div>
 
             {/* Split Progress Bar */}
             <div className="mt-2 flex h-2 w-full rounded-full overflow-hidden bg-line">
               <div style={{ width: `${codPct}%` }} className="bg-emerald-500" title={`COD: ${codPct}%`} />
-              <div style={{ width: `${stripePct}%` }} className="bg-purple-500" title={`Stripe: ${stripePct}%`} />
+              <div style={{ width: `${onlinePct}%` }} className="bg-purple-500" title={`Online: ${onlinePct}%`} />
             </div>
 
             <p className="mt-2 text-[11px] text-muted truncate">
-              COD: {formatMoney(Number(codStats.totalAmount || 0))} · Stripe: {formatMoney(Number(stripeStats.totalAmount || 0))}
+              COD: {formatMoney(Number(codStats.totalAmount || 0))} · Online: {formatMoney(Number(onlineStats.totalAmount || 0))}
             </p>
           </div>
         </div>
@@ -404,7 +409,7 @@ export default function AdminDashboardPage() {
                           <span className="text-[11px] text-muted truncate block">{ord.buyerEmail || '—'}</span>
                         </td>
                         <td className="py-2.5">
-                          <span className={cn('inline-flex rounded px-1.5 py-0.5 text-[10px] font-bold uppercase', ord.paymentMethod === 'STRIPE' ? 'bg-purple-100 text-purple-700' : 'bg-emerald-100 text-emerald-700')}>
+                          <span className={cn('inline-flex rounded px-1.5 py-0.5 text-[10px] font-bold uppercase', ord.paymentMethod !== 'COD' ? 'bg-purple-100 text-purple-700' : 'bg-emerald-100 text-emerald-700')}>
                             {ord.paymentMethod}
                           </span>
                         </td>

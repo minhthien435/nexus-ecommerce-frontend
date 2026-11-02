@@ -44,7 +44,7 @@ export const ENDPOINTS = {
   },
 
   payments: {
-    stripeIntent: '/commerce/payments/stripe/create-intent',
+    payosLink: '/commerce/payments/payos/create-link',
   },
 
   // Seller Hub: sản phẩm của chính Seller (NEX-203, BE 7d846ad). SKU sửa riêng qua catalog/skus

@@ -11,6 +11,7 @@ import { OrderItemRow, OrderStatusPill, PaymentHoldBanner, PayNowButton } from '
 import { useShippingAddressText } from '@/hooks/useShippingAddressText'
 import { Button } from '@/components/ui/button'
 import { formatOrderDate, ORDER_FLOW } from '@/constants/orders'
+import { PAYMENT_METHOD_LABELS } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
@@ -122,7 +123,7 @@ function OrderHeader({ order, onCancel }: { order: Order; onCancel: () => void }
             Placed <span className="text-ink">{formatOrderDate(order.createdAt)}</span>
             {order.paymentMethod && (
               <>
-                {' · '}Payment <span className="text-ink">{order.paymentMethod === 'COD' ? 'Cash on delivery' : 'Card (Stripe)'}</span>
+                {' · '}Payment <span className="text-ink">{PAYMENT_METHOD_LABELS[order.paymentMethod]}</span>
               </>
             )}
           </p>

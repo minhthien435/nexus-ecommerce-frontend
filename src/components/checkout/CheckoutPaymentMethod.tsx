@@ -4,8 +4,6 @@ import type { PaymentMethod } from '@/types'
 interface CheckoutPaymentMethodProps {
   selectedMethod: PaymentMethod
   onChangeMethod: (method: PaymentMethod) => void
-  /** Có lý do thì khoá lựa chọn thẻ và hiện lý do (ví dụ đơn dưới mức tối thiểu của Stripe) */
-  cardDisabledReason?: string | null
 }
 
 interface PaymentOption {
@@ -18,10 +16,10 @@ interface PaymentOption {
 
 const PAYMENT_OPTIONS: readonly PaymentOption[] = [
   {
-    id: 'STRIPE',
-    title: 'International Credit / Debit Card (Stripe)',
-    description: 'Pay securely with Visa, Mastercard, JCB via Stripe 256-bit Escrow.',
-    iconName: 'credit_card',
+    id: 'PAYOS',
+    title: 'Bank transfer / VietQR (PayOS)',
+    description: 'Scan a VietQR code or transfer from any Vietnamese banking app on the secure PayOS page.',
+    iconName: 'qr_code_2',
     badgeText: 'Recommended',
   },
   {
@@ -32,11 +30,7 @@ const PAYMENT_OPTIONS: readonly PaymentOption[] = [
   },
 ] as const
 
-export default function CheckoutPaymentMethod({
-  selectedMethod,
-  onChangeMethod,
-  cardDisabledReason,
-}: CheckoutPaymentMethodProps) {
+export default function CheckoutPaymentMethod({ selectedMethod, onChangeMethod }: CheckoutPaymentMethodProps) {
   return (
     <section className="rounded border border-line bg-surface p-4 sm:p-5 shadow-2xs space-y-4">
       <div className="flex items-center justify-between pb-3 border-b border-line">
@@ -49,24 +43,19 @@ export default function CheckoutPaymentMethod({
 
         <div className="flex items-center gap-1 text-xs text-text-secondary">
           <Icon name="lock" className="text-[14px] text-success" />
-          <span>PCI-DSS Level 1 Encrypted</span>
+          <span>Secure payment</span>
         </div>
       </div>
 
       <div className="space-y-3">
         {PAYMENT_OPTIONS.map((option) => {
           const isSelected = selectedMethod === option.id
-          const disabledReason = option.id === 'STRIPE' ? cardDisabledReason : null
 
           return (
             <label
               key={option.id}
-              className={`flex items-start gap-3.5 p-3.5 sm:p-4 rounded border transition-all ${
-                disabledReason
-                  ? 'cursor-not-allowed border-line bg-surface-container-low opacity-70'
-                  : isSelected
-                    ? 'cursor-pointer border-brand bg-brand/5 ring-1 ring-brand'
-                    : 'cursor-pointer border-line hover:border-text-secondary/50 bg-surface'
+              className={`flex items-start gap-3.5 p-3.5 sm:p-4 rounded border transition-all cursor-pointer ${
+                isSelected ? 'border-brand bg-brand/5 ring-1 ring-brand' : 'border-line hover:border-text-secondary/50 bg-surface'
               }`}
             >
               <input
@@ -74,9 +63,8 @@ export default function CheckoutPaymentMethod({
                 name="paymentMethod"
                 value={option.id}
                 checked={isSelected}
-                disabled={Boolean(disabledReason)}
                 onChange={() => onChangeMethod(option.id)}
-                className="mt-1 text-brand focus:ring-brand cursor-pointer disabled:cursor-not-allowed"
+                className="mt-1 text-brand focus:ring-brand cursor-pointer"
               />
 
               <div className="flex-1 space-y-1">
@@ -93,23 +81,11 @@ export default function CheckoutPaymentMethod({
                 <p className="text-xs text-text-secondary leading-relaxed">
                   {option.description}
                 </p>
-                {disabledReason && (
-                  <p className="m-0 flex items-center gap-1 text-xs font-medium text-amber-on-white">
-                    <Icon name="info" className="text-[14px]" />
-                    {disabledReason}
+                {option.id === 'PAYOS' && isSelected && (
+                  <p className="m-0 pt-1 flex items-center gap-1 text-[11px] text-text-secondary">
+                    <Icon name="open_in_new" className="text-[13px]" />
+                    After you place the order, you go to PayOS to pay, then come back to Nexus.
                   </p>
-                )}
-
-                {option.id === 'STRIPE' && isSelected && (
-                  <div className="pt-2 flex items-center gap-3 text-xs text-text-secondary">
-                    <span className="tabular-nums bg-surface-container px-2 py-0.5 rounded text-[11px] border border-line">
-                      Card Test: 4242 •••• •••• 4242
-                    </span>
-                    <span className="text-[11px] text-success flex items-center gap-1 font-medium">
-                      <Icon name="verified_user" className="text-[13px]" />
-                      Nexus Escrow Hold Guarantee
-                    </span>
-                  </div>
                 )}
               </div>
 

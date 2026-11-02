@@ -1,7 +1,7 @@
 import Icon from '@/components/common/Icon'
 
-// Đối tác thanh toán và vận chuyển theo SRS (Stripe, GHN, GHTK) và footer Stitch (VNPay, MoMo, VietQR)
-const PARTNERS = ['VNPay', 'MoMo', 'VietQR', 'Stripe', 'GHN Express', 'GHTK']
+// Đối tác thanh toán và vận chuyển: PayOS (cổng thanh toán của Nexus, thay Stripe), GHN, GHTK và footer Stitch (VNPay, MoMo, VietQR)
+const PARTNERS = ['VNPay', 'MoMo', 'VietQR', 'PayOS', 'GHN Express', 'GHTK']
 
 export default function PartnersStrip() {
   return (
