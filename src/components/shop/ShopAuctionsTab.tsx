@@ -4,14 +4,37 @@ import AuctionCard from '@/components/auction/AuctionCard'
 import EmptyState from '@/components/common/EmptyState'
 import Icon from '@/components/common/Icon'
 import NexusLoader from '@/components/common/NexusLoader'
-import type { ShopProfile } from '@/types'
+import type { Auction, ShopAuction, ShopProfile } from '@/types'
 
 interface ShopAuctionsTabProps {
   shop: ShopProfile
 }
 
+const toCardAuction = (sa: ShopAuction): Auction => ({
+  id: sa.id,
+  status: 'LIVE',
+  product: {
+    name: sa.title,
+    slug: sa.productSlug,
+    imageUrl: sa.imageUrl || '',
+    categoryId: '',
+  },
+  seller: { id: '', shopName: '', trustLevel: 'STANDARD', reputationScore: 0 },
+  startPrice: sa.startPrice,
+  currentPrice: sa.currentPrice,
+  bidStep: sa.bidIncrement,
+  minNextBid: sa.currentPrice + sa.bidIncrement,
+  bidCount: 0,
+  bidderCount: 0,
+  highestBidderId: null,
+  highestBidderMasked: null,
+  isSpotlight: false,
+  startTime: sa.startsAt,
+  endTime: sa.endsAt,
+})
+
 export default function ShopAuctionsTab({ shop }: ShopAuctionsTabProps) {
-  const { data: auctions = [], loading } = useAsync(() => shopsApi.getShopAuctions(shop.id), [shop.id])
+  const { data: rawAuctions = [], loading } = useAsync(() => shopsApi.getShopAuctions(shop.id), [shop.id])
 
   if (loading) {
     return (
@@ -21,7 +44,7 @@ export default function ShopAuctionsTab({ shop }: ShopAuctionsTabProps) {
     )
   }
 
-  const list = auctions ?? []
+  const list = (rawAuctions ?? []).map(toCardAuction)
 
   return (
     <div className="space-y-6">

@@ -5,8 +5,8 @@ import type { MyShop, Product, ShopProfile } from '@/types'
 import seedProducts from './seed/products.json'
 
 /**
- * 1 shop mẫu giữ đủ trường cho cả 2 phía: MyShop (đúng SellerShopView của BE) và ShopProfile (trang shop công khai,
- * BE chưa làm, theo hợp đồng kế hoạch §4.2). toMine / toPublic chỉ lấy đúng trường của từng phía.
+ * 1 shop mẫu giữ đủ trường cho cả 2 phía: MyShop (đúng SellerShopView của BE) và ShopProfile (đúng
+ * PublicShopService.profile của BE). toMine / toPublic chỉ lấy đúng trường của từng phía.
  */
 export interface ShopRecord extends MyShop {
   trustLevel: ShopProfile['trustLevel']
@@ -74,10 +74,30 @@ export function saveShop(shop: ShopRecord) {
 
 export const productsOfShop = (shop: ShopRecord) => products.filter((p) => p.seller.id === shop.productSellerId)
 
-/** Trang shop công khai: đúng ShopProfile (hợp đồng kế hoạch §4.2) */
+/** Trang shop công khai: đúng ShopProfile (BE trả cả 2 cặp số trùng nhau) */
 export function toPublic(shop: ShopRecord): ShopProfile {
-  const { id, sellerId, name, slug, headline, description, logoUrl, bannerUrl, reputationScore, trustLevel, ratingAvg, reviewCount, followerCount, totalProducts, activeAuctionsCount, warehouseAddress, createdAt } = shop
-  return { id, sellerId, name, slug, headline, description, logoUrl, bannerUrl, reputationScore, trustLevel, ratingAvg, reviewCount, followerCount, totalProducts, activeAuctionsCount, warehouseAddress, createdAt }
+  const { id, sellerId, name, slug, headline, description, logoUrl, bannerUrl, ratingAvg, reviewCount, followerCount, reputationScore, warehouseAddress, trustLevel, totalProducts, activeAuctionsCount, createdAt } = shop
+  return {
+    id,
+    sellerId,
+    name,
+    slug,
+    headline,
+    description,
+    logoUrl,
+    bannerUrl,
+    ratingAvg,
+    reviewCount,
+    followerCount,
+    reputationScore,
+    warehouseAddress,
+    trustLevel,
+    totalProducts,
+    activeAuctionsCount,
+    productCount: totalProducts,
+    liveAuctionCount: activeAuctionsCount,
+    createdAt,
+  }
 }
 
 /** Shop của tôi: đúng SellerShopView của BE (seller-shop.service.ts toView) */

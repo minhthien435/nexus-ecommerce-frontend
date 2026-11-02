@@ -674,13 +674,17 @@ export interface RestockBody {
 // ---- Seller Shop: mở shop, trang shop công khai, nhập CSV (kế hoạch "Seller Shop, Onboarding & Bulk Import" §4) ----
 
 /**
- * Cấp uy tín của shop theo hợp đồng API kế hoạch Shop: VIP >= 90, GOLD >= 75, SILVER >= 50, STANDARD < 50.
+ * Cấp uy tín của shop do BE tính từ reputationScore (public-shop.service.ts trustLevel):
+ * VIP >= 90, GOLD >= 75, SILVER >= 50, STANDARD < 50.
  * Khác TrustLevelKey (SRS BR-02: VIP / TRUSTED / STANDARD / RESTRICTED / UNTRUSTED) của người mua: nhóm còn chốt lại.
  */
 export type ShopTrustLevel = 'VIP' | 'GOLD' | 'SILVER' | 'STANDARD'
 export type ShopStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'CLOSED'
 
-/** GET /catalog/shops/:idOrSlug: hồ sơ shop công khai */
+/**
+ * GET /catalog/shops/:idOrSlug: hồ sơ shop công khai, đúng PublicShopService.profile của BE (ea3de23).
+ * :idOrSlug là id shop hoặc slug, KHÔNG phải sellerId. Chỉ shop ACTIVE, không có thì 404 "Shop not found".
+ */
 export interface ShopProfile {
   id: string
   sellerId: string
@@ -690,15 +694,65 @@ export interface ShopProfile {
   description: string | null
   logoUrl: string | null
   bannerUrl: string | null
-  reputationScore: number
-  trustLevel: ShopTrustLevel
   ratingAvg: number
   reviewCount: number
   followerCount: number
+  reputationScore: number
+  warehouseAddress: string
+  trustLevel: ShopTrustLevel
+  /** Số sản phẩm đang bán. BE trả trùng với productCount (đã hỏi BE giữ cặp nào) */
   totalProducts: number
+  /** Số phiên đấu giá đang diễn ra. BE trả trùng với liveAuctionCount */
   activeAuctionsCount: number
-  warehouseAddress: string | null
+  productCount: number
+  liveAuctionCount: number
   createdAt: string
+}
+
+/**
+ * 1 sản phẩm trong GET /catalog/shops/:idOrSlug/products, đúng PublicShopService.products của BE.
+ * Giá là SKU rẻ nhất đang bán. BE không trả tồn kho, rating, trạng thái (chỉ liệt kê sản phẩm ACTIVE).
+ */
+export interface ShopProduct {
+  id: string
+  name: string
+  slug: string
+  description: string | null
+  brand: string | null
+  createdAt: string
+  categoryId: string
+  categoryName: string
+  /** Ảnh chính, null khi sản phẩm chưa có ảnh */
+  imageUrl: string | null
+  skuId: string
+  skuCode: string
+  price: number
+  originalPrice: number | null
+  currency: string
+  soldCount: number
+  availableQuantity?: number
+}
+
+/** Trang sản phẩm của shop: meta chỉ có 4 trường (không có hasNextPage / hasPrevPage) */
+export interface ShopProductPage {
+  items: ShopProduct[]
+  meta: Pick<PaginationMeta, 'page' | 'limit' | 'totalItems' | 'totalPages'>
+}
+
+/** 1 phiên trong GET /catalog/shops/:idOrSlug/auctions: chỉ phiên đang diễn ra, kết thúc sớm nhất trước */
+export interface ShopAuction {
+  id: string
+  productId: string
+  skuId: string
+  title: string
+  startPrice: number
+  currentPrice: number
+  bidIncrement: number
+  currency: string
+  startsAt: string
+  endsAt: string
+  productSlug: string
+  imageUrl: string | null
 }
 
 /**
@@ -765,27 +819,32 @@ export interface UpdateShopBody {
 
 export type ShopProductSort = 'newest' | 'popular' | 'price_asc' | 'price_desc'
 
-/** GET /catalog/shops/:idOrSlug/products */
+/** GET /catalog/shops/:idOrSlug/products (ShopProductQueryDto của BE; limit tối đa 100, sort mặc định newest) */
 export interface ShopProductQuery extends PageParams {
   keyword?: string
   categoryId?: string
+  brand?: string
   minPrice?: number
   maxPrice?: number
   sort?: ShopProductSort
 }
 
-/** Một dòng CSV nhập không được (row = số dòng trong file, tính cả dòng tiêu đề) */
+/**
+ * 1 lỗi khi nhập CSV (BulkImportError của BE). row = số dòng trong file, dòng tiêu đề là 1.
+ * 1 dòng có thể có nhiều lỗi (mỗi cột sai 1 lỗi); field là tên cột, ví dụ "price", "category_id".
+ */
 export interface BulkImportError {
   row: number
-  skuCode: string
-  reason: string
+  field: string
+  message: string
 }
 
-/** POST /catalog/seller/products/bulk (multipart, trường "file") */
+/**
+ * POST /catalog/seller/products/bulk (multipart, trường "file"), đúng SellerBulkImportService.import của BE.
+ * Dòng hợp lệ được tạo thành sản phẩm DRAFT, dòng lỗi bị bỏ qua và liệt kê trong errors.
+ */
 export interface BulkImportResult {
-  totalRows: number
   importedCount: number
-  failedCount: number
   errors: BulkImportError[]
 }
 

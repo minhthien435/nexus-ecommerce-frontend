@@ -1,14 +1,14 @@
 import { useRef, useState, type DragEvent } from 'react'
-import { isSampleData, productImportApi, toApiError } from '@/api'
+import { catalogApi, productImportApi, toApiError } from '@/api'
 import Icon from '@/components/common/Icon'
-import SampleDataNote from '@/components/common/SampleDataNote'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { BULK_IMPORT_COLUMNS, BULK_IMPORT_MAX_BYTES, BULK_IMPORT_REQUIRED } from '@/constants/shop'
+import { BULK_IMPORT_COLUMNS, BULK_IMPORT_MAX_BYTES } from '@/constants/shop'
+import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { BulkImportResult } from '@/types'
-import { buildImportTemplate, downloadText, parseCsv } from '@/utils/csv'
+import { buildCategoryList, buildImportTemplate, downloadText, leafCategories, parseCsv } from '@/utils/csv'
 
 interface BulkImportModalProps {
   open: boolean
@@ -19,6 +19,15 @@ interface BulkImportModalProps {
 
 const PREVIEW_ROWS = 5
 const formatSize = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`)
+const COLUMNS = BULK_IMPORT_COLUMNS as readonly string[]
+
+// Lỗi cả file của BE (400) đổi sang câu dễ hiểu; INVALID_CSV có thể là câu kỹ thuật của thư viện đọc CSV
+const FILE_ERRORS: Record<string, string> = {
+  INVALID_CSV: 'This file does not match the template. Keep the 14 template columns in the same order and give every row 14 cells.',
+  EMPTY_CSV: 'The file has no product rows. Add at least one row under the column names.',
+  ACTIVE_SHOP_REQUIRED: 'Open your shop first. Only sellers with an active shop can import products.',
+  INVALID_FILE_TYPE: 'Choose a .csv file. In Excel, use File › Save As › CSV UTF-8.',
+}
 
 // Seller nhập nhiều sản phẩm bằng file CSV (kế hoạch Seller Shop, giai đoạn 6):
 // tải file mẫu → chọn / kéo thả file → xem trước 5 dòng → nhập → báo dòng thành công và dòng lỗi.
@@ -34,7 +43,15 @@ export default function BulkImportModal({ open, onOpenChange, onImported }: Bulk
   // Khoá bấm "Import" 2 lần trước khi nút kịp khoá
   const submitting = useRef(false)
 
-  const missing = preview ? BULK_IMPORT_REQUIRED.filter((column) => !preview.header.includes(column)) : []
+  // Chỉ tải danh mục khi mở khung: lấy mã danh mục lá cho file mẫu và file tra mã
+  const categories = useAsync(() => (open ? catalogApi.getCategories() : Promise.resolve(null)), [open])
+  const leaves = categories.data ? leafCategories(categories.data) : []
+
+  // BE nhận đúng 14 cột theo đúng thứ tự, khác 1 chút là từ chối cả file
+  const missing = preview ? COLUMNS.filter((column) => !preview.header.includes(column)) : []
+  const extra = preview ? preview.header.filter((column) => !COLUMNS.includes(column)) : []
+  const wrongOrder = !!preview && !missing.length && !extra.length && preview.header.join(',') !== COLUMNS.join(',')
+  const headerProblem = missing.length > 0 || extra.length > 0 || wrongOrder
 
   const reset = () => {
     setFile(null)
@@ -69,16 +86,16 @@ export default function BulkImportModal({ open, onOpenChange, onImported }: Bulk
   }
 
   const upload = async () => {
-    if (!file || missing.length || submitting.current) return
+    if (!file || headerProblem || submitting.current) return
     submitting.current = true
     setUploading(true)
     try {
       const imported = await productImportApi.importProducts(file)
       setResult(imported)
-      if (imported.importedCount > 0) showToast({ type: 'success', title: `${imported.importedCount} products imported`, message: file.name })
+      if (imported.importedCount > 0) showToast({ type: 'success', title: `${products(imported.importedCount)} saved as drafts`, message: file.name })
     } catch (e) {
       const error = toApiError(e)
-      showToast({ type: 'error', title: 'Could not import the file', message: error.message })
+      showToast({ type: 'error', title: 'Could not import the file', message: FILE_ERRORS[error.errorCode] ?? error.message })
     } finally {
       submitting.current = false
       setUploading(false)
@@ -90,10 +107,8 @@ export default function BulkImportModal({ open, onOpenChange, onImported }: Bulk
       <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>Import products from CSV</DialogTitle>
-          <DialogDescription>Add many products at once. Each row is one product with one variant; products go live right away.</DialogDescription>
+          <DialogDescription>Add many products at once. Each row is one product with one variant. Imported products are saved as drafts, so you can check them before they go on sale.</DialogDescription>
         </DialogHeader>
-
-        {isSampleData('productImport') && <SampleDataNote subject="product import" />}
 
         {result ? (
           <ImportResult result={result} />
@@ -105,13 +120,26 @@ export default function BulkImportModal({ open, onOpenChange, onImported }: Bulk
                   1. Fill in the template
                 </h3>
                 <p className="m-0 text-xs text-muted">
-                  Required: {BULK_IMPORT_REQUIRED.join(', ')}. Separate several image links with ";". Prices in VND, weight in grams.
+                  Keep all 14 columns in order. Only description, brand and original_price may be empty. For category_id, copy an ID from the
+                  category list. Separate image links with ";". Prices in VND, weight in grams, size in cm.
                 </p>
               </div>
-              <Button type="button" variant="secondary" size="sm" className="shrink-0" onClick={() => downloadText(buildImportTemplate(), 'nexus-products-template.csv')}>
-                <Icon name="download" className="text-[18px]" />
-                Download template
-              </Button>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <Button type="button" variant="secondary" size="sm" onClick={() => downloadText(buildImportTemplate(leaves[0]?.id), 'nexus-products-template.csv')}>
+                  <Icon name="download" className="text-[18px]" />
+                  Download template
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={!categories.data}
+                  onClick={() => categories.data && downloadText(buildCategoryList(categories.data), 'nexus-category-ids.csv')}
+                >
+                  <Icon name="download" className="text-[18px]" />
+                  Category IDs
+                </Button>
+              </div>
             </section>
 
             <section aria-labelledby="import-step-2" className="flex flex-col gap-2">
@@ -162,20 +190,23 @@ export default function BulkImportModal({ open, onOpenChange, onImported }: Bulk
                 <h3 id="import-step-3" className="m-0 text-sm font-semibold">
                   3. Check the first rows
                 </h3>
-                {missing.length > 0 && (
+                {headerProblem && (
                   <p role="alert" className="m-0 text-xs font-medium text-danger">
-                    Missing columns: {missing.join(', ')}. Start from the template so the column names match.
+                    {missing.length > 0 && <>Missing columns: {missing.join(', ')}. </>}
+                    {extra.length > 0 && <>Columns not in the template: {extra.join(', ')}. </>}
+                    {wrongOrder && <>The columns are not in the same order as the template. </>}
+                    Start from the template so the columns match exactly.
                   </p>
                 )}
                 <div className="overflow-x-auto rounded border border-line">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead className="bg-canvas text-muted">
                       <tr>
-                        {preview.header.map((column) => (
+                        {preview.header.map((column, c) => (
                           <th
-                            key={column}
-                            className={cn('px-2 py-1.5 font-semibold whitespace-nowrap', !(BULK_IMPORT_COLUMNS as readonly string[]).includes(column) && 'text-amber-on-white')}
-                            title={(BULK_IMPORT_COLUMNS as readonly string[]).includes(column) ? undefined : 'This column is not in the template and will be ignored'}
+                            key={`${column}-${c}`}
+                            className={cn('px-2 py-1.5 font-semibold whitespace-nowrap', !COLUMNS.includes(column) && 'text-danger')}
+                            title={COLUMNS.includes(column) ? undefined : 'This column is not in the template'}
                           >
                             {column}
                           </th>
@@ -186,7 +217,7 @@ export default function BulkImportModal({ open, onOpenChange, onImported }: Bulk
                       {preview.rows.map((row, i) => (
                         <tr key={i} className="border-t border-line">
                           {preview.header.map((column, c) => (
-                            <td key={column} className="max-w-[180px] truncate px-2 py-1.5" title={row[c]}>
+                            <td key={`${column}-${c}`} className="max-w-[180px] truncate px-2 py-1.5" title={row[c]}>
                               {row[c]}
                             </td>
                           ))}
@@ -225,7 +256,7 @@ export default function BulkImportModal({ open, onOpenChange, onImported }: Bulk
               <Button type="button" variant="secondary" disabled={uploading} onClick={() => close(false)}>
                 Cancel
               </Button>
-              <Button type="button" disabled={!file || Boolean(fileError) || missing.length > 0 || uploading} onClick={upload}>
+              <Button type="button" disabled={!file || Boolean(fileError) || headerProblem || uploading} onClick={upload}>
                 {uploading ? 'Importing…' : 'Import products'}
               </Button>
             </>
@@ -236,19 +267,21 @@ export default function BulkImportModal({ open, onOpenChange, onImported }: Bulk
   )
 }
 
+const products = (n: number) => `${n} ${n === 1 ? 'product' : 'products'}`
+
 function ImportResult({ result }: { result: BulkImportResult }) {
-  const allGood = result.failedCount === 0
+  // 1 dòng sai nhiều cột thì có nhiều lỗi: đếm số dòng bị bỏ qua, không đếm số lỗi
+  const skippedRows = new Set(result.errors.map((error) => error.row)).size
+  const allGood = skippedRows === 0
   return (
     <div className="flex flex-col gap-3">
       <div className={cn('flex items-start gap-2.5 rounded border px-3 py-2.5 text-sm', allGood ? 'border-success/30 bg-success/5 text-success' : 'border-amber/40 bg-amber/10 text-ink')}>
         <Icon name={allGood ? 'check_circle' : 'warning'} className={cn('mt-px shrink-0 text-[18px]', !allGood && 'text-amber-on-white')} />
         <p className="m-0">
-          <strong>
-            {result.importedCount} of {result.totalRows} rows imported.
-          </strong>{' '}
-          {allGood
-            ? 'All products are live in your shop.'
-            : `${result.failedCount === 1 ? '1 row was' : `${result.failedCount} rows were`} skipped. Fix them in your file and import those rows again.`}
+          <strong>{result.importedCount > 0 ? `${products(result.importedCount)} saved as drafts.` : 'No products were imported.'}</strong>{' '}
+          {result.importedCount === 1 && 'Check it in your product list, then publish it to start selling. '}
+          {result.importedCount > 1 && 'Check them in your product list, then publish them to start selling. '}
+          {!allGood && `${skippedRows === 1 ? '1 row was' : `${skippedRows} rows were`} skipped. Fix them in your file and import only those rows again.`}
         </p>
       </div>
       {result.errors.length > 0 && (
@@ -257,16 +290,17 @@ function ImportResult({ result }: { result: BulkImportResult }) {
             <thead className="sticky top-0 bg-canvas text-xs text-muted uppercase">
               <tr>
                 <th className="px-3 py-2 font-semibold">Row</th>
-                <th className="px-3 py-2 font-semibold">SKU</th>
-                <th className="px-3 py-2 font-semibold">Why it was skipped</th>
+                <th className="px-3 py-2 font-semibold">Column</th>
+                <th className="px-3 py-2 font-semibold">Problem</th>
               </tr>
             </thead>
             <tbody>
-              {result.errors.map((error) => (
-                <tr key={`${error.row}-${error.skuCode}`} className="border-t border-line align-top">
+              {/* BE gom lỗi theo từng bước kiểm tra, không theo dòng: xếp lại theo dòng cho dễ sửa file */}
+              {[...result.errors].sort((a, b) => a.row - b.row).map((error, i) => (
+                <tr key={`${error.row}-${error.field}-${i}`} className="border-t border-line align-top">
                   <td className="px-3 py-2 tabular-nums">{error.row}</td>
-                  <td className="px-3 py-2 font-medium break-all">{error.skuCode || '—'}</td>
-                  <td className="px-3 py-2 text-muted">{error.reason}</td>
+                  <td className="px-3 py-2 font-medium break-all">{error.field}</td>
+                  <td className="px-3 py-2 break-words text-muted">{error.message}</td>
                 </tr>
               ))}
             </tbody>

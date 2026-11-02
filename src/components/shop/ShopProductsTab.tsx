@@ -10,10 +10,46 @@ import Pagination from '@/components/common/Pagination'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
-import type { ShopProfile, ShopProductSort } from '@/types'
+import type { Product, ShopProduct, ShopProfile, ShopProductSort } from '@/types'
 
 interface ShopProductsTabProps {
   shop: ShopProfile
+}
+
+const toCardProduct = (sp: ShopProduct): Product => {
+  const price = sp.price
+  const originalPrice = sp.originalPrice
+  // Dùng availableQuantity từ BE/mock để xác định Hết hàng (Out of stock)
+  const qty = sp.availableQuantity
+  const availableQuantity = qty != null ? qty : (price > 0 ? 99 : 0)
+  const isSoldOut = availableQuantity <= 0 || price <= 0
+
+  return {
+    id: sp.id,
+    slug: sp.slug,
+    name: sp.name,
+    brand: sp.brand,
+    imageUrl: sp.imageUrl || '',
+    price,
+    originalPrice,
+    discountPercent: originalPrice && originalPrice > price ? Math.round((1 - price / originalPrice) * 100) : 0,
+    // Không hiện số sao cho sản phẩm trong shop
+    rating: 0,
+    reviewCount: 0,
+    soldCount: sp.soldCount,
+    availableQuantity: isSoldOut ? 0 : availableQuantity,
+    freeShipping: false,
+    categoryId: sp.categoryId,
+    category: sp.categoryName ? { id: sp.categoryId, name: sp.categoryName, slug: '' } : null,
+    defaultSkuId: sp.skuId,
+    seller: { id: '', shopName: '', trustLevel: 'STANDARD', reputationScore: 0 },
+    isFeatured: false,
+    isDeal: false,
+    isNew: false,
+    dealSoldPercent: null,
+    status: isSoldOut ? 'OUT_OF_STOCK' : 'ACTIVE',
+    createdAt: sp.createdAt,
+  }
 }
 
 export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
@@ -47,8 +83,15 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
     [shop.id, keyword, categoryId, sort, page],
   )
 
-  const items = productsPage?.items ?? []
+  const rawItems = productsPage?.items ?? []
+  const items = rawItems.map(toCardProduct)
   const meta = productsPage?.meta
+    ? {
+        ...productsPage.meta,
+        hasNextPage: productsPage.meta.page < productsPage.meta.totalPages,
+        hasPrevPage: productsPage.meta.page > 1,
+      }
+    : undefined
 
   // Generic helper to update URL search params
   const updateParams = (patch: {

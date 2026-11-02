@@ -1,72 +1,84 @@
-// Nhập CSV, bản mock: kiểm tra từng dòng theo luật kế hoạch §2.4.C rồi tạo sản phẩm (đang bán) vào kho sản phẩm mẫu.
-import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
-import { BULK_IMPORT_MAX_BYTES, BULK_IMPORT_REQUIRED } from '@/constants/shop'
-import type { BulkImportError, BulkImportResult, Category } from '@/types'
-import { parseCsv } from '@/utils/csv'
+// Nhập CSV, bản mock: kiểm tra giống SellerBulkImportService của BE (cột, từng ô, danh mục lá, SKU trùng)
+// rồi tạo sản phẩm DRAFT vào kho sản phẩm mẫu. Câu báo lỗi giữ đúng tiếng Anh của BE.
+import { BULK_IMPORT_COLUMNS, BULK_IMPORT_MAX_BYTES, BULK_IMPORT_REQUIRED } from '@/constants/shop'
+import type { BulkImportError, BulkImportResult } from '@/types'
+import { leafCategories, parseCsv } from '@/utils/csv'
 import { ApiError } from '../client/errors'
 import { allCategories } from './catalogData'
-import { createProduct, setProductStatus } from './sellerProducts.mock'
+import { createProduct, listProducts } from './sellerProducts.mock'
 import { mockDelay } from './store'
 
-const flatten = (nodes: Category[]): Category[] => nodes.flatMap((c) => [c, ...flatten(c.children ?? [])])
+const badRequest = (errorCode: string, message: string) => new ApiError({ statusCode: 400, errorCode, message })
 
 export async function importProducts(file: File): Promise<BulkImportResult> {
   await mockDelay()
-  if (file.size > BULK_IMPORT_MAX_BYTES) throw new ApiError({ statusCode: 413, errorCode: 'FILE_TOO_LARGE', message: 'The file is larger than 5 MB' })
+  if (file.size > BULK_IMPORT_MAX_BYTES) throw new ApiError({ statusCode: 413, errorCode: 'PAYLOAD_TOO_LARGE', message: 'File too large' })
   const { header, rows } = parseCsv(await file.text())
-  const missing = BULK_IMPORT_REQUIRED.filter((column) => !header.includes(column))
-  if (missing.length) throw new ApiError({ statusCode: 400, errorCode: 'INVALID_TEMPLATE', message: `Missing columns: ${missing.join(', ')}` })
+  if (header.join(',') !== BULK_IMPORT_COLUMNS.join(',')) throw badRequest('INVALID_CSV', 'CSV headers do not match the import template')
+  if (!rows.length) throw badRequest('EMPTY_CSV', 'CSV contains no data rows')
 
-  const categories = flatten(await allCategories())
+  const leaves = new Set(leafCategories(await allCategories()).map((c) => c.id))
+  const existingSkus = new Set((await listProducts({ limit: 1000 })).items.flatMap((p) => p.skus.map((s) => s.skuCode.toUpperCase())))
+  const fileSkus = rows.map((cells) => (cells[BULK_IMPORT_COLUMNS.indexOf('sku_code')] ?? '').trim().toUpperCase())
   const errors: BulkImportError[] = []
-  const seenSkus = new Set<string>()
-  let importedCount = 0
-  for (const [index, cells] of rows.entries()) {
-    const row = Object.fromEntries(header.map((column, i) => [column, (cells[i] ?? '').trim()]))
+
+  const valid = rows.map((cells, index) => {
+    const row = Object.fromEntries(BULK_IMPORT_COLUMNS.map((column, i) => [column, (cells[i] ?? '').trim()])) as Record<(typeof BULK_IMPORT_COLUMNS)[number], string>
     const rowNumber = index + 2 // dòng 1 là tiêu đề
-    const fail = (reason: string) => errors.push({ row: rowNumber, skuCode: row.sku_code ?? '', reason })
-    const category = categories.find((c) => c.slug === row.category_slug)
-    const price = Number(row.price)
-    const stock = Number(row.stock)
-    const weight = Number(row.weight_grams)
-    if (row.name.length < 3) fail('Name needs at least 3 characters')
-    else if (!category) fail(`Category "${row.category_slug}" does not exist`)
-    else if (!row.sku_code) fail('SKU code is required')
-    else if (seenSkus.has(row.sku_code.toLowerCase())) fail(`SKU code "${row.sku_code}" appears twice in this file`)
-    else if (!Number.isInteger(price) || price <= 0) fail('Price must be a whole number above 0')
-    else if (!Number.isInteger(stock) || stock < 0) fail('Stock must be a whole number, 0 or more')
-    else if (!Number.isInteger(weight) || weight <= 0) fail('Weight must be a whole number of grams above 0')
-    else {
-      seenSkus.add(row.sku_code.toLowerCase())
-      const urls = (row.image_urls ?? '').split(/[;,]\s*/).filter(Boolean).slice(0, 5)
-      const original = Number(row.original_price)
-      if (original > 0 && original < price) {
-        fail('Original price must be at least the price')
-        continue
-      }
-      const product = await createProduct({
-        categoryId: category.id,
-        name: row.name,
-        description: row.description || null,
-        brand: row.brand || null,
-        isAuctionEligible: row.is_auction_eligible === 'true' && stock > 0,
-        images: (urls.length ? urls : [FALLBACK_PRODUCT_IMAGE]).map((url, i) => ({ url, sortOrder: i, isPrimary: i === 0 })),
-        skus: [
-          {
-            attributes: { Variant: 'Default' },
-            price,
-            ...(original > 0 && { originalPrice: original }),
-            weightGrams: weight,
-            lengthCm: 10,
-            widthCm: 10,
-            heightCm: 10,
-            isActive: true,
-          },
-        ],
-      })
-      await setProductStatus(product.id, 'ACTIVE')
-      importedCount++
+    const before = errors.length
+    const add = (field: string, message: string) => errors.push({ row: rowNumber, field, message })
+    for (const field of BULK_IMPORT_REQUIRED) if (!row[field]) add(field, 'Field is required')
+    const decimal = (field: keyof typeof row, min: number, max: number) => {
+      const value = Number(row[field])
+      if (!Number.isFinite(value) || value < min || value > max) add(field, `Must be a number between ${min} and ${max}`)
+      if (Number.isFinite(value) && !/^\d+(?:\.\d{1,2})?$/.test(row[field])) add(field, 'Must have at most 2 decimal places')
+      return value
     }
+    const price = decimal('price', 0, Number.MAX_SAFE_INTEGER)
+    const originalPrice = row.original_price ? decimal('original_price', 0, Number.MAX_SAFE_INTEGER) : null
+    const stock = decimal('stock', 0, 2_147_483_647)
+    const weight = decimal('weight_grams', 1, 2_147_483_647)
+    const [length, width, height] = (['length_cm', 'width_cm', 'height_cm'] as const).map((field) => decimal(field, 0.01, 999_999.99))
+    if (!Number.isInteger(stock)) add('stock', 'Must be an integer')
+    if (!Number.isInteger(weight)) add('weight_grams', 'Must be an integer')
+    if (originalPrice !== null && originalPrice < price) add('original_price', 'Must be greater than or equal to price')
+    if (!leaves.has(row.category_id)) add('category_id', 'Category must be an active leaf category')
+    const bool = row.is_auction_eligible.toLowerCase()
+    if (!['true', 'false'].includes(bool)) add('is_auction_eligible', 'Must be true or false')
+    const sku = row.sku_code.toUpperCase()
+    if (sku && (existingSkus.has(sku) || fileSkus.indexOf(sku) !== index)) add('sku_code', 'SKU code is duplicated or already exists')
+    const urls = row.image_urls.split(';').map((url) => url.trim()).filter(Boolean)
+    if (urls.length > 20) add('image_urls', 'Must contain at most 20 URLs')
+    for (const url of urls) if (!/^https?:\/\/\S+$/i.test(url)) add('image_urls', `Invalid URL: ${url}`)
+    if (errors.length > before) return null
+    return { row, price, originalPrice, weight, length, width, height, urls, auction: stock > 0 && bool === 'true' }
+  })
+
+  let importedCount = 0
+  for (const item of valid) {
+    if (!item) continue
+    const { row } = item
+    await createProduct({
+      categoryId: row.category_id,
+      name: row.name,
+      description: row.description || null,
+      brand: row.brand || null,
+      isAuctionEligible: item.auction,
+      images: item.urls.map((url, i) => ({ url, sortOrder: i, isPrimary: i === 0 })),
+      skus: [
+        {
+          attributes: {},
+          price: item.price,
+          ...(item.originalPrice !== null && { originalPrice: item.originalPrice }),
+          weightGrams: item.weight,
+          lengthCm: item.length,
+          widthCm: item.width,
+          heightCm: item.height,
+          isActive: true,
+        },
+      ],
+    })
+    importedCount++
   }
-  return { totalRows: rows.length, importedCount, failedCount: errors.length, errors }
+  return { importedCount, errors }
 }

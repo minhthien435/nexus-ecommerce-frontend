@@ -2,10 +2,9 @@ import { useRef } from 'react'
 import { Field, Form, Formik, type FormikHelpers } from 'formik'
 import { Link } from 'react-router'
 import * as Yup from 'yup'
-import { isSampleData, sellerShopApi, toApiError } from '@/api'
+import { sellerShopApi, toApiError } from '@/api'
 import EmptyState from '@/components/common/EmptyState'
 import FormField from '@/components/common/FormField'
-import SampleDataNote from '@/components/common/SampleDataNote'
 import { SectionError } from '@/components/common/Section'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
 import { Button } from '@/components/ui/button'
@@ -106,7 +105,6 @@ export default function SellerShopPage() {
         <h1 className="m-0 text-2xl font-semibold">Shop profile</h1>
       </header>
 
-      {isSampleData('sellerShop') && <SampleDataNote subject="shop profile" />}
 
       {!data ? (
         <EmptyState

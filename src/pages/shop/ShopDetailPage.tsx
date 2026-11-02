@@ -1,10 +1,9 @@
 import { Link, useParams, useSearchParams } from 'react-router'
-import { isSampleData, shopsApi } from '@/api'
+import { shopsApi } from '@/api'
 import { useAsync } from '@/hooks/useAsync'
 import EmptyState from '@/components/common/EmptyState'
 import Icon from '@/components/common/Icon'
 import NexusLoader from '@/components/common/NexusLoader'
-import SampleDataNote from '@/components/common/SampleDataNote'
 import ShopAboutTab from '@/components/shop/ShopAboutTab'
 import ShopAuctionsTab from '@/components/shop/ShopAuctionsTab'
 import ShopHeaderBanner from '@/components/shop/ShopHeaderBanner'
@@ -47,7 +46,6 @@ export default function ShopDetailPage() {
   if (!shop || error) {
     return (
       <main className="container mx-auto px-4 py-12 max-w-7xl">
-        {isSampleData('shops') && <SampleDataNote subject="shop" className="mb-6" />}
         <div className="rounded-2xl border border-line bg-surface p-12 text-center shadow-xs">
           <EmptyState
             icon="storefront"
@@ -78,13 +76,10 @@ export default function ShopDetailPage() {
 
   return (
     <main className="container mx-auto px-4 py-4 sm:py-6 max-w-7xl space-y-4 sm:space-y-5">
-      {/* 1. Sample Data Notice (Dev mode indicator) */}
-      {isSampleData('shops') && <SampleDataNote subject="shop" />}
-
-      {/* 2. Hero Shop Header Banner with Floating Overlay and Stats */}
+      {/* 1. Hero Shop Header Banner with Floating Overlay and Stats */}
       <ShopHeaderBanner shop={shop} />
 
-      {/* 3. Navigation Tabs Bar (Synchronized with ?tab= on URL) */}
+      {/* 2. Navigation Tabs Bar (Synchronized with ?tab= on URL) */}
       <div className="border-b border-line">
         <nav className="-mb-px flex gap-2 sm:gap-6 overflow-x-auto no-scrollbar" aria-label="Shop Tabs">
           {/* Tab 1: Products */}
@@ -177,7 +172,7 @@ export default function ShopDetailPage() {
         </nav>
       </div>
 
-      {/* 4. Tab Content Panel */}
+      {/* 3. Tab Content Panel */}
       <section className="pt-2">
         {activeTab === 'products' && <ShopProductsTab shop={shop} />}
         {activeTab === 'auctions' && <ShopAuctionsTab shop={shop} />}
