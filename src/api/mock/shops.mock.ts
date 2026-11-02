@@ -11,7 +11,7 @@ const notFound = () => new ApiError({ statusCode: 404, errorCode: 'RESOURCE_NOT_
 const flatten = (nodes: Category[]): Category[] => nodes.flatMap((c) => [c, ...flatten(c.children ?? [])])
 
 // Sản phẩm mẫu (dạng Product) đổi về đúng các trường BE trả cho trang shop
-const toShopProduct = (p: Product, categoryName: string): ShopProduct => ({
+const toShopProduct = (p: Product, categoryName: string, isOutOfStockMock: boolean = false): ShopProduct => ({
   id: p.id,
   name: p.name,
   slug: p.slug,
@@ -27,6 +27,7 @@ const toShopProduct = (p: Product, categoryName: string): ShopProduct => ({
   originalPrice: p.originalPrice,
   currency: 'VND',
   soldCount: p.soldCount,
+  availableQuantity: isOutOfStockMock ? 0 : (p.availableQuantity || 99),
 })
 
 export async function getShop(idOrSlug: string): Promise<ShopProfile> {
@@ -62,7 +63,7 @@ export async function getShopProducts(
   const names = new Map(flatten(await allCategories()).map((c) => [c.id, c.name]))
   const totalItems = sorted.length
   return structuredClone({
-    items: sorted.slice((page - 1) * limit, page * limit).map((p) => toShopProduct(p, names.get(p.categoryId) ?? '')),
+    items: sorted.slice((page - 1) * limit, page * limit).map((p, idx) => toShopProduct(p, names.get(p.categoryId) ?? '', idx === 1)),
     meta: { page, limit, totalItems, totalPages: Math.ceil(totalItems / limit) },
   })
 }
@@ -72,20 +73,18 @@ export async function getShopAuctions(idOrSlug: string): Promise<ShopAuction[]> 
   if (!shop) throw notFound()
   if (!shop.activeAuctionsCount) return []
   const { items } = await listAuctions({ status: 'LIVE', limit: shop.activeAuctionsCount })
-  return items
-    .map((a) => ({
-      id: a.id,
-      productId: `prd-${a.product.slug}`,
-      skuId: `sku-${a.product.slug}`,
-      title: a.product.name,
-      startPrice: a.startPrice,
-      currentPrice: a.currentPrice,
-      bidIncrement: a.bidStep,
-      currency: 'VND',
-      startsAt: a.startTime ?? new Date(Date.now() - 3600_000).toISOString(),
-      endsAt: a.endTime,
-      productSlug: a.product.slug,
-      imageUrl: a.product.imageUrl || null,
-    }))
-    .sort((a, b) => a.endsAt.localeCompare(b.endsAt))
+  return items.map((a) => ({
+    id: a.id,
+    productId: `prod-${a.id}`,
+    skuId: `sku-${a.id}`,
+    title: a.product.name,
+    startPrice: a.startPrice,
+    currentPrice: a.currentPrice,
+    bidIncrement: a.bidStep,
+    currency: 'VND',
+    startsAt: a.startTime ?? new Date().toISOString(),
+    endsAt: a.endTime,
+    productSlug: a.product.slug,
+    imageUrl: a.product.imageUrl || null,
+  }))
 }

@@ -26,6 +26,7 @@ import AuctionListPage from '@/pages/auction/AuctionListPage'
 import AuctionDetailPage from '@/pages/auction/AuctionDetailPage'
 import ProductDetailPage from '@/pages/catalog/ProductDetailPage'
 import SearchPage from '@/pages/catalog/SearchPage'
+import ShopDetailPage from '@/pages/shop/ShopDetailPage'
 import CreateAuctionPage from '@/pages/seller/CreateAuctionPage'
 import SellerAuctionListPage from '@/pages/seller/SellerAuctionListPage'
 import SellerInventoryPage from '@/pages/seller/SellerInventoryPage'
@@ -39,9 +40,6 @@ import type { Role } from '@/types'
 // Các trang có trong sitemap nhưng thuộc sprint sau, tạm hiện "Coming soon".
 // Làm xong trang nào thì xoá path đó khỏi đây và khai báo route thật.
 const PLANNED_PATHS = [
-  ROUTES.auctions,
-  ROUTES.auction(':id'),
-  ROUTES.shop(':id'),
   ROUTES.help,
   ROUTES.about,
   ROUTES.terms,
@@ -74,6 +72,7 @@ export const router = createBrowserRouter([
       { path: ROUTES.product(':slug'), element: <ProductDetailPage /> },
       { path: ROUTES.auctions, element: <AuctionListPage /> },
       { path: ROUTES.auction(':id'), element: <AuctionDetailPage /> },
+      { path: '/shop/:idOrSlug', element: <ShopDetailPage /> },
       ...PLANNED_PATHS.map((path) => ({ path, element: <ComingSoonPage /> })),
       // Trang thật cần đăng nhập (mọi role). Khai báo trước nhóm '/account/*' bên dưới
       {

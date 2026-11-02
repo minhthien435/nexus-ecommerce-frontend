@@ -15,6 +15,7 @@ interface ProductCardProps {
   product: Product
   variant?: 'default' | 'deal' | 'new'
   onAddToCart?: (product: Product) => void
+  showRating?: boolean
 }
 
 const CARD =
@@ -24,11 +25,16 @@ const CARD =
 //  - default: giá, đánh giá, đã bán, freeship, nút Add to cart
 //  - deal:    thanh "% đã bán" và số còn lại (Flash Deals)
 //  - new:     nhãn NEW, tên shop (New Arrivals)
-export default function ProductCard({ product, variant = 'default', onAddToCart }: ProductCardProps) {
+export default function ProductCard({
+  product,
+  variant = 'default',
+  onAddToCart,
+  showRating = true,
+}: ProductCardProps) {
   const href = ROUTES.product(product.slug)
   const soldOut = isOutOfStock(product)
   const lowStock = !soldOut && product.availableQuantity <= 10
-  const hasRating = product.reviewCount > 0 && product.rating > 0
+  const hasRating = showRating && product.reviewCount > 0 && product.rating > 0
 
   return (
     <article className={CARD}>

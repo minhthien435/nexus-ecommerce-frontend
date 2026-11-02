@@ -730,6 +730,7 @@ export interface ShopProduct {
   originalPrice: number | null
   currency: string
   soldCount: number
+  availableQuantity?: number
 }
 
 /** Trang sản phẩm của shop: meta chỉ có 4 trường (không có hasNextPage / hasPrevPage) */
