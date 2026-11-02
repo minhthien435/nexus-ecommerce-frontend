@@ -31,6 +31,17 @@ export const ORDER_TABS: { status: OrderStatus | null; label: string }[] = [
   { status: 'CANCELLED', label: 'Cancelled' },
 ]
 
+/** Lý do huỷ BE ghi bằng mã (order_status_history.reason) → câu cho người mua */
+const CANCEL_REASONS: Record<string, string> = {
+  PAYMENT_HOLD_EXPIRED: 'Not paid within 15 minutes, so the items went back on sale.',
+  CANCELLED_BY_BUYER: 'You cancelled this order.',
+  CHECKOUT_CANCELLED_BY_BUYER: 'You cancelled this order before paying.',
+}
+
+/** Mã chưa có trong bảng (CHỮ_HOA_GẠCH_DƯỚI) thì không hiện, câu chữ thường (ví dụ lý do người huỷ nhập) thì giữ nguyên */
+export const cancelReasonText = (reason: string | null | undefined): string | undefined =>
+  !reason ? undefined : (CANCEL_REASONS[reason] ?? (/^[A-Z0-9_]+$/.test(reason) ? undefined : reason))
+
 export const isOrderStatus = (value: string | null): value is OrderStatus => value !== null && value in ORDER_STATUS
 
 /** "24 Oct 2026, 14:15" */

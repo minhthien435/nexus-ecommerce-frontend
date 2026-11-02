@@ -10,7 +10,7 @@ import { SectionError } from '@/components/common/Section'
 import { OrderItemRow, OrderStatusPill, PaymentHoldBanner, PayNowButton } from '@/components/orders/OrderParts'
 import { useShippingAddressText } from '@/hooks/useShippingAddressText'
 import { Button } from '@/components/ui/button'
-import { formatOrderDate, ORDER_FLOW } from '@/constants/orders'
+import { cancelReasonText, formatOrderDate, ORDER_FLOW } from '@/constants/orders'
 import { PAYMENT_METHOD_LABELS } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
@@ -36,7 +36,7 @@ export default function OrderDetailPage() {
       const updated = await ordersApi.cancelOrder(current.id)
       void refreshCart()
       // BE không trả đơn mới: tự đổi trạng thái và thêm 1 dòng lịch sử, không GET lại
-      const change: OrderStatusChange = { status: 'CANCELLED', previousStatus: current.status, reason: 'Cancelled by buyer', changedAt: new Date().toISOString() }
+      const change: OrderStatusChange = { status: 'CANCELLED', previousStatus: current.status, reason: 'CANCELLED_BY_BUYER', changedAt: new Date().toISOString() }
       order.setData(() => updated ?? { ...current, status: 'CANCELLED', holdExpiresAt: null, history: [...current.history, change] })
       showToast({ type: 'success', title: 'Order cancelled', message: `Order #${current.orderCode}` })
     } catch (e) {
@@ -177,7 +177,7 @@ function StatusTimeline({ order }: { order: Order }) {
           )
         })}
         {cancelled && (
-          <TimelineStep state="cancelled" title="Cancelled" time={cancelEntry?.changedAt} hint={cancelEntry?.reason ?? undefined} isLast />
+          <TimelineStep state="cancelled" title="Cancelled" time={cancelEntry?.changedAt} hint={cancelReasonText(cancelEntry?.reason)} isLast />
         )}
       </ol>
     </section>
