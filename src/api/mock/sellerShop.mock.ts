@@ -4,7 +4,7 @@ import { NEW_SHOP_REPUTATION, shopTrustLevelOf } from '@/constants/shop'
 import type { MyShop, RegisteredShop, RegisterShopBody, UpdateShopBody } from '@/types'
 import { ApiError } from '../client/errors'
 import { currentUser } from './session'
-import { allShops, saveShop, shopOfSeller, toMine } from './shopData'
+import { allShops, saveShop, shopOfSeller, toMine, type ShopRecord } from './shopData'
 import { mockDelay, resource } from './store'
 
 // Người đang đăng nhập. Chạy real mà BE chưa có route (dev dùng dữ liệu mẫu) thì không có phiên mock:
@@ -31,10 +31,10 @@ export async function registerShop(body: RegisterShopBody): Promise<RegisteredSh
   await mockDelay()
   const user = await actor()
   const userId = user?.id ?? 'sample-buyer'
-  if (shopOfSeller(userId)) throw new ApiError({ statusCode: 409, errorCode: 'SHOP_ALREADY_EXISTS', message: 'This account already has a shop' })
+  if (shopOfSeller(userId)) throw new ApiError({ statusCode: 409, errorCode: 'CONFLICT', message: 'Tài khoản đã đăng ký cửa hàng' })
   const name = body.name.trim()
   if (allShops().some((s) => s.name.toLowerCase() === name.toLowerCase())) {
-    throw new ApiError({ statusCode: 409, errorCode: 'SHOP_NAME_TAKEN', message: 'This shop name is already taken', errors: [{ field: 'name', rule: 'unique', message: 'This shop name is already taken' }] })
+    throw new ApiError({ statusCode: 409, errorCode: 'CONFLICT', message: 'Tên cửa hàng đã được sử dụng' })
   }
   let slug = slugOf(body.slug?.trim() || name)
   if (allShops().some((s) => s.slug === slug)) slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`
@@ -61,10 +61,12 @@ export async function registerShop(body: RegisterShopBody): Promise<RegisteredSh
     totalProducts: 0,
     activeAuctionsCount: 0,
     createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
   })
-  if (user && !user.roles.includes('SELLER')) await resource('users').update(user.id, { roles: [...user.roles, 'SELLER'] })
-  const { id, sellerId, headline, status, reputationScore, trustLevel, createdAt } = shop
-  return { id, sellerId, name, slug, headline, status, reputationScore, trustLevel, createdAt }
+  // Giống BE: cấp quyền SELLER và trả lại toàn bộ roles của tài khoản
+  const roles = user ? (user.roles.includes('SELLER') ? user.roles : [...user.roles, 'SELLER' as const]) : ['BUYER' as const, 'SELLER' as const]
+  if (user && !user.roles.includes('SELLER')) await resource('users').update(user.id, { roles })
+  return { ...toMine(shop), roles }
 }
 
 export async function getMyShop(): Promise<MyShop | null> {
@@ -78,16 +80,22 @@ export async function updateMyShop(body: UpdateShopBody): Promise<MyShop> {
   await mockDelay()
   const userId = (await actor())?.id ?? SAMPLE_SELLER_ID
   const shop = shopOfSeller(userId)
-  if (!shop) throw new ApiError({ statusCode: 404, errorCode: 'SHOP_NOT_FOUND', message: 'You have not opened a shop yet' })
-  const clean = (value: string | undefined, current: string | null) => (value === undefined ? current : value.trim() || null)
+  if (!shop) throw new ApiError({ statusCode: 404, errorCode: 'NOT_FOUND', message: 'Không tìm thấy cửa hàng' })
+  if (Object.values(body).every((value) => value === undefined)) {
+    throw new ApiError({ statusCode: 400, errorCode: 'BAD_REQUEST', message: 'Payload cập nhật cửa hàng không được để trống' })
+  }
+  // Giống BE: không gửi = giữ nguyên, null = xoá
+  const pick = <K extends keyof UpdateShopBody>(key: K, current: ShopRecord[K]) => (body[key] === undefined ? current : body[key])
   const saved = saveShop({
     ...shop,
-    headline: clean(body.headline, shop.headline),
-    description: clean(body.description, shop.description),
-    logoUrl: clean(body.logoUrl, shop.logoUrl),
-    bannerUrl: clean(body.bannerUrl, shop.bannerUrl),
-    phone: body.phone?.trim() || shop.phone,
-    warehouseAddress: body.warehouseAddress?.trim() || shop.warehouseAddress,
+    headline: pick('headline', shop.headline) as string | null,
+    description: pick('description', shop.description) as string | null,
+    logoUrl: pick('logoUrl', shop.logoUrl) as string | null,
+    bannerUrl: pick('bannerUrl', shop.bannerUrl) as string | null,
+    email: pick('email', shop.email) as string | null,
+    phone: body.phone ?? shop.phone,
+    warehouseAddress: body.warehouseAddress ?? shop.warehouseAddress,
+    updatedAt: new Date().toISOString(),
   })
   return structuredClone(toMine(saved))
 }

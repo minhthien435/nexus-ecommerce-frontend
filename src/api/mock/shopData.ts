@@ -1,10 +1,19 @@
 // Shop mẫu cho shops.mock.ts và sellerShop.mock.ts, giữ trong bộ nhớ tới khi tải lại trang.
 // Mỗi người bán trong sản phẩm mẫu là 1 shop; shop đầu tiên thuộc tài khoản mock seller@nexus.vn (usr-002).
 import { shopTrustLevelOf } from '@/constants/shop'
-import type { MyShop, Product } from '@/types'
+import type { MyShop, Product, ShopProfile } from '@/types'
 import seedProducts from './seed/products.json'
 
+/**
+ * 1 shop mẫu giữ đủ trường cho cả 2 phía: MyShop (đúng SellerShopView của BE) và ShopProfile (trang shop công khai,
+ * BE chưa làm, theo hợp đồng kế hoạch §4.2). toMine / toPublic chỉ lấy đúng trường của từng phía.
+ */
 export interface ShopRecord extends MyShop {
+  trustLevel: ShopProfile['trustLevel']
+  totalProducts: number
+  activeAuctionsCount: number
+  /** Có lưu nhưng BE không trả ra ngoài */
+  identityNumber: string
   /** seller.id của sản phẩm mẫu thuộc shop này */
   productSellerId: string
 }
@@ -41,6 +50,7 @@ let shops: ShopRecord[] = sellerIds.map((sellerId, i) => {
     totalProducts: own.length,
     activeAuctionsCount: i % 3,
     createdAt: new Date(Date.UTC(2026, 2 + (i % 6), 10)).toISOString(),
+    updatedAt: new Date(Date.UTC(2026, 9, 1)).toISOString(),
   }
 })
 
@@ -57,11 +67,14 @@ export function saveShop(shop: ShopRecord) {
 
 export const productsOfShop = (shop: ShopRecord) => products.filter((p) => p.seller.id === shop.productSellerId)
 
-/** Bỏ trường nội bộ trước khi trả ra ngoài */
-export function toPublic({ productSellerId: _seller, phone: _phone, email: _email, identityNumber: _id, status: _status, ...profile }: ShopRecord) {
-  return profile
+/** Trang shop công khai: đúng ShopProfile (hợp đồng kế hoạch §4.2) */
+export function toPublic(shop: ShopRecord): ShopProfile {
+  const { id, sellerId, name, slug, headline, description, logoUrl, bannerUrl, reputationScore, trustLevel, ratingAvg, reviewCount, followerCount, totalProducts, activeAuctionsCount, warehouseAddress, createdAt } = shop
+  return { id, sellerId, name, slug, headline, description, logoUrl, bannerUrl, reputationScore, trustLevel, ratingAvg, reviewCount, followerCount, totalProducts, activeAuctionsCount, warehouseAddress, createdAt }
 }
 
-export function toMine({ productSellerId: _seller, ...shop }: ShopRecord): MyShop {
-  return shop
+/** Shop của tôi: đúng SellerShopView của BE (seller-shop.service.ts toView) */
+export function toMine(shop: ShopRecord): MyShop {
+  const { id, sellerId, name, slug, headline, description, logoUrl, bannerUrl, phone, email, warehouseAddress, status, ratingAvg, reviewCount, followerCount, reputationScore, createdAt, updatedAt } = shop
+  return { id, sellerId, name, slug, headline, description, logoUrl, bannerUrl, phone, email, warehouseAddress, status, ratingAvg, reviewCount, followerCount, reputationScore, createdAt, updatedAt }
 }

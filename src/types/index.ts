@@ -699,35 +699,67 @@ export interface ShopProfile {
   createdAt: string
 }
 
-/** GET / PATCH /identity/seller/shop/me: shop của chính seller (thêm thông tin liên hệ, định danh, trạng thái) */
-export interface MyShop extends ShopProfile {
+/**
+ * GET / PATCH /identity/seller/shop/me: shop của chính seller, đúng SellerShopView của BE (9a819c8,
+ * seller-shop.service.ts toView). BE không trả trustLevel, số sản phẩm, số phiên đấu giá, CCCD.
+ */
+export interface MyShop {
+  id: string
+  sellerId: string
+  name: string
+  slug: string
+  headline: string | null
+  description: string | null
+  logoUrl: string | null
+  bannerUrl: string | null
   phone: string
   email: string | null
-  identityNumber: string
+  warehouseAddress: string
   status: ShopStatus
+  ratingAvg: number
+  reviewCount: number
+  followerCount: number
+  reputationScore: number
+  createdAt: string
+  updatedAt: string
 }
 
 /** POST /identity/seller/register: mở shop. Thành công thì BE cấp luôn quyền SELLER */
 export interface RegisterShopBody {
+  /** 3–150 ký tự, không trùng shop khác */
   name: string
-  /** Bỏ trống thì BE sinh từ tên (trùng thì thêm 4 ký tự) */
+  /** Chữ thường, số và dấu gạch (vd "gom-su-bat-trang"). Bỏ trống thì BE sinh từ tên, trùng thì thêm số */
   slug?: string
   headline?: string
+  /** Tối đa 5000 ký tự */
   description?: string
   logoUrl?: string
   bannerUrl?: string
+  /** Số Việt Nam: 0 hoặc +84, rồi 3/5/7/8/9 và 8 số */
   phone: string
   email?: string
+  /** 5–1000 ký tự */
   warehouseAddress: string
-  /** Số CCCD hoặc mã số thuế */
+  /** Số CCCD hoặc mã số thuế, 5–100 ký tự */
   identityNumber: string
 }
 
-/** Kết quả POST /identity/seller/register (201) */
-export type RegisteredShop = Pick<MyShop, 'id' | 'sellerId' | 'name' | 'slug' | 'headline' | 'status' | 'reputationScore' | 'trustLevel' | 'createdAt'>
+/** Kết quả POST /identity/seller/register (201): SellerShopView + roles mới của tài khoản (đã có SELLER) */
+export type RegisteredShop = MyShop & { roles: Role[] }
 
-/** PATCH /identity/seller/shop/me: chỉ các trường này sửa được (tên, slug, định danh thì không) */
-export type UpdateShopBody = Partial<Pick<RegisterShopBody, 'headline' | 'description' | 'logoUrl' | 'bannerUrl' | 'phone' | 'warehouseAddress'>>
+/**
+ * PATCH /identity/seller/shop/me: chỉ các trường này sửa được (tên, link, CCCD thì không).
+ * null = xoá giá trị (gửi chuỗi rỗng thì BE báo link / email sai). Body rỗng thì BE trả 400.
+ */
+export interface UpdateShopBody {
+  headline?: string | null
+  description?: string | null
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  phone?: string
+  email?: string | null
+  warehouseAddress?: string
+}
 
 export type ShopProductSort = 'newest' | 'popular' | 'price_asc' | 'price_desc'
 

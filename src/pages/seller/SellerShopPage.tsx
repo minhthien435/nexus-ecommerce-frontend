@@ -10,10 +10,8 @@ import { SectionError } from '@/components/common/Section'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
 import { Button } from '@/components/ui/button'
 import { ROUTES } from '@/constants/routes'
-import { SHOP_TRUST_LEVELS } from '@/constants/shop'
 import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
-import { cn } from '@/lib/utils'
 import type { MyShop, UpdateShopBody } from '@/types'
 import { PATTERNS } from '@/utils/validators'
 
@@ -21,7 +19,10 @@ const CARD = 'flex flex-col gap-4 rounded border border-line bg-surface p-4 sm:p
 const TEXTAREA =
   'min-h-28 w-full rounded border border-input bg-surface px-3 py-2 font-sans text-sm text-ink outline-none placeholder:text-muted focus-visible:border-action focus-visible:ring-[3px] focus-visible:ring-ring/20 aria-invalid:border-destructive'
 
-type Values = Required<{ [K in keyof UpdateShopBody]: string }>
+type Values = { [K in keyof UpdateShopBody]-?: string }
+
+/** Ô được xoá trống thì gửi null (BE: null = xoá; chuỗi rỗng bị báo link / email sai). phone, địa chỉ kho bắt buộc */
+const NULLABLE: (keyof Values)[] = ['headline', 'description', 'logoUrl', 'bannerUrl', 'email']
 
 const LINK_MESSAGE = 'Enter a full link starting with https://'
 const validLink = Yup.string().url().matches(/^https?:\/\//i)
@@ -30,16 +31,19 @@ const validLink = Yup.string().url().matches(/^https?:\/\//i)
 const httpsLink = (saved: string) =>
   Yup.string()
     .trim()
+    .max(2048, 'Up to 2,048 characters')
     .test('link', LINK_MESSAGE, (value) => !value || value === saved || validLink.isValidSync(value))
 
+// Giới hạn theo UpdateSellerShopDto của BE (seller-shop.dto.ts)
 const schemaFor = (saved: Values) =>
   Yup.object({
     headline: Yup.string().trim().max(255, 'Up to 255 characters'),
-    description: Yup.string().trim().max(2000, 'Up to 2,000 characters'),
+    description: Yup.string().trim().max(5000, 'Up to 5,000 characters'),
     logoUrl: httpsLink(saved.logoUrl),
     bannerUrl: httpsLink(saved.bannerUrl),
     phone: Yup.string().trim().required('Enter the shop hotline').matches(PATTERNS.phoneNumber, 'Enter a Vietnamese phone number, e.g. 0901234567'),
-    warehouseAddress: Yup.string().trim().required('Enter the warehouse address').max(500, 'Up to 500 characters'),
+    email: Yup.string().trim().email('Enter a valid email address').max(255, 'Up to 255 characters'),
+    warehouseAddress: Yup.string().trim().required('Enter the warehouse address').min(5, 'At least 5 characters').max(1000, 'Up to 1,000 characters'),
   })
 
 const toValues = (shop: MyShop): Values => ({
@@ -48,13 +52,11 @@ const toValues = (shop: MyShop): Values => ({
   logoUrl: shop.logoUrl ?? '',
   bannerUrl: shop.bannerUrl ?? '',
   phone: shop.phone,
-  warehouseAddress: shop.warehouseAddress ?? '',
+  email: shop.email ?? '',
+  warehouseAddress: shop.warehouseAddress,
 })
 
-// CCCD / mã số thuế: chỉ hiện 4 số cuối
-const masked = (value: string) => (value.length > 4 ? `${'•'.repeat(value.length - 4)}${value.slice(-4)}` : value)
-
-// /seller/shop: hồ sơ shop của seller (kế hoạch Seller Shop, GET / PATCH /identity/seller/shop/me).
+// /seller/shop: hồ sơ shop của seller (GET / PATCH /identity/seller/shop/me, BE 9a819c8).
 // Tên shop, link, CCCD không sửa ở đây. Lưu 1 request, dùng luôn shop BE trả về.
 export default function SellerShopPage() {
   const { showToast } = useToast()
@@ -64,10 +66,12 @@ export default function SellerShopPage() {
   const save = async (values: Values, { setErrors, resetForm }: FormikHelpers<Values>) => {
     const current = shop.data
     if (!current || submitting.current) return
-    // Chỉ gửi ô đã đổi
+    // Chỉ gửi ô đã đổi; ô được xoá trống gửi null
     const before = toValues(current)
     const body = Object.fromEntries(
-      (Object.keys(values) as (keyof Values)[]).filter((key) => values[key].trim() !== before[key]).map((key) => [key, values[key].trim()]),
+      (Object.keys(values) as (keyof Values)[])
+        .filter((key) => values[key].trim() !== before[key])
+        .map((key) => [key, values[key].trim() === '' && NULLABLE.includes(key) ? null : values[key].trim()]),
     ) as UpdateShopBody
     submitting.current = true
     try {
@@ -134,21 +138,22 @@ export default function SellerShopPage() {
                     as="textarea"
                     id="field-description"
                     name="description"
-                    maxLength={2000}
+                    maxLength={5000}
                     aria-invalid={Boolean(touched.description && errors.description)}
                     className={TEXTAREA}
                     placeholder="What you sell, where it comes from, your return policy…"
                   />
-                  <p className="m-0 text-right text-xs text-muted tabular-nums">{values.description.length}/2000</p>
+                  <p className="m-0 text-right text-xs text-muted tabular-nums">{values.description.length}/5000</p>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField name="logoUrl" label="Logo link" placeholder="https://…" inputMode="url" />
-                  <FormField name="bannerUrl" label="Banner link" placeholder="https://…" inputMode="url" />
+                  <FormField name="logoUrl" label="Logo link" placeholder="https://…" inputMode="url" maxLength={2048} />
+                  <FormField name="bannerUrl" label="Banner link" placeholder="https://…" inputMode="url" maxLength={2048} />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <FormField name="phone" label="Hotline" required inputMode="tel" maxLength={12} />
-                  <FormField name="warehouseAddress" label="Warehouse address" required hint="Where couriers pick up and return parcels" maxLength={500} />
+                  <FormField name="email" label="Email" type="email" inputMode="email" placeholder="Optional, for order notices" maxLength={255} />
                 </div>
+                <FormField name="warehouseAddress" label="Warehouse address" required hint="Where couriers pick up and return parcels" maxLength={1000} />
                 <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                   <Button type="reset" variant="secondary" disabled={!dirty || isSubmitting}>
                     Discard changes
@@ -166,8 +171,8 @@ export default function SellerShopPage() {
   )
 }
 
+// Chỉ hiện đúng những gì BE trả (SellerShopView): không có cấp uy tín, số sản phẩm, CCCD
 function ShopSummary({ shop }: { shop: MyShop }) {
-  const level = SHOP_TRUST_LEVELS.find((l) => l.key === shop.trustLevel) ?? SHOP_TRUST_LEVELS[SHOP_TRUST_LEVELS.length - 1]
   const fallback = (e: React.SyntheticEvent<HTMLImageElement>) => {
     if (e.currentTarget.src !== FALLBACK_PRODUCT_IMAGE) e.currentTarget.src = FALLBACK_PRODUCT_IMAGE
   }
@@ -183,9 +188,7 @@ function ShopSummary({ shop }: { shop: MyShop }) {
             <p className="m-0 truncate text-lg font-semibold" title={shop.name}>
               {shop.name}
             </p>
-            <span className={cn('inline-block rounded px-1.5 py-0.5 text-[11px] font-bold', level.badgeClass)} title={`Reputation ${shop.reputationScore}/100`}>
-              {level.label} · {shop.reputationScore}/100
-            </span>
+            <span className="inline-block rounded bg-canvas px-1.5 py-0.5 text-[11px] font-bold text-ink tabular-nums">Reputation {shop.reputationScore}/100</span>
           </div>
         </div>
         {shop.headline && <p className="m-0 text-sm text-muted">{shop.headline}</p>}
@@ -198,10 +201,8 @@ function ShopSummary({ shop }: { shop: MyShop }) {
           </dd>
           <dt className="text-muted">Status</dt>
           <dd className="m-0">{shop.status === 'ACTIVE' ? 'Active' : shop.status.charAt(0) + shop.status.slice(1).toLowerCase()}</dd>
-          <dt className="text-muted">ID / tax number</dt>
-          <dd className="m-0 tabular-nums">{masked(shop.identityNumber)}</dd>
-          <dt className="text-muted">Products</dt>
-          <dd className="m-0 tabular-nums">{shop.totalProducts.toLocaleString('en-US')}</dd>
+          <dt className="text-muted">Followers</dt>
+          <dd className="m-0 tabular-nums">{shop.followerCount.toLocaleString('en-US')}</dd>
           <dt className="text-muted">Rating</dt>
           <dd className="m-0 tabular-nums">
             {shop.ratingAvg.toFixed(1)} / 5 ({shop.reviewCount.toLocaleString('en-US')} reviews)

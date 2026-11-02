@@ -1,26 +1,22 @@
-// Mở shop và hồ sơ shop của chính seller (kế hoạch Seller Shop §2.2, hợp đồng §4.1).
-// BE CHƯA CÓ: khi chạy dev mà BE chưa có route, api/index.ts tự dùng bản mock (nhãn "Sample data").
+// Mở shop và hồ sơ shop của chính seller (BE 9a819c8: SellerShopController, kế hoạch Seller Shop §2.2).
+// Dữ liệu giữ đúng SellerShopView của BE, chỉ đổi số dạng chuỗi sang number.
+// BE chưa có route (chạy dev) thì api/index.ts tự dùng bản mock (nhãn "Sample data").
 import type { MyShop, RegisteredShop, RegisterShopBody, UpdateShopBody } from '@/types'
 import { isApiError, isComingSoon } from './client/errors'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
-const toMyShop = (raw: MyShop): MyShop => ({
-  ...raw,
-  reputationScore: Number(raw.reputationScore),
-  ratingAvg: Number(raw.ratingAvg),
-  totalProducts: Number(raw.totalProducts ?? 0),
-  activeAuctionsCount: Number(raw.activeAuctionsCount ?? 0),
-})
+// ratingAvg là numeric(3,2) trong DB: có thể về dạng chuỗi "4.90"
+const toMyShop = <T extends MyShop>(raw: T): T => ({ ...raw, ratingAvg: Number(raw.ratingAvg), reputationScore: Number(raw.reputationScore) })
 
-// POST /identity/seller/register: người mua mở shop. Thành công thì BE cấp quyền SELLER (FE làm mới phiên để nhận quyền).
-// Lỗi 409: tài khoản đã có shop, hoặc tên shop đã có người dùng
+// POST /identity/seller/register: người mua mở shop. Thành công thì BE cấp quyền SELLER và trả roles mới.
+// Lỗi 409 (câu tiếng Việt, FE dịch ở client/messages.ts): tài khoản đã có shop / tên shop / link shop đã có người dùng
 export async function registerShop(body: RegisterShopBody): Promise<RegisteredShop> {
   const { data } = await http.post<RegisteredShop>(ENDPOINTS.sellerShop.register, body)
-  return { ...data, reputationScore: Number(data.reputationScore) }
+  return toMyShop(data)
 }
 
-// GET /identity/seller/shop/me → null khi seller chưa mở shop (seller có từ trước Onboarding).
+// GET /identity/seller/shop/me (cần quyền SELLER) → null khi seller chưa mở shop (BE 404 "Không tìm thấy cửa hàng").
 // BE chưa có route (404 NOT_IMPLEMENTED, isComingSoon): ném tiếp để dev tự dùng dữ liệu mẫu
 export async function getMyShop(): Promise<MyShop | null> {
   try {
@@ -32,7 +28,7 @@ export async function getMyShop(): Promise<MyShop | null> {
   }
 }
 
-// PATCH /identity/seller/shop/me → shop sau khi sửa (dùng luôn, không GET lại)
+// PATCH /identity/seller/shop/me → shop sau khi sửa (dùng luôn, không GET lại). null = xoá giá trị
 export async function updateMyShop(body: UpdateShopBody): Promise<MyShop> {
   const { data } = await http.patch<MyShop>(ENDPOINTS.sellerShop.me, body)
   return toMyShop(data)
