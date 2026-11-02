@@ -72,7 +72,7 @@ export function saveShop(shop: ShopRecord) {
 
 export const productsOfShop = (shop: ShopRecord) => products.filter((p) => p.seller.id === shop.productSellerId)
 
-/** Trang shop công khai: đúng ShopProfile (BE trả cả 2 cặp số trùng nhau) */
+/** Trang shop công khai: đúng ShopProfile */
 export function toPublic(shop: ShopRecord): ShopProfile {
   const { id, sellerId, name, slug, headline, description, logoUrl, bannerUrl, ratingAvg, reviewCount, followerCount, reputationScore, warehouseAddress, trustLevel, totalProducts, activeAuctionsCount, createdAt } = shop
   return {
@@ -92,8 +92,6 @@ export function toPublic(shop: ShopRecord): ShopProfile {
     trustLevel,
     totalProducts,
     activeAuctionsCount,
-    productCount: totalProducts,
-    liveAuctionCount: activeAuctionsCount,
     createdAt,
   }
 }
