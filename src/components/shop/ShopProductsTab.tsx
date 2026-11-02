@@ -1,23 +1,20 @@
-import { type FormEvent, useMemo, useState } from 'react'
+import { type FormEvent, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { catalogApi, shopsApi } from '@/api'
+import { useAsync } from '@/hooks/useAsync'
 import ProductCard from '@/components/product/ProductCard'
 import EmptyState from '@/components/common/EmptyState'
 import Icon from '@/components/common/Icon'
+import NexusLoader from '@/components/common/NexusLoader'
 import Pagination from '@/components/common/Pagination'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
-import {
-  getMockShopCategories,
-  getMockShopProducts,
-  type ShopProfile,
-} from '@/pages/shop/_temp_shop_data'
+import type { ShopProfile, ShopProductSort } from '@/types'
 
 interface ShopProductsTabProps {
   shop: ShopProfile
 }
-
-type SortOption = 'newest' | 'popular' | 'price_asc' | 'price_desc'
 
 export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -25,8 +22,8 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
   // Read state from URL search params
   const keyword = searchParams.get('keyword')?.trim() || ''
   const categoryId = searchParams.get('categoryId') || ''
-  const sortParam = (searchParams.get('sort') || 'newest') as SortOption
-  const sort = ['newest', 'popular', 'price_asc', 'price_desc'].includes(sortParam)
+  const sortParam = (searchParams.get('sort') || 'newest') as ShopProductSort
+  const sort: ShopProductSort = ['newest', 'popular', 'price_asc', 'price_desc'].includes(sortParam)
     ? sortParam
     : 'newest'
   const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1)
@@ -34,13 +31,13 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
   // Local state for search input to prevent jumpy typing
   const [searchInput, setSearchInput] = useState(keyword)
 
-  // Categories available for this shop
-  const categories = useMemo(() => getMockShopCategories(shop.id), [shop.id])
+  // Categories available in platform
+  const { data: categories = [] } = useAsync(() => catalogApi.getCategories(), [])
 
-  // Fetch mock products for this shop with filters
-  const { items, meta } = useMemo(
+  // Fetch products for this shop with filters via official shopsApi
+  const { data: productsPage, loading } = useAsync(
     () =>
-      getMockShopProducts(shop.id, {
+      shopsApi.getShopProducts(shop.id, {
         keyword,
         categoryId,
         sort,
@@ -50,11 +47,14 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
     [shop.id, keyword, categoryId, sort, page],
   )
 
+  const items = productsPage?.items ?? []
+  const meta = productsPage?.meta
+
   // Generic helper to update URL search params
   const updateParams = (patch: {
     keyword?: string
     categoryId?: string
-    sort?: SortOption
+    sort?: ShopProductSort
     page?: number
   }) => {
     setSearchParams((prev) => {
@@ -155,10 +155,10 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
               onChange={(e) => updateParams({ categoryId: e.target.value })}
               className="text-xs sm:text-sm"
             >
-              <option value="">All Categories ({shop.totalProducts})</option>
+              <option value="">All Categories</option>
               {categories.map((cat) => (
                 <option key={cat.id} value={cat.id}>
-                  {cat.name} ({cat.count})
+                  {cat.name}
                 </option>
               ))}
             </NativeSelect>
@@ -168,7 +168,7 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
           <div className="w-full sm:w-44">
             <NativeSelect
               value={sort}
-              onChange={(e) => updateParams({ sort: e.target.value as SortOption })}
+              onChange={(e) => updateParams({ sort: e.target.value as ShopProductSort })}
               className="text-xs sm:text-sm"
             >
               <option value="newest">Newest</option>
@@ -237,8 +237,12 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
         </div>
       )}
 
-      {/* Product List or Empty State */}
-      {items.length === 0 ? (
+      {/* Loading state */}
+      {loading ? (
+        <div className="py-16 flex justify-center">
+          <NexusLoader />
+        </div>
+      ) : items.length === 0 ? (
         <div className="rounded-xl border border-line bg-surface p-8">
           <EmptyState
             icon="search_off"
@@ -262,16 +266,13 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
           </div>
 
           {/* Pagination */}
-          <Pagination
-            meta={{
-              page: meta.page,
-              totalPages: meta.totalPages,
-              hasNextPage: meta.page < meta.totalPages,
-              hasPrevPage: meta.page > 1,
-            }}
-            onPageChange={(p) => updateParams({ page: p })}
-            className="mt-8 justify-center"
-          />
+          {meta && meta.totalPages > 1 && (
+            <Pagination
+              meta={meta}
+              onPageChange={(p) => updateParams({ page: p })}
+              className="mt-8 justify-center"
+            />
+          )}
         </>
       )}
     </div>

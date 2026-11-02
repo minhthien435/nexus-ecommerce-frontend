@@ -3,7 +3,7 @@ import { useToast } from '@/hooks/useToast'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import type { ShopProfile } from '@/pages/shop/_temp_shop_data'
+import type { ShopProfile } from '@/types'
 
 interface ShopHeaderBannerProps {
   shop: ShopProfile
@@ -35,6 +35,8 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
   const [logoError, setLogoError] = useState(false)
   const [isFollowing, setIsFollowing] = useState(false)
   const trustConfig = getTrustLevelConfig(shop.reputationScore)
+  const isVerified = shop.reputationScore >= 75 || shop.trustLevel === 'VIP' || shop.trustLevel === 'GOLD'
+  const chatResponseRate = '99% (within minutes)'
 
   const handleFollowToggle = () => {
     setIsFollowing((prev) => !prev)
@@ -131,7 +133,7 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
                 </h1>
 
                 {/* Verified Store Badge (xanh lá) */}
-                {shop.isVerified && (
+                {isVerified && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 shrink-0">
                     <svg
                       className="size-3.5 text-emerald-600 shrink-0"
@@ -241,7 +243,7 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
           <div className="flex items-center gap-2 py-1">
             <Icon name="bolt" className="text-amber-500 text-base leading-none shrink-0" />
             <div className="min-w-0 truncate">
-              <span className="font-bold text-ink">{shop.chatResponseRate}</span>
+              <span className="font-bold text-ink">{chatResponseRate}</span>
             </div>
           </div>
 

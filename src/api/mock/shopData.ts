@@ -56,7 +56,14 @@ let shops: ShopRecord[] = sellerIds.map((sellerId, i) => {
 
 export const allShops = () => shops
 
-export const findShop = (idOrSlug: string) => shops.find((shop) => shop.id === idOrSlug || shop.slug === idOrSlug)
+export const findShop = (idOrSlug: string) =>
+  shops.find(
+    (shop) =>
+      shop.id === idOrSlug ||
+      shop.slug === idOrSlug ||
+      shop.productSellerId === idOrSlug ||
+      shop.sellerId === idOrSlug,
+  )
 
 export const shopOfSeller = (sellerId: string) => shops.find((shop) => shop.sellerId === sellerId)
 

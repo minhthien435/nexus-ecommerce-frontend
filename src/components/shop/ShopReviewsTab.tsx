@@ -1,6 +1,6 @@
 import EmptyState from '@/components/common/EmptyState'
 import Icon from '@/components/common/Icon'
-import { type ShopProfile } from '@/pages/shop/_temp_shop_data'
+import type { ShopProfile } from '@/types'
 
 interface ShopReviewsTabProps {
   shop: ShopProfile
@@ -36,7 +36,7 @@ export default function ShopReviewsTab({ shop }: ShopReviewsTabProps) {
             </div>
             <div className="rounded-lg bg-canvas border border-line px-3 py-2 text-center flex-1 sm:flex-initial">
               <span className="block text-xs text-muted">Response Speed</span>
-              <span className="text-sm font-semibold text-action">{shop.chatResponseRate}</span>
+              <span className="text-sm font-semibold text-action">99% (within minutes)</span>
             </div>
           </div>
         </div>
@@ -62,4 +62,3 @@ export default function ShopReviewsTab({ shop }: ShopReviewsTabProps) {
     </div>
   )
 }
-

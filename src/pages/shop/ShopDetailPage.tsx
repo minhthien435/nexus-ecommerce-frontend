@@ -1,6 +1,9 @@
 import { Link, useParams, useSearchParams } from 'react-router'
+import { isSampleData, shopsApi } from '@/api'
+import { useAsync } from '@/hooks/useAsync'
 import EmptyState from '@/components/common/EmptyState'
 import Icon from '@/components/common/Icon'
+import NexusLoader from '@/components/common/NexusLoader'
 import SampleDataNote from '@/components/common/SampleDataNote'
 import ShopAboutTab from '@/components/shop/ShopAboutTab'
 import ShopAuctionsTab from '@/components/shop/ShopAuctionsTab'
@@ -9,7 +12,6 @@ import ShopProductsTab from '@/components/shop/ShopProductsTab'
 import ShopReviewsTab from '@/components/shop/ShopReviewsTab'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { getMockShop } from './_temp_shop_data'
 
 type ShopTabKey = 'products' | 'auctions' | 'about' | 'reviews'
 
@@ -17,7 +19,8 @@ export default function ShopDetailPage() {
   const { idOrSlug = '' } = useParams<{ idOrSlug: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
 
-  const shop = getMockShop(idOrSlug)
+  // Fetch shop details via official shopsApi
+  const { data: shop, loading, error } = useAsync(() => shopsApi.getShop(idOrSlug), [idOrSlug])
 
   // Get active tab from URL search params (defaults to 'products')
   const rawTab = (searchParams.get('tab') || 'products').toLowerCase()
@@ -33,10 +36,18 @@ export default function ShopDetailPage() {
     })
   }
 
-  if (!shop) {
+  if (loading) {
+    return (
+      <main className="container mx-auto px-4 py-24 max-w-7xl flex items-center justify-center min-h-[50vh]">
+        <NexusLoader fullScreen />
+      </main>
+    )
+  }
+
+  if (!shop || error) {
     return (
       <main className="container mx-auto px-4 py-12 max-w-7xl">
-        <SampleDataNote subject="shop" className="mb-6" />
+        {isSampleData('shops') && <SampleDataNote subject="shop" className="mb-6" />}
         <div className="rounded-2xl border border-line bg-surface p-12 text-center shadow-xs">
           <EmptyState
             icon="storefront"
@@ -68,7 +79,7 @@ export default function ShopDetailPage() {
   return (
     <main className="container mx-auto px-4 py-4 sm:py-6 max-w-7xl space-y-4 sm:space-y-5">
       {/* 1. Sample Data Notice (Dev mode indicator) */}
-      <SampleDataNote subject="shop" />
+      {isSampleData('shops') && <SampleDataNote subject="shop" />}
 
       {/* 2. Hero Shop Header Banner with Floating Overlay and Stats */}
       <ShopHeaderBanner shop={shop} />

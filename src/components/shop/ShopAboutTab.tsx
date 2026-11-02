@@ -1,5 +1,5 @@
 import Icon from '@/components/common/Icon'
-import { type ShopProfile } from '@/pages/shop/_temp_shop_data'
+import type { ShopProfile } from '@/types'
 
 interface ShopAboutTabProps {
   shop: ShopProfile
@@ -21,21 +21,23 @@ export default function ShopAboutTab({ shop }: ShopAboutTabProps) {
   return (
     <div className="space-y-6">
       {/* 1. Headline / Philosophy Banner */}
-      <div className="rounded-xl border border-line bg-gradient-to-r from-orange-500/10 via-amber-500/5 to-transparent p-6 dark:from-orange-500/20 dark:via-transparent">
-        <div className="flex items-start gap-4">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-action text-white">
-            <Icon name="storefront" className="text-xl" />
-          </div>
-          <div className="space-y-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-action">
-              Shop Statement & Philosophy
-            </span>
-            <p className="text-base sm:text-lg font-medium text-ink italic leading-relaxed">
-              "{shop.headline}"
-            </p>
+      {shop.headline && (
+        <div className="rounded-xl border border-line bg-gradient-to-r from-orange-500/10 via-amber-500/5 to-transparent p-6 dark:from-orange-500/20 dark:via-transparent">
+          <div className="flex items-start gap-4">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-action text-white">
+              <Icon name="storefront" className="text-xl" />
+            </div>
+            <div className="space-y-1">
+              <span className="text-xs font-semibold uppercase tracking-wider text-action">
+                Shop Statement & Philosophy
+              </span>
+              <p className="text-base sm:text-lg font-medium text-ink italic leading-relaxed">
+                "{shop.headline}"
+              </p>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* 2. Detailed About Description (2 cols on lg) */}
@@ -46,7 +48,7 @@ export default function ShopAboutTab({ shop }: ShopAboutTabProps) {
               About {shop.name}
             </h3>
             <div className="prose prose-sm dark:prose-invert max-w-none text-text-secondary leading-relaxed space-y-3 text-sm">
-              <p>{shop.description}</p>
+              <p>{shop.description || 'Welcome to our official storefront on Nexus!'}</p>
             </div>
           </div>
 
@@ -110,7 +112,7 @@ export default function ShopAboutTab({ shop }: ShopAboutTabProps) {
                 <Icon name="location_on" className="text-action shrink-0 text-[20px] mt-0.5" />
                 <div>
                   <span className="block text-xs text-muted font-medium">Warehouse & Dispatch:</span>
-                  <span className="text-ink font-medium">{shop.warehouseAddress}</span>
+                  <span className="text-ink font-medium">{shop.warehouseAddress || 'Main Hub, Vietnam'}</span>
                 </div>
               </div>
 
@@ -118,7 +120,7 @@ export default function ShopAboutTab({ shop }: ShopAboutTabProps) {
                 <Icon name="bolt" className="text-amber-500 shrink-0 text-[20px] mt-0.5" />
                 <div>
                   <span className="block text-xs text-muted font-medium">Chat Response Rate:</span>
-                  <span className="text-ink font-medium">{shop.chatResponseRate}</span>
+                  <span className="text-ink font-medium">99% (within minutes)</span>
                 </div>
               </div>
 
@@ -146,4 +148,3 @@ export default function ShopAboutTab({ shop }: ShopAboutTabProps) {
     </div>
   )
 }
-
