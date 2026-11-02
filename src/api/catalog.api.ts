@@ -59,7 +59,9 @@ interface RawSku extends Partial<Omit<ProductSku, 'attributes'>> {
   stock?: number
 }
 
-interface RawProduct extends Partial<Omit<ProductDetail, 'images' | 'skus'>> {
+interface RawProduct extends Partial<Omit<ProductDetail, 'images' | 'skus' | 'shopId' | 'shopSlug'>> {
+  shopId?: string | null
+  shopSlug?: string | null
   images?: RawImage[]
   skus?: RawSku[]
   thumbnailUrl?: string
@@ -141,6 +143,8 @@ function toProductDetail(raw: RawProduct): ProductDetail {
   const skus = (raw.skus ?? []).map(toSku)
   return {
     ...product,
+    shopId: raw.shopId ?? null,
+    shopSlug: raw.shopSlug ?? null,
     description: raw.description ?? null,
     images: [...new Set([product.imageUrl, ...(raw.images ?? []).map(imageUrlOf)].filter(Boolean))].slice(0, 5),
     specs: raw.specs ?? toSpecs(raw.attributes),

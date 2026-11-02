@@ -270,6 +270,10 @@ export interface ProductSpec {
 
 /** GET /catalog/products/:slug: thông tin đầy đủ, ảnh (tối đa 5) và các SKU còn bán */
 export interface ProductDetail extends Product {
+  /** Shop bán sản phẩm (BE 31ccbd3). null khi sản phẩm chưa gắn shop hoặc shop không còn ACTIVE */
+  shopId: string | null
+  /** Dùng cho link trang shop: ROUTES.shop(shopSlug) */
+  shopSlug: string | null
   description: string | null
   images: string[]
   specs: ProductSpec[]

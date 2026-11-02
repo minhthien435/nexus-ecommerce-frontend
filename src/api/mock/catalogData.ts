@@ -1,6 +1,7 @@
 // Hàm đọc dữ liệu catalog dùng chung cho landing.mock, catalog.mock và cart.mock
 import type { Category, Product, ProductDetail, ProductSku, ProductSpec } from '@/types'
 import { isVisibleToBuyers } from '@/utils/product'
+import { allShops } from './shopData'
 import { resource } from './store'
 import productDetails from './seed/productDetails.json'
 
@@ -27,9 +28,12 @@ export function toProductDetail(product: Product): ProductDetail {
   const seed = DETAILS[product.id] ?? {}
   const skus = seed.skus?.length ? seed.skus : [defaultSku(product)]
   const availableQuantity = product.status === 'OUT_OF_STOCK' ? 0 : skus.reduce((sum, sku) => sum + sku.availableQuantity, 0)
+  const shop = allShops().find((s) => s.productSellerId === product.seller.id)
   return {
     ...product,
     availableQuantity,
+    shopId: shop?.id ?? null,
+    shopSlug: shop?.slug ?? null,
     description: seed.description ?? null,
     images: [...new Set([product.imageUrl, ...(seed.images ?? [])])].slice(0, 5),
     specs: seed.specs ?? [],
