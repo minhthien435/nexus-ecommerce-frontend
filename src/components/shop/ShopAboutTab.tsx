@@ -62,7 +62,7 @@ export default function ShopAboutTab({ shop }: ShopAboutTabProps) {
               <div className="rounded-lg border border-line bg-canvas p-4 space-y-1.5">
                 <div className="flex items-center gap-2 text-ink font-medium text-sm">
                   <Icon name="verified" className="text-emerald-600 text-[18px]" />
-                  <span>100% Authentic Quality</span>
+                  <span>Authentic Quality</span>
                 </div>
                 <p className="text-xs text-muted leading-relaxed">
                   Every piece is verified for authenticity, craftsmanship, and condition before shipment.
@@ -85,7 +85,7 @@ export default function ShopAboutTab({ shop }: ShopAboutTabProps) {
                   <span>Insured Shipping</span>
                 </div>
                 <p className="text-xs text-muted leading-relaxed">
-                  Fragile and high-value orders are packed under camera with 100% loss/damage insurance.
+                  Fragile and high-value orders are packed under camera with full loss/damage insurance.
                 </p>
               </div>
 

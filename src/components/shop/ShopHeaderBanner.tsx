@@ -33,30 +33,9 @@ function formatJoinedDate(isoString: string): string {
 export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
   const { showToast } = useToast()
   const [logoError, setLogoError] = useState(false)
-  const [isFollowing, setIsFollowing] = useState(false)
   const trustConfig = getTrustLevelConfig(shop.reputationScore)
   const isVerified = shop.reputationScore >= 75 || shop.trustLevel === 'VIP' || shop.trustLevel === 'GOLD'
-  const chatResponseRate = '99% (within minutes)'
   const displayRating = shop.reviewCount === 0 || !shop.ratingAvg ? 5.0 : shop.ratingAvg
-
-  const handleFollowToggle = () => {
-    setIsFollowing((prev) => !prev)
-    showToast({
-      type: 'success',
-      title: !isFollowing ? `Followed ${shop.name}` : `Unfollowed ${shop.name}`,
-      message: !isFollowing
-        ? 'You will receive updates when this shop publishes new auctions or products.'
-        : 'You have unfollowed this shop.',
-    })
-  }
-
-  const handleChat = () => {
-    showToast({
-      type: 'info',
-      title: 'Connecting to Chat',
-      message: `Direct messaging with ${shop.name} is starting...`,
-    })
-  }
 
   const handleShare = async () => {
     try {
@@ -171,57 +150,24 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
             </div>
           </div>
 
-          {/* Right: Action Buttons (Follow, Chat, Share kiểu Shopee) */}
+          {/* Right: Action Buttons (Share link per spec line 62) */}
           <div className="flex items-center gap-2 shrink-0 pt-1 sm:pt-3 self-end sm:self-auto">
-            <Button
-              type="button"
-              variant={isFollowing ? 'secondary' : 'default'}
-              size="sm"
-              onClick={handleFollowToggle}
-              className="h-8 sm:h-9 text-xs font-semibold"
-            >
-              <Icon name={isFollowing ? 'check' : 'add'} className="text-[16px]" />
-              {isFollowing ? 'Following' : 'Follow'}
-            </Button>
-
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={handleChat}
-              className="h-8 sm:h-9 text-xs font-semibold"
-            >
-              <Icon name="chat" className="text-[16px]" />
-              Chat
-            </Button>
-
             <Button
               type="button"
               variant="secondary"
               size="sm"
               onClick={handleShare}
-              className="h-8 sm:h-9 px-2.5 text-xs font-medium"
+              className="h-8 sm:h-9 text-xs font-semibold"
               title="Share shop link"
             >
-              <svg
-                className="size-4 shrink-0 text-muted"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
-                />
-              </svg>
+              <Icon name="share" className="text-[16px]" />
+              Share
             </Button>
           </div>
         </div>
 
-        {/* 3. Shop Stats (4 chỉ số: Rating, Products, Chat Response, Joined) dạng Shopee Bar tinh gọn */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-t border-line/70 pt-3 mt-3 text-xs sm:text-sm">
+        {/* 3. Shop Stats (3 chỉ số: Rating, Products, Joined) dạng Shopee Bar tinh gọn */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-line/70 pt-3 mt-3 text-xs sm:text-sm">
           {/* 1. Rating */}
           <div className="flex items-center gap-2 py-1">
             <span className="text-amber-500 text-base leading-none">⭐️</span>
@@ -240,15 +186,7 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
             </div>
           </div>
 
-          {/* 3. Chat Response */}
-          <div className="flex items-center gap-2 py-1">
-            <Icon name="bolt" className="text-amber-500 text-base leading-none shrink-0" />
-            <div className="min-w-0 truncate">
-              <span className="font-bold text-ink">{chatResponseRate}</span>
-            </div>
-          </div>
-
-          {/* 4. Joined */}
+          {/* 3. Joined */}
           <div className="flex items-center gap-2 py-1">
             <Icon name="event" className="text-purple-600 text-base leading-none shrink-0" />
             <div className="min-w-0">

@@ -19,9 +19,8 @@ interface ShopProductsTabProps {
 const toCardProduct = (sp: ShopProduct): Product => {
   const price = sp.price
   const originalPrice = sp.originalPrice
-  // Dùng availableQuantity từ BE/mock để xác định Hết hàng (Out of stock)
-  const qty = sp.availableQuantity
-  const availableQuantity = qty != null ? qty : (price > 0 ? 99 : 0)
+  // Dùng availableQuantity từ BE (0 = hết hàng)
+  const availableQuantity = sp.availableQuantity
   const isSoldOut = availableQuantity <= 0 || price <= 0
 
   return {

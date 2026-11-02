@@ -30,16 +30,6 @@ export default function ShopReviewsTab({ shop }: ShopReviewsTabProps) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-stretch sm:self-auto">
-            <div className="rounded-lg bg-canvas border border-line px-3 py-2 text-center flex-1 sm:flex-initial">
-              <span className="block text-xs text-muted">Quality Score</span>
-              <span className="text-sm font-semibold text-emerald-600">100% Match</span>
-            </div>
-            <div className="rounded-lg bg-canvas border border-line px-3 py-2 text-center flex-1 sm:flex-initial">
-              <span className="block text-xs text-muted">Response Speed</span>
-              <span className="text-sm font-semibold text-action">99% (within minutes)</span>
-            </div>
-          </div>
         </div>
       </div>
 
