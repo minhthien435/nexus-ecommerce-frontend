@@ -1,18 +1,34 @@
 import { BULK_IMPORT_COLUMNS } from '@/constants/shop'
+import type { Category } from '@/types'
 
 // BOM ở đầu file để Excel mở đúng tiếng Việt (UTF-8)
 const BOM = '﻿'
 
-const SAMPLE_ROWS = [
-  ['Bộ Ấm Chén Men Hỏa Biến Bát Tràng', 'gom-su', 'Bát Tràng', 'Bộ ấm chén men hỏa biến nung 1300 độ C', 'BT-HB-01', '650000', '800000', '50', '1500', 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61', 'true'],
-  ['Bình Hoa Gốm Chu Đậu', 'gom-su', 'Chu Đậu', 'Bình hoa họa tiết chim hoa lam cổ điển', 'CD-BH-02', '1200000', '1500000', '20', '3000', 'https://images.unsplash.com/photo-1612196808214-b8e1d6145a8c', 'true'],
+// 2 dòng ví dụ, đúng thứ tự BULK_IMPORT_COLUMNS. category_id điền mã danh mục thật khi tạo file
+const sampleRows = (categoryId: string) => [
+  ['Bộ Ấm Chén Men Hỏa Biến Bát Tràng', 'Bộ ấm chén men hỏa biến nung 1300 độ C', categoryId, 'Bát Tràng', 'BT-HB-01', '650000', '800000', '50', '1500', '30', '20', '15', 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61', 'true'],
+  ['Bình Hoa Gốm Chu Đậu', 'Bình hoa họa tiết chim hoa lam cổ điển', categoryId, 'Chu Đậu', 'CD-BH-02', '1200000', '', '20', '3000', '25', '25', '40', 'https://images.unsplash.com/photo-1612196808214-b8e1d6145a8c', 'false'],
 ]
 
 const escapeCell = (value: string) => (/[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value)
+const toCsv = (rows: readonly (readonly string[])[]) => BOM + rows.map((row) => row.map(escapeCell).join(',')).join('\r\n') + '\r\n'
 
-/** File CSV mẫu để seller điền (đúng cột BE đọc, kèm 2 dòng ví dụ) */
-export function buildImportTemplate(): string {
-  return BOM + [BULK_IMPORT_COLUMNS as readonly string[], ...SAMPLE_ROWS].map((row) => row.map(escapeCell).join(',')).join('\r\n') + '\r\n'
+/**
+ * File CSV mẫu để seller điền: đúng 14 cột BE đọc, kèm 2 dòng ví dụ dùng categoryId (1 danh mục lá có thật).
+ * BE có GET .../bulk/template nhưng đang trả JSON thay vì file (đã báo BE), nên FE tự tạo.
+ */
+export function buildImportTemplate(categoryId = ''): string {
+  return toCsv([BULK_IMPORT_COLUMNS, ...sampleRows(categoryId)])
+}
+
+/** Danh mục lá (không có danh mục con), kèm đường dẫn "Cha › Con" để seller dễ tìm */
+export function leafCategories(nodes: Category[], parents: string[] = []): { id: string; path: string }[] {
+  return nodes.flatMap((c) => (c.children?.length ? leafCategories(c.children, [...parents, c.name]) : [{ id: c.id, path: [...parents, c.name].join(' › ') }]))
+}
+
+/** File tra mã danh mục: BE chỉ nhận category_id là danh mục lá đang bật */
+export function buildCategoryList(nodes: Category[]): string {
+  return toCsv([['category_id', 'category'], ...leafCategories(nodes).map((c) => [c.id, c.path])])
 }
 
 /**
@@ -50,7 +66,8 @@ export function parseCsv(text: string, maxRows = Infinity): { header: string[]; 
     if (record.some((cell) => cell.trim() !== '')) records.push(record)
   }
   const [header = [], ...rows] = records
-  return { header: header.map((h) => h.trim().toLowerCase()), rows: rows.slice(0, maxRows) }
+  // Giữ nguyên chữ hoa / thường: BE so tên cột chính xác
+  return { header: header.map((h) => h.trim()), rows: rows.slice(0, maxRows) }
 }
 
 /** Tải 1 chuỗi xuống thành file (không gọi API) */

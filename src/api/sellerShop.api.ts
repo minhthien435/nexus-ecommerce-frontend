@@ -1,6 +1,5 @@
 // Mở shop và hồ sơ shop của chính seller (BE 9a819c8: SellerShopController, kế hoạch Seller Shop §2.2).
 // Dữ liệu giữ đúng SellerShopView của BE, chỉ đổi số dạng chuỗi sang number.
-// BE chưa có route (chạy dev) thì api/index.ts tự dùng bản mock (nhãn "Sample data").
 import type { MyShop, RegisteredShop, RegisterShopBody, UpdateShopBody } from '@/types'
 import { isApiError, isComingSoon } from './client/errors'
 import { http } from './client/http'
@@ -17,7 +16,7 @@ export async function registerShop(body: RegisterShopBody): Promise<RegisteredSh
 }
 
 // GET /identity/seller/shop/me (cần quyền SELLER) → null khi seller chưa mở shop (BE 404 "Không tìm thấy cửa hàng").
-// BE chưa có route (404 NOT_IMPLEMENTED, isComingSoon): ném tiếp để dev tự dùng dữ liệu mẫu
+// 404 vì sai đường dẫn API (NOT_IMPLEMENTED, isComingSoon) thì vẫn báo lỗi, không coi là chưa có shop
 export async function getMyShop(): Promise<MyShop | null> {
   try {
     const { data } = await http.get<MyShop>(ENDPOINTS.sellerShop.me)

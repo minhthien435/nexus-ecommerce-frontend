@@ -54,9 +54,6 @@ type SampleModule =
   | 'seller'
   | 'sellerProducts'
   | 'sellerInventory'
-  | 'shops'
-  | 'sellerShop'
-  | 'productImport'
 const sampleModules = new Set<SampleModule>()
 export const isSampleData = (module: SampleModule) => sampleModules.has(module)
 
@@ -138,10 +135,10 @@ export const sellerApi = withSampleFallback('seller', sellerMock, sellerReal)
 // Seller Hub FE-302 (BE đã có) và FE-303 (BE chưa có: khi chạy dev hiện tồn kho mẫu)
 export const sellerProductsApi = withSampleFallback('sellerProducts', sellerProductsMock, sellerProductsReal)
 export const sellerInventoryApi = withSampleFallback('sellerInventory', sellerInventoryMock, sellerInventoryReal)
-// Kế hoạch Seller Shop (BE chưa có): trang shop công khai, mở shop / hồ sơ shop, nhập sản phẩm bằng CSV
-export const shopsApi = withSampleFallback('shops', shopsMock, shopsReal)
-export const sellerShopApi = withSampleFallback('sellerShop', sellerShopMock, sellerShopReal)
-export const productImportApi = withSampleFallback('productImport', productImportMock, productImportReal)
+// Kế hoạch Seller Shop (BE đã có từ ea3de23): trang shop công khai, mở shop / hồ sơ shop, nhập sản phẩm bằng CSV
+export const shopsApi = pick(shopsMock, shopsReal)
+export const sellerShopApi = pick(sellerShopMock, sellerShopReal)
+export const productImportApi = pick(productImportMock, productImportReal)
 const adminImpl = pick(adminMock, adminReal)
 export const adminApi = {
   ...adminImpl,
