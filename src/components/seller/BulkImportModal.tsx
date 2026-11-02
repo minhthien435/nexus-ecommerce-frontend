@@ -279,7 +279,8 @@ function ImportResult({ result }: { result: BulkImportResult }) {
         <Icon name={allGood ? 'check_circle' : 'warning'} className={cn('mt-px shrink-0 text-[18px]', !allGood && 'text-amber-on-white')} />
         <p className="m-0">
           <strong>{result.importedCount > 0 ? `${products(result.importedCount)} saved as drafts.` : 'No products were imported.'}</strong>{' '}
-          {result.importedCount > 0 && 'Check them in your product list, then publish them to start selling. '}
+          {result.importedCount === 1 && 'Check it in your product list, then publish it to start selling. '}
+          {result.importedCount > 1 && 'Check them in your product list, then publish them to start selling. '}
           {!allGood && `${skippedRows === 1 ? '1 row was' : `${skippedRows} rows were`} skipped. Fix them in your file and import only those rows again.`}
         </p>
       </div>

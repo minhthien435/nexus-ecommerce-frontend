@@ -15,7 +15,7 @@ const toCsv = (rows: readonly (readonly string[])[]) => BOM + rows.map((row) => 
 
 /**
  * File CSV mẫu để seller điền: đúng 14 cột BE đọc, kèm 2 dòng ví dụ dùng categoryId (1 danh mục lá có thật).
- * BE có GET .../bulk/template nhưng đang trả JSON thay vì file (đã báo BE), nên FE tự tạo.
+ * Không dùng GET .../bulk/template của BE vì dòng ví dụ ở đó dùng mã danh mục giả (00000000-...).
  */
 export function buildImportTemplate(categoryId = ''): string {
   return toCsv([BULK_IMPORT_COLUMNS, ...sampleRows(categoryId)])

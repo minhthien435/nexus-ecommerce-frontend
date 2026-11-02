@@ -1,5 +1,5 @@
 // Seller nhập nhiều sản phẩm bằng file CSV, đúng SellerBulkImportService của BE (ea3de23).
-// File mẫu do FE tạo (utils/csv.ts) vì GET .../bulk/template của BE đang trả JSON thay vì file CSV.
+// File mẫu do FE tạo (utils/csv.ts): file của GET .../bulk/template (BE) dùng mã danh mục giả, bản FE điền mã danh mục thật.
 import type { BulkImportResult } from '@/types'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
