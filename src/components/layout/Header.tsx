@@ -131,6 +131,15 @@ export default function Header() {
                   {STAFF_AREAS[area].label}
                 </Link>
               ))}
+              {!user?.roles.includes('SELLER') && (
+                <Link
+                  to={ROUTES.sellerRegister}
+                  className="inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap text-action hover:underline max-md:hidden"
+                >
+                  <Icon name="storefront" className="text-[18px]" />
+                  Sell on Nexus
+                </Link>
+              )}
               <Link
                 to={ROUTES.account.profile}
                 className="inline-flex max-w-48 items-center gap-2 font-medium hover:text-action max-md:hidden"
