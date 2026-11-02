@@ -1,6 +1,6 @@
 // Quy tắc nghiệp vụ dùng ở FE, theo THUC_TAP/business-rules-nexus.docx (BR-NEXUS-V1.0).
 // FE chỉ dùng để hiển thị và chặn sớm cho người dùng dễ hiểu; BE vẫn là nơi kiểm tra cuối cùng.
-import type { AuctionStatus, ProductStatus, Role, TrustLevelKey, User } from '@/types'
+import type { AuctionStatus, OrderPaymentMethod, ProductStatus, Role, TrustLevelKey, User } from '@/types'
 
 // BR-01.4: vai trò
 export const ROLES = {
@@ -92,11 +92,12 @@ export function checkBidEligibility(
   return { allowed: true, reason: null }
 }
 
-/**
- * Stripe chỉ nhận mỗi lần trả thẻ từ 0,50 USD (~13.000₫, tuỳ tỉ giá); đơn nhỏ hơn thì create-intent lỗi.
- * Áp cho TỪNG đơn (giỏ nhiều shop bị BE tách thành nhiều đơn). Tỉ giá đổi nhiều thì chỉnh số này.
- */
-export const STRIPE_MIN_ORDER_VND = 13_000
+/** Tên cách thanh toán hiện cho người dùng (đơn cũ trước khi đổi sang PayOS vẫn là STRIPE) */
+export const PAYMENT_METHOD_LABELS: Record<OrderPaymentMethod, string> = {
+  PAYOS: 'Bank transfer / VietQR (PayOS)',
+  COD: 'Cash on delivery',
+  STRIPE: 'Card (Stripe)',
+}
 
 // BR-03.1: trạng thái sản phẩm
 export const PRODUCT_STATUS = {

@@ -11,6 +11,7 @@ import { SectionError } from '@/components/common/Section'
 import { OrderItemRow, OrderStatusPill, PaymentHoldBanner, PayNowButton } from '@/components/orders/OrderParts'
 import { Button } from '@/components/ui/button'
 import { formatOrderDate, isOrderStatus, ORDER_TABS } from '@/constants/orders'
+import { PAYMENT_METHOD_LABELS } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
@@ -203,7 +204,7 @@ function OrderCard({ order, onCancel }: { order: Order; onCancel: () => void }) 
 
       <footer className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3">
         <p className="m-0 text-[13px] text-muted">
-          {order.paymentMethod === 'COD' ? 'Cash on delivery' : order.paymentMethod === 'STRIPE' ? 'Card payment (Stripe)' : ''}
+          {order.paymentMethod ? PAYMENT_METHOD_LABELS[order.paymentMethod] : ''}
         </p>
         <p className="m-0 ml-auto flex items-baseline gap-2">
           <span className="text-[13px] text-muted">Order total</span>

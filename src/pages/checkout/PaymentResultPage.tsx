@@ -5,45 +5,51 @@ import CheckoutSteps from '@/components/checkout/CheckoutSteps'
 import Icon from '@/components/common/Icon'
 import NexusLoader from '@/components/common/NexusLoader'
 import { Button } from '@/components/ui/button'
+import { PAYMENT_METHOD_LABELS } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import type { Order } from '@/types'
+import { orderIdOfPayosCode } from '@/utils/payosReturn'
 
 type ResultStatus = 'SUCCESS' | 'FAILED' | 'PENDING'
 
-// Stripe báo "succeeded" nhưng đơn chỉ thành PAID khi webhook tới BE: hỏi lại vài lần
+// PayOS báo "PAID" ngay khi đưa người dùng quay về, nhưng đơn chỉ thành PAID khi webhook tới BE: hỏi lại vài lần
 const POLL_INTERVAL_MS = 3000
 const MAX_POLLS = 5
 
-/** Trạng thái thật lấy từ đơn trên BE. URL (redirect_status của Stripe) chỉ để phân biệt thẻ bị từ chối */
-function resultOf(order: Order, redirectStatus: string | null): ResultStatus {
+/** Trạng thái thật lấy từ đơn trên BE. URL của PayOS chỉ để biết người mua đã bấm huỷ trên trang PayOS */
+function resultOf(order: Order, payosCancelled: boolean): ResultStatus {
   if (order.status === 'CANCELLED') return 'FAILED'
   if (order.status !== 'PENDING_PAYMENT') return 'SUCCESS'
-  return redirectStatus === 'failed' ? 'FAILED' : 'PENDING'
+  return payosCancelled ? 'FAILED' : 'PENDING'
 }
 
+// 2 cách tới trang này: COD (?paymentMethod=COD&orderId=…) và PayOS quay về
+// (/checkout/payment-result?code=00&id=…&cancel=false|true&status=PAID|CANCELLED|PENDING|PROCESSING&orderCode=…)
 export default function PaymentResultPage() {
   const [searchParams] = useSearchParams()
 
-  const redirectStatus = searchParams.get('redirect_status')
-  const statusParam = searchParams.get('status')
-  const orderId = searchParams.get('orderId') || ''
+  const payosCode = searchParams.get('orderCode')
+  const isPayosReturn = payosCode !== null
+  const payosCancelled = searchParams.get('cancel') === 'true' || searchParams.get('status') === 'CANCELLED'
+  // PayOS không trả id đơn của Nexus: lấy từ orderCode đã ghi nhớ trước khi chuyển sang PayOS
+  const orderId = searchParams.get('orderId') || orderIdOfPayosCode(payosCode) || ''
 
   const orderQuery = useAsync(() => (orderId ? ordersApi.getOrder(orderId) : Promise.resolve(null)), [orderId])
   const order = orderQuery.data ?? null
   const [polls, setPolls] = useState(0)
 
-  // Determine effective status. Không đọc được đơn thì mới dựa vào URL như cũ
+  // Có đơn thì theo trạng thái trên BE. Không biết đơn nào (mở ở máy khác) thì không tự báo thành công
   let effectiveStatus: ResultStatus = 'SUCCESS'
   if (order) {
-    effectiveStatus = resultOf(order, redirectStatus)
-  } else if (redirectStatus === 'failed' || statusParam === 'failed') {
+    effectiveStatus = resultOf(order, payosCancelled)
+  } else if (payosCancelled) {
     effectiveStatus = 'FAILED'
-  } else if (orderId || redirectStatus === 'processing' || statusParam === 'processing' || statusParam === 'pending') {
+  } else if (orderId || isPayosReturn) {
     effectiveStatus = 'PENDING'
   }
 
-  const shouldPoll = effectiveStatus === 'PENDING' && !!order && redirectStatus !== null && polls < MAX_POLLS
+  const shouldPoll = effectiveStatus === 'PENDING' && !!order && isPayosReturn && polls < MAX_POLLS
   const { reload } = orderQuery
   useEffect(() => {
     if (!shouldPoll || orderQuery.loading) return undefined
@@ -54,7 +60,7 @@ export default function PaymentResultPage() {
     return () => clearTimeout(timer)
   }, [shouldPoll, orderQuery.loading, reload])
 
-  const paymentMethod = order?.paymentMethod ?? searchParams.get('paymentMethod') ?? 'STRIPE'
+  const paymentMethod = order?.paymentMethod ?? (searchParams.get('paymentMethod') === 'COD' ? 'COD' : 'PAYOS')
   const isCOD = paymentMethod === 'COD'
   const canRetry = order?.status === 'PENDING_PAYMENT'
 
@@ -107,9 +113,7 @@ export default function PaymentResultPage() {
             <div className="p-4 rounded bg-surface-container-low border border-line text-left text-xs space-y-2">
               <div className="flex justify-between items-center py-1 border-b border-line">
                 <span className="text-text-secondary">Payment Method:</span>
-                <span className="font-semibold text-text">
-                  {isCOD ? 'Cash on Delivery (COD)' : 'Credit / Debit Card (Stripe)'}
-                </span>
+                <span className="font-semibold text-text">{PAYMENT_METHOD_LABELS[paymentMethod]}</span>
               </div>
               <div className="flex justify-between items-center py-1 border-b border-line">
                 <span className="text-text-secondary">Reference Code:</span>
@@ -150,16 +154,17 @@ export default function PaymentResultPage() {
             </div>
 
             <h1 className="text-xl sm:text-2xl font-bold text-text">
-              Payment Authorization Failed
+              {canRetry ? 'Payment Cancelled' : 'Payment Not Completed'}
             </h1>
 
             <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
-              Your transaction could not be completed. Your bank may have declined the payment,
-              or your inventory reservation window may have expired.
+              {canRetry
+                ? 'You left the PayOS page before paying. Nothing was charged, and your items are still held for this order until the hold ends.'
+                : 'This order was cancelled or not paid in time, so nothing was charged. The items are back in your cart.'}
             </p>
 
             <div className="p-3.5 rounded bg-danger/5 border border-danger/20 text-xs text-danger text-left">
-              <strong>Tip:</strong> Please verify your card details, check your balance, or choose Cash on Delivery (COD).
+              <strong>Tip:</strong> {canRetry ? 'Pay again now, or cancel the order from My orders.' : 'Check out again, or choose Cash on Delivery (COD).'}
             </div>
 
             {/* Action Buttons */}
@@ -192,11 +197,13 @@ export default function PaymentResultPage() {
             </h1>
 
             <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
-              We are verifying your transaction with the bank provider. This typically completes within 1-2 minutes.
+              {order
+                ? 'We are waiting for the bank to confirm your transfer through PayOS. This usually takes under a minute.'
+                : 'Open My orders to see whether the payment went through.'}
             </p>
 
             <div className="pt-4 flex justify-center gap-3">
-              {canRetry && !redirectStatus && (
+              {canRetry && !isPayosReturn && (
                 <Link to={`${ROUTES.checkoutPayment}?orderId=${encodeURIComponent(orderId)}`}>
                   <Button variant="secondary" className="px-6 py-2.5 text-xs font-semibold">
                     Go to Payment

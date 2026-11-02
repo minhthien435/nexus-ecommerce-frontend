@@ -16,9 +16,11 @@ export const ROUTES = {
   cart: '/cart',
   shop: (id: string) => `/shop/${id}`,
   checkout: '/checkout',
-  // FE-302 (Nguyên): trả tiền đơn chờ thanh toán, kết quả thanh toán. Chưa làm thì hiện Coming soon
+  // FE-305: trả tiền đơn chờ thanh toán, kết quả (COD đi thẳng tới checkoutResult)
   checkoutPayment: '/checkout/payment',
   checkoutResult: '/checkout/result',
+  // PayOS đưa người dùng quay về đây (PAYOS_RETURN_URL / PAYOS_CANCEL_URL của BE), cùng trang kết quả
+  checkoutPaymentResult: '/checkout/payment-result',
 
   account: {
     orders: '/account/orders',

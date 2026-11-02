@@ -25,7 +25,7 @@ export default function CheckoutSummaryCard({
   onSubmit,
 }: CheckoutSummaryCardProps) {
   const ctaButtonText =
-    paymentMethod === 'STRIPE' ? 'Proceed to Payment' : 'Confirm & Place Order'
+    paymentMethod === 'PAYOS' ? 'Proceed to Payment' : 'Confirm & Place Order'
 
   return (
     <aside className="sticky top-20 rounded border border-line bg-surface p-5 shadow-2xs space-y-4">
@@ -36,8 +36,8 @@ export default function CheckoutSummaryCard({
         </span>
       </div>
 
-      {/* Hàng chỉ được giữ (15 phút) sau khi đặt đơn Stripe; COD không giữ chỗ */}
-      {paymentMethod === 'STRIPE' && (
+      {/* Hàng chỉ được giữ (15 phút) sau khi đặt đơn trả qua PayOS; COD không giữ chỗ */}
+      {paymentMethod === 'PAYOS' && (
         <div className="rounded bg-amber-500/10 border border-amber-500/20 p-2.5 flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300">
           <Icon name="timer" className="text-[16px] text-amber-600 shrink-0" />
           <span>After you place the order, your items are held for 15 minutes while you pay.</span>

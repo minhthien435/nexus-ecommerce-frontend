@@ -42,7 +42,7 @@ function makeOrder(n: number, status: OrderStatus, productIndexes: number[], pla
     sellerId: first.seller.id,
     shopName: first.seller.shopName,
     status,
-    paymentMethod: n % 3 === 0 ? 'COD' : 'STRIPE',
+    paymentMethod: n % 3 === 0 ? 'COD' : 'PAYOS',
     items,
     itemsCount: items.reduce((sum, i) => sum + i.quantity, 0),
     subtotal,
@@ -83,6 +83,15 @@ export async function getOrder(id: string): Promise<Order> {
   const order = orders.find((o) => o.id === id)
   if (!order) throw notFound()
   return order
+}
+
+// Giả lập webhook PayOS báo đã trả: đơn chờ thanh toán chuyển sang PAID (payments.mock.ts gọi)
+export function markOrderPaid(id: string) {
+  orders = orders.map((o) =>
+    o.id === id && o.status === 'PENDING_PAYMENT'
+      ? { ...o, status: 'PAID', holdExpiresAt: null, history: [...o.history, { status: 'PAID', previousStatus: 'PENDING_PAYMENT', reason: null, changedAt: new Date().toISOString() }] }
+      : o,
+  )
 }
 
 export async function cancelOrder(id: string): Promise<Order | null> {

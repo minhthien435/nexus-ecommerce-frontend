@@ -454,11 +454,14 @@ export interface GuestCartItem {
   quantity: number
 }
 
-// ---- Đơn hàng (Sprint 3.1: NEX-301.1 checkout, NEX-301.2 máy trạng thái, NEX-302 Stripe) ----
+// ---- Đơn hàng (Sprint 3.1: NEX-301.1 checkout, NEX-301.2 máy trạng thái, NEX-302 thanh toán PayOS) ----
 
 /** Máy trạng thái đơn hàng (BR-04): PENDING_PAYMENT → PAID → PROCESSING → SHIPPED → DELIVERED; chưa trả thì huỷ được */
 export type OrderStatus = 'PENDING_PAYMENT' | 'PAID' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'
-export type PaymentMethod = 'STRIPE' | 'COD'
+/** Cách trả khi đặt hàng: BE chỉ nhận PAYOS hoặc COD (CreateCheckoutDto) */
+export type PaymentMethod = 'PAYOS' | 'COD'
+/** Cách trả của 1 đơn đã có: đơn đặt trước khi BE đổi sang PayOS vẫn lưu STRIPE */
+export type OrderPaymentMethod = PaymentMethod | 'STRIPE'
 
 /** Món trong đơn: tên, biến thể, giá là bản chụp lúc mua (không đổi khi sản phẩm bị sửa sau này) */
 export interface OrderItem {
@@ -500,7 +503,7 @@ export interface Order {
   /** BE chưa trả tên shop thì rỗng */
   shopName: string
   status: OrderStatus
-  paymentMethod: PaymentMethod | null
+  paymentMethod: OrderPaymentMethod | null
   /** Có thể rỗng (response checkout chỉ trả itemsCount); xem đủ món ở GET /commerce/orders/:id */
   items: OrderItem[]
   itemsCount: number
