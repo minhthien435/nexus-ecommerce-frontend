@@ -166,6 +166,7 @@ export interface SellerSummary {
   shopName: string
   trustLevel: TrustLevelKey
   reputationScore: number
+  shopSlug?: string | null
 }
 
 export interface Seller extends SellerSummary {

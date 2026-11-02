@@ -4,6 +4,7 @@ import { ApiError } from '../client/errors'
 import { mockDelay, resource, type AuctionRecord } from './store'
 import { paginate, sortItems } from './query'
 import { activeCategories, categoryIdsOf, visibleProducts } from './catalogData'
+import { allShops } from './shopData'
 
 export interface GetAuctionsParams extends PageParams {
   /** Rỗng thì lấy mọi trạng thái */
@@ -87,8 +88,13 @@ export async function getCategories(): Promise<Category[]> {
 // Người bán uy tín. Chưa có endpoint.
 export async function getTrustedSellers({ limit = 4 }: { limit?: number } = {}): Promise<Seller[]> {
   await mockDelay()
+  const shops = allShops()
   const sellers = (await resource('sellers').all()).filter((s) => s.isTrusted)
-  return sellers.sort((a, b) => b.reputationScore - a.reputationScore).slice(0, limit)
+  const mapped: Seller[] = sellers.map((seller) => ({
+    ...seller,
+    shopSlug: shops.find((s) => s.productSellerId === seller.id || s.sellerId === seller.id)?.slug ?? null,
+  }))
+  return mapped.sort((a, b) => b.reputationScore - a.reputationScore).slice(0, limit)
 }
 
 // Từ khóa thịnh hành dưới thanh tìm kiếm. Chưa có endpoint.

@@ -60,9 +60,7 @@ export const findShop = (idOrSlug: string) =>
   shops.find(
     (shop) =>
       shop.id === idOrSlug ||
-      shop.slug === idOrSlug ||
-      shop.productSellerId === idOrSlug ||
-      shop.sellerId === idOrSlug,
+      shop.slug.toLowerCase() === idOrSlug.toLowerCase(),
   )
 
 export const shopOfSeller = (sellerId: string) => shops.find((shop) => shop.sellerId === sellerId)

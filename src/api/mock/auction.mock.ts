@@ -5,6 +5,7 @@ import type { AuctionDetail, BidRecord, ListAuctionsParams, PlaceBidResult } fro
 import { mockDelay, resource, type AuctionRecord } from './store'
 import { paginate, sortItems } from './query'
 import { categoryIdsOf } from './catalogData'
+import { allShops } from './shopData'
 
 const DEMO_START = Date.now()
 const minutesFromStart = (minutes: number) => new Date(DEMO_START + minutes * 60_000).toISOString()
@@ -13,7 +14,17 @@ function toAuction({ startsInMinutes, endsInMinutes, ...auction }: AuctionRecord
   const endTime = minutesFromStart(endsInMinutes)
   const startTime = startsInMinutes == null ? null : minutesFromStart(startsInMinutes)
   const status = auction.status === 'LIVE' && new Date(endTime) <= new Date() ? 'ENDED' : auction.status
-  return { ...auction, status, startTime, endTime }
+  const shop = allShops().find((s) => s.productSellerId === auction.seller.id)
+  return {
+    ...auction,
+    seller: {
+      ...auction.seller,
+      shopSlug: shop?.slug ?? null,
+    },
+    status,
+    startTime,
+    endTime,
+  }
 }
 
 const DEFAULT_MOCK_BIDS: Record<string, BidRecord[]> = {

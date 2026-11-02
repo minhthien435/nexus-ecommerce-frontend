@@ -7,6 +7,7 @@ interface ShopReviewsTabProps {
 }
 
 export default function ShopReviewsTab({ shop }: ShopReviewsTabProps) {
+  const displayRating = shop.reviewCount === 0 || !shop.ratingAvg ? 5.0 : shop.ratingAvg
   return (
     <div className="space-y-6">
       {/* 1. Rating Overview Scorecard */}
@@ -19,7 +20,7 @@ export default function ShopReviewsTab({ shop }: ShopReviewsTabProps) {
             <div>
               <div className="flex items-baseline gap-2">
                 <span className="text-2xl sm:text-3xl font-bold text-ink">
-                  {shop.ratingAvg.toFixed(1)}
+                  {displayRating.toFixed(1)}
                 </span>
                 <span className="text-sm text-muted">/ 5.0</span>
               </div>

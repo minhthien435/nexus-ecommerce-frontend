@@ -6,8 +6,13 @@ import { ROUTES } from '@/constants/routes'
 import { cn } from '@/lib/utils'
 import type { SellerSummary } from '@/types'
 
+interface SellerCardProps {
+  seller: SellerSummary
+  shopSlug?: string | null
+}
+
 // Thông tin và uy tín người bán ở trang chi tiết sản phẩm (BR-02: cấp uy tín theo điểm)
-export default function SellerCard({ seller }: { seller: SellerSummary }) {
+export default function SellerCard({ seller, shopSlug }: SellerCardProps) {
   const trust = TRUST_LEVELS[seller.trustLevel] ?? TRUST_LEVELS.STANDARD
   const initials = seller.shopName
     .split(/\s+/)
@@ -15,6 +20,8 @@ export default function SellerCard({ seller }: { seller: SellerSummary }) {
     .join('')
     .slice(0, 2)
     .toUpperCase()
+
+  const slug = shopSlug ?? seller.shopSlug
 
   return (
     <section aria-label="Seller" className="flex flex-wrap items-center gap-4 rounded border border-line bg-surface p-4">
@@ -32,9 +39,9 @@ export default function SellerCard({ seller }: { seller: SellerSummary }) {
           <span className="font-semibold text-ink tabular-nums">{seller.reputationScore}/100</span>
         </p>
       </div>
-      {seller.id && (
+      {slug && (
         <Button asChild variant="secondary" size="sm">
-          <Link to={ROUTES.shop(seller.id)}>
+          <Link to={ROUTES.shop(slug)}>
             <Icon name="storefront" className="text-[16px]" />
             Visit shop
           </Link>

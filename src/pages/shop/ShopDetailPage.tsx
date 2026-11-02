@@ -27,6 +27,8 @@ export default function ShopDetailPage() {
     ? (rawTab as ShopTabKey)
     : 'products'
 
+  const displayRating = !shop || shop.reviewCount === 0 || !shop.ratingAvg ? 5.0 : shop.ratingAvg
+
   const handleTabChange = (nextTab: ShopTabKey) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
@@ -166,7 +168,7 @@ export default function ShopDetailPage() {
                   : 'bg-canvas text-muted',
               )}
             >
-              ★ {shop.ratingAvg.toFixed(1)}
+              ★ {displayRating.toFixed(1)}
             </span>
           </button>
         </nav>

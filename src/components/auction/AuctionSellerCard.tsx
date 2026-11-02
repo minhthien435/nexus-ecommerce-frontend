@@ -7,11 +7,13 @@ import { Button } from '@/components/ui/button'
 
 interface AuctionSellerCardProps {
   seller: SellerSummary
+  shopSlug?: string | null
 }
 
-export default function AuctionSellerCard({ seller }: AuctionSellerCardProps) {
+export default function AuctionSellerCard({ seller, shopSlug }: AuctionSellerCardProps) {
   const isVip = seller.trustLevel === 'VIP'
   const isTrusted = seller.trustLevel === 'TRUSTED'
+  const slug = shopSlug ?? seller.shopSlug
 
   const getInitials = (name: string) => {
     return name
@@ -53,12 +55,14 @@ export default function AuctionSellerCard({ seller }: AuctionSellerCardProps) {
       </div>
 
       <div className="mt-4 flex gap-2">
-        <Button variant="secondary" size="sm" asChild className="flex-1 text-xs">
-          <Link to={ROUTES.shop(seller.id)}>
-            <Icon name="storefront" className="text-sm" />
-            View store
-          </Link>
-        </Button>
+        {slug && (
+          <Button variant="secondary" size="sm" asChild className="flex-1 text-xs">
+            <Link to={ROUTES.shop(slug)}>
+              <Icon name="storefront" className="text-sm" />
+              View store
+            </Link>
+          </Button>
+        )}
         <Button variant="ghost" size="sm" className="text-xs" type="button">
           <Icon name="chat" className="text-sm" />
           Message

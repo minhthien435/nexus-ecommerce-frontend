@@ -37,6 +37,7 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
   const trustConfig = getTrustLevelConfig(shop.reputationScore)
   const isVerified = shop.reputationScore >= 75 || shop.trustLevel === 'VIP' || shop.trustLevel === 'GOLD'
   const chatResponseRate = '99% (within minutes)'
+  const displayRating = shop.reviewCount === 0 || !shop.ratingAvg ? 5.0 : shop.ratingAvg
 
   const handleFollowToggle = () => {
     setIsFollowing((prev) => !prev)
@@ -225,7 +226,7 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
           <div className="flex items-center gap-2 py-1">
             <span className="text-amber-500 text-base leading-none">⭐️</span>
             <div className="min-w-0">
-              <span className="font-bold text-ink">{shop.ratingAvg.toFixed(1)}/5.0</span>
+              <span className="font-bold text-ink">{displayRating.toFixed(1)}/5.0</span>
               <span className="text-muted text-xs ml-1">({shop.reviewCount.toLocaleString()} reviews)</span>
             </div>
           </div>
