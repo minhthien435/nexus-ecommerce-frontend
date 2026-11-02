@@ -55,6 +55,14 @@ const EXACT: Record<string, string> = {
   'Trạng thái hoạt động phải là boolean': 'Please choose whether the category is active.',
   'Tên danh mục không được để trống': 'Please enter a category name.',
   'Tên danh mục phải là chuỗi': 'Please enter a category name.',
+  // Shop của seller (BE 9a819c8, seller-shop.service.ts)
+  'Tài khoản đã đăng ký cửa hàng': 'This account already has a shop.',
+  'Tên cửa hàng đã được sử dụng': 'This shop name is already taken. Please choose another one.',
+  'Slug cửa hàng đã được sử dụng': 'This shop link is already taken. Please choose another one.',
+  'Không tìm thấy cửa hàng': 'Shop not found.',
+  'Không tìm thấy tài khoản': 'Account not found.',
+  'Payload cập nhật cửa hàng không được để trống': 'There is nothing to save.',
+  'Chỉ tài khoản đang hoạt động mới có thể đăng ký cửa hàng': 'Only active accounts can open a shop.',
 }
 
 // Câu có số thay đổi (ví dụ số phút còn lại)

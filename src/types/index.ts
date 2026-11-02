@@ -669,6 +669,124 @@ export interface RestockBody {
   idempotencyKey: string
 }
 
+// ---- Seller Shop: mở shop, trang shop công khai, nhập CSV (kế hoạch "Seller Shop, Onboarding & Bulk Import" §4) ----
+
+/**
+ * Cấp uy tín của shop theo hợp đồng API kế hoạch Shop: VIP >= 90, GOLD >= 75, SILVER >= 50, STANDARD < 50.
+ * Khác TrustLevelKey (SRS BR-02: VIP / TRUSTED / STANDARD / RESTRICTED / UNTRUSTED) của người mua: nhóm còn chốt lại.
+ */
+export type ShopTrustLevel = 'VIP' | 'GOLD' | 'SILVER' | 'STANDARD'
+export type ShopStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'CLOSED'
+
+/** GET /catalog/shops/:idOrSlug: hồ sơ shop công khai */
+export interface ShopProfile {
+  id: string
+  sellerId: string
+  name: string
+  slug: string
+  headline: string | null
+  description: string | null
+  logoUrl: string | null
+  bannerUrl: string | null
+  reputationScore: number
+  trustLevel: ShopTrustLevel
+  ratingAvg: number
+  reviewCount: number
+  followerCount: number
+  totalProducts: number
+  activeAuctionsCount: number
+  warehouseAddress: string | null
+  createdAt: string
+}
+
+/**
+ * GET / PATCH /identity/seller/shop/me: shop của chính seller, đúng SellerShopView của BE (9a819c8,
+ * seller-shop.service.ts toView). BE không trả trustLevel, số sản phẩm, số phiên đấu giá, CCCD.
+ */
+export interface MyShop {
+  id: string
+  sellerId: string
+  name: string
+  slug: string
+  headline: string | null
+  description: string | null
+  logoUrl: string | null
+  bannerUrl: string | null
+  phone: string
+  email: string | null
+  warehouseAddress: string
+  status: ShopStatus
+  ratingAvg: number
+  reviewCount: number
+  followerCount: number
+  reputationScore: number
+  createdAt: string
+  updatedAt: string
+}
+
+/** POST /identity/seller/register: mở shop. Thành công thì BE cấp luôn quyền SELLER */
+export interface RegisterShopBody {
+  /** 3–150 ký tự, không trùng shop khác */
+  name: string
+  /** Chữ thường, số và dấu gạch (vd "gom-su-bat-trang"). Bỏ trống thì BE sinh từ tên, trùng thì thêm số */
+  slug?: string
+  headline?: string
+  /** Tối đa 5000 ký tự */
+  description?: string
+  logoUrl?: string
+  bannerUrl?: string
+  /** Số Việt Nam: 0 hoặc +84, rồi 3/5/7/8/9 và 8 số */
+  phone: string
+  email?: string
+  /** 5–1000 ký tự */
+  warehouseAddress: string
+  /** Số CCCD hoặc mã số thuế, 5–100 ký tự */
+  identityNumber: string
+}
+
+/** Kết quả POST /identity/seller/register (201): SellerShopView + roles mới của tài khoản (đã có SELLER) */
+export type RegisteredShop = MyShop & { roles: Role[] }
+
+/**
+ * PATCH /identity/seller/shop/me: chỉ các trường này sửa được (tên, link, CCCD thì không).
+ * null = xoá giá trị (gửi chuỗi rỗng thì BE báo link / email sai). Body rỗng thì BE trả 400.
+ */
+export interface UpdateShopBody {
+  headline?: string | null
+  description?: string | null
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  phone?: string
+  email?: string | null
+  warehouseAddress?: string
+}
+
+export type ShopProductSort = 'newest' | 'popular' | 'price_asc' | 'price_desc'
+
+/** GET /catalog/shops/:idOrSlug/products */
+export interface ShopProductQuery extends PageParams {
+  keyword?: string
+  categoryId?: string
+  minPrice?: number
+  maxPrice?: number
+  sort?: ShopProductSort
+}
+
+/** Một dòng CSV nhập không được (row = số dòng trong file, tính cả dòng tiêu đề) */
+export interface BulkImportError {
+  row: number
+  skuCode: string
+  reason: string
+}
+
+/** POST /catalog/seller/products/bulk (multipart, trường "file") */
+export interface BulkImportResult {
+  totalRows: number
+  importedCount: number
+  failedCount: number
+  errors: BulkImportError[]
+}
+
 // ---- Admin Dashboard (STORY-ADM-01) ----
 
 export interface AdminDashboardOverview {

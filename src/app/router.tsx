@@ -30,6 +30,7 @@ import ShopDetailPage from '@/pages/shop/ShopDetailPage'
 import CreateAuctionPage from '@/pages/seller/CreateAuctionPage'
 import SellerAuctionListPage from '@/pages/seller/SellerAuctionListPage'
 import SellerInventoryPage from '@/pages/seller/SellerInventoryPage'
+import SellerShopPage from '@/pages/seller/SellerShopPage'
 import SellerProductFormPage from '@/pages/seller/SellerProductFormPage'
 import SellerProductsPage from '@/pages/seller/SellerProductsPage'
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
@@ -110,6 +111,7 @@ export const router = createBrowserRouter([
       { path: ROUTES.sellerProductNew, element: <SellerProductFormPage /> },
       { path: ROUTES.sellerProductEdit(':id'), element: <SellerProductFormPage /> },
       { path: ROUTES.sellerInventory, element: <SellerInventoryPage /> },
+      { path: ROUTES.sellerShop, element: <SellerShopPage /> },
       { path: ROUTES.seller, element: <Navigate to={ROUTES.sellerProducts} replace /> },
       { path: `${ROUTES.seller}/*`, element: <ComingSoonPage /> },
     ],
