@@ -10,7 +10,7 @@ import { SectionError } from '@/components/common/Section'
 import { OrderItemRow, OrderStatusPill, PaymentHoldBanner, PayNowButton } from '@/components/orders/OrderParts'
 import { useShippingAddressText } from '@/hooks/useShippingAddressText'
 import { Button } from '@/components/ui/button'
-import { cancelReasonText, formatOrderDate, ORDER_FLOW } from '@/constants/orders'
+import { formatOrderDate, ORDER_FLOW } from '@/constants/orders'
 import { PAYMENT_METHOD_LABELS } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
@@ -177,7 +177,7 @@ function StatusTimeline({ order }: { order: Order }) {
           )
         })}
         {cancelled && (
-          <TimelineStep state="cancelled" title="Cancelled" time={cancelEntry?.changedAt} hint={cancelReasonText(cancelEntry?.reason)} isLast />
+          <TimelineStep state="cancelled" title="Cancelled" time={cancelEntry?.changedAt} isLast />
         )}
       </ol>
     </section>

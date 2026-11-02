@@ -11,6 +11,8 @@ interface CheckoutStepsProps {
   complete?: boolean
   /** Nút quay lại phía trên thanh tiến trình: link (Checkout → giỏ hàng) hoặc nút bấm (Payment → mở khung xem lại đơn) */
   back?: { label: string } & ({ to: string } | { onClick: () => void })
+  /** Action tuỳ biến khi click vào một bước đã qua (ví dụ huỷ đơn tạm để quay lại Review & Shipping) */
+  onStepClick?: Partial<Record<CheckoutStep, () => void>>
 }
 
 // Số bước nằm trong vòng tròn, nhãn không ghi số nữa (tránh "4  4. Confirmation")
@@ -35,7 +37,7 @@ const STEP_BODY = 'relative z-10 flex flex-col items-center gap-1.5'
 const BACK_CLASS = 'mb-3 inline-flex items-center gap-0.5 text-xs font-semibold text-text-secondary hover:text-action transition-colors'
 
 // Mỗi bước 1 cột bằng nhau, nhãn dưới vòng tròn: các đoạn nối luôn dài bằng nhau dù nhãn dài ngắn khác nhau
-export default function CheckoutSteps({ currentStep, complete = false, back }: CheckoutStepsProps) {
+export default function CheckoutSteps({ currentStep, complete = false, back, onStepClick }: CheckoutStepsProps) {
   const current = STEPS.findIndex((step) => step.key === currentStep)
 
   return (
@@ -56,7 +58,8 @@ export default function CheckoutSteps({ currentStep, complete = false, back }: C
         {STEPS.map((step, index) => {
           const isCompleted = index < current || (index === current && complete)
           const isActive = index === current && !complete
-          const backLink = index < current ? BACK_LINKS[step.key] : undefined
+          const customClick = index < current ? onStepClick?.[step.key] : undefined
+          const backLink = index < current && !customClick ? BACK_LINKS[step.key] : undefined
 
           const body = (
             <>
@@ -72,7 +75,7 @@ export default function CheckoutSteps({ currentStep, complete = false, back }: C
                 className={cn(
                   'px-1 text-center text-[11px] leading-tight sm:text-xs transition-colors',
                   isActive || (isCompleted && index === current) ? 'font-semibold text-text' : 'text-text-secondary',
-                  backLink && 'group-hover:text-action group-hover:underline',
+                  (backLink || customClick) && 'group-hover:text-action group-hover:underline',
                 )}
               >
                 {step.label}
@@ -88,7 +91,16 @@ export default function CheckoutSteps({ currentStep, complete = false, back }: C
                   className={cn('absolute top-3.5 right-1/2 left-[-50%] h-0.5 -translate-y-1/2 transition-colors', index <= current ? 'bg-success' : 'bg-line')}
                 />
               )}
-              {backLink ? (
+              {customClick ? (
+                <button
+                  type="button"
+                  onClick={customClick}
+                  className={cn(STEP_BODY, 'group rounded transition-opacity hover:opacity-90 cursor-pointer border-0 bg-transparent p-0')}
+                  title={`Back to ${step.label}`}
+                >
+                  {body}
+                </button>
+              ) : backLink ? (
                 <Link
                   to={backLink}
                   className={cn(STEP_BODY, 'group rounded transition-opacity hover:opacity-90 cursor-pointer')}

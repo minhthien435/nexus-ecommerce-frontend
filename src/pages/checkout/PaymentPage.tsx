@@ -3,13 +3,16 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ordersApi, paymentsApi, toApiError } from '@/api'
 import CheckoutSteps from '@/components/checkout/CheckoutSteps'
 import ReviewOrderPanel from '@/components/checkout/ReviewOrderPanel'
+import ConfirmDialog from '@/components/common/ConfirmDialog'
 import Icon from '@/components/common/Icon'
 import NexusLoader from '@/components/common/NexusLoader'
 import { Button } from '@/components/ui/button'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useCountdown } from '@/hooks/useCountdown'
+import { useCart } from '@/hooks/useCart'
 import { useToast } from '@/hooks/useToast'
+import type { CheckoutLocationState } from '@/types'
 import { formatCountdown, formatVND } from '@/utils/format'
 import { rememberPayosOrder } from '@/utils/payosReturn'
 
@@ -26,6 +29,36 @@ export default function PaymentPage() {
   const orderId = searchParams.get('orderId') || ''
   const [reviewOpen, setReviewOpen] = useState(false)
   const [redirecting, setRedirecting] = useState(false)
+  const [confirmCancel, setConfirmCancel] = useState(false)
+  const [isCancelling, setIsCancelling] = useState(false)
+  const { refresh: refreshCart } = useCart()
+
+  const cancelAndReturnToCheckout = async () => {
+    if (!order) return
+    setIsCancelling(true)
+    try {
+      if (order.status === 'PENDING_PAYMENT') {
+        await ordersApi.cancelOrder(order.id)
+      }
+      await refreshCart()
+      showToast({
+        type: 'success',
+        title: 'Order cancelled',
+        message: 'Your items are back in checkout. Make your changes and place the order again.',
+      })
+      const state: CheckoutLocationState = {
+        selectedItemIds: order.items.map((item) => item.skuId),
+      }
+      navigate(ROUTES.checkout, { replace: true, state })
+    } catch (e) {
+      setIsCancelling(false)
+      showToast({
+        type: 'error',
+        title: 'Could not return to checkout',
+        message: toApiError(e).message,
+      })
+    }
+  }
   // Khoá bấm 2 lần trước khi nút kịp khoá (mỗi lần bấm là 1 lần xin link)
   const requesting = useRef(false)
 
@@ -133,15 +166,28 @@ export default function PaymentPage() {
           Home
         </Link>
         <Icon name="chevron_right" className="text-[14px]" />
-        <Link to={ROUTES.checkout} className="hover:text-action transition-colors">
+        <button
+          type="button"
+          onClick={() => setConfirmCancel(true)}
+          className="cursor-pointer border-0 bg-transparent p-0 text-xs text-text-secondary hover:text-action transition-colors"
+        >
           Checkout
-        </Link>
+        </button>
         <Icon name="chevron_right" className="text-[14px]" />
         <span className="text-text font-semibold">Payment</span>
       </nav>
 
-      {/* Stepper. "Back to review": xem lại địa chỉ / món của đơn đã tạo ngay trên trang này (không quay lại form, tránh đặt trùng) */}
-      <CheckoutSteps currentStep="payment" back={{ label: 'Back to review', onClick: () => setReviewOpen(true) }} />
+      {/* Stepper: click quay lại bước Review & Shipping hoặc nút back sẽ huỷ đơn tạm và đưa món về form Checkout */}
+      <CheckoutSteps
+        currentStep="payment"
+        back={{
+          label: 'Back to review & shipping',
+          onClick: () => setConfirmCancel(true),
+        }}
+        onStepClick={{
+          shipping: () => setConfirmCancel(true),
+        }}
+      />
 
       {/* 2-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -229,6 +275,15 @@ export default function PaymentPage() {
           </aside>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmCancel}
+        onOpenChange={setConfirmCancel}
+        title="Cancel order and return to Review & Shipping?"
+        description="This temporary pending order will be cancelled and your items returned to checkout, where you can change the address or items and place the order again."
+        confirmLabel={isCancelling ? 'Returning...' : 'Cancel order & edit'}
+        onConfirm={cancelAndReturnToCheckout}
+      />
     </main>
   )
 }

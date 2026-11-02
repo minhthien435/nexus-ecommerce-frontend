@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { toApiError } from '@/api'
+import CheckoutSteps from '@/components/checkout/CheckoutSteps'
 import Icon from '@/components/common/Icon'
 import CartItemRow from '@/components/cart/CartItemRow'
 import CartSkeleton from '@/components/cart/CartSkeleton'
@@ -130,6 +131,9 @@ export default function CartPage() {
         <Icon name="chevron_right" className="text-[14px]" />
         <span className="text-text font-semibold">Shopping Cart</span>
       </nav>
+
+      {/* Stepper */}
+      <CheckoutSteps currentStep="cart" />
 
       {/* Page Header */}
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
