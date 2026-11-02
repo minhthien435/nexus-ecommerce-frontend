@@ -686,7 +686,7 @@ export type ShopTrustLevel = 'VIP' | 'GOLD' | 'SILVER' | 'STANDARD'
 export type ShopStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'CLOSED'
 
 /**
- * GET /catalog/shops/:idOrSlug: hồ sơ shop công khai, đúng PublicShopService.profile của BE (ea3de23).
+ * GET /catalog/shops/:idOrSlug: hồ sơ shop công khai, đúng PublicShopService.profile của BE (2129648).
  * :idOrSlug là id shop hoặc slug, KHÔNG phải sellerId. Chỉ shop ACTIVE, không có thì 404 "Shop not found".
  */
 export interface ShopProfile {
@@ -704,18 +704,16 @@ export interface ShopProfile {
   reputationScore: number
   warehouseAddress: string
   trustLevel: ShopTrustLevel
-  /** Số sản phẩm đang bán. BE trả trùng với productCount (đã hỏi BE giữ cặp nào) */
+  /** Số sản phẩm đang bán */
   totalProducts: number
-  /** Số phiên đấu giá đang diễn ra. BE trả trùng với liveAuctionCount */
+  /** Số phiên đấu giá đang diễn ra */
   activeAuctionsCount: number
-  productCount: number
-  liveAuctionCount: number
   createdAt: string
 }
 
 /**
- * 1 sản phẩm trong GET /catalog/shops/:idOrSlug/products, đúng PublicShopService.products của BE.
- * Giá là SKU rẻ nhất đang bán. BE không trả tồn kho, rating, trạng thái (chỉ liệt kê sản phẩm ACTIVE).
+ * 1 sản phẩm trong GET /catalog/shops/:idOrSlug/products, đúng PublicShopService.products của BE (2129648).
+ * Giá và tồn kho là của SKU rẻ nhất đang bán (skuId). BE không trả rating, trạng thái (chỉ liệt kê sản phẩm ACTIVE).
  */
 export interface ShopProduct {
   id: string
@@ -734,7 +732,8 @@ export interface ShopProduct {
   originalPrice: number | null
   currency: string
   soldCount: number
-  availableQuantity?: number
+  /** Số còn bán được của skuId ở kho mặc định; 0 = hết hàng */
+  availableQuantity: number
 }
 
 /** Trang sản phẩm của shop: meta chỉ có 4 trường (không có hasNextPage / hasPrevPage) */
