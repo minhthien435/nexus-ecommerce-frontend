@@ -1,10 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import AccountSidebar from '@/components/account/AccountSidebar'
 import AddressBook from '@/components/account/AddressBook'
 import ChangePasswordForm from '@/components/account/ChangePasswordForm'
 import ProfileForm from '@/components/account/ProfileForm'
 import Breadcrumb from '@/components/common/Breadcrumb'
+import Icon from '@/components/common/Icon'
+import { Button } from '@/components/ui/button'
 import { TRUST_LEVELS } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
@@ -42,6 +44,28 @@ export default function ProfilePage() {
             <h1 className="m-0 text-xl font-semibold sm:text-2xl">Profile &amp; account settings</h1>
             <p className="m-0 mt-1 text-sm text-muted">Manage your personal information, password and delivery addresses.</p>
           </header>
+          {!user.roles.includes('SELLER') && (
+            <section aria-labelledby="sell-on-nexus-title" className="rounded border border-brand/40 bg-brand-tint/40 p-4 sm:p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded bg-brand/15 text-action">
+                    <Icon name="storefront" className="text-[22px]" />
+                  </div>
+                  <div>
+                    <h2 id="sell-on-nexus-title" className="m-0 text-base font-semibold text-ink">
+                      Start selling on Nexus
+                    </h2>
+                    <p className="m-0 mt-0.5 text-[13px] text-muted">
+                      Open your shop in 3 steps to list fixed-price products, import via CSV, and host live auctions.
+                    </p>
+                  </div>
+                </div>
+                <Button asChild size="sm" className="shrink-0 whitespace-nowrap">
+                  <Link to={ROUTES.sellerRegister}>Open your shop</Link>
+                </Button>
+              </div>
+            </section>
+          )}
           <ReputationCard user={user} />
           <Panel id="personal" title="Personal information" description="Your name and phone number are used for orders and deliveries.">
             <ProfileForm user={user} />

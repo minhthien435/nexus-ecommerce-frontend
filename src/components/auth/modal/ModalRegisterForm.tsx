@@ -17,7 +17,6 @@ interface RegisterValues {
   phoneNumber: string
   password: string
   confirmPassword: string
-  role: 'BUYER' | 'SELLER'
 }
 
 export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: User) => void }) {
@@ -64,7 +63,6 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
     confirmPassword: Yup.string()
       .oneOf([Yup.ref('password')], 'Passwords do not match')
       .required('Please confirm your password'),
-    role: Yup.string().required('Role is required'),
   })
 
   const initialValues: RegisterValues = {
@@ -74,7 +72,6 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
     phoneNumber: '',
     password: '',
     confirmPassword: '',
-    role: 'BUYER',
   }
 
   const handleSubmit = async (values: RegisterValues, { setSubmitting, setErrors }: FormikHelpers<RegisterValues>) => {
@@ -278,7 +275,7 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
               </div>
             </div>
 
-            {/* Row 3: PASSWORD & CONFIRM PASSWORD (placed before ROLE) */}
+            {/* Row 3: PASSWORD & CONFIRM PASSWORD */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label htmlFor="reg-password" className="block text-xs font-semibold tracking-wider text-text-secondary uppercase mb-1.5">
@@ -378,37 +375,6 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
                   </button>
                 </div>
                 <ErrorMessage name="confirmPassword" component="div" className="mt-1 text-xs text-danger font-medium" />
-              </div>
-            </div>
-
-            {/* Row 4: ROLE */}
-            <div>
-              <label htmlFor="reg-role" className="block text-xs font-semibold tracking-wider text-text-secondary uppercase mb-1.5">
-                ROLE <span className="text-danger">*</span>
-              </label>
-              <div className="relative">
-                <svg
-                  className="text-text-secondary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                </svg>
-                <Field
-                  as="select"
-                  id="reg-role"
-                  name="role"
-                  className="w-full h-11 pl-10 pr-8 border border-border rounded-xl text-sm bg-surface text-text transition-all outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand cursor-pointer"
-                >
-                  <option value="BUYER">Buyer: shop and join auctions</option>
-                  <option value="SELLER">Seller: sell products and host auctions</option>
-                </Field>
               </div>
             </div>
 

@@ -30,6 +30,7 @@ import ShopDetailPage from '@/pages/shop/ShopDetailPage'
 import CreateAuctionPage from '@/pages/seller/CreateAuctionPage'
 import SellerAuctionListPage from '@/pages/seller/SellerAuctionListPage'
 import SellerInventoryPage from '@/pages/seller/SellerInventoryPage'
+import SellerRegisterPage from '@/pages/seller/SellerRegisterPage'
 import SellerShopPage from '@/pages/seller/SellerShopPage'
 import SellerProductFormPage from '@/pages/seller/SellerProductFormPage'
 import SellerProductsPage from '@/pages/seller/SellerProductsPage'
@@ -78,6 +79,7 @@ export const router = createBrowserRouter([
       {
         element: <ProtectedRoute />,
         children: [
+          { path: ROUTES.sellerRegister, element: <SellerRegisterPage /> },
           { path: ROUTES.account.profile, element: <ProfilePage /> },
           { path: ROUTES.account.orders, element: <OrdersPage /> },
           { path: ROUTES.account.order(':id'), element: <OrderDetailPage /> },
