@@ -41,9 +41,6 @@ const api = axios.create({
   baseURL: BASE_URL,
   // FE (5173) và BE (3000) chung origin qua proxy của Vite; cookie refreshToken cần đi kèm request
   withCredentials: true,
-  // Luôn lấy dữ liệu mới: BE (Express) gắn ETag nên lần gọi lại trình duyệt nhận 304 rỗng. Có header này
-  // BE trả 200 kèm đủ dữ liệu (theo yêu cầu của thầy). Bỏ đi khi BE tự tắt ETag / gửi Cache-Control: no-store
-  headers: { 'Cache-Control': 'no-cache' },
 })
 
 let refreshing: Promise<ApiEnvelope<RefreshResult>> | null = null
