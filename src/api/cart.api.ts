@@ -133,12 +133,12 @@ export async function addItem(body: AddToCartBody): Promise<Cart> {
 
 export async function updateQuantity(skuId: string, quantity: UpdateCartItemBody['quantity']): Promise<Cart> {
   if (!isLoggedIn()) return guestCart.update(skuId, quantity)
-  const { data } = await http.patch<RawBackendCart>(ENDPOINTS.cart.item(skuId), { quantity } satisfies UpdateCartItemBody)
+  const { data } = await http.patch<RawBackendCart>(ENDPOINTS.cart.items, { skuId, quantity } satisfies UpdateCartItemBody)
   return data ? toCart(data) : getMyCart()
 }
 
+// BE không còn API xoá riêng: xoá món = đổi số lượng về 0
 export async function removeItem(skuId: string): Promise<Cart> {
   if (!isLoggedIn()) return guestCart.remove(skuId)
-  const { data } = await http.delete<RawBackendCart>(ENDPOINTS.cart.item(skuId))
-  return data ? toCart(data) : getMyCart()
+  return updateQuantity(skuId, 0)
 }
