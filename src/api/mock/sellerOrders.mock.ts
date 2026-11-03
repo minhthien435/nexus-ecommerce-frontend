@@ -1,6 +1,7 @@
 // Đơn của shop, bản mock (cùng dạng sellerOrders.api.ts). Giữ trong bộ nhớ tới khi tải lại trang.
 // 12 đơn mẫu đủ trạng thái; confirm / ship đổi trạng thái thật và ghi lịch sử, chuyển sai trạng thái thì lỗi 409 như BE.
 import type {
+  ConfirmOrderBody,
   OrderStatus,
   Paginated,
   Product,
@@ -24,10 +25,10 @@ const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString
 
 // Trạng thái trước đó của từng bước, để dựng lịch sử (đơn COD đi thẳng vào PROCESSING)
 const STEPS: Record<string, { from: OrderStatus | null; reason: string }> = {
-  // Đúng câu webhook PayOS của BE ghi; các mã còn lại BE chưa chốt (confirm / ship chưa làm)
+  // Đúng câu BE ghi: webhook PayOS, seller xác nhận, seller giao (mã vận đơn nằm trong lý do)
   PAID: { from: 'PENDING_PAYMENT', reason: 'PayOS payment confirmed via webhook (1793584893952001)' },
-  PROCESSING: { from: 'PAID', reason: 'CONFIRMED_BY_SELLER' },
-  SHIPPED: { from: 'PROCESSING', reason: 'SHIPPED_BY_SELLER' },
+  PROCESSING: { from: 'PAID', reason: 'Người bán xác nhận đơn hàng' },
+  SHIPPED: { from: 'PROCESSING', reason: 'Đơn vị vận chuyển: Giao Hàng Nhanh (GHN) | Mã vận đơn: GHN-VN-987654321' },
   DELIVERED: { from: 'SHIPPED', reason: 'DELIVERED' },
 }
 const FLOW: OrderStatus[] = ['PENDING_PAYMENT', 'PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED']
@@ -86,6 +87,7 @@ function makeOrder({ status, lines, hours }: (typeof SAMPLES)[number], n: number
     tax: 0,
     totalAmount: subtotal,
     currency: 'VND',
+    paymentMethod: n % 4 === 0 ? 'COD' : 'PAYOS',
     shippingAddress: address,
     items,
     history,
@@ -96,9 +98,14 @@ function makeOrder({ status, lines, hours }: (typeof SAMPLES)[number], n: number
 
 let orders: SellerOrderDetail[] = SAMPLES.map((sample, i) => makeOrder(sample, i + 1))
 
-const notFound = () => new ApiError({ statusCode: 404, errorCode: 'NOT_FOUND', message: 'Không tìm thấy đơn hàng yêu cầu' })
+const notFound = () => new ApiError({ statusCode: 404, errorCode: 'ORDER_NOT_FOUND', message: 'Không tìm thấy đơn hàng hoặc bạn không có quyền xử lý đơn này' })
+// Câu BE: "Chỉ có thể xác nhận đơn hàng đang ở trạng thái PAID (hiện tại: …)" / "Chỉ có thể giao đơn hàng …"
 const notAllowed = (from: OrderStatus, to: OrderStatus) =>
-  new ApiError({ statusCode: 409, errorCode: 'ORDER_TRANSITION_NOT_ALLOWED', message: `Cannot move an order from ${from} to ${to}` })
+  new ApiError({
+    statusCode: 409,
+    errorCode: 'ORDER_STATUS_INVALID',
+    message: to === 'PROCESSING' ? `Chỉ có thể xác nhận đơn hàng đang ở trạng thái PAID (hiện tại: ${from})` : `Chỉ có thể giao đơn hàng đang ở trạng thái PROCESSING (hiện tại: ${from})`,
+  })
 
 const find = (id: string) => {
   const order = orders.find((o) => o.id === id)
@@ -114,6 +121,7 @@ const toSummary = (o: SellerOrderDetail): SellerOrderSummary => ({
   shippingFee: o.shippingFee,
   totalAmount: o.totalAmount,
   currency: o.currency,
+  paymentMethod: o.paymentMethod,
   buyerName: o.shippingAddress?.recipientName ?? null,
   buyerPhone: o.shippingAddress?.recipientPhone ?? null,
   itemCount: o.items.reduce((sum, item) => sum + item.quantity, 0),
@@ -147,17 +155,18 @@ export async function getOrder(id: string): Promise<SellerOrderDetail> {
   return structuredClone(find(id))
 }
 
-export async function confirmOrder(id: string): Promise<SellerOrderStatusUpdate> {
+export async function confirmOrder(id: string, body: ConfirmOrderBody = {}): Promise<SellerOrderStatusUpdate> {
   await mockDelay()
-  const next = move(id, 'PAID', 'PROCESSING', 'CONFIRMED_BY_SELLER')
+  const next = move(id, 'PAID', 'PROCESSING', body.note ?? 'Người bán xác nhận đơn hàng')
   return { orderId: next.id, status: next.status, updatedAt: next.updatedAt }
 }
 
-export async function shipOrder(id: string, { trackingCode, carrierName }: ShipOrderBody): Promise<SellerOrderStatusUpdate> {
+// Giống BE: không bắt buộc trường nào; đơn vị + mã vận đơn + ghi chú ghép thành lý do trong lịch sử
+export async function shipOrder(id: string, { trackingCode, carrierName, note }: ShipOrderBody = {}): Promise<SellerOrderStatusUpdate> {
   await mockDelay()
-  if (!trackingCode.trim() || !carrierName.trim()) {
-    throw new ApiError({ statusCode: 400, errorCode: 'VALIDATION_ERROR', message: 'Please enter the carrier and the tracking code.' })
-  }
-  const next = move(id, 'PROCESSING', 'SHIPPED', 'SHIPPED_BY_SELLER')
-  return { orderId: next.id, status: next.status, updatedAt: next.updatedAt, trackingCode: trackingCode.trim(), carrierName: carrierName.trim() }
+  const reason =
+    [carrierName && `Đơn vị vận chuyển: ${carrierName}`, trackingCode && `Mã vận đơn: ${trackingCode}`, note && `Ghi chú: ${note}`].filter(Boolean).join(' | ') ||
+    'Người bán bàn giao đơn hàng cho đơn vị vận chuyển'
+  const next = move(id, 'PROCESSING', 'SHIPPED', reason)
+  return { orderId: next.id, status: next.status, updatedAt: next.updatedAt, trackingCode: trackingCode ?? null, carrierName: carrierName ?? null }
 }

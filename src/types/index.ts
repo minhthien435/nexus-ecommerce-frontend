@@ -571,7 +571,7 @@ export interface CheckoutResult {
   orders: Order[]
 }
 
-// ---- Seller Hub: đơn của shop (NEX-FAST-02, BE nhánh codex/nex-fast-02-seller-orders, Khoa) ----
+// ---- Seller Hub: đơn của shop (NEX-FAST, BE main ef5ae53: seller-order.controller.ts) ----
 
 /** Trạng thái Seller lọc được (SELLER_ORDER_STATUSES của BE). Không có COMPLETED; đơn COD vào thẳng PROCESSING */
 export type SellerOrderStatus = 'PAID' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'
@@ -600,6 +600,8 @@ export interface SellerOrderSummary {
   shippingFee: number
   totalAmount: number
   currency: string
+  /** Cách trả của phiên checkout (đơn cũ có thể là STRIPE) */
+  paymentMethod: OrderPaymentMethod | null
   /** Người nhận lúc đặt (snapshot địa chỉ), null khi snapshot thiếu */
   buyerName: string | null
   buyerPhone: string | null
@@ -640,7 +642,7 @@ export interface SellerOrderHistoryEntry {
   createdAt: string
 }
 
-/** GET /commerce/seller/orders/:id (getSellerOrderDetail của BE) */
+/** GET /commerce/seller/orders/:id (getSellerOrderById của BE) */
 export interface SellerOrderDetail {
   id: string
   orderCode: string
@@ -651,6 +653,7 @@ export interface SellerOrderDetail {
   tax: number
   totalAmount: number
   currency: string
+  paymentMethod: OrderPaymentMethod | null
   shippingAddress: SellerOrderAddress | null
   items: SellerOrderItem[]
   history: SellerOrderHistoryEntry[]
@@ -659,22 +662,28 @@ export interface SellerOrderDetail {
 }
 
 /**
- * Kết quả PATCH .../confirm và .../ship theo kế hoạch NEX-FAST (BE CHƯA LÀM, Hoàng): chỉ trạng thái mới.
- * Đã đề nghị BE trả đơn đầy đủ như GET chi tiết; BE chốt thì đổi type này theo.
+ * Kết quả PATCH .../confirm (PAID → PROCESSING) và .../ship (PROCESSING → SHIPPED): chỉ trạng thái mới, không kèm đơn.
+ * Lịch sử mới có ở GET chi tiết. BE ghi mã vận đơn vào lý do của lịch sử, đơn không có cột riêng.
  */
 export interface SellerOrderStatusUpdate {
   orderId: string
   status: OrderStatus
   updatedAt: string
-  /** Chỉ có ở ship */
-  trackingCode?: string
-  carrierName?: string
+  /** Chỉ có ở ship; null khi không gửi */
+  trackingCode?: string | null
+  carrierName?: string | null
 }
 
-/** Body PATCH .../ship */
+/** Body PATCH .../confirm (ConfirmSellerOrderDto): note tối đa 500 ký tự, thành lý do trong lịch sử */
+export interface ConfirmOrderBody {
+  note?: string
+}
+
+/** Body PATCH .../ship (ShipSellerOrderDto): mỗi trường tối đa 100 ký tự (note 500), BE không bắt buộc trường nào */
 export interface ShipOrderBody {
-  trackingCode: string
-  carrierName: string
+  trackingCode?: string
+  carrierName?: string
+  note?: string
 }
 
 // ---- Seller Hub: sản phẩm (FE-302, BE /catalog/seller/products của NEX-203) ----

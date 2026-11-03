@@ -1,8 +1,9 @@
-// Seller Hub: đơn của shop (demo 05/11, kế hoạch NEX-FAST). Danh sách / chi tiết theo code BE của Khoa
-// (nhánh codex/nex-fast-02-seller-orders: getSellerOrders, getSellerOrderDetail). Confirm / ship theo hợp đồng kế hoạch,
-// BE chưa làm (Hoàng). Giữ đúng field BE trả; chỉ đổi tiền dạng chuỗi ("550000.00") sang number.
+// Seller Hub: đơn của shop (demo 05/11), đúng SellerOrderController của BE (main ef5ae53). Chỉ đơn của chính shop;
+// đơn shop khác → 404. Chuyển sai trạng thái → 409 ORDER_STATUS_INVALID. Giữ đúng field BE trả; chỉ đổi tiền dạng chuỗi
+// ("550000.00") sang number.
 import type {
   ApiEnvelope,
+  ConfirmOrderBody,
   Paginated,
   SellerOrderDetail,
   SellerOrderItem,
@@ -46,8 +47,8 @@ type RawDetail = Omit<SellerOrderDetail, 'subtotal' | 'shippingFee' | 'discountA
   items: RawItem[]
 }
 
-// Service BE trả { data: [...], meta } nên envelope thành { success, data: { data, meta } }. Nhận cả kiểu chuẩn
-// (data là mảng, meta ở ngoài) phòng khi controller gỡ lớp đó
+// Controller trả envelope chuẩn: data là mảng, meta ở ngoài { page, limit, total, totalPages }.
+// Vẫn nhận kiểu { data: { data, meta } } (service trả thẳng) phòng khi controller đổi
 type RawList = RawSummary[] | { data: RawSummary[]; meta: RawMeta }
 
 const toSummary = (raw: RawSummary): SellerOrderSummary => ({
@@ -91,20 +92,20 @@ export async function listOrders({ page = 1, limit = 10, status }: SellerOrderQu
   return { items: rows.map(toSummary), meta: toMeta(meta) }
 }
 
-// GET /commerce/seller/orders/:id: đơn của shop khác → 404 "Không tìm thấy đơn hàng yêu cầu"
+// GET /commerce/seller/orders/:id (id phải là UUID): đơn của shop khác → 404 "Không tìm thấy đơn hàng yêu cầu"
 export async function getOrder(id: string): Promise<SellerOrderDetail> {
   const { data } = await http.get<RawDetail>(ENDPOINTS.sellerOrders.detail(id))
   return toDetail(data)
 }
 
-// PATCH /commerce/seller/orders/:id/confirm: PAID → PROCESSING
-export async function confirmOrder(id: string): Promise<SellerOrderStatusUpdate> {
-  const { data } = await http.patch<SellerOrderStatusUpdate>(ENDPOINTS.sellerOrders.confirm(id))
+// PATCH /commerce/seller/orders/:id/confirm { note? }: PAID → PROCESSING
+export async function confirmOrder(id: string, body: ConfirmOrderBody = {}): Promise<SellerOrderStatusUpdate> {
+  const { data } = await http.patch<SellerOrderStatusUpdate>(ENDPOINTS.sellerOrders.confirm(id), body)
   return data
 }
 
-// PATCH /commerce/seller/orders/:id/ship { trackingCode, carrierName }: PROCESSING → SHIPPED
-export async function shipOrder(id: string, body: ShipOrderBody): Promise<SellerOrderStatusUpdate> {
+// PATCH /commerce/seller/orders/:id/ship { trackingCode?, carrierName?, note? }: PROCESSING → SHIPPED
+export async function shipOrder(id: string, body: ShipOrderBody = {}): Promise<SellerOrderStatusUpdate> {
   const { data } = await http.patch<SellerOrderStatusUpdate>(ENDPOINTS.sellerOrders.ship(id), body)
   return data
 }

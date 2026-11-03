@@ -63,6 +63,9 @@ const EXACT: Record<string, string> = {
   'Không tìm thấy tài khoản': 'Account not found.',
   'Payload cập nhật cửa hàng không được để trống': 'There is nothing to save.',
   'Chỉ tài khoản đang hoạt động mới có thể đăng ký cửa hàng': 'Only active accounts can open a shop.',
+  // Đơn của shop (BE ef5ae53, order.service.ts)
+  'Không tìm thấy đơn hàng yêu cầu': 'This order could not be found.',
+  'Không tìm thấy đơn hàng hoặc bạn không có quyền xử lý đơn này': 'This order could not be found in your shop.',
 }
 
 // Câu có số thay đổi (ví dụ số phút còn lại)
@@ -75,6 +78,8 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Không thể xóa danh mục đang có (\d+) danh mục con/, (m) => `This category still has ${m[1]} sub-categor${m[1] === '1' ? 'y' : 'ies'}. Delete them first.`],
   [/^Slug "(.+)" đã được sử dụng/, (m) => `The slug "${m[1]}" is already used by another category.`],
   [/^Không tìm thấy danh mục/, () => 'This category no longer exists. Please reload the page.'],
+  [/^Chỉ có thể xác nhận đơn hàng đang ở trạng thái PAID/, () => 'Only paid orders can be confirmed. Reload to see the latest status.'],
+  [/^Chỉ có thể giao đơn hàng đang ở trạng thái PROCESSING/, () => 'Only confirmed orders can be shipped. Reload to see the latest status.'],
 ]
 
 // Có dấu tiếng Việt thì coi là câu tiếng Việt
