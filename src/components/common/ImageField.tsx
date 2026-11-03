@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useField } from 'formik'
 import Icon from '@/components/common/Icon'
 import ImageDropzone from '@/components/common/ImageDropzone'
@@ -21,6 +21,8 @@ interface ImageFieldProps {
 export default function ImageField({ name, label, shape = 'square', fallbackSrc, hint }: ImageFieldProps) {
   const [field, meta, helpers] = useField<string>(name)
   const [broken, setBroken] = useState<string | null>(null)
+  // Mở ô dán link vì BE chưa nhận file: focus ngay khi ô đó vừa gắn vào trang
+  const focusLink = useRef(false)
   // Đã có link (không phải ảnh tải lên bản mock) thì mở sẵn ô link để thấy và sửa được
   const [pasting, setPasting] = useState(() => Boolean(field.value) && !field.value.startsWith('data:'))
   const value = field.value?.trim() ?? ''
@@ -77,9 +79,22 @@ export default function ImageField({ name, label, shape = 'square', fallbackSrc,
           )}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <ImageDropzone compact onUploaded={set} />
+          <ImageDropzone
+            compact
+            onUploaded={set}
+            onUnavailable={() => {
+              focusLink.current = true
+              setPasting(true)
+            }}
+          />
           {pasting ? (
             <Input
+              ref={(el) => {
+                if (el && focusLink.current) {
+                  focusLink.current = false
+                  el.focus()
+                }
+              }}
               id={id}
               type="url"
               inputMode="url"

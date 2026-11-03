@@ -7,6 +7,8 @@ import { cn } from '@/lib/utils'
 interface ImageDropzoneProps {
   /** Mỗi ảnh tải lên xong gọi 1 lần với link BE trả */
   onUploaded: (url: string) => void
+  /** BE chưa có API upload: chỗ dùng mở sẵn ô dán link */
+  onUnavailable?: () => void
   /** Cho chọn / thả nhiều ảnh một lúc (ảnh sản phẩm) */
   multiple?: boolean
   /** Số ảnh còn nhận thêm; thả nhiều hơn thì chỉ lấy bấy nhiêu ảnh đầu */
@@ -28,7 +30,7 @@ function checkFile(file: File): string | null {
 
 // Ô kéo thả / bấm để chọn ảnh (góp ý mentor). Tải từng ảnh lên BE rồi trả link qua onUploaded.
 // BE chưa có API upload thì báo dán link tạm, không hiện lỗi kỹ thuật.
-export default function ImageDropzone({ onUploaded, multiple = false, maxFiles = 1, disabled = false, compact = false, className }: ImageDropzoneProps) {
+export default function ImageDropzone({ onUploaded, onUnavailable, multiple = false, maxFiles = 1, disabled = false, compact = false, className }: ImageDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [uploading, setUploading] = useState(0)
@@ -51,6 +53,7 @@ export default function ImageDropzone({ onUploaded, multiple = false, maxFiles =
         // BE chưa làm API upload (404 / Coming soon): dừng cả lượt, nhắc dán link
         if (isComingSoon(e) || (isApiError(e) && e.statusCode === 404)) {
           setError('Uploading files is not available yet. Paste an image link below for now.')
+          onUnavailable?.()
           break
         }
         setError(`${file.name}: ${toApiError(e).message}`)
