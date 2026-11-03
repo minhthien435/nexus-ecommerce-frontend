@@ -571,6 +571,112 @@ export interface CheckoutResult {
   orders: Order[]
 }
 
+// ---- Seller Hub: đơn của shop (NEX-FAST-02, BE nhánh codex/nex-fast-02-seller-orders, Khoa) ----
+
+/** Trạng thái Seller lọc được (SELLER_ORDER_STATUSES của BE). Không có COMPLETED; đơn COD vào thẳng PROCESSING */
+export type SellerOrderStatus = 'PAID' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'
+
+export interface SellerOrderQuery extends PageParams {
+  status?: SellerOrderStatus
+}
+
+/** 1 món trong itemsSummary của danh sách (snapshot lúc đặt) */
+export interface SellerOrderLine {
+  productName: string
+  skuAttributes: Record<string, string> | null
+  unitPrice: number
+  quantity: number
+  imageUrl: string | null
+}
+
+/** 1 đơn trong GET /commerce/seller/orders (toSellerOrderSummary của BE) */
+export interface SellerOrderSummary {
+  id: string
+  /** "ORD-123456-ABCD" (orderNumber) */
+  orderCode: string
+  /** Không lọc theo trạng thái thì có cả đơn PENDING_PAYMENT */
+  status: OrderStatus
+  subtotal: number
+  shippingFee: number
+  totalAmount: number
+  currency: string
+  /** Người nhận lúc đặt (snapshot địa chỉ), null khi snapshot thiếu */
+  buyerName: string | null
+  buyerPhone: string | null
+  /** Tổng số lượng các món */
+  itemCount: number
+  itemsSummary: SellerOrderLine[]
+  createdAt: string
+}
+
+/** Địa chỉ giao chụp lúc đặt (orders.shipping_address_snapshot), chỉ có mã phường / quận / tỉnh */
+export interface SellerOrderAddress {
+  recipientName: string
+  recipientPhone: string
+  addressLine: string
+  provinceCode: string | null
+  districtCode: string | null
+  wardCode: string | null
+}
+
+export interface SellerOrderItem {
+  id: string
+  productId: string
+  skuId: string
+  productNameSnapshot: string
+  skuAttributesSnapshot: Record<string, string> | null
+  unitPrice: number
+  quantity: number
+  discountAmount: number
+  lineTotal: number
+  imageUrl: string | null
+}
+
+/** 1 dòng commerce.order_status_history; reason là mã của BE (xem cancelReasonText) */
+export interface SellerOrderHistoryEntry {
+  fromStatus: OrderStatus | null
+  toStatus: OrderStatus
+  reason: string | null
+  createdAt: string
+}
+
+/** GET /commerce/seller/orders/:id (getSellerOrderDetail của BE) */
+export interface SellerOrderDetail {
+  id: string
+  orderCode: string
+  status: OrderStatus
+  subtotal: number
+  shippingFee: number
+  discountAmount: number
+  tax: number
+  totalAmount: number
+  currency: string
+  shippingAddress: SellerOrderAddress | null
+  items: SellerOrderItem[]
+  history: SellerOrderHistoryEntry[]
+  createdAt: string
+  updatedAt: string
+}
+
+/**
+ * Kết quả PATCH .../confirm và .../ship theo kế hoạch NEX-FAST (BE CHƯA LÀM, Hoàng): chỉ trạng thái mới.
+ * Đã đề nghị BE trả đơn đầy đủ như GET chi tiết; BE chốt thì đổi type này theo.
+ */
+export interface SellerOrderStatusUpdate {
+  orderId: string
+  status: OrderStatus
+  updatedAt: string
+  /** Chỉ có ở ship */
+  trackingCode?: string
+  carrierName?: string
+}
+
+/** Body PATCH .../ship */
+export interface ShipOrderBody {
+  trackingCode: string
+  carrierName: string
+}
+
 // ---- Seller Hub: sản phẩm (FE-302, BE /catalog/seller/products của NEX-203) ----
 
 /** DRAFT: mới tạo, người mua chưa thấy. ACTIVE: đang bán. HIDDEN: Seller tạm ẩn */

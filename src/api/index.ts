@@ -15,6 +15,7 @@ import * as ordersReal from './orders.api'
 import * as paymentsReal from './payments.api'
 import * as sellerReal from './seller.api'
 import * as sellerInventoryReal from './sellerInventory.api'
+import * as sellerOrdersReal from './sellerOrders.api'
 import * as sellerProductsReal from './sellerProducts.api'
 import * as productImportReal from './productImport.api'
 import * as sellerShopReal from './sellerShop.api'
@@ -31,6 +32,7 @@ import * as ordersMock from './mock/orders.mock'
 import * as paymentsMock from './mock/payments.mock'
 import * as sellerMock from './mock/seller.mock'
 import * as sellerInventoryMock from './mock/sellerInventory.mock'
+import * as sellerOrdersMock from './mock/sellerOrders.mock'
 import * as sellerProductsMock from './mock/sellerProducts.mock'
 import * as productImportMock from './mock/productImport.mock'
 import * as sellerShopMock from './mock/sellerShop.mock'
@@ -54,6 +56,7 @@ type SampleModule =
   | 'seller'
   | 'sellerProducts'
   | 'sellerInventory'
+  | 'sellerOrders'
 const sampleModules = new Set<SampleModule>()
 export const isSampleData = (module: SampleModule) => sampleModules.has(module)
 
@@ -135,6 +138,8 @@ export const sellerApi = withSampleFallback('seller', sellerMock, sellerReal)
 // Seller Hub FE-302 (BE đã có) và FE-303 (BE chưa có: khi chạy dev hiện tồn kho mẫu)
 export const sellerProductsApi = withSampleFallback('sellerProducts', sellerProductsMock, sellerProductsReal)
 export const sellerInventoryApi = withSampleFallback('sellerInventory', sellerInventoryMock, sellerInventoryReal)
+// Đơn của shop (demo 05/11): BE chưa merge vào main thì khi chạy dev hiện đơn mẫu (nhãn Sample data)
+export const sellerOrdersApi = withSampleFallback('sellerOrders', sellerOrdersMock, sellerOrdersReal)
 // Kế hoạch Seller Shop (BE đã có từ ea3de23): trang shop công khai, mở shop / hồ sơ shop, nhập sản phẩm bằng CSV
 export const shopsApi = pick(shopsMock, shopsReal)
 export const sellerShopApi = pick(sellerShopMock, sellerShopReal)

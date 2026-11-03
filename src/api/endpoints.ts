@@ -58,6 +58,14 @@ export const ENDPOINTS = {
     bulk: '/catalog/seller/products/bulk',
   },
 
+  // Seller Hub: đơn của shop (NEX-FAST, demo 05/11). Danh sách / chi tiết: Khoa; confirm / ship: Hoàng (chưa có)
+  sellerOrders: {
+    list: '/commerce/seller/orders',
+    detail: (id: string) => `/commerce/seller/orders/${id}`,
+    confirm: (id: string) => `/commerce/seller/orders/${id}/confirm`,
+    ship: (id: string) => `/commerce/seller/orders/${id}/ship`,
+  },
+
   // Seller Hub: tồn kho (Khoa, a6280fe)
   sellerInventory: {
     list: '/fulfillment/seller/inventory',
