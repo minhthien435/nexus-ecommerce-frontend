@@ -42,6 +42,7 @@ export const ROUTES = {
   sellerAuctions: '/seller/auctions',
   sellerAuctionNew: '/seller/auctions/new',
   sellerOrders: '/seller/orders',
+  sellerOrder: (id: string) => `/seller/orders/${id}`,
   admin: '/admin',
   adminUsers: '/admin/users',
   adminCategories: '/admin/categories',

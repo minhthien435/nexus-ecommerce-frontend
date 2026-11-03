@@ -42,6 +42,21 @@ const CANCEL_REASONS: Record<string, string> = {
 export const cancelReasonText = (reason: string | null | undefined): string | undefined =>
   !reason ? undefined : (CANCEL_REASONS[reason] ?? (/^[A-Z0-9_]+$/.test(reason) ? undefined : reason))
 
+export const SELLER_CARRIER_OPTIONS = [
+  { value: 'Giao Hàng Nhanh (GHN)', label: 'Giao Hàng Nhanh (GHN) — Recommended' },
+  { value: 'Giao Hàng Tiết Kiệm (GHTK)', label: 'Giao Hàng Tiết Kiệm (GHTK)' },
+  { value: 'Viettel Post', label: 'Viettel Post' },
+] as const
+
+export const SELLER_ORDER_TABS: { status: OrderStatus | null; label: string }[] = [
+  { status: null, label: 'All' },
+  { status: 'PAID', label: 'Awaiting confirmation' },
+  { status: 'PROCESSING', label: 'Processing' },
+  { status: 'SHIPPED', label: 'Shipped' },
+  { status: 'DELIVERED', label: 'Delivered' },
+  { status: 'CANCELLED', label: 'Cancelled' },
+]
+
 export const isOrderStatus = (value: string | null): value is OrderStatus => value !== null && value in ORDER_STATUS
 
 /** "24 Oct 2026, 14:15" */
