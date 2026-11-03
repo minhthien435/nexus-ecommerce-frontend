@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ordersApi, paymentsApi, toApiError } from '@/api'
 import CheckoutSteps from '@/components/checkout/CheckoutSteps'
+import PayosQrCode from '@/components/checkout/PayosQrCode'
 import ReviewOrderPanel from '@/components/checkout/ReviewOrderPanel'
 import ConfirmDialog from '@/components/common/ConfirmDialog'
 import Icon from '@/components/common/Icon'
@@ -16,11 +17,14 @@ import type { CheckoutLocationState } from '@/types'
 import { formatCountdown, formatVND } from '@/utils/format'
 import { rememberPayosOrder } from '@/utils/payosReturn'
 
-const PAYOS_STEPS = [
-  'Continue to PayOS, the secure payment page of our partner.',
-  'Scan the VietQR code with your banking app, or transfer to the account shown.',
-  'Once the bank confirms, you come back here and your order is marked as paid.',
+const PAY_STEPS = [
+  'Open your banking app and choose Scan QR.',
+  'Scan this code. The amount and the transfer note are filled in for you.',
+  'Keep this page open. It moves on by itself once the bank confirms.',
 ]
+
+// Đơn chỉ thành PAID khi webhook PayOS tới BE: trong lúc hiện mã, hỏi lại đơn mỗi 3 giây
+const PAYMENT_POLL_MS = 3000
 
 export default function PaymentPage() {
   const { showToast } = useToast()
@@ -28,7 +32,7 @@ export default function PaymentPage() {
   const [searchParams] = useSearchParams()
   const orderId = searchParams.get('orderId') || ''
   const [reviewOpen, setReviewOpen] = useState(false)
-  const [redirecting, setRedirecting] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
   const { refresh: refreshCart } = useCart()
@@ -59,38 +63,50 @@ export default function PaymentPage() {
       })
     }
   }
-  // Khoá bấm 2 lần trước khi nút kịp khoá (mỗi lần bấm là 1 lần xin link)
-  const requesting = useRef(false)
-
-  // Số tiền và hạn giữ hàng lấy từ đơn trên BE (không tin URL). Link PayOS chỉ xin khi người mua bấm nút
+  // Số tiền và hạn giữ hàng lấy từ đơn trên BE (không tin URL)
   const orderQuery = useAsync(() => (orderId ? ordersApi.getOrder(orderId) : Promise.resolve(null)), [orderId])
   const order = orderQuery.data ?? null
   const remainingSeconds = useCountdown(order?.holdExpiresAt)
   const totalAmount = order?.totalAmount ?? 0
+  const isPending = order?.status === 'PENDING_PAYMENT'
+  const expired = Boolean(order?.holdExpiresAt) && remainingSeconds <= 0
 
-  // Đơn đang có link còn hiệu lực thì BE trả lại link cũ, nên bấm lại (hoặc F5 rồi bấm) không tạo thêm giao dịch
-  const goToPayos = async () => {
-    if (!order || requesting.current) return
-    requesting.current = true
-    setRedirecting(true)
-    try {
-      const link = await paymentsApi.createPayosLink({ orderId: order.id })
-      rememberPayosOrder(link.orderCode, order.id)
-      // Bản mock trả link về chính trang kết quả của FE: chuyển trong app để không mất đơn mẫu (lưu trong bộ nhớ)
-      const url = new URL(link.checkoutUrl)
-      if (url.origin === window.location.origin) navigate(url.pathname + url.search, { replace: true })
-      else window.location.assign(link.checkoutUrl)
-    } catch (e) {
-      requesting.current = false
-      setRedirecting(false)
-      const error = toApiError(e)
-      // Đơn vừa được trả / huỷ ở tab khác: tải lại để hiện đúng trạng thái
-      if (error.statusCode === 409 || error.statusCode === 400) orderQuery.reload()
-      showToast({ type: 'error', title: 'Could not open PayOS', message: error.message })
-    }
+  // Mở trang là xin link PayOS 1 lần để có mã VietQR. Đơn đang có link còn hiệu lực thì BE trả lại link cũ (F5 không tạo
+  // thêm giao dịch); link hết hạn cùng lúc đơn hết giữ hàng (BE 50a78c1), nên đồng hồ dưới mã đếm theo holdExpiresAt
+  const linkQuery = useAsync(async () => {
+    if (!orderId || !isPending) return null
+    const link = await paymentsApi.createPayosLink({ orderId })
+    rememberPayosOrder(link.orderCode, orderId)
+    return link
+  }, [orderId, isPending])
+  const link = linkQuery.data ?? null
+
+  // Trong lúc hiện mã: hỏi lại đơn đều đặn (giữ dữ liệu cũ khi hỏi, trang không nháy)
+  const { reload: reloadOrder } = orderQuery
+  const waiting = Boolean(link) && isPending && !expired
+  useEffect(() => {
+    if (!waiting) return undefined
+    const timer = setInterval(reloadOrder, PAYMENT_POLL_MS)
+    return () => clearInterval(timer)
+  }, [waiting, reloadOrder])
+
+  // BE đã nhận tiền (webhook tới): sang trang kết quả, trang đó đọc lại đơn và báo thành công
+  const paid = Boolean(order) && !isPending && order?.status !== 'CANCELLED'
+  useEffect(() => {
+    if (paid) navigate(`${ROUTES.checkoutResult}?orderId=${encodeURIComponent(orderId)}`, { replace: true })
+  }, [paid, navigate, orderId])
+
+  // Ai muốn trả trên trang PayOS (đổi máy, không quét được mã) vẫn mở được
+  const openPayosPage = () => {
+    if (!link) return
+    setLeaving(true)
+    // Bản mock trả link về chính trang kết quả của FE: chuyển trong app để không mất đơn mẫu (lưu trong bộ nhớ)
+    const url = new URL(link.checkoutUrl)
+    if (url.origin === window.location.origin) navigate(url.pathname + url.search, { replace: true })
+    else window.location.assign(link.checkoutUrl)
   }
 
-  if (orderId && orderQuery.loading) {
+  if (orderId && orderQuery.loading && !order) {
     return (
       <main className="page-container py-16">
         <NexusLoader fullScreen />
@@ -99,7 +115,7 @@ export default function PaymentPage() {
   }
 
   // Đơn đã trả / đã huỷ, hoặc hết 15 phút giữ hàng ngay trên trang này
-  if (order && (order.status !== 'PENDING_PAYMENT' || (order.holdExpiresAt && remainingSeconds <= 0))) {
+  if (order && (!isPending || expired)) {
     const isPaid = order.status !== 'PENDING_PAYMENT' && order.status !== 'CANCELLED'
     return (
       <main className="page-container py-16 text-center max-w-md mx-auto">
@@ -191,7 +207,7 @@ export default function PaymentPage() {
 
       {/* 2-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Cột trái: trả qua PayOS (chuyển sang trang PayOS, quét VietQR / chuyển khoản) */}
+        {/* Cột trái: mã VietQR ngay trong trang + đồng hồ đếm ngược (góp ý mentor), vẫn mở được trang PayOS */}
         <div className="flex flex-col gap-4 lg:col-span-8">
           {reviewOpen && <ReviewOrderPanel order={order} onClose={() => setReviewOpen(false)} />}
           <section aria-labelledby="payos-title" className="rounded border border-line bg-surface p-5 shadow-2xs space-y-4">
@@ -201,25 +217,70 @@ export default function PaymentPage() {
               </div>
               <div>
                 <h2 id="payos-title" className="m-0 text-base font-bold text-text">
-                  Bank transfer / VietQR via PayOS
+                  Scan to pay with VietQR
                 </h2>
-                <p className="m-0 text-xs text-text-secondary">Works with every Vietnamese banking app. No card needed.</p>
+                <p className="m-0 text-xs text-text-secondary">Works with every Vietnamese banking app, through PayOS. No card needed.</p>
               </div>
             </div>
-            <ol className="m-0 space-y-2 pl-0 list-none text-sm text-text-secondary">
-              {PAYOS_STEPS.map((step, i) => (
-                <li key={step} className="flex gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-surface-container text-text text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
-                    {i + 1}
-                  </span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
-            <Button type="button" className="w-full sm:w-auto" disabled={redirecting} onClick={goToPayos}>
-              <Icon name="open_in_new" className="text-[18px]" />
-              {redirecting ? 'Opening PayOS…' : `Continue to PayOS · ${formatVND(totalAmount)}`}
-            </Button>
+
+            {link ? (
+              <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
+                <div className="flex flex-col items-center gap-3">
+                  <PayosQrCode value={link.qrCode} label={`VietQR code to pay ${formatVND(link.amount)}`} />
+                  <div
+                    role="timer"
+                    aria-label="Time left to pay"
+                    className={`flex items-center gap-1.5 rounded border px-3 py-1.5 text-sm ${
+                      remainingSeconds <= 120 ? 'border-danger/30 bg-danger/5 text-danger' : 'border-amber-500/20 bg-amber-500/10 text-amber-800'
+                    }`}
+                  >
+                    <Icon name="timer" className="text-[18px]" />
+                    <span>Expires in</span>
+                    <span className="tabular-nums font-bold tracking-wider">{formatCountdown(remainingSeconds)}</span>
+                  </div>
+                </div>
+
+                <div className="flex min-w-0 flex-1 flex-col gap-4">
+                  <p className="m-0 flex items-baseline justify-between gap-3 border-b border-line pb-3">
+                    <span className="text-sm text-text-secondary">Amount</span>
+                    <span className="text-2xl font-bold text-price-red tabular-nums">{formatVND(link.amount)}</span>
+                  </p>
+                  <ol className="m-0 space-y-2 pl-0 list-none text-sm text-text-secondary">
+                    {PAY_STEPS.map((step, i) => (
+                      <li key={step} className="flex gap-2.5">
+                        <span className="w-5 h-5 rounded-full bg-surface-container text-text text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
+                          {i + 1}
+                        </span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <p role="status" className="m-0 flex items-center gap-1.5 text-xs text-text-secondary">
+                    <Icon name="autorenew" className="text-[16px] animate-spin" />
+                    Waiting for your transfer…
+                  </p>
+                  <Button type="button" variant="secondary" className="w-full sm:w-auto" disabled={leaving} onClick={openPayosPage}>
+                    <Icon name="open_in_new" className="text-[18px]" />
+                    {leaving ? 'Opening PayOS…' : 'Open the PayOS page instead'}
+                  </Button>
+                </div>
+              </div>
+            ) : linkQuery.error ? (
+              <div role="alert" className="flex flex-col items-center gap-3 py-6 text-center">
+                <Icon name="error" className="text-[32px] text-danger" />
+                <p className="m-0 max-w-sm text-sm text-text-secondary">
+                  We could not get the QR code from PayOS. {toApiError(linkQuery.error).message}
+                </p>
+                <Button type="button" size="sm" onClick={linkQuery.reload}>
+                  Try again
+                </Button>
+              </div>
+            ) : (
+              <div role="status" className="flex flex-col items-center gap-3 py-6 text-sm text-text-secondary">
+                <div aria-hidden className="size-[220px] animate-pulse rounded bg-canvas" />
+                Preparing your QR code…
+              </div>
+            )}
           </section>
         </div>
 
@@ -233,16 +294,10 @@ export default function PaymentPage() {
               </span>
             </div>
 
-            {/* Hold Guarantee Countdown */}
-            <div className="rounded bg-amber-500/10 border border-amber-500/20 p-2.5 flex items-center justify-between text-xs text-amber-800 dark:text-amber-300">
-              <div className="flex items-center gap-1.5 font-medium">
-                <Icon name="timer" className="text-[16px] text-amber-600" />
-                <span>Price & Stock locked for:</span>
-              </div>
-              <span className="tabular-nums font-bold text-sm tracking-wider">
-                {formatCountdown(remainingSeconds)}
-              </span>
-            </div>
+            <p className="m-0 flex items-center gap-1.5 text-xs text-text-secondary">
+              <Icon name="lock_clock" className="text-[16px] text-amber-600" />
+              Price and stock are held for you until the timer under the QR code ends.
+            </p>
 
             {/* Total Display */}
             <div className="py-2 border-b border-line flex justify-between items-baseline">
