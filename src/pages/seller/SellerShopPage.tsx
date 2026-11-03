@@ -1,13 +1,13 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Field, Form, Formik, type FormikHelpers } from 'formik'
 import { Link } from 'react-router'
 import * as Yup from 'yup'
 import { sellerShopApi, toApiError } from '@/api'
 import EmptyState from '@/components/common/EmptyState'
+import Icon from '@/components/common/Icon'
 import FormField from '@/components/common/FormField'
 import ImageField from '@/components/common/ImageField'
 import { SectionError } from '@/components/common/Section'
-import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
 import { Button } from '@/components/ui/button'
 import { ROUTES } from '@/constants/routes'
 import { DEFAULT_SHOP_BANNER } from '@/constants/shop'
@@ -171,13 +171,33 @@ export default function SellerShopPage() {
 }
 
 // Chỉ hiện đúng những gì BE trả (SellerShopView): không có cấp uy tín, số sản phẩm, CCCD
+// Nhãn trạng thái shop (ShopStatus của BE)
+const STATUS_PILL: Record<MyShop['status'], { label: string; className: string }> = {
+  ACTIVE: { label: 'Active', className: 'bg-success/10 text-success' },
+  PENDING: { label: 'Pending review', className: 'bg-amber/15 text-amber-on-white' },
+  SUSPENDED: { label: 'Suspended', className: 'bg-danger/10 text-danger' },
+  CLOSED: { label: 'Closed', className: 'bg-canvas text-muted' },
+}
+
+// 2 chữ cái đầu của tên shop, thay cho logo khi shop chưa có logo hoặc link hỏng (giống trang shop công khai)
+const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter((word) => /\p{L}|\p{N}/u.test(word))
+    .map((word) => word.match(/[\p{L}\p{N}]/u)?.[0] ?? '')
+    .slice(0, 2)
+    .join('')
+    .toUpperCase()
+
+// Chỉ hiện đúng những gì BE trả (SellerShopView): không có cấp uy tín, số sản phẩm, CCCD
 function ShopSummary({ shop }: { shop: MyShop }) {
-  const fallback = (e: React.SyntheticEvent<HTMLImageElement>) => {
-    if (e.currentTarget.src !== FALLBACK_PRODUCT_IMAGE) e.currentTarget.src = FALLBACK_PRODUCT_IMAGE
-  }
+  const [logoBroken, setLogoBroken] = useState(false)
+  const status = STATUS_PILL[shop.status]
+  const opened = new Date(shop.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+
   return (
     <section aria-label="Shop summary" className="overflow-hidden rounded border border-line bg-surface">
-      <div className="relative aspect-[3/1] bg-canvas">
+      <div className="relative h-28 bg-canvas sm:h-32">
         {/* Chưa có bìa hoặc link hỏng thì hiện bìa mặc định (chỉ hiển thị, không lưu) */}
         <img
           src={shop.bannerUrl || DEFAULT_SHOP_BANNER}
@@ -188,36 +208,69 @@ function ShopSummary({ shop }: { shop: MyShop }) {
           }}
         />
       </div>
-      <div className="flex flex-col gap-3 p-4 sm:p-5">
-        <div className="-mt-12 flex items-end gap-3">
-          <img src={shop.logoUrl || FALLBACK_PRODUCT_IMAGE} alt="" className="size-20 shrink-0 rounded-full border-4 border-surface bg-white object-cover" onError={fallback} />
-          <div className="min-w-0 pb-1">
-            <p className="m-0 truncate text-lg font-semibold" title={shop.name}>
+
+      <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+        {/* Chỉ logo nhô lên mép bìa; tên và nhãn nằm hẳn dưới bìa (pt-10 = phần logo nhô lên + khoảng cách) */}
+        <div className="-mt-9 flex items-start gap-3">
+          <div className="relative z-10 flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-surface bg-brand-tint shadow-xs">
+            {shop.logoUrl && !logoBroken ? (
+              <img src={shop.logoUrl} alt="" className="size-full object-cover" onError={() => setLogoBroken(true)} />
+            ) : (
+              <span aria-hidden className="text-xl font-bold text-action">
+                {initialsOf(shop.name) || <Icon name="storefront" className="text-[28px]" />}
+              </span>
+            )}
+          </div>
+          <div className="flex min-w-0 flex-col gap-1 pt-10">
+            <p className="m-0 truncate text-lg font-semibold leading-tight" title={shop.name}>
               {shop.name}
             </p>
-            <span className="inline-block rounded bg-canvas px-1.5 py-0.5 text-[11px] font-bold text-ink tabular-nums">Reputation {shop.reputationScore}/100</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${status.className}`}>{status.label}</span>
+              <span className="inline-flex items-center gap-1 rounded bg-canvas px-1.5 py-0.5 text-[11px] font-bold text-ink tabular-nums">
+                <Icon name="shield" className="text-[13px] text-action" />
+                Reputation {shop.reputationScore}/100
+              </span>
+            </div>
           </div>
         </div>
-        {shop.headline && <p className="m-0 text-sm text-muted">{shop.headline}</p>}
-        <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
-          <dt className="text-muted">Shop link</dt>
-          <dd className="m-0 truncate">
-            <Link to={ROUTES.shop(shop.slug)} className="font-medium text-action hover:underline">
-              nexus.vn/shop/{shop.slug}
-            </Link>
-          </dd>
-          <dt className="text-muted">Status</dt>
-          <dd className="m-0">{shop.status === 'ACTIVE' ? 'Active' : shop.status.charAt(0) + shop.status.slice(1).toLowerCase()}</dd>
-          <dt className="text-muted">Followers</dt>
-          <dd className="m-0 tabular-nums">{shop.followerCount.toLocaleString('en-US')}</dd>
-          <dt className="text-muted">Rating</dt>
-          <dd className="m-0 tabular-nums">
-            {shop.ratingAvg.toFixed(1)} / 5 ({shop.reviewCount.toLocaleString('en-US')} reviews)
-          </dd>
-          <dt className="text-muted">Opened</dt>
-          <dd className="m-0">{new Date(shop.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</dd>
+
+        {shop.headline && <p className="m-0 mt-3 text-sm text-muted">{shop.headline}</p>}
+
+        <Link
+          to={ROUTES.shop(shop.slug)}
+          className="mt-3 inline-flex max-w-full items-center gap-1.5 rounded bg-canvas px-2.5 py-1.5 text-sm font-medium text-action hover:underline"
+        >
+          <span className="truncate">nexus.vn/shop/{shop.slug}</span>
+          <Icon name="open_in_new" className="shrink-0 text-[16px]" />
+        </Link>
+
+        <dl className="m-0 mt-4 grid grid-cols-3 divide-x divide-line rounded border border-line text-center">
+          <div className="flex flex-col gap-0.5 px-2 py-2.5">
+            <dt className="text-[11px] text-muted">Followers</dt>
+            <dd className="m-0 text-base font-semibold tabular-nums">{shop.followerCount.toLocaleString('en-US')}</dd>
+          </div>
+          <div className="flex flex-col gap-0.5 px-2 py-2.5">
+            <dt className="text-[11px] text-muted">Rating</dt>
+            <dd className="m-0 text-base font-semibold tabular-nums">
+              {shop.reviewCount > 0 ? (
+                <span className="inline-flex items-center gap-0.5">
+                  <Icon name="star" className="text-[16px] text-amber" />
+                  {shop.ratingAvg.toFixed(1)}
+                  <span className="text-xs font-normal text-muted">({shop.reviewCount.toLocaleString('en-US')})</span>
+                </span>
+              ) : (
+                <span className="text-sm font-medium text-muted">No reviews</span>
+              )}
+            </dd>
+          </div>
+          <div className="flex flex-col gap-0.5 px-2 py-2.5">
+            <dt className="text-[11px] text-muted">Opened</dt>
+            <dd className="m-0 text-sm font-semibold">{opened}</dd>
+          </div>
         </dl>
-        <p className="m-0 text-xs text-muted">Contact the Nexus team to change the shop name, link or ID number.</p>
+
+        <p className="m-0 mt-3 text-xs text-muted">Contact the Nexus team to change the shop name, link or ID number.</p>
       </div>
     </section>
   )
