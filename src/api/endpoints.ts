@@ -58,7 +58,8 @@ export const ENDPOINTS = {
     bulk: '/catalog/seller/products/bulk',
   },
 
-  // Tải ảnh lên, trả { url } để gửi vào các field link ảnh có sẵn. BE CHƯA CÓ: đường dẫn theo đề xuất gửi Minh (03/11)
+  // Tải ảnh lên (BE 983e5e4), trả { url, key, size, mimetype }. BE đang để route ngoài /api/v1 (@Controller('media')):
+  // đã báo sửa thành api/v1/media
   media: {
     upload: '/media/upload',
   },

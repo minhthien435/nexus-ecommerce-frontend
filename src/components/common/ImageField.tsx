@@ -81,6 +81,7 @@ export default function ImageField({ name, label, shape = 'square', fallbackSrc,
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <ImageDropzone
             compact
+            folder="shops"
             onUploaded={set}
             onUnavailable={() => {
               focusLink.current = true

@@ -1,7 +1,7 @@
 import { useRef, useState, type DragEvent } from 'react'
 import { isComingSoon, isApiError, mediaApi, toApiError } from '@/api'
 import Icon from '@/components/common/Icon'
-import { IMAGE_UPLOAD_ACCEPT, IMAGE_UPLOAD_MAX_BYTES, IMAGE_UPLOAD_TYPES } from '@/constants/media'
+import { IMAGE_UPLOAD_ACCEPT, IMAGE_UPLOAD_MAX_BYTES, IMAGE_UPLOAD_TYPES, type ImageFolder } from '@/constants/media'
 import { cn } from '@/lib/utils'
 
 interface ImageDropzoneProps {
@@ -9,6 +9,8 @@ interface ImageDropzoneProps {
   onUploaded: (url: string) => void
   /** BE chưa có API upload: chỗ dùng mở sẵn ô dán link */
   onUnavailable?: () => void
+  /** Thư mục lưu trên BE: products (mặc định) hoặc shops */
+  folder?: ImageFolder
   /** Cho chọn / thả nhiều ảnh một lúc (ảnh sản phẩm) */
   multiple?: boolean
   /** Số ảnh còn nhận thêm; thả nhiều hơn thì chỉ lấy bấy nhiêu ảnh đầu */
@@ -23,14 +25,14 @@ const formatMb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
 
 // Lỗi của 1 file trước khi gửi (sai định dạng, quá nặng); null = gửi được
 function checkFile(file: File): string | null {
-  if (!(IMAGE_UPLOAD_TYPES as readonly string[]).includes(file.type)) return `${file.name}: only JPG, PNG or WebP images.`
+  if (!(IMAGE_UPLOAD_TYPES as readonly string[]).includes(file.type)) return `${file.name}: only JPG, PNG, WebP or GIF images.`
   if (file.size > IMAGE_UPLOAD_MAX_BYTES) return `${file.name} is ${formatMb(file.size)}. The limit is ${formatMb(IMAGE_UPLOAD_MAX_BYTES)}.`
   return null
 }
 
 // Ô kéo thả / bấm để chọn ảnh (góp ý mentor). Tải từng ảnh lên BE rồi trả link qua onUploaded.
 // BE chưa có API upload thì báo dán link tạm, không hiện lỗi kỹ thuật.
-export default function ImageDropzone({ onUploaded, onUnavailable, multiple = false, maxFiles = 1, disabled = false, compact = false, className }: ImageDropzoneProps) {
+export default function ImageDropzone({ onUploaded, onUnavailable, folder = 'products', multiple = false, maxFiles = 1, disabled = false, compact = false, className }: ImageDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [uploading, setUploading] = useState(0)
@@ -47,7 +49,7 @@ export default function ImageDropzone({ onUploaded, onUnavailable, multiple = fa
     for (const [i, file] of ok.entries()) {
       setUploading(ok.length - i)
       try {
-        const { url } = await mediaApi.uploadImage(file)
+        const { url } = await mediaApi.uploadImage(file, folder)
         onUploaded(url)
       } catch (e) {
         // BE chưa làm API upload (404 / Coming soon): dừng cả lượt, nhắc dán link
@@ -89,7 +91,7 @@ export default function ImageDropzone({ onUploaded, onUnavailable, multiple = fa
         <span className="text-sm font-semibold">
           {busy ? `Uploading${uploading > 1 ? ` ${uploading} images` : ''}…` : multiple ? 'Drop images here or click to choose' : compact ? 'Drop or choose an image' : 'Drop an image here or click to choose'}
         </span>
-        {!compact && <span className="text-xs text-muted">JPG, PNG or WebP, up to {formatMb(IMAGE_UPLOAD_MAX_BYTES)}</span>}
+        {!compact && <span className="text-xs text-muted">JPG, PNG, WebP or GIF, up to {formatMb(IMAGE_UPLOAD_MAX_BYTES)}</span>}
         <input
           ref={inputRef}
           type="file"

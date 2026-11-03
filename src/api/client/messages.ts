@@ -63,6 +63,13 @@ const EXACT: Record<string, string> = {
   'Không tìm thấy tài khoản': 'Account not found.',
   'Payload cập nhật cửa hàng không được để trống': 'There is nothing to save.',
   'Chỉ tài khoản đang hoạt động mới có thể đăng ký cửa hàng': 'Only active accounts can open a shop.',
+  // Tải ảnh (BE 983e5e4, media.service.ts / media.controller.ts)
+  'Vui lòng cung cấp file hình ảnh': 'Please choose an image file.',
+  'Vui lòng chọn file hình ảnh (field: file)': 'Please choose an image file.',
+  'Kích thước file không được vượt quá 5MB': 'The image is larger than 5 MB.',
+  'Định dạng ảnh không hợp lệ. Chỉ chấp nhận JPG, PNG, WEBP, GIF': 'Only JPG, PNG, WebP or GIF images can be uploaded.',
+  'Không thể tải ảnh lên kho lưu trữ đám mây': 'We could not save the image. Please try again.',
+  'Dịch vụ lưu trữ chưa được cấu hình đầy đủ': 'Image upload is not available right now. Paste an image link instead.',
   // Đơn của shop (BE ef5ae53, order.service.ts)
   'Không tìm thấy đơn hàng yêu cầu': 'This order could not be found.',
   'Không tìm thấy đơn hàng hoặc bạn không có quyền xử lý đơn này': 'This order could not be found in your shop.',
