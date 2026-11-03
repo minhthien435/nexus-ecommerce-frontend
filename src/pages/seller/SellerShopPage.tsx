@@ -9,6 +9,7 @@ import { SectionError } from '@/components/common/Section'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
 import { Button } from '@/components/ui/button'
 import { ROUTES } from '@/constants/routes'
+import { DEFAULT_SHOP_BANNER } from '@/constants/shop'
 import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
 import type { MyShop, UpdateShopBody } from '@/types'
@@ -177,7 +178,15 @@ function ShopSummary({ shop }: { shop: MyShop }) {
   return (
     <section aria-label="Shop summary" className="overflow-hidden rounded border border-line bg-surface">
       <div className="relative aspect-[3/1] bg-canvas">
-        {shop.bannerUrl && <img src={shop.bannerUrl} alt="" className="size-full object-cover" onError={fallback} />}
+        {/* Chưa có bìa hoặc link hỏng thì hiện bìa mặc định (chỉ hiển thị, không lưu) */}
+        <img
+          src={shop.bannerUrl || DEFAULT_SHOP_BANNER}
+          alt=""
+          className="size-full object-cover"
+          onError={(e) => {
+            if (!e.currentTarget.src.endsWith(DEFAULT_SHOP_BANNER)) e.currentTarget.src = DEFAULT_SHOP_BANNER
+          }}
+        />
       </div>
       <div className="flex flex-col gap-3 p-4 sm:p-5">
         <div className="-mt-12 flex items-end gap-3">

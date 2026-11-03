@@ -12,6 +12,12 @@ export const SHOP_TRUST_LEVELS: { key: ShopTrustLevel; label: string; minScore: 
 export const shopTrustLevelOf = (score: number): ShopTrustLevel =>
   (SHOP_TRUST_LEVELS.find((level) => score >= level.minScore) ?? SHOP_TRUST_LEVELS[SHOP_TRUST_LEVELS.length - 1]).key
 
+/**
+ * Ảnh bìa hiện khi shop chưa có bannerUrl hoặc link ảnh hỏng (góp ý mentor). Chỉ để hiển thị:
+ * không gửi lên BE, không gán vào dữ liệu shop.
+ */
+export const DEFAULT_SHOP_BANNER = '/shop-default-banner.svg'
+
 /** Shop mới mở được 50 điểm (kế hoạch §2.2) */
 export const NEW_SHOP_REPUTATION = 50
 

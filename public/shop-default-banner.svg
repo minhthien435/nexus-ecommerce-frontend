@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid slice">
+  <!-- Ảnh bìa mặc định của shop (chỉ để hiển thị khi shop chưa có bannerUrl). Màu theo DESIGN.md: brand #F26A21, action #C2410C -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F26A21"/>
+      <stop offset="0.55" stop-color="#E2551B"/>
+      <stop offset="1" stop-color="#C2410C"/>
+    </linearGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.6" fill="#FFFFFF" fill-opacity="0.16"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="400" fill="url(#bg)"/>
+  <rect width="1200" height="400" fill="url(#dots)"/>
+  <circle cx="1040" cy="60" r="220" fill="#FFFFFF" fill-opacity="0.08"/>
+  <circle cx="1120" cy="330" r="140" fill="#FFFFFF" fill-opacity="0.06"/>
+  <circle cx="120" cy="420" r="200" fill="#000000" fill-opacity="0.06"/>
+  <path d="M0 300 C 240 250, 420 360, 660 300 S 1020 230, 1200 290 L1200 400 L0 400 Z" fill="#FFFFFF" fill-opacity="0.07"/>
+  <g transform="translate(870 140)" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M10 40 L30 0 H150 L170 40"/>
+    <path d="M10 40 Q 10 64 35 64 Q 60 64 60 40 Q 60 64 90 64 Q 120 64 120 40 Q 120 64 145 64 Q 170 64 170 40 Z"/>
+    <path d="M24 64 V130 H156 V64"/>
+    <path d="M70 130 V92 H110 V130"/>
+  </g>
+</svg>
