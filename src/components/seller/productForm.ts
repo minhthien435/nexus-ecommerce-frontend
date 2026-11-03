@@ -4,6 +4,7 @@
 import * as Yup from 'yup'
 import { MAX_PRODUCT_IMAGES, MAX_SKU_DIMENSION_CM, MAX_SKU_PRICE, MAX_SKU_WEIGHT_GRAMS } from '@/constants/seller'
 import type { Category, SellerProduct, SellerProductBody, SellerSku, SellerSkuBody } from '@/types'
+import { IMAGE_LINK_MESSAGE, isImageLink } from '@/utils/imageLink'
 import { numberField } from '@/utils/numberField'
 
 export interface AttributeRow {
@@ -130,7 +131,7 @@ export const productSchema = Yup.object({
   categoryId: Yup.string().required('Choose a category'),
   brand: Yup.string().trim().max(255, 'Brand can be at most 255 characters'),
   images: Yup.array()
-    .of(Yup.object({ url: Yup.string().trim().url('Enter a full link starting with https://').required('Enter an image link') }))
+    .of(Yup.object({ url: Yup.string().trim().required('Enter an image link').test('image-link', IMAGE_LINK_MESSAGE, (value) => !value || isImageLink(value)) }))
     .min(1, 'Add at least 1 image')
     .max(MAX_PRODUCT_IMAGES, `Up to ${MAX_PRODUCT_IMAGES} images`),
   skus: Yup.array()

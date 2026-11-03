@@ -5,6 +5,7 @@ import * as Yup from 'yup'
 import { sellerShopApi, toApiError } from '@/api'
 import EmptyState from '@/components/common/EmptyState'
 import FormField from '@/components/common/FormField'
+import ImageField from '@/components/common/ImageField'
 import { SectionError } from '@/components/common/Section'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
 import { Button } from '@/components/ui/button'
@@ -13,6 +14,7 @@ import { DEFAULT_SHOP_BANNER } from '@/constants/shop'
 import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
 import type { MyShop, UpdateShopBody } from '@/types'
+import { IMAGE_LINK_MESSAGE, isImageLink } from '@/utils/imageLink'
 import { PATTERNS } from '@/utils/validators'
 
 const CARD = 'flex flex-col gap-4 rounded border border-line bg-surface p-4 sm:p-6'
@@ -24,15 +26,13 @@ type Values = { [K in keyof UpdateShopBody]-?: string }
 /** Ô được xoá trống thì gửi null (BE: null = xoá; chuỗi rỗng bị báo link / email sai). phone, địa chỉ kho bắt buộc */
 const NULLABLE: (keyof Values)[] = ['headline', 'description', 'logoUrl', 'bannerUrl', 'email']
 
-const LINK_MESSAGE = 'Enter a full link starting with https://'
-const validLink = Yup.string().url().matches(/^https?:\/\//i)
-
-// Link ảnh chỉ kiểm tra khi người dùng sửa ô đó: link đang lưu (vd ảnh cũ, link nội bộ) không chặn việc lưu ô khác
+// Link ảnh chỉ kiểm tra khi người dùng sửa ô đó: link đang lưu (vd ảnh cũ, link nội bộ) không chặn việc lưu ô khác.
+// Ảnh kéo thả cũng là link (BE trả sau khi tải lên)
 const httpsLink = (saved: string) =>
   Yup.string()
     .trim()
-    .max(2048, 'Up to 2,048 characters')
-    .test('link', LINK_MESSAGE, (value) => !value || value === saved || validLink.isValidSync(value))
+    .test('link', IMAGE_LINK_MESSAGE, (value) => !value || value === saved || isImageLink(value))
+    .test('length', 'Up to 2,048 characters', (value) => !value || value.startsWith('data:') || value.length <= 2048)
 
 // Giới hạn theo UpdateSellerShopDto của BE (seller-shop.dto.ts)
 const schemaFor = (saved: Values) =>
@@ -144,9 +144,9 @@ export default function SellerShopPage() {
                   />
                   <p className="m-0 text-right text-xs text-muted tabular-nums">{values.description.length}/5000</p>
                 </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField name="logoUrl" label="Logo link" placeholder="https://…" inputMode="url" maxLength={2048} />
-                  <FormField name="bannerUrl" label="Banner link" placeholder="https://…" inputMode="url" maxLength={2048} />
+                <div className="grid gap-4">
+                  <ImageField name="logoUrl" label="Logo" shape="square" hint="Square image (1:1)" />
+                  <ImageField name="bannerUrl" label="Banner" shape="wide" fallbackSrc={DEFAULT_SHOP_BANNER} hint="Wide image (3:1). Empty: Nexus shows the default banner." />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <FormField name="phone" label="Hotline" required inputMode="tel" maxLength={12} />

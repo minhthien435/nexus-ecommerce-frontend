@@ -58,6 +58,11 @@ export const ENDPOINTS = {
     bulk: '/catalog/seller/products/bulk',
   },
 
+  // Tải ảnh lên, trả { url } để gửi vào các field link ảnh có sẵn. BE CHƯA CÓ: đường dẫn theo đề xuất gửi Minh (03/11)
+  media: {
+    upload: '/media/upload',
+  },
+
   // Seller Hub: đơn của shop (NEX-FAST, demo 05/11). Danh sách / chi tiết: Khoa; confirm / ship: Hoàng (chưa có)
   sellerOrders: {
     list: '/commerce/seller/orders',

@@ -7,15 +7,17 @@ import { loadLocations, type LocationOption, type Locations } from '@/api/locati
 import Breadcrumb from '@/components/common/Breadcrumb'
 import FormField from '@/components/common/FormField'
 import Icon from '@/components/common/Icon'
+import ImageField from '@/components/common/ImageField'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { ROUTES } from '@/constants/routes'
-import { NEW_SHOP_REPUTATION, SHOP_TRUST_LEVELS, shopTrustLevelOf } from '@/constants/shop'
+import { DEFAULT_SHOP_BANNER, NEW_SHOP_REPUTATION, SHOP_TRUST_LEVELS, shopTrustLevelOf } from '@/constants/shop'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { RegisterShopBody } from '@/types'
+import { IMAGE_LINK_MESSAGE, isImageLink } from '@/utils/imageLink'
 import { PATTERNS } from '@/utils/validators'
 
 type StepNumber = 1 | 2 | 3
@@ -54,12 +56,10 @@ const STEP_FIELDS: Record<StepNumber, (keyof OnboardingValues)[]> = {
 const TEXTAREA_CLASS =
   'min-h-28 w-full rounded border border-input bg-surface px-3 py-2 font-sans text-sm text-ink outline-none placeholder:text-muted focus-visible:border-action focus-visible:ring-[3px] focus-visible:ring-ring/20 aria-invalid:border-destructive'
 
-const LINK_MESSAGE = 'Enter a full link starting with https://'
-const validUrl = Yup.string().url().matches(/^https?:\/\//i)
 const optionalUrl = Yup.string()
   .trim()
   .max(2048, 'Up to 2,048 characters')
-  .test('https-url', LINK_MESSAGE, (value) => !value || validUrl.isValidSync(value))
+  .test('https-url', IMAGE_LINK_MESSAGE, (value) => !value || isImageLink(value))
 
 const buildSchema = (hasLocations: boolean) =>
   Yup.object({
@@ -430,22 +430,14 @@ export default function SellerRegisterPage() {
                         </div>
                       </div>
 
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <FormField
-                          name="logoUrl"
-                          label="Logo image URL"
-                          inputMode="url"
-                          maxLength={2048}
-                          placeholder="https://example.com/logo.png"
-                          hint="Square image (1:1) recommended"
-                        />
-                        <FormField
+                      <div className="grid gap-4">
+                        <ImageField name="logoUrl" label="Logo" shape="square" hint="Square image (1:1) recommended" />
+                        <ImageField
                           name="bannerUrl"
-                          label="Cover banner URL"
-                          inputMode="url"
-                          maxLength={2048}
-                          placeholder="https://example.com/banner.jpg"
-                          hint="Wide banner (3:1) recommended"
+                          label="Cover banner"
+                          shape="wide"
+                          fallbackSrc={DEFAULT_SHOP_BANNER}
+                          hint="Wide image (3:1). Empty: Nexus shows the default banner."
                         />
                       </div>
 
@@ -721,14 +713,15 @@ function LiveStorefrontPreview({ name, slug, headline, logoUrl, bannerUrl, wareh
 
       {/* Cover Banner */}
       <div className="relative aspect-[3/1] bg-neutral-800 overflow-hidden">
-        {bannerUrl.trim() ? (
-          <img src={bannerUrl.trim()} alt="" className="size-full object-cover" onError={handleImgError} />
-        ) : (
-          <div className="flex size-full flex-col items-center justify-center gap-1 bg-neutral-800 px-4 text-center text-white/70">
-            <Icon name="storefront" className="text-[26px] text-brand" />
-            <span className="text-[11px]">Cover Banner (3:1)</span>
-          </div>
-        )}
+        {/* Chưa có bìa hoặc link hỏng thì hiện bìa mặc định (giống trang shop thật) */}
+        <img
+          src={bannerUrl.trim() || DEFAULT_SHOP_BANNER}
+          alt=""
+          className="size-full object-cover"
+          onError={(e) => {
+            if (!e.currentTarget.src.endsWith(DEFAULT_SHOP_BANNER)) e.currentTarget.src = DEFAULT_SHOP_BANNER
+          }}
+        />
       </div>
 
       {/* Storefront Header Body */}

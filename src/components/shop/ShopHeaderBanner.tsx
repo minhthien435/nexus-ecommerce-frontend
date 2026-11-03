@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useToast } from '@/hooks/useToast'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
+import { DEFAULT_SHOP_BANNER } from '@/constants/shop'
 import { cn } from '@/lib/utils'
 import type { ShopProfile } from '@/types'
 
@@ -74,13 +75,15 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
     <div className="relative overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
       {/* 1. Cover Banner (Ảnh bìa tỉ lệ vàng ~16:4, không quá cao) */}
       <div className="relative h-32 sm:h-44 md:h-48 w-full overflow-hidden bg-gradient-to-r from-orange-500 via-amber-600 to-rose-600">
-        {shop.bannerUrl ? (
-          <img
-            src={shop.bannerUrl}
-            alt={`${shop.name} cover banner`}
-            className="size-full object-cover"
-          />
-        ) : null}
+        {/* Chưa có bìa hoặc link hỏng thì hiện bìa mặc định (góp ý mentor), dùng chung với Seller Hub */}
+        <img
+          src={shop.bannerUrl || DEFAULT_SHOP_BANNER}
+          alt={`${shop.name} cover banner`}
+          className="size-full object-cover"
+          onError={(e) => {
+            if (!e.currentTarget.src.endsWith(DEFAULT_SHOP_BANNER)) e.currentTarget.src = DEFAULT_SHOP_BANNER
+          }}
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
       </div>
 

@@ -1,21 +1,19 @@
 import { useState } from 'react'
 import { useFormikContext } from 'formik'
-import * as Yup from 'yup'
 import Icon from '@/components/common/Icon'
+import ImageDropzone from '@/components/common/ImageDropzone'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { MAX_PRODUCT_IMAGES } from '@/constants/seller'
 import { cn } from '@/lib/utils'
+import { IMAGE_LINK_MESSAGE, isImageLink } from '@/utils/imageLink'
 import type { ProductFormValues } from './productForm'
 
-// Cùng luật với productSchema và IsUrl của BE: có http(s) và tên miền đầy đủ (không nhận localhost)
-const imageUrl = Yup.string().trim().required().url().matches(/^https?:\/\//i)
-
-// Ảnh sản phẩm: dán link (BE chỉ nhận URL, chưa chốt chỗ upload file), xem trước, chọn ảnh chính, xoá.
+// Ảnh sản phẩm: kéo thả / chọn file (tải lên BE, nhận link) hoặc dán link, xem trước, chọn ảnh chính, xoá.
 // Thứ tự trong danh sách = sortOrder gửi BE.
 export default function ProductImagesField() {
-  const { values, errors, touched, setFieldValue, setFieldTouched } = useFormikContext<ProductFormValues>()
+  const { values, errors, touched, setFieldValue, setFieldTouched, setValues } = useFormikContext<ProductFormValues>()
   const [draft, setDraft] = useState('')
   const [draftError, setDraftError] = useState<string | null>(null)
   const full = values.images.length >= MAX_PRODUCT_IMAGES
@@ -26,12 +24,18 @@ export default function ProductImagesField() {
 
   const add = () => {
     const url = draft.trim()
-    if (!imageUrl.isValidSync(url)) return setDraftError('Paste a full image link starting with https://')
+    if (!isImageLink(url)) return setDraftError(IMAGE_LINK_MESSAGE)
     if (values.images.some((image) => image.url === url)) return setDraftError('This image is already added')
     setFieldValue('images', [...values.images, { url }])
     setFieldTouched('images', true, false)
     setDraft('')
     setDraftError(null)
+  }
+
+  // Ảnh tải lên xong: thêm vào cuối danh sách. Thả nhiều ảnh thì gọi liên tiếp, nên cập nhật theo giá trị trước đó
+  const addUploaded = (url: string) => {
+    void setValues((prev) => (prev.images.some((image) => image.url === url) ? prev : { ...prev, images: [...prev.images, { url }] }))
+    setFieldTouched('images', true, false)
   }
 
   const remove = (index: number) => {
@@ -80,8 +84,11 @@ export default function ProductImagesField() {
         )}
       </ul>
 
+      {!full && <ImageDropzone multiple maxFiles={MAX_PRODUCT_IMAGES - values.images.length} onUploaded={addUploaded} />}
+
       {!full && (
         <div className="flex flex-col gap-1">
+          <span className="text-xs text-muted">Or paste an image link</span>
           <div className="flex gap-2">
             <Input
               type="url"
@@ -109,7 +116,7 @@ export default function ProductImagesField() {
         </div>
       )}
       <p className="m-0 text-xs text-muted">
-        {values.images.length}/{MAX_PRODUCT_IMAGES} images. Image upload is coming; for now paste a public image link.
+        {values.images.length}/{MAX_PRODUCT_IMAGES} images. The first image is the main one unless you pick another.
       </p>
       {listError && <p className="m-0 text-xs font-medium text-danger">{listError}</p>}
     </div>
