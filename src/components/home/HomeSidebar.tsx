@@ -1,4 +1,4 @@
-import { useContext, type ReactNode } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { isComingSoon, landingApi } from '@/api'
 import Icon from '@/components/common/Icon'
@@ -22,17 +22,18 @@ export default function HomeSidebar() {
   )
 }
 
+// Khung chung của 3 mục: tiêu đề nhỏ, không kẻ ngang, nội dung sát tiêu đề cho gọn
 function Panel({ title, icon, action, children }: { title: string; icon: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="rounded border border-line bg-surface">
-      <header className="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5">
+      <header className="flex items-center justify-between gap-2 px-3 pt-3 pb-1">
         <h2 className="m-0 flex items-center gap-2 text-sm font-semibold">
           <Icon name={icon} className="text-[18px] text-action" />
           {title}
         </h2>
         {action}
       </header>
-      <div className="p-2">{children}</div>
+      <div className="px-1.5 pb-2">{children}</div>
     </section>
   )
 }
@@ -54,48 +55,74 @@ function Retry({ text, onRetry }: { text: string; onRetry: () => void }) {
 
 const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(n))
 
+// Hiện trước bấy nhiêu danh mục, còn lại mở bằng "Show all"
+const VISIBLE_CATEGORIES = 6
+
 function PopularCategories() {
   const { data, error, reload } = useAsync(() => landingApi.getCategories(), [])
+  const [showAll, setShowAll] = useState(false)
+  const list = data ?? []
+  const shown = showAll ? list : list.slice(0, VISIBLE_CATEGORIES)
+  const hidden = list.length - VISIBLE_CATEGORIES
+
   return (
     <Panel title="Popular Categories" icon="category">
       {error ? (
         <Retry text="Could not load categories." onRetry={reload} />
       ) : !data ? (
         <div className="flex flex-col gap-1.5 p-1" aria-busy="true">
-          {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="skeleton h-7" />
+          {Array.from({ length: VISIBLE_CATEGORIES }, (_, i) => (
+            <div key={i} className="skeleton h-8" />
           ))}
         </div>
-      ) : data.length === 0 ? (
+      ) : list.length === 0 ? (
         <PanelMessage>No categories yet.</PanelMessage>
       ) : (
-        <ul className="m-0 list-none p-0">
-          {data.map((category) => {
-            const IconComponent = getCategoryLucideIcon(category.slug || category.name)
-            const displayName = formatCategoryName(category.name)
-            return (
-              <li key={category.id}>
-                <Link
-                  to={`${ROUTES.search}?categoryId=${category.id}`}
-                  className="flex items-center gap-2.5 rounded px-2 py-2 text-[13px] transition-colors hover:bg-brand-tint hover:text-action"
-                  title={displayName}
-                >
-                  <IconComponent className="size-4 shrink-0 text-brand" />
-                  <span className="min-w-0 flex-1 truncate">{displayName}</span>
-                  {category.productCount != null && (
-                    <span className="rounded bg-canvas px-1.5 text-[11px] text-muted tabular-nums">{compact(category.productCount)}</span>
-                  )}
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
+        <>
+          <ul id="home-categories" className="m-0 list-none p-0">
+            {shown.map((category) => {
+              const IconComponent = getCategoryLucideIcon(category.slug || category.name)
+              const displayName = formatCategoryName(category.name)
+              return (
+                <li key={category.id}>
+                  <Link
+                    to={`${ROUTES.search}?categoryId=${category.id}`}
+                    className="group flex items-center gap-2.5 rounded px-1.5 py-1.5 text-[13px] transition-colors hover:bg-brand-tint hover:text-action"
+                    title={displayName}
+                  >
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded bg-brand-tint text-action transition-colors group-hover:bg-surface">
+                      <IconComponent className="size-4" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">{displayName}</span>
+                    {category.productCount != null && (
+                      <span className="rounded bg-canvas px-1.5 text-[11px] text-muted tabular-nums">{compact(category.productCount)}</span>
+                    )}
+                    <Icon name="chevron_right" className="text-[18px] text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+          {hidden > 0 && (
+            <button
+              type="button"
+              aria-expanded={showAll}
+              aria-controls="home-categories"
+              onClick={() => setShowAll((open) => !open)}
+              className="mt-1 flex w-full cursor-pointer items-center justify-center gap-1 rounded px-2 py-1.5 text-xs font-semibold text-action hover:bg-brand-tint"
+            >
+              {showAll ? 'Show less' : `Show all ${list.length} categories`}
+              <Icon name="expand_more" className={cn('text-[18px] transition-transform', showAll && 'rotate-180')} />
+            </button>
+          )}
+        </>
       )}
     </Panel>
   )
 }
 
-// Lọc mục Live Auctions của Home. "No Reserve Price" và "Free Inspection" chưa có dữ liệu (cả BE lẫn mock)
+// Lọc mục Live Auctions của Home. Chỉ hiện bộ lọc có dữ liệu thật; "No Reserve Price", "Free Inspection" (Stitch) chưa có
+// dữ liệu ở BE lẫn mock nên gom thành 1 dòng "sắp có" thay cho 2 ô tick bấm không được
 function AuctionFilters() {
   const { filters, setFilters } = useContext(HomeAuctionFiltersContext)
   // Cùng tham số với mục Live Auctions nên dùng chung 1 request
@@ -112,7 +139,7 @@ function AuctionFilters() {
       action={
         <button
           type="button"
-          className="text-xs text-muted hover:text-action disabled:opacity-50 disabled:hover:text-muted"
+          className="cursor-pointer text-xs font-semibold text-action hover:underline disabled:cursor-default disabled:font-normal disabled:text-muted disabled:no-underline"
           disabled={!active}
           onClick={() => setFilters(NO_AUCTION_FILTERS)}
         >
@@ -123,24 +150,25 @@ function AuctionFilters() {
       {error ? (
         <PanelMessage>{isComingSoon(error) ? 'Coming soon.' : 'Could not load auctions.'}</PanelMessage>
       ) : (
-        <ul className="m-0 flex list-none flex-col p-0">
-          <FilterRow
-            label="Ending < 15 mins"
-            checked={filters.endingSoon}
-            onToggle={() => toggle('endingSoon')}
-            trailing={<span className="rounded bg-amber/15 px-1.5 text-[11px] font-bold text-amber-on-white">Hot</span>}
-            count={data ? live.filter((a) => isEndingSoon(a)).length : undefined}
-          />
-          <FilterRow label="No Reserve Price" disabled />
-          <FilterRow
-            label="Verified Sellers Only"
-            checked={filters.verifiedOnly}
-            onToggle={() => toggle('verifiedOnly')}
-            trailing={<Icon name="verified" className="text-[16px] text-success" />}
-            count={data ? live.filter(isVerifiedSeller).length : undefined}
-          />
-          <FilterRow label="Free Inspection" disabled />
-        </ul>
+        <>
+          <ul className="m-0 flex list-none flex-col p-0">
+            <FilterRow
+              label="Ending in 15 mins"
+              checked={filters.endingSoon}
+              onToggle={() => toggle('endingSoon')}
+              trailing={<span className="rounded bg-amber/15 px-1.5 text-[11px] font-bold text-amber-on-white">Hot</span>}
+              count={data ? live.filter((a) => isEndingSoon(a)).length : undefined}
+            />
+            <FilterRow
+              label="Verified sellers"
+              checked={filters.verifiedOnly}
+              onToggle={() => toggle('verifiedOnly')}
+              trailing={<Icon name="verified" className="text-[16px] text-success" />}
+              count={data ? live.filter(isVerifiedSeller).length : undefined}
+            />
+          </ul>
+          <p className="m-0 mx-1.5 mt-1 border-t border-line pt-2 text-[11px] text-muted">More filters coming soon.</p>
+        </>
       )}
     </Panel>
   )
@@ -148,29 +176,28 @@ function AuctionFilters() {
 
 interface FilterRowProps {
   label: string
-  checked?: boolean
-  onToggle?: () => void
+  checked: boolean
+  onToggle: () => void
   trailing?: ReactNode
   count?: number
-  /** Chưa có dữ liệu để lọc */
-  disabled?: boolean
 }
 
-function FilterRow({ label, checked = false, onToggle, trailing, count, disabled }: FilterRowProps) {
+function FilterRow({ label, checked, onToggle, trailing, count }: FilterRowProps) {
   return (
     <li>
       <button
         type="button"
         role="checkbox"
         aria-checked={checked}
-        disabled={disabled}
-        title={disabled ? 'Coming soon' : undefined}
         onClick={onToggle}
-        className="flex w-full items-center gap-2.5 rounded px-2 py-2 text-left text-[13px] transition-colors hover:text-action disabled:cursor-not-allowed disabled:text-muted disabled:hover:text-muted"
+        className={cn(
+          'flex w-full cursor-pointer items-center gap-2.5 rounded px-1.5 py-2 text-left text-[13px] transition-colors hover:bg-brand-tint hover:text-action',
+          checked && 'font-semibold text-action',
+        )}
       >
         <span
           className={cn(
-            'flex size-4 shrink-0 items-center justify-center rounded-[3px] border',
+            'flex size-4 shrink-0 items-center justify-center rounded-[3px] border transition-colors',
             checked ? 'border-action bg-action text-white' : 'border-line bg-surface',
           )}
           aria-hidden="true"
@@ -178,14 +205,8 @@ function FilterRow({ label, checked = false, onToggle, trailing, count, disabled
           {checked && <Icon name="check" className="text-[14px]" />}
         </span>
         <span className="min-w-0 flex-1 truncate">{label}</span>
-        {disabled ? (
-          <span className="text-[11px] text-muted">Soon</span>
-        ) : (
-          <>
-            {trailing}
-            {count != null && <span className="min-w-5 text-right text-[11px] text-muted tabular-nums">{count}</span>}
-          </>
-        )}
+        {trailing}
+        {count != null && <span className="min-w-6 rounded bg-canvas px-1.5 text-center text-[11px] font-normal text-muted tabular-nums">{count}</span>}
       </button>
     </li>
   )
@@ -210,10 +231,10 @@ function TopSellers() {
       ) : data.length === 0 ? (
         <PanelMessage>No sellers yet.</PanelMessage>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+        <ul className="m-0 flex list-none flex-col p-0">
           {data.map((seller) => (
-            <li key={seller.id} className="flex items-center gap-2.5 rounded border border-line px-2 py-2">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded bg-brand-tint text-xs font-bold text-action" aria-hidden="true">
+            <li key={seller.id} className="flex items-center gap-2.5 rounded px-1.5 py-2 transition-colors hover:bg-brand-tint">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-tint text-xs font-bold text-action" aria-hidden="true">
                 {seller.initials}
               </span>
               <div className="min-w-0 flex-1">
