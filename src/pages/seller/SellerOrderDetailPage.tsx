@@ -19,7 +19,7 @@ import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { OrderStatus, SellerOrderDetail, SellerOrderHistoryEntry, SellerOrderItem, SellerOrderStatusUpdate } from '@/types'
 import { formatMoney } from '@/utils/format'
-import { buildShipmentReason, parseShipmentReason } from '@/utils/shipment'
+import { buildShipmentReason, parseShipmentReason, shipmentOf } from '@/utils/shipment'
 
 const CARD = 'rounded border border-line bg-surface'
 
@@ -47,6 +47,9 @@ export default function SellerOrderDetailPage() {
             ...current,
             status: result.status,
             updatedAt: result.updatedAt,
+            // Ship trả đơn vị + mã vận đơn vừa lưu vào đơn (BE 8a53c4a); confirm thì không có
+            ...(result.trackingCode !== undefined && { trackingCode: result.trackingCode }),
+            ...(result.carrierName !== undefined && { carrierName: result.carrierName }),
             history: [...current.history, { fromStatus: current.status, toStatus: result.status, reason, createdAt: result.updatedAt }],
           }
         : current,
@@ -214,7 +217,7 @@ function ProgressCard(props: ActionProps) {
   const cancelled = order.status === 'CANCELLED'
   const currentIndex = flow.findIndex((s) => s.status === order.status)
   const shipped = shippedEntry(order.history)
-  const shipment = parseShipmentReason(shipped?.reason)
+  const shipment = shipmentOf(order, shipped?.reason)
 
   return (
     <section aria-labelledby="progress-title" className={cn(CARD, 'p-4 sm:p-6')}>

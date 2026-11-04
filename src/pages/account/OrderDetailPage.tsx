@@ -9,7 +9,7 @@ import SampleDataNote from '@/components/common/SampleDataNote'
 import { SectionError } from '@/components/common/Section'
 import { OrderItemRow, OrderStatusPill, PaymentHoldBanner, PayNowButton } from '@/components/orders/OrderParts'
 import ShipmentCard from '@/components/orders/ShipmentCard'
-import { parseShipmentReason } from '@/utils/shipment'
+import { shipmentOf } from '@/utils/shipment'
 import { useShippingAddressText } from '@/hooks/useShippingAddressText'
 import { Button } from '@/components/ui/button'
 import { formatOrderDate, ORDER_FLOW } from '@/constants/orders'
@@ -214,12 +214,12 @@ function TimelineStep({ state, title, time, hint, isLast }: { state: StepState; 
   )
 }
 
-// Bước 6 demo: đơn đã giao cho đơn vị vận chuyển thì hiện đơn vị + mã vận đơn. BE ghi 2 thông tin này vào lý do
-// của dòng lịch sử SHIPPED (chưa có cột riêng), đọc bằng parseShipmentReason. Chưa SHIPPED thì không hiện ô này.
+// Bước 6 demo: đơn đã giao cho đơn vị vận chuyển thì hiện đơn vị + mã vận đơn (cột riêng của đơn, BE 8a53c4a;
+// đơn giao trước đó thì đọc từ lý do của dòng lịch sử SHIPPED). Chưa SHIPPED thì không hiện ô này.
 function ShippingCard({ order }: { order: Order }) {
   if (order.status !== 'SHIPPED' && order.status !== 'DELIVERED') return null
   const entry = order.history.findLast((h) => h.status === 'SHIPPED')
-  const shipment = parseShipmentReason(entry?.reason)
+  const shipment = shipmentOf(order, entry?.reason)
   return (
     <section aria-labelledby="shipping-title" className={cn(CARD, 'p-4 sm:p-6')}>
       <h2 id="shipping-title" className="m-0 flex items-center gap-2 text-base font-semibold">
