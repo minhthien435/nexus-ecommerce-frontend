@@ -14,14 +14,22 @@ interface SellerCardProps {
 // Thông tin và uy tín người bán ở trang chi tiết sản phẩm (BR-02: cấp uy tín theo điểm)
 export default function SellerCard({ seller, shopSlug }: SellerCardProps) {
   const trust = TRUST_LEVELS[seller.trustLevel] ?? TRUST_LEVELS.STANDARD
-  const initials = seller.shopName
+  const slug = shopSlug ?? seller.shopSlug
+  const shopName =
+    seller.shopName?.trim() ||
+    (slug
+      ? slug
+          .split('-')
+          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(' ')
+      : 'Shop')
+
+  const initials = shopName
     .split(/\s+/)
     .map((word) => word[0])
     .join('')
     .slice(0, 2)
     .toUpperCase()
-
-  const slug = shopSlug ?? seller.shopSlug
 
   return (
     <section aria-label="Seller" className="flex flex-wrap items-center gap-4 rounded border border-line bg-surface p-4">
@@ -30,7 +38,7 @@ export default function SellerCard({ seller, shopSlug }: SellerCardProps) {
       </div>
       <div className="min-w-0 flex-1">
         <p className="m-0 flex flex-wrap items-center gap-2 font-semibold">
-          <span className="truncate">{seller.shopName}</span>
+          <span className="truncate">{shopName}</span>
           <span className={cn('rounded px-1.5 py-0.5 text-[11px] font-bold', trust.badgeClass)}>{trust.label}</span>
         </p>
         <p className="m-0 mt-0.5 flex items-center gap-1 text-[13px] text-muted">

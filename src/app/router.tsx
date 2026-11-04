@@ -117,6 +117,7 @@ export const router = createBrowserRouter([
       { path: ROUTES.sellerInventory, element: <SellerInventoryPage /> },
       { path: ROUTES.sellerShop, element: <SellerShopPage /> },
       { path: ROUTES.sellerOrders, element: <SellerOrdersPage /> },
+      { path: ROUTES.sellerOrder(':id'), element: <ComingSoonPage /> },
       { path: ROUTES.seller, element: <Navigate to={ROUTES.sellerProducts} replace /> },
       { path: `${ROUTES.seller}/*`, element: <ComingSoonPage /> },
     ],
