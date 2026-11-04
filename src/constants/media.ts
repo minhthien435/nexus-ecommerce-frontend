@@ -8,7 +8,7 @@ export const IMAGE_UPLOAD_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'ima
 export const IMAGE_UPLOAD_MAX_BYTES = 5 * 1024 * 1024
 
 /** Thư mục lưu trên Supabase Storage (trường "folder" của BE, mặc định products) */
-export type ImageFolder = 'products' | 'shops'
+export type ImageFolder = 'products' | 'shops' | 'avatars'
 
 /** Dùng cho thuộc tính accept của ô chọn file */
 export const IMAGE_UPLOAD_ACCEPT = IMAGE_UPLOAD_TYPES.join(',')

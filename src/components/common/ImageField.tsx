@@ -3,14 +3,17 @@ import { useField } from 'formik'
 import Icon from '@/components/common/Icon'
 import ImageDropzone from '@/components/common/ImageDropzone'
 import { Input } from '@/components/ui/input'
+import type { ImageFolder } from '@/constants/media'
 import { cn } from '@/lib/utils'
 
 interface ImageFieldProps {
   /** Field Formik giữ link ảnh (chuỗi, rỗng = chưa có ảnh) */
   name: string
   label: string
-  /** square: logo; wide: ảnh bìa 3:1 */
-  shape?: 'square' | 'wide'
+  /** square: logo; round: ảnh đại diện; wide: ảnh bìa 3:1 */
+  shape?: 'square' | 'round' | 'wide'
+  /** Thư mục lưu trên BE (mặc định shops: logo / bìa shop) */
+  folder?: ImageFolder
   /** Ảnh hiện khi chưa có ảnh hoặc link hỏng, ví dụ bìa mặc định. Chỉ để xem, không gán vào field */
   fallbackSrc?: string
   hint?: string
@@ -18,7 +21,7 @@ interface ImageFieldProps {
 
 // 1 ảnh trong form (logo / bìa shop): xem trước, kéo thả để tải lên, xoá, hoặc dán link (giữ cho tới khi BE có API upload).
 // Field chỉ giữ link; ảnh mặc định chỉ hiện ở khung xem trước.
-export default function ImageField({ name, label, shape = 'square', fallbackSrc, hint }: ImageFieldProps) {
+export default function ImageField({ name, label, shape = 'square', folder = 'shops', fallbackSrc, hint }: ImageFieldProps) {
   const [field, meta, helpers] = useField<string>(name)
   const [broken, setBroken] = useState<string | null>(null)
   // Mở ô dán link vì BE chưa nhận file: focus ngay khi ô đó vừa gắn vào trang
@@ -47,7 +50,7 @@ export default function ImageField({ name, label, shape = 'square', fallbackSrc,
         <div
           className={cn(
             'relative shrink-0 overflow-hidden rounded border border-line bg-canvas',
-            shape === 'wide' ? 'aspect-[3/1] w-full' : 'size-24',
+            shape === 'wide' ? 'aspect-[3/1] w-full' : shape === 'round' ? 'size-24 rounded-full' : 'size-24',
           )}
         >
           {preview ? (
@@ -81,7 +84,7 @@ export default function ImageField({ name, label, shape = 'square', fallbackSrc,
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <ImageDropzone
             compact
-            folder="shops"
+            folder={folder}
             onUploaded={set}
             onUnavailable={() => {
               focusLink.current = true

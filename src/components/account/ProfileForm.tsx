@@ -2,11 +2,13 @@ import { Form, Formik, type FormikHelpers } from 'formik'
 import * as Yup from 'yup'
 import { toApiError, usersApi } from '@/api'
 import FormField from '@/components/common/FormField'
+import ImageField from '@/components/common/ImageField'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import type { UpdateProfileBody, User } from '@/types'
+import { IMAGE_LINK_MESSAGE, isImageLink } from '@/utils/imageLink'
 
 interface ProfileValues {
   fullName: string
@@ -22,8 +24,8 @@ const schemaFor = (initial: ProfileValues) =>
     phone: Yup.string().trim().matches(/^\d{10}$/, { message: 'Phone number must have exactly 10 digits', excludeEmptyString: true }),
     avatarUrl: Yup.string()
       .trim()
-      .max(2048)
-      .test('url', 'Please enter a valid link (https://...)', (value) => !value || value === initial.avatarUrl || /^https?:\/\/\S+$/i.test(value)),
+      .test('length', 'Up to 2,048 characters', (value) => !value || value.startsWith('data:') || value.length <= 2048)
+      .test('url', IMAGE_LINK_MESSAGE, (value) => !value || value === initial.avatarUrl || isImageLink(value)),
   })
 
 // PATCH chỉ gửi trường đã đổi; ô để trống thì gửi null (xoá SĐT / ảnh)
@@ -70,8 +72,8 @@ export default function ProfileForm({ user }: { user: User }) {
               <p className="m-0 text-xs text-muted">Email cannot be changed.</p>
             </div>
             <FormField name="phone" label="Phone number" inputMode="tel" autoComplete="tel" placeholder="0912345678" hint="10 digits, used for delivery calls." />
-            <FormField name="avatarUrl" label="Avatar link" inputMode="url" placeholder="https://..." hint="Link to an image (JPG, PNG or WebP)." />
           </div>
+          <ImageField name="avatarUrl" label="Avatar" shape="round" folder="avatars" hint="Square photo, JPG, PNG, WebP or GIF up to 5 MB." />
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" disabled={!dirty || isSubmitting} onClick={() => resetForm()}>
               Discard changes
