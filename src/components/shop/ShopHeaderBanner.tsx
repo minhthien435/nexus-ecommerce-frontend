@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Share2 } from 'lucide-react'
 import { useToast } from '@/hooks/useToast'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
@@ -163,7 +164,7 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
               className="h-8 sm:h-9 text-xs font-semibold"
               title="Share shop link"
             >
-              <Icon name="share" className="text-[16px]" />
+              <Share2 className="size-3.5" />
               Share
             </Button>
           </div>

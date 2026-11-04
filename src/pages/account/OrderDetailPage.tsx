@@ -8,6 +8,8 @@ import Icon from '@/components/common/Icon'
 import SampleDataNote from '@/components/common/SampleDataNote'
 import { SectionError } from '@/components/common/Section'
 import { OrderItemRow, OrderStatusPill, PaymentHoldBanner, PayNowButton } from '@/components/orders/OrderParts'
+import ShipmentCard from '@/components/orders/ShipmentCard'
+import { parseShipmentReason } from '@/utils/shipment'
 import { useShippingAddressText } from '@/hooks/useShippingAddressText'
 import { Button } from '@/components/ui/button'
 import { formatOrderDate, ORDER_FLOW } from '@/constants/orders'
@@ -86,6 +88,7 @@ export default function OrderDetailPage() {
           <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
             <StatusTimeline order={data} />
             <div className="flex min-w-0 flex-col gap-4">
+              <ShippingCard order={data} />
               <ItemsCard order={data} />
               <PriceCard order={data} />
               <DeliveryCard order={data} />
@@ -208,6 +211,27 @@ function TimelineStep({ state, title, time, hint, isLast }: { state: StepState; 
         {hint && <p className="m-0 text-[13px] text-muted">{hint}</p>}
       </div>
     </li>
+  )
+}
+
+// Bước 6 demo: đơn đã giao cho đơn vị vận chuyển thì hiện đơn vị + mã vận đơn. BE ghi 2 thông tin này vào lý do
+// của dòng lịch sử SHIPPED (chưa có cột riêng), đọc bằng parseShipmentReason. Chưa SHIPPED thì không hiện ô này.
+function ShippingCard({ order }: { order: Order }) {
+  if (order.status !== 'SHIPPED' && order.status !== 'DELIVERED') return null
+  const entry = order.history.findLast((h) => h.status === 'SHIPPED')
+  const shipment = parseShipmentReason(entry?.reason)
+  return (
+    <section aria-labelledby="shipping-title" className={cn(CARD, 'p-4 sm:p-6')}>
+      <h2 id="shipping-title" className="m-0 flex items-center gap-2 text-base font-semibold">
+        <Icon name="local_shipping" className="text-[20px] text-action" />
+        Shipping
+      </h2>
+      {shipment ? (
+        <ShipmentCard shipment={shipment} shippedAt={entry?.changedAt} className="mt-3" />
+      ) : (
+        <p className="m-0 mt-3 text-sm text-muted">The seller has handed your parcel to the carrier. Tracking details are not available yet.</p>
+      )}
+    </section>
   )
 }
 

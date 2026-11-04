@@ -21,7 +21,8 @@ function historyUntil(status: OrderStatus, placedMinutesAgo: number, stepMinutes
   return steps.map((s, i) => ({
     status: s as OrderStatus,
     previousStatus: i === 0 ? null : (steps[i - 1] as OrderStatus),
-    reason: s === 'CANCELLED' ? 'Payment window expired' : null,
+    // SHIPPED: đúng câu BE ghi khi seller giao (đơn vị + mã vận đơn nằm trong lý do)
+    reason: s === 'CANCELLED' ? 'Payment window expired' : s === 'SHIPPED' ? 'Đơn vị vận chuyển: Giao Hàng Nhanh (GHN) | Mã vận đơn: GHN-VN-987654321' : null,
     changedAt: minutesAgo(placedMinutesAgo - i * step),
   }))
 }

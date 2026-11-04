@@ -313,8 +313,8 @@ export default function SellerOrdersPage() {
                   {/* Nút xem chi tiết đơn hàng */}
                   <Button asChild variant="secondary" size="sm" className="h-8 sm:h-9 text-xs font-semibold">
                     <Link to={ROUTES.sellerOrder(order.id)}>
-                      <Icon name="visibility" className="text-[16px]" />
-                      Details
+
+                      Order detail
                     </Link>
                   </Button>
 

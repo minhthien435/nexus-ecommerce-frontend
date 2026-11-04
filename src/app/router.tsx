@@ -35,6 +35,7 @@ import SellerShopPage from '@/pages/seller/SellerShopPage'
 import SellerProductFormPage from '@/pages/seller/SellerProductFormPage'
 import SellerProductsPage from '@/pages/seller/SellerProductsPage'
 import SellerOrdersPage from '@/pages/seller/SellerOrdersPage'
+import SellerOrderDetailPage from '@/pages/seller/SellerOrderDetailPage'
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
 import { ROLES } from '@/constants/business'
 import type { Role } from '@/types'
@@ -117,7 +118,7 @@ export const router = createBrowserRouter([
       { path: ROUTES.sellerInventory, element: <SellerInventoryPage /> },
       { path: ROUTES.sellerShop, element: <SellerShopPage /> },
       { path: ROUTES.sellerOrders, element: <SellerOrdersPage /> },
-      { path: ROUTES.sellerOrder(':id'), element: <ComingSoonPage /> },
+      { path: ROUTES.sellerOrder(':id'), element: <SellerOrderDetailPage /> },
       { path: ROUTES.seller, element: <Navigate to={ROUTES.sellerProducts} replace /> },
       { path: `${ROUTES.seller}/*`, element: <ComingSoonPage /> },
     ],
