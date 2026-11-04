@@ -89,6 +89,9 @@ function makeOrder({ status, lines, hours }: (typeof SAMPLES)[number], n: number
     currency: 'VND',
     paymentMethod: n % 4 === 0 ? 'COD' : 'PAYOS',
     shippingAddress: address,
+    ...(status === 'SHIPPED' || status === 'DELIVERED'
+      ? { carrierName: 'Giao Hàng Nhanh (GHN)', trackingCode: 'GHN-VN-987654321' }
+      : { carrierName: null, trackingCode: null }),
     items,
     history,
     createdAt,
@@ -135,11 +138,11 @@ const toSummary = (o: SellerOrderDetail): SellerOrderSummary => ({
   createdAt: o.createdAt,
 })
 
-function move(id: string, from: OrderStatus, to: OrderStatus, reason: string) {
+function move(id: string, from: OrderStatus, to: OrderStatus, reason: string, extra: Partial<SellerOrderDetail> = {}) {
   const order = find(id)
   if (order.status !== from) throw notAllowed(order.status, to)
   const at = new Date().toISOString()
-  const next = { ...order, status: to, updatedAt: at, history: [...order.history, { fromStatus: from, toStatus: to, reason, createdAt: at }] }
+  const next = { ...order, ...extra, status: to, updatedAt: at, history: [...order.history, { fromStatus: from, toStatus: to, reason, createdAt: at }] }
   orders = orders.map((o) => (o.id === id ? next : o))
   return next
 }
@@ -161,12 +164,15 @@ export async function confirmOrder(id: string, body: ConfirmOrderBody = {}): Pro
   return { orderId: next.id, status: next.status, updatedAt: next.updatedAt }
 }
 
-// Giống BE: không bắt buộc trường nào; đơn vị + mã vận đơn + ghi chú ghép thành lý do trong lịch sử
-export async function shipOrder(id: string, { trackingCode, carrierName, note }: ShipOrderBody = {}): Promise<SellerOrderStatusUpdate> {
+// Giống BE (8a53c4a): đơn vị + mã vận đơn bắt buộc, lưu vào đơn và ghép thành lý do trong lịch sử
+export async function shipOrder(id: string, { trackingCode, carrierName, note }: ShipOrderBody): Promise<SellerOrderStatusUpdate> {
   await mockDelay()
-  const reason =
-    [carrierName && `Đơn vị vận chuyển: ${carrierName}`, trackingCode && `Mã vận đơn: ${trackingCode}`, note && `Ghi chú: ${note}`].filter(Boolean).join(' | ') ||
-    'Người bán bàn giao đơn hàng cho đơn vị vận chuyển'
-  const next = move(id, 'PROCESSING', 'SHIPPED', reason)
-  return { orderId: next.id, status: next.status, updatedAt: next.updatedAt, trackingCode: trackingCode ?? null, carrierName: carrierName ?? null }
+  const tracking = trackingCode?.trim() ?? ''
+  const carrier = carrierName?.trim() ?? ''
+  if (!tracking || !carrier || tracking.length > 100 || carrier.length > 100) {
+    throw new ApiError({ statusCode: 400, errorCode: 'ORDER_SHIPPING_INVALID', message: 'Carrier name and tracking code are required and must be at most 100 characters' })
+  }
+  const reason = [`Đơn vị vận chuyển: ${carrier}`, `Mã vận đơn: ${tracking}`, note && `Ghi chú: ${note}`].filter(Boolean).join(' | ')
+  const next = move(id, 'PROCESSING', 'SHIPPED', reason, { trackingCode: tracking, carrierName: carrier })
+  return { orderId: next.id, status: next.status, updatedAt: next.updatedAt, trackingCode: tracking, carrierName: carrier }
 }

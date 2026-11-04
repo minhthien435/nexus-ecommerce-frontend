@@ -51,6 +51,9 @@ function makeOrder(n: number, status: OrderStatus, productIndexes: number[], pla
     totalAmount: subtotal + shippingFee,
     currency: 'VND',
     shippingAddress: ADDRESS,
+    ...(status === 'SHIPPED' || status === 'DELIVERED'
+      ? { carrierName: 'Giao Hàng Nhanh (GHN)', trackingCode: `GHN-VN-${String(987654300 + n)}` }
+      : { carrierName: null, trackingCode: null }),
     holdExpiresAt: status === 'PENDING_PAYMENT' ? minutesFromNow(12) : null,
     createdAt: minutesAgo(placedMinutesAgo),
     history: historyUntil(status, placedMinutesAgo, stepMinutes),

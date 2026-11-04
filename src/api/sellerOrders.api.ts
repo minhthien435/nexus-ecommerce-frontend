@@ -104,8 +104,8 @@ export async function confirmOrder(id: string, body: ConfirmOrderBody = {}): Pro
   return data
 }
 
-// PATCH /commerce/seller/orders/:id/ship { trackingCode?, carrierName?, note? }: PROCESSING → SHIPPED
-export async function shipOrder(id: string, body: ShipOrderBody = {}): Promise<SellerOrderStatusUpdate> {
+// PATCH /commerce/seller/orders/:id/ship { trackingCode, carrierName, note? }: PROCESSING → SHIPPED (lưu mã vận đơn vào đơn)
+export async function shipOrder(id: string, body: ShipOrderBody): Promise<SellerOrderStatusUpdate> {
   const { data } = await http.patch<SellerOrderStatusUpdate>(ENDPOINTS.sellerOrders.ship(id), body)
   return data
 }

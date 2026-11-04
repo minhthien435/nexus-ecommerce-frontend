@@ -513,6 +513,9 @@ export interface Order {
   totalAmount: number
   currency?: string
   shippingAddress: OrderShippingAddress | null
+  /** Đơn vị vận chuyển và mã vận đơn seller nhập khi giao (BE 8a53c4a); null khi chưa giao */
+  carrierName: string | null
+  trackingCode: string | null
   /** Hết hạn giữ hàng 15 phút (chỉ có khi đang PENDING_PAYMENT) */
   holdExpiresAt: string | null
   createdAt: string
@@ -655,6 +658,9 @@ export interface SellerOrderDetail {
   currency: string
   paymentMethod: OrderPaymentMethod | null
   shippingAddress: SellerOrderAddress | null
+  /** Có sau khi Ship (BE 8a53c4a); null khi chưa giao */
+  trackingCode: string | null
+  carrierName: string | null
   items: SellerOrderItem[]
   history: SellerOrderHistoryEntry[]
   createdAt: string
@@ -663,15 +669,15 @@ export interface SellerOrderDetail {
 
 /**
  * Kết quả PATCH .../confirm (PAID → PROCESSING) và .../ship (PROCESSING → SHIPPED): chỉ trạng thái mới, không kèm đơn.
- * Lịch sử mới có ở GET chi tiết. BE ghi mã vận đơn vào lý do của lịch sử, đơn không có cột riêng.
+ * Lịch sử mới có ở GET chi tiết. Ship lưu mã vận đơn vào đơn (BE 8a53c4a) và vẫn ghi vào lý do của lịch sử.
  */
 export interface SellerOrderStatusUpdate {
   orderId: string
   status: OrderStatus
   updatedAt: string
-  /** Chỉ có ở ship; null khi không gửi */
-  trackingCode?: string | null
-  carrierName?: string | null
+  /** Chỉ có ở ship */
+  trackingCode?: string
+  carrierName?: string
 }
 
 /** Body PATCH .../confirm (ConfirmSellerOrderDto): note tối đa 500 ký tự, thành lý do trong lịch sử */
@@ -679,10 +685,13 @@ export interface ConfirmOrderBody {
   note?: string
 }
 
-/** Body PATCH .../ship (ShipSellerOrderDto): mỗi trường tối đa 100 ký tự (note 500), BE không bắt buộc trường nào */
+/**
+ * Body PATCH .../ship (ShipSellerOrderDto, BE 8a53c4a): trackingCode và carrierName BẮT BUỘC, tối đa 100 ký tự (note 500).
+ * Thiếu → 400 ORDER_SHIPPING_INVALID
+ */
 export interface ShipOrderBody {
-  trackingCode?: string
-  carrierName?: string
+  trackingCode: string
+  carrierName: string
   note?: string
 }
 

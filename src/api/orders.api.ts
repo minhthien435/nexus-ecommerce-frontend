@@ -79,6 +79,9 @@ interface RawOrder {
   shippingAddress?: RawAddress | null
   /** Chi tiết đơn kèm phiên checkout: cách thanh toán nằm ở đây, đơn không có cột riêng */
   checkoutSession?: { paymentMethod?: PaymentMethod | null } | null
+  /** Cột mới của đơn (BE 8a53c4a), có sau khi seller giao */
+  trackingCode?: string | null
+  carrierName?: string | null
   /** Biên bản 23/10: hạn thanh toán (giữ hàng 15 phút) */
   paymentDeadlineAt?: string | null
   holdExpiresAt?: string | null
@@ -149,6 +152,8 @@ export function toOrder(raw: RawOrder): Order {
     totalAmount: total != null ? toNumber(total) : subtotal + shippingFee,
     currency: raw.currency,
     shippingAddress: toAddress(raw.shippingAddressSnapshot ?? raw.shippingAddress),
+    carrierName: raw.carrierName ?? null,
+    trackingCode: raw.trackingCode ?? null,
     holdExpiresAt: raw.status === 'PENDING_PAYMENT' ? (raw.paymentDeadlineAt ?? raw.holdExpiresAt ?? null) : null,
     createdAt: raw.createdAt ?? '',
     history: (raw.statusHistory ?? raw.history ?? []).map(toStatusChange),
