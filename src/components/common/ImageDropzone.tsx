@@ -1,8 +1,9 @@
 import { useRef, useState, type DragEvent } from 'react'
-import { isComingSoon, isApiError, mediaApi, toApiError } from '@/api'
+import { mediaApi, toApiError } from '@/api'
 import Icon from '@/components/common/Icon'
-import { IMAGE_UPLOAD_ACCEPT, IMAGE_UPLOAD_MAX_BYTES, IMAGE_UPLOAD_TYPES, type ImageFolder } from '@/constants/media'
+import { IMAGE_UPLOAD_ACCEPT, IMAGE_UPLOAD_MAX_BYTES, type ImageFolder } from '@/constants/media'
 import { cn } from '@/lib/utils'
+import { checkImageFile as checkFile, formatMb, isUploadUnavailable } from '@/utils/imageFile'
 
 interface ImageDropzoneProps {
   /** Mỗi ảnh tải lên xong gọi 1 lần với link BE trả */
@@ -19,15 +20,6 @@ interface ImageDropzoneProps {
   /** Khung thấp hơn, dùng trong ô logo / bìa */
   compact?: boolean
   className?: string
-}
-
-const formatMb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
-
-// Lỗi của 1 file trước khi gửi (sai định dạng, quá nặng); null = gửi được
-function checkFile(file: File): string | null {
-  if (!(IMAGE_UPLOAD_TYPES as readonly string[]).includes(file.type)) return `${file.name}: only JPG, PNG, WebP or GIF images.`
-  if (file.size > IMAGE_UPLOAD_MAX_BYTES) return `${file.name} is ${formatMb(file.size)}. The limit is ${formatMb(IMAGE_UPLOAD_MAX_BYTES)}.`
-  return null
 }
 
 // Ô kéo thả / bấm để chọn ảnh (góp ý mentor). Tải từng ảnh lên BE rồi trả link qua onUploaded.
@@ -53,7 +45,7 @@ export default function ImageDropzone({ onUploaded, onUnavailable, folder = 'pro
         onUploaded(url)
       } catch (e) {
         // BE chưa làm API upload (404 / Coming soon): dừng cả lượt, nhắc dán link
-        if (isComingSoon(e) || (isApiError(e) && e.statusCode === 404)) {
+        if (isUploadUnavailable(e)) {
           setError('Uploading files is not available yet. Paste an image link below for now.')
           onUnavailable?.()
           break

@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router'
 import Icon from '@/components/common/Icon'
-import UserAvatar from '@/components/common/UserAvatar'
+import AvatarChanger from '@/components/account/AvatarChanger'
 import { ROUTES } from '@/constants/routes'
 import { STAFF_AREAS, staffAreasOf } from '@/constants/staff'
 import { cn } from '@/lib/utils'
@@ -31,7 +31,8 @@ export default function AccountSidebar({ user }: { user: User }) {
   return (
     <aside className="flex flex-col gap-3 lg:sticky lg:top-24">
       <div className="flex items-center gap-3 rounded border border-line bg-surface p-4">
-        <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} size="lg" />
+        {/* Bấm ảnh để đổi / xoá ảnh đại diện (kiểu Facebook) */}
+        <AvatarChanger user={user} />
         <div className="min-w-0">
           <p className="m-0 truncate font-semibold">{user.fullName}</p>
           <p className="m-0 truncate text-xs text-muted">{user.email}</p>
