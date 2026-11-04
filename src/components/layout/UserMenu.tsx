@@ -1,0 +1,92 @@
+import { Link } from 'react-router'
+import Icon from '@/components/common/Icon'
+import UserAvatar from '@/components/common/UserAvatar'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { ROUTES } from '@/constants/routes'
+import { STAFF_AREAS, staffAreasOf } from '@/constants/staff'
+import type { Role } from '@/types'
+
+interface UserMenuProps {
+  fullName: string
+  email: string
+  avatarUrl?: string | null
+  roles: readonly Role[]
+  onLogout: () => void
+}
+
+// Nút tài khoản trên Header: avatar + tên, bấm mới xổ danh sách (hồ sơ, đơn hàng, khu nhân viên theo role, đăng xuất).
+// Gom các nút trước đây bày cả hàng (Seller Hub, Sell on Nexus, Hi …, Log out) cho header gọn.
+export default function UserMenu({ fullName, email, avatarUrl, roles, onLogout }: UserMenuProps) {
+  const areas = staffAreasOf(roles)
+  const isSeller = roles.includes('SELLER')
+
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
+        aria-label={`Account menu for ${fullName}`}
+        className="group inline-flex max-w-56 cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-1.5 py-1 font-medium text-ink outline-none hover:bg-canvas focus-visible:ring-2 focus-visible:ring-action/40 data-[state=open]:bg-canvas"
+      >
+        <UserAvatar fullName={fullName} avatarUrl={avatarUrl} size="sm" />
+        <span className="truncate max-md:hidden">{fullName}</span>
+        <Icon name="expand_more" className="text-[20px] text-muted transition-transform group-data-[state=open]:rotate-180 max-md:hidden" />
+      </DropdownMenuTrigger>
+
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuLabel className="flex items-center gap-2.5">
+          <UserAvatar fullName={fullName} avatarUrl={avatarUrl} size="sm" />
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate text-sm font-semibold">{fullName}</span>
+            <span className="truncate text-xs font-normal text-muted">{email}</span>
+          </span>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+
+        <DropdownMenuItem asChild>
+          <Link to={ROUTES.account.profile}>
+            <Icon name="person" className="text-[20px] text-muted" />
+            My profile
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to={ROUTES.account.orders}>
+            <Icon name="receipt_long" className="text-[20px] text-muted" />
+            My orders
+          </Link>
+        </DropdownMenuItem>
+
+        {/* Lối vào khu nhân viên (FE-301): Seller Hub cho SELLER, Support desk cho SUPPORT_STAFF, ADMIN thấy cả 3.
+            Người chưa bán hàng thì mời mở shop */}
+        {(areas.length > 0 || !isSeller) && <DropdownMenuSeparator />}
+        {areas.map((area) => (
+          <DropdownMenuItem key={area} asChild>
+            <Link to={STAFF_AREAS[area].home}>
+              <Icon name={STAFF_AREAS[area].icon} className="text-[20px] text-action" />
+              {STAFF_AREAS[area].label}
+            </Link>
+          </DropdownMenuItem>
+        ))}
+        {!isSeller && (
+          <DropdownMenuItem asChild>
+            <Link to={ROUTES.sellerRegister}>
+              <Icon name="storefront" className="text-[20px] text-action" />
+              Sell on Nexus
+            </Link>
+          </DropdownMenuItem>
+        )}
+
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="danger" onSelect={onLogout}>
+          <Icon name="logout" className="text-[20px]" />
+          Log out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
