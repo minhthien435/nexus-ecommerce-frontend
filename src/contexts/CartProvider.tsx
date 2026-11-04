@@ -8,12 +8,16 @@ import { CartContext } from './CartContext'
 const EMPTY_CART: Cart = { cartId: '', items: [], totalItems: 0, grandTotal: 0 }
 
 // Keeps the cart for the whole app, so every page (and the header badge) sees the same numbers.
+// Loaded lazily: only once a component calls useCart() (marketplace header, cart, checkout, orders). Staff pages
+// (Seller Hub, Admin, Support) never use it, so they do not call GET /commerce/cart.
 export default function CartProvider({ children }: { children: ReactNode }) {
   const { status } = useAuth()
   const { showToast } = useToast()
   const [cart, setCart] = useState<Cart>(EMPTY_CART)
   const [isLoading, setIsLoading] = useState(true)
   const previousStatus = useRef(status)
+  const [wanted, setWanted] = useState(false)
+  const requestLoad = useCallback(() => setWanted(true), [])
 
   const refresh = useCallback(async () => {
     try {
@@ -25,9 +29,10 @@ export default function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  // Load the cart once we know who the user is (guest or logged in), and again when that changes
+  // Load the cart once a page needs it and we know who the user is (guest or logged in), and again when that changes.
+  // Not needed yet: return before touching previousStatus, so a login made meanwhile still merges the guest cart later
   useEffect(() => {
-    if (status === 'loading') return
+    if (status === 'loading' || !wanted) return
     const justLoggedIn = previousStatus.current !== 'authenticated' && status === 'authenticated'
     previousStatus.current = status
 
@@ -78,16 +83,17 @@ export default function CartProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false
     }
-  }, [status, showToast])
+  }, [status, showToast, wanted])
 
-  // Another browser tab changed the cart
+  // Another browser tab changed the cart (only matters once this tab shows a cart)
   useEffect(() => {
+    if (!wanted) return undefined
     const onStorage = (event: StorageEvent) => {
       if (event.key?.includes('cart')) void refresh()
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
-  }, [refresh])
+  }, [refresh, wanted])
 
   // Each action returns the new cart from the API, and the state is replaced at once (no extra request)
   const addItem = useCallback(async (body: AddToCartBody) => {
@@ -109,8 +115,8 @@ export default function CartProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ cart, totalItems: cart.totalItems, isLoading, addItem, updateQuantity, removeItem, refresh }),
-    [cart, isLoading, addItem, updateQuantity, removeItem, refresh],
+    () => ({ cart, totalItems: cart.totalItems, isLoading, addItem, updateQuantity, removeItem, refresh, requestLoad }),
+    [cart, isLoading, addItem, updateQuantity, removeItem, refresh, requestLoad],
   )
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

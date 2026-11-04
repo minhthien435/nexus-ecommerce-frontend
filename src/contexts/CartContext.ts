@@ -11,6 +11,8 @@ export interface CartContextValue {
   updateQuantity: (skuId: string, quantity: number) => Promise<Cart>
   removeItem: (skuId: string) => Promise<Cart>
   refresh: () => Promise<void>
+  /** useCart() gọi khi có component cần giỏ hàng; trước đó Provider không tải (trang không có giỏ thì không gọi API) */
+  requestLoad: () => void
 }
 
 // Use through the useCart() hook.
