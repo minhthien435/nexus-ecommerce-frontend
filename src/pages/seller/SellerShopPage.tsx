@@ -6,41 +6,32 @@ import { sellerShopApi, toApiError } from '@/api'
 import EmptyState from '@/components/common/EmptyState'
 import Icon from '@/components/common/Icon'
 import FormField from '@/components/common/FormField'
-import ImageField from '@/components/common/ImageField'
+import ImageMenu from '@/components/common/ImageMenu'
 import { SectionError } from '@/components/common/Section'
 import { Button } from '@/components/ui/button'
 import { ROUTES } from '@/constants/routes'
 import { DEFAULT_SHOP_BANNER } from '@/constants/shop'
 import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
+import { cn } from '@/lib/utils'
 import type { MyShop, UpdateShopBody } from '@/types'
-import { IMAGE_LINK_MESSAGE, isImageLink } from '@/utils/imageLink'
 import { PATTERNS } from '@/utils/validators'
 
 const CARD = 'flex flex-col gap-4 rounded border border-line bg-surface p-4 sm:p-6'
 const TEXTAREA =
   'min-h-28 w-full rounded border border-input bg-surface px-3 py-2 font-sans text-sm text-ink outline-none placeholder:text-muted focus-visible:border-action focus-visible:ring-[3px] focus-visible:ring-ring/20 aria-invalid:border-destructive'
 
-type Values = { [K in keyof UpdateShopBody]-?: string }
+// Logo / bìa đổi ngay trên thẻ bên trái (ImageMenu, lưu 1 request riêng), nên không nằm trong form: đổi ảnh không làm
+// form nạp lại và mất chữ đang gõ dở
+type Values = { [K in Exclude<keyof UpdateShopBody, 'logoUrl' | 'bannerUrl'>]-?: string }
 
-/** Ô được xoá trống thì gửi null (BE: null = xoá; chuỗi rỗng bị báo link / email sai). phone, địa chỉ kho bắt buộc */
-const NULLABLE: (keyof Values)[] = ['headline', 'description', 'logoUrl', 'bannerUrl', 'email']
-
-// Link ảnh chỉ kiểm tra khi người dùng sửa ô đó: link đang lưu (vd ảnh cũ, link nội bộ) không chặn việc lưu ô khác.
-// Ảnh kéo thả cũng là link (BE trả sau khi tải lên)
-const httpsLink = (saved: string) =>
-  Yup.string()
-    .trim()
-    .test('link', IMAGE_LINK_MESSAGE, (value) => !value || value === saved || isImageLink(value))
-    .test('length', 'Up to 2,048 characters', (value) => !value || value.startsWith('data:') || value.length <= 2048)
+/** Ô được xoá trống thì gửi null (BE: null = xoá; chuỗi rỗng bị báo email sai). phone, địa chỉ kho bắt buộc */
+const NULLABLE: (keyof Values)[] = ['headline', 'description', 'email']
 
 // Giới hạn theo UpdateSellerShopDto của BE (seller-shop.dto.ts)
-const schemaFor = (saved: Values) =>
-  Yup.object({
+const schema = Yup.object({
     headline: Yup.string().trim().max(255, 'Up to 255 characters'),
     description: Yup.string().trim().max(5000, 'Up to 5,000 characters'),
-    logoUrl: httpsLink(saved.logoUrl),
-    bannerUrl: httpsLink(saved.bannerUrl),
     phone: Yup.string().trim().required('Enter the shop hotline').matches(PATTERNS.phoneNumber, 'Enter a Vietnamese phone number, e.g. 0901234567'),
     email: Yup.string().trim().email('Enter a valid email address').max(255, 'Up to 255 characters'),
     warehouseAddress: Yup.string().trim().required('Enter the warehouse address').min(5, 'At least 5 characters').max(1000, 'Up to 1,000 characters'),
@@ -49,8 +40,6 @@ const schemaFor = (saved: Values) =>
 const toValues = (shop: MyShop): Values => ({
   headline: shop.headline ?? '',
   description: shop.description ?? '',
-  logoUrl: shop.logoUrl ?? '',
-  bannerUrl: shop.bannerUrl ?? '',
   phone: shop.phone,
   email: shop.email ?? '',
   warehouseAddress: shop.warehouseAddress,
@@ -120,9 +109,9 @@ export default function SellerShopPage() {
         />
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-          <ShopSummary shop={data} />
+          <ShopSummary shop={data} onSaved={(saved) => shop.setData(() => saved)} />
 
-          <Formik initialValues={toValues(data)} validationSchema={schemaFor(toValues(data))} onSubmit={save} enableReinitialize>
+          <Formik initialValues={toValues(data)} validationSchema={schema} onSubmit={save} enableReinitialize>
             {({ isSubmitting, dirty, values, errors, touched }) => (
               <Form noValidate className={CARD} aria-labelledby="shop-form-title">
                 <h2 id="shop-form-title" className="m-0 text-base font-semibold">
@@ -143,10 +132,6 @@ export default function SellerShopPage() {
                     placeholder="What you sell, where it comes from, your return policy…"
                   />
                   <p className="m-0 text-right text-xs text-muted tabular-nums">{values.description.length}/5000</p>
-                </div>
-                <div className="grid gap-4">
-                  <ImageField name="logoUrl" label="Logo" shape="square" hint="Square image (1:1)" />
-                  <ImageField name="bannerUrl" label="Banner" shape="wide" fallbackSrc={DEFAULT_SHOP_BANNER} hint="Wide image (3:1). Empty: Nexus shows the default banner." />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <FormField name="phone" label="Hotline" required inputMode="tel" maxLength={12} />
@@ -190,8 +175,13 @@ const initialsOf = (name: string) =>
     .toUpperCase()
 
 // Chỉ hiện đúng những gì BE trả (SellerShopView): không có cấp uy tín, số sản phẩm, CCCD
-function ShopSummary({ shop }: { shop: MyShop }) {
+// Logo và bìa bấm được như Facebook (View / Upload / Remove), lưu ngay bằng PATCH /identity/seller/shop/me
+function ShopSummary({ shop, onSaved }: { shop: MyShop; onSaved: (saved: MyShop) => void }) {
   const [logoBroken, setLogoBroken] = useState(false)
+  const saveImage = (field: 'logoUrl' | 'bannerUrl') => async (url: string | null) => {
+    onSaved(await sellerShopApi.updateMyShop({ [field]: url }))
+    if (field === 'logoUrl') setLogoBroken(false)
+  }
   const status = STATUS_PILL[shop.status]
   const opened = new Date(shop.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 
@@ -207,20 +197,66 @@ function ShopSummary({ shop }: { shop: MyShop }) {
             if (!e.currentTarget.src.endsWith(DEFAULT_SHOP_BANNER)) e.currentTarget.src = DEFAULT_SHOP_BANNER
           }}
         />
+        <div className="absolute top-2 right-2">
+          <ImageMenu
+            noun="cover"
+            title={shop.name}
+            imageUrl={shop.bannerUrl}
+            folder="shops"
+            onSave={saveImage('bannerUrl')}
+            align="end"
+            triggerLabel="Change shop cover"
+            triggerClassName="inline-flex cursor-pointer items-center gap-1.5 rounded border-0 bg-black/55 px-2.5 py-1.5 text-xs font-semibold text-white outline-none hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-wait"
+          >
+            {(busy) => (
+              <>
+                <Icon name={busy ? 'autorenew' : 'photo_camera'} className={cn('text-[16px]', busy && 'animate-spin')} />
+                {busy ? 'Saving…' : 'Change cover'}
+              </>
+            )}
+          </ImageMenu>
+        </div>
       </div>
 
       <div className="px-4 pb-4 sm:px-5 sm:pb-5">
         {/* Chỉ logo nhô lên mép bìa; tên và nhãn nằm hẳn dưới bìa (pt-10 = phần logo nhô lên + khoảng cách) */}
         <div className="-mt-9 flex items-start gap-3">
-          <div className="relative z-10 flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-surface bg-brand-tint shadow-xs">
-            {shop.logoUrl && !logoBroken ? (
-              <img src={shop.logoUrl} alt="" className="size-full object-cover" onError={() => setLogoBroken(true)} />
-            ) : (
-              <span aria-hidden className="text-xl font-bold text-action">
-                {initialsOf(shop.name) || <Icon name="storefront" className="text-[28px]" />}
-              </span>
+          <ImageMenu
+            noun="logo"
+            title={shop.name}
+            imageUrl={shop.logoUrl}
+            folder="shops"
+            onSave={saveImage('logoUrl')}
+            triggerLabel="Change shop logo"
+            triggerClassName="group relative z-10 shrink-0 cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-action/40 disabled:cursor-wait"
+          >
+            {(busy) => (
+              <>
+                <span className="flex size-[72px] items-center justify-center overflow-hidden rounded-full border-4 border-surface bg-brand-tint shadow-xs">
+                  {shop.logoUrl && !logoBroken ? (
+                    <img src={shop.logoUrl} alt="" className="size-full object-cover" onError={() => setLogoBroken(true)} />
+                  ) : (
+                    <span aria-hidden className="text-xl font-bold text-action">
+                      {initialsOf(shop.name) || <Icon name="storefront" className="text-[28px]" />}
+                    </span>
+                  )}
+                </span>
+                {/* Rê chuột / focus: phủ mờ kèm máy ảnh; đang lưu: vòng xoay */}
+                <span
+                  className={cn(
+                    'absolute inset-1 flex items-center justify-center rounded-full bg-black/40 text-white transition-opacity',
+                    busy ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
+                  )}
+                  aria-hidden
+                >
+                  <Icon name={busy ? 'autorenew' : 'photo_camera'} className={cn('text-[20px]', busy && 'animate-spin')} />
+                </span>
+                <span className="absolute right-0 bottom-0 flex size-6 items-center justify-center rounded-full border-2 border-surface bg-canvas text-ink shadow-xs" aria-hidden>
+                  <Icon name="photo_camera" className="text-[14px]" />
+                </span>
+              </>
             )}
-          </div>
+          </ImageMenu>
           <div className="flex min-w-0 flex-col gap-1 pt-10">
             <p className="m-0 truncate text-lg font-semibold leading-tight" title={shop.name}>
               {shop.name}

@@ -1,76 +1,29 @@
-import { useRef, useState } from 'react'
-import { mediaApi, toApiError, usersApi } from '@/api'
+import { usersApi } from '@/api'
 import Icon from '@/components/common/Icon'
+import ImageMenu from '@/components/common/ImageMenu'
 import UserAvatar from '@/components/common/UserAvatar'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { IMAGE_UPLOAD_ACCEPT } from '@/constants/media'
 import { useAuth } from '@/hooks/useAuth'
-import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { User } from '@/types'
-import { checkImageFile, isUploadUnavailable } from '@/utils/imageFile'
 
 // Ảnh đại diện bấm được như Facebook: nút máy ảnh ở góc, rê chuột phủ mờ, bấm mở menu View / Upload / Remove.
-// Chọn ảnh: tải lên (POST /media/upload, thư mục avatars) rồi lưu hồ sơ (PATCH /users/profile { avatarUrl }),
-// cập nhật luôn user trong AuthProvider nên header, thẻ này và form hồ sơ đổi ảnh ngay, không gọi lại /auth/me.
+// Lưu 1 request (PATCH /users/profile { avatarUrl }) rồi cập nhật user trong AuthProvider, nên header, thẻ này và
+// form hồ sơ đổi ảnh ngay, không gọi lại /auth/me.
 export default function AvatarChanger({ user }: { user: User }) {
   const { updateUser } = useAuth()
-  const { showToast } = useToast()
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [busy, setBusy] = useState(false)
-  const [viewing, setViewing] = useState(false)
-
-  const save = async (avatarUrl: string | null, done: string) => {
-    const fresh = await usersApi.updateProfile({ avatarUrl })
-    updateUser(fresh)
-    showToast({ type: 'success', title: done })
-  }
-
-  const upload = async (file: File | undefined) => {
-    if (!file || busy) return
-    const problem = checkImageFile(file)
-    if (problem) return showToast({ type: 'error', title: 'Could not use this photo', message: problem })
-    setBusy(true)
-    try {
-      const { url } = await mediaApi.uploadImage(file, 'avatars')
-      await save(url, 'Profile photo updated')
-    } catch (e) {
-      showToast({
-        type: 'error',
-        title: 'Could not change your photo',
-        message: isUploadUnavailable(e) ? 'Uploading photos is not available yet. Paste an image link in the Avatar field instead.' : toApiError(e).message,
-      })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const remove = async () => {
-    setBusy(true)
-    try {
-      await save(null, 'Profile photo removed')
-    } catch (e) {
-      showToast({ type: 'error', title: 'Could not remove your photo', message: toApiError(e).message })
-    } finally {
-      setBusy(false)
-    }
-  }
 
   return (
-    <>
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger
-          disabled={busy}
-          aria-label="Change profile photo"
-          className="group relative shrink-0 cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-action/40 disabled:cursor-wait"
-        >
+    <ImageMenu
+      noun="photo"
+      title={user.fullName}
+      imageUrl={user.avatarUrl}
+      folder="avatars"
+      onSave={async (avatarUrl) => updateUser(await usersApi.updateProfile({ avatarUrl }))}
+      triggerLabel="Change profile photo"
+      triggerClassName="group relative shrink-0 cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-action/40 disabled:cursor-wait"
+    >
+      {(busy) => (
+        <>
           <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} size="lg" />
           {/* Rê chuột / focus: phủ mờ kèm máy ảnh; đang tải: vòng xoay */}
           <span
@@ -88,53 +41,8 @@ export default function AvatarChanger({ user }: { user: User }) {
           >
             <Icon name="photo_camera" className="text-[14px]" />
           </span>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-52">
-          {user.avatarUrl && (
-            <DropdownMenuItem onSelect={() => setViewing(true)}>
-              <Icon name="visibility" className="text-[20px] text-muted" />
-              View photo
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem onSelect={() => inputRef.current?.click()}>
-            <Icon name="upload" className="text-[20px] text-muted" />
-            Upload new photo
-          </DropdownMenuItem>
-          {user.avatarUrl && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="danger" onSelect={remove}>
-                <Icon name="delete" className="text-[20px]" />
-                Remove photo
-              </DropdownMenuItem>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      {/* Xem ảnh lớn (giống Facebook): Esc, nút ✕ hoặc bấm ra ngoài để đóng */}
-      <Dialog open={viewing && Boolean(user.avatarUrl)} onOpenChange={setViewing}>
-        <DialogContent className="max-w-md items-center gap-3 p-4">
-          <DialogTitle className="self-start">{user.fullName}</DialogTitle>
-          <DialogDescription className="sr-only">Profile photo</DialogDescription>
-          {user.avatarUrl && (
-            <img src={user.avatarUrl} alt={`${user.fullName}'s profile photo`} className="max-h-[70dvh] w-full rounded object-contain" />
-          )}
-        </DialogContent>
-      </Dialog>
-
-      <input
-        ref={inputRef}
-        type="file"
-        accept={IMAGE_UPLOAD_ACCEPT}
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden
-        onChange={(e) => {
-          void upload(e.target.files?.[0])
-          e.target.value = ''
-        }}
-      />
-    </>
+        </>
+      )}
+    </ImageMenu>
   )
 }
