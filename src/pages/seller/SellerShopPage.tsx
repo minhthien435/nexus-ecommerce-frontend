@@ -95,7 +95,6 @@ export default function SellerShopPage() {
         <h1 className="m-0 text-2xl font-semibold">Shop profile</h1>
       </header>
 
-
       {!data ? (
         <EmptyState
           icon="storefront"
@@ -187,7 +186,8 @@ function ShopSummary({ shop, onSaved }: { shop: MyShop; onSaved: (saved: MyShop)
 
   return (
     <section aria-label="Shop summary" className="overflow-hidden rounded border border-line bg-surface">
-      <div className="relative h-28 bg-canvas sm:h-32">
+      {/* 1. Cover Banner: hiển thị trọn vẹn, không bị logo đè che chữ (Cách 1) */}
+      <div className="relative aspect-[3/1] bg-canvas overflow-hidden border-b border-line">
         {/* Chưa có bìa hoặc link hỏng thì hiện bìa mặc định (chỉ hiển thị, không lưu) */}
         <img
           src={shop.bannerUrl || DEFAULT_SHOP_BANNER}
@@ -218,9 +218,9 @@ function ShopSummary({ shop, onSaved }: { shop: MyShop; onSaved: (saved: MyShop)
         </div>
       </div>
 
+      {/* 2. Logo & Thông tin Shop: tách riêng bên dưới banner theo chuẩn Shopee Mall */}
       <div className="px-4 pb-4 sm:px-5 sm:pb-5">
-        {/* Chỉ logo nhô lên mép bìa; tên và nhãn nằm hẳn dưới bìa (pt-10 = phần logo nhô lên + khoảng cách) */}
-        <div className="-mt-9 flex items-start gap-3">
+        <div className="flex items-center gap-3.5 pt-4">
           <ImageMenu
             noun="logo"
             title={shop.name}
@@ -232,7 +232,7 @@ function ShopSummary({ shop, onSaved }: { shop: MyShop; onSaved: (saved: MyShop)
           >
             {(busy) => (
               <>
-                <span className="flex size-[72px] items-center justify-center overflow-hidden rounded-full border-4 border-surface bg-brand-tint shadow-xs">
+                <span className="flex size-16 items-center justify-center overflow-hidden rounded-full border border-line bg-brand-tint shadow-xs">
                   {shop.logoUrl && !logoBroken ? (
                     <img src={shop.logoUrl} alt="" className="size-full object-cover" onError={() => setLogoBroken(true)} />
                   ) : (
@@ -244,26 +244,26 @@ function ShopSummary({ shop, onSaved }: { shop: MyShop; onSaved: (saved: MyShop)
                 {/* Rê chuột / focus: phủ mờ kèm máy ảnh; đang lưu: vòng xoay */}
                 <span
                   className={cn(
-                    'absolute inset-1 flex items-center justify-center rounded-full bg-black/40 text-white transition-opacity',
+                    'absolute inset-0 flex items-center justify-center rounded-full bg-black/40 text-white transition-opacity',
                     busy ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
                   )}
                   aria-hidden
                 >
                   <Icon name={busy ? 'autorenew' : 'photo_camera'} className={cn('text-[20px]', busy && 'animate-spin')} />
                 </span>
-                <span className="absolute right-0 bottom-0 flex size-6 items-center justify-center rounded-full border-2 border-surface bg-canvas text-ink shadow-xs" aria-hidden>
-                  <Icon name="photo_camera" className="text-[14px]" />
+                <span className="absolute right-0 bottom-0 flex size-5 items-center justify-center rounded-full border border-surface bg-canvas text-ink shadow-xs" aria-hidden>
+                  <Icon name="photo_camera" className="text-[12px]" />
                 </span>
               </>
             )}
           </ImageMenu>
-          <div className="flex min-w-0 flex-col gap-1 pt-10">
-            <p className="m-0 truncate text-lg font-semibold leading-tight" title={shop.name}>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <p className="m-0 truncate text-lg font-bold text-ink" title={shop.name}>
               {shop.name}
             </p>
             <div className="flex flex-wrap items-center gap-1.5">
               <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${status.className}`}>{status.label}</span>
-              <span className="inline-flex items-center gap-1 rounded bg-canvas px-1.5 py-0.5 text-[11px] font-bold text-ink tabular-nums">
+              <span className="inline-flex items-center gap-1 rounded border border-line bg-canvas px-1.5 py-0.5 text-[11px] font-bold text-ink tabular-nums">
                 <Icon name="shield" className="text-[13px] text-action" />
                 Reputation {shop.reputationScore}/100
               </span>

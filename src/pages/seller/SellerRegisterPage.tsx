@@ -712,7 +712,7 @@ function LiveStorefrontPreview({ name, slug, headline, logoUrl, bannerUrl, wareh
       </div>
 
       {/* Cover Banner */}
-      <div className="relative aspect-[3/1] bg-neutral-800 overflow-hidden">
+      <div className="relative aspect-[3/1] bg-neutral-800 overflow-hidden border-b border-line">
         {/* Chưa có bìa hoặc link hỏng thì hiện bìa mặc định (giống trang shop thật) */}
         <img
           src={bannerUrl.trim() || DEFAULT_SHOP_BANNER}
@@ -726,14 +726,14 @@ function LiveStorefrontPreview({ name, slug, headline, logoUrl, bannerUrl, wareh
 
       {/* Storefront Header Body */}
       <div className="flex flex-col gap-3 p-4">
-        <div className="-mt-10 flex items-end gap-3">
+        <div className="flex items-center gap-3">
           <img
             src={logoUrl.trim() || FALLBACK_PRODUCT_IMAGE}
             alt=""
-            className="size-16 shrink-0 rounded-full border-4 border-surface bg-white object-cover"
+            className="size-14 shrink-0 rounded-full border border-line bg-white object-cover shadow-xs"
             onError={handleImgError}
           />
-          <div className="min-w-0 flex-1 pb-0.5">
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <p className="m-0 truncate text-base font-bold text-ink" title={name.trim() || 'Your Shop Name'}>
                 {name.trim() || 'Your Shop Name'}
@@ -742,12 +742,19 @@ function LiveStorefrontPreview({ name, slug, headline, logoUrl, bannerUrl, wareh
                 {trustInfo.label} • {NEW_SHOP_REPUTATION}/100
               </span>
             </div>
+            {headline.trim() && (
+              <p className="m-0 mt-0.5 text-xs text-muted line-clamp-1">
+                {headline.trim()}
+              </p>
+            )}
           </div>
         </div>
 
-        <p className="m-0 text-xs text-muted line-clamp-2">
-          {headline.trim() || 'Your shop slogan will appear here to welcome customers.'}
-        </p>
+        {!headline.trim() && (
+          <p className="m-0 text-xs text-muted line-clamp-2">
+            Your shop slogan will appear here to welcome customers.
+          </p>
+        )}
 
         <div className="grid grid-cols-3 gap-2 rounded border border-line bg-canvas p-2.5 text-center text-xs">
           <div>
