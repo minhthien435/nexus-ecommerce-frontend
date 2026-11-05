@@ -9,7 +9,7 @@ import { SectionError } from '@/components/common/Section'
 import RestockDialog from '@/components/seller/RestockDialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { INVENTORY_SUMMARY_LIMIT, LOW_STOCK_THRESHOLD } from '@/constants/seller'
+import { LOW_STOCK_THRESHOLD } from '@/constants/seller'
 import { useAsync } from '@/hooks/useAsync'
 import { cn } from '@/lib/utils'
 import type { InventoryQuery, InventoryStock } from '@/types'
@@ -52,11 +52,11 @@ export default function SellerInventoryPage() {
   }
 
   // Nhập xong: chỉ dùng số tồn mới BE trả về (1 request), sửa đúng dòng đó và tự cộng 4 thẻ.
-  // Thẻ chỉ tính 100 SKU đầu (partial) thì không biết SKU này có nằm trong đó không: lúc đó mới tải lại thẻ
+  // SKU không nằm trong trang đang xem thì không biết số cũ: lúc đó mới tải lại thẻ
   const applyRestock = (next: InventoryStock) => {
     const before = stock.data?.items.find((item) => item.skuId === next.skuId)
     stock.setData((page) => page && { ...page, items: page.items.map((item) => (item.skuId === next.skuId ? { ...item, ...next } : item)) })
-    if (!before || summary.data?.partial) return summary.reload()
+    if (!before) return summary.reload()
     const isLow = (available: number) => (available <= LOW_STOCK_THRESHOLD ? 1 : 0)
     summary.setData(
       (totals) =>
@@ -110,7 +110,6 @@ export default function SellerInventoryPage() {
             </div>
           ))}
         </div>
-        {totals?.partial && <p className="m-0 text-xs text-muted">Unit counts cover your first {INVENTORY_SUMMARY_LIMIT} SKUs.</p>}
       </section>
 
       <div className="flex flex-col rounded border border-line bg-surface">

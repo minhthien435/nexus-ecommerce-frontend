@@ -778,14 +778,13 @@ export interface InventoryItem {
   available: number
 }
 
-/** Số liệu 4 thẻ. BE chưa có API tổng hợp nên FE cộng từ 1 trang tối đa 100 SKU; partial = seller có hơn 100 SKU */
+/** Số liệu 4 thẻ của cả shop: GET /fulfillment/seller/inventory/summary (BE fd748ad), tính ở kho mặc định */
 export interface InventorySummary {
   totalSkus: number
   onHand: number
   reserved: number
-  /** Số SKU có available <= LOW_STOCK_THRESHOLD */
+  /** Số SKU có available <= LOW_STOCK_THRESHOLD (BE: available_qty <= 5) */
   lowStock: number
-  partial: boolean
 }
 
 export interface InventoryQuery extends PageParams {

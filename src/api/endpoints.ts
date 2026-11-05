@@ -76,6 +76,8 @@ export const ENDPOINTS = {
   sellerInventory: {
     list: '/fulfillment/seller/inventory',
     adjust: '/fulfillment/seller/inventory/adjust',
+    // 4 số tổng của cả shop (BE fd748ad)
+    summary: '/fulfillment/seller/inventory/summary',
   },
 
   // Shop công khai và shop của chính seller. BE CHƯA CÓ (kế hoạch Seller Shop §2.2, §2.3)

@@ -1,8 +1,6 @@
 // Seller Hub: tồn kho theo SKU ở kho mặc định (FE-303), BE /fulfillment/seller/inventory (Khoa).
-// BE chưa có API tổng hợp số liệu và lịch sử nhập / xuất: 4 thẻ do FE tự cộng (getSummary), tab lịch sử ghi "Coming soon".
-import { INVENTORY_SUMMARY_LIMIT } from '@/constants/seller'
+// 4 thẻ số liệu dùng API summary (BE fd748ad). BE chưa có lịch sử nhập / xuất: tab lịch sử ghi "Coming soon".
 import type { ApiEnvelope, InventoryItem, InventoryQuery, InventoryStock, InventorySummary, Paginated, RestockBody } from '@/types'
-import { summarizeStock } from '@/utils/inventory'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
@@ -55,10 +53,10 @@ export async function getInventory({ page = 1, limit = 20, search }: InventoryQu
   return { items: data.items.map(toItem), meta: toMeta(data) }
 }
 
-// 4 thẻ số liệu: cộng từ 1 trang lớn nhất BE cho (100 SKU)
+// GET /fulfillment/seller/inventory/summary → { totalSkus, onHand, reserved, lowStock } của cả shop
 export async function getSummary(): Promise<InventorySummary> {
-  const { items, meta } = await getInventory({ limit: INVENTORY_SUMMARY_LIMIT })
-  return summarizeStock(items, meta.totalItems)
+  const { data } = await http.get<InventorySummary>(ENDPOINTS.sellerInventory.summary)
+  return data
 }
 
 // POST /fulfillment/seller/inventory/adjust { skuId, quantity, idempotencyKey } → số tồn mới của SKU đó

@@ -1,5 +1,4 @@
 // Tồn kho mẫu của Seller (cùng dạng sellerInventory.api.ts), giữ trong bộ nhớ tới khi tải lại trang.
-import { INVENTORY_SUMMARY_LIMIT } from '@/constants/seller'
 import type { InventoryItem, InventoryQuery, InventoryStock, InventorySummary, Paginated, Product, RestockBody } from '@/types'
 import { summarizeStock } from '@/utils/inventory'
 import { ApiError } from '../client/errors'
@@ -33,8 +32,8 @@ export async function getInventory({ page = 1, limit = 20, search }: InventoryQu
 }
 
 export async function getSummary(): Promise<InventorySummary> {
-  const { items: page, meta } = await getInventory({ limit: INVENTORY_SUMMARY_LIMIT })
-  return summarizeStock(page, meta.totalItems)
+  await mockDelay()
+  return summarizeStock(items)
 }
 
 export async function restock({ skuId, quantity, idempotencyKey }: RestockBody): Promise<InventoryStock> {
