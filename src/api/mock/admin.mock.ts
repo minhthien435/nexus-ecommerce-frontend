@@ -382,7 +382,6 @@ async function toAdminShopDetail(shop: ShopRecord): Promise<AdminShopDetail> {
   const owner = await users.get(shop.sellerId)
   return {
     ...toMine(shop),
-    identityNumber: shop.identityNumber,
     seller: owner
       ? {
           id: owner.id,

@@ -161,6 +161,7 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
 
   const trustKey = shop ? shopTrustLevelOf(shop.reputationScore) : 'STANDARD'
   const trustInfo = SHOP_TRUST_LEVELS.find((t) => t.key === trustKey) ?? SHOP_TRUST_LEVELS[SHOP_TRUST_LEVELS.length - 1]
+
   const availableTargets: ManagedStatus[] = shop
     ? (['ACTIVE', 'SUSPENDED', 'CLOSED'] as ManagedStatus[]).filter((s) => s !== shop.status)
     : []
@@ -264,7 +265,7 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
               </div>
             </div>
 
-            {/* 2. Hồ sơ kho hàng & pháp lý + Chủ sở hữu */}
+            {/* 2. Hồ sơ kho hàng + Chủ sở hữu (khớp đúng BE AdminShopDetail: không có identityNumber) */}
             <div className="grid gap-3 sm:grid-cols-2">
               <section className="flex flex-col gap-2 rounded border border-line bg-surface p-3.5">
                 <h4 className="m-0 flex items-center gap-1.5 text-xs font-bold tracking-wide text-muted uppercase">
@@ -280,12 +281,6 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
                   <dd className="m-0 font-medium tabular-nums">{shop.phone || '—'}</dd>
                   <dt className="text-muted">Shop email</dt>
                   <dd className="m-0 break-all">{shop.email || '—'}</dd>
-                  {shop.identityNumber && (
-                    <>
-                      <dt className="text-muted">ID / Tax code</dt>
-                      <dd className="m-0 font-mono text-xs font-semibold tabular-nums">{shop.identityNumber}</dd>
-                    </>
-                  )}
                   <dt className="text-muted">Warehouse</dt>
                   <dd className="m-0 break-words">{shop.warehouseAddress || '—'}</dd>
                   <dt className="text-muted">Updated</dt>
@@ -434,4 +429,3 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
     </Dialog>
   )
 }
-

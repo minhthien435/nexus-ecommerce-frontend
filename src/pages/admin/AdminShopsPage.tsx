@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { adminApi } from '@/api'
 import ShopDetailDialog from '@/components/admin/ShopDetailDialog'
@@ -13,7 +13,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { SHOP_TRUST_LEVELS, shopTrustLevelOf } from '@/constants/shop'
 import { useAsync } from '@/hooks/useAsync'
 import { cn } from '@/lib/utils'
-import type { AdminShopQuery, AdminShopSort, MyShop, ShopStatus } from '@/types'
+import type { AdminShopQuery, MyShop, ShopStatus } from '@/types'
 
 const LIMIT = 20
 const STATUSES: { value: ShopStatus; label: string }[] = [
@@ -21,15 +21,6 @@ const STATUSES: { value: ShopStatus; label: string }[] = [
   { value: 'SUSPENDED', label: 'Suspended' },
   { value: 'CLOSED', label: 'Closed' },
   { value: 'PENDING', label: 'Pending' },
-]
-
-const SORTS: { value: AdminShopSort; label: string }[] = [
-  { value: 'createdAt:DESC', label: 'Newest first' },
-  { value: 'createdAt:ASC', label: 'Oldest first' },
-  { value: 'name:ASC', label: 'Name A–Z' },
-  { value: 'name:DESC', label: 'Name Z–A' },
-  { value: 'reputationScore:DESC', label: 'Highest reputation' },
-  { value: 'ratingAvg:DESC', label: 'Highest rating' },
 ]
 
 const initialsOf = (name: string) =>
@@ -41,33 +32,14 @@ const initialsOf = (name: string) =>
     .join('')
     .toUpperCase()
 
-const sortShops = (items: MyShop[], sort: AdminShopSort): MyShop[] => {
-  if (sort === 'createdAt:DESC') return items
-  const copy = [...items]
-  switch (sort) {
-    case 'createdAt:ASC':
-      return copy.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-    case 'name:ASC':
-      return copy.sort((a, b) => a.name.localeCompare(b.name, 'vi'))
-    case 'name:DESC':
-      return copy.sort((a, b) => b.name.localeCompare(a.name, 'vi'))
-    case 'reputationScore:DESC':
-      return copy.sort((a, b) => b.reputationScore - a.reputationScore)
-    case 'ratingAvg:DESC':
-      return copy.sort((a, b) => b.ratingAvg - a.ratingAvg || b.reviewCount - a.reviewCount)
-    default:
-      return copy
-  }
-}
-
-// /admin/shops: tìm kiếm, lọc theo trạng thái (ACTIVE, SUSPENDED, CLOSED, PENDING), sắp xếp, phân trang danh sách shop;
-// bấm Manage trên từng dòng để xem hồ sơ chi tiết và cập nhật trạng thái hoạt động kèm lý do.
+// /admin/shops: tìm kiếm, lọc theo trạng thái (ACTIVE, SUSPENDED, CLOSED, PENDING), phân trang danh sách shop;
+// Thứ tự sắp xếp do BE cố định (created_at DESC, mới nhất lên đầu).
+// Bấm Manage trên từng dòng để xem hồ sơ chi tiết và quản lý đình chỉ / kích hoạt lại.
 export default function AdminShopsPage() {
   const [params, setParams] = useSearchParams()
   const [openId, setOpenId] = useState<string | null>(null)
   const [brokenLogos, setBrokenLogos] = useState<Record<string, boolean>>({})
 
-  const sort = (params.get('sort') as AdminShopSort) || 'createdAt:DESC'
   const query: AdminShopQuery = {
     search: params.get('search') || undefined,
     status: (params.get('status') as ShopStatus) || undefined,
@@ -76,7 +48,7 @@ export default function AdminShopsPage() {
   }
 
   const result = useAsync(() => adminApi.listShops(query), [JSON.stringify(query)])
-  const hasFilters = Boolean(query.search || query.status || sort !== 'createdAt:DESC')
+  const hasFilters = Boolean(query.search || query.status)
 
   // Sau khi đổi trạng thái shop: cập nhật ngay tại chỗ, không GET lại danh sách.
   // Nếu đang lọc theo status mà shop vừa đổi sang trạng thái khác thì loại khỏi danh sách hiện tại.
@@ -121,7 +93,7 @@ export default function AdminShopsPage() {
   }
 
   const data = result.data
-  const items = useMemo(() => (data ? sortShops(data.items, sort) : []), [data, sort])
+  const items = data ? data.items : []
 
   return (
     <div className="flex flex-col gap-4">
@@ -151,21 +123,10 @@ export default function AdminShopsPage() {
             <Icon name="search" className="text-[18px]" />
           </Button>
         </form>
-        <div className="grid grid-cols-2 gap-2 md:flex">
+        <div className="flex gap-2">
           <NativeSelect aria-label="Status" value={query.status ?? ''} onChange={(e) => update({ status: e.target.value || undefined })}>
             <option value="">All statuses</option>
             {STATUSES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </NativeSelect>
-          <NativeSelect
-            aria-label="Sort"
-            value={sort}
-            onChange={(e) => update({ sort: e.target.value === 'createdAt:DESC' ? undefined : e.target.value })}
-          >
-            {SORTS.map((s) => (
               <option key={s.value} value={s.value}>
                 {s.label}
               </option>
@@ -307,4 +268,3 @@ export default function AdminShopsPage() {
     </div>
   )
 }
-

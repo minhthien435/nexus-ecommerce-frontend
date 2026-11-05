@@ -959,11 +959,7 @@ export interface AdminShopSeller {
 /** Hồ sơ chi tiết shop cho Admin (GET /admin/shops/:id, PATCH /admin/shops/:id/status) */
 export interface AdminShopDetail extends MyShop {
   seller: AdminShopSeller
-  /** Số CCCD / mã số thuế của shop (nếu BE hoặc mock trả kèm) */
-  identityNumber?: string | null
 }
-
-export type AdminShopSort = 'createdAt:DESC' | 'createdAt:ASC' | 'name:ASC' | 'name:DESC' | 'reputationScore:DESC' | 'ratingAvg:DESC'
 
 /** GET /admin/shops (ListShopsQueryDto của BE: search, status, page, limit) */
 export interface AdminShopQuery extends PageParams {
