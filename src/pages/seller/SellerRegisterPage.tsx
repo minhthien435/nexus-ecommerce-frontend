@@ -451,7 +451,7 @@ export default function SellerRegisterPage() {
                       </div>
 
                       <div className="grid gap-4">
-                        <ImageField name="logoUrl" label="Logo" shape="square" hint="Square image (1:1) recommended" />
+                        <ImageField name="logoUrl" label="Logo" shape="round" hint="Square or round image (1:1) recommended" />
                         <ImageField
                           name="bannerUrl"
                           label="Cover banner"
@@ -746,13 +746,21 @@ function LiveStorefrontPreview({ name, slug, headline, logoUrl, bannerUrl, wareh
 
       {/* Storefront Header Body */}
       <div className="flex flex-col gap-3 p-4">
-        <div className="-mt-10 flex items-end gap-3">
-          <img
-            src={logoUrl.trim() || FALLBACK_PRODUCT_IMAGE}
-            alt=""
-            className="size-16 shrink-0 rounded-full border-4 border-surface bg-white object-cover"
-            onError={handleImgError}
-          />
+        <div className="-mt-10 relative z-10 flex items-end gap-3">
+          <div className="relative size-18 sm:size-20 shrink-0 overflow-hidden rounded-full border-4 border-surface bg-surface shadow-md flex items-center justify-center">
+            {logoUrl.trim() ? (
+              <img
+                src={logoUrl.trim()}
+                alt=""
+                className="size-full object-cover"
+                onError={handleImgError}
+              />
+            ) : (
+              <span className="flex size-full items-center justify-center bg-brand-tint text-action font-bold text-xl">
+                {name.trim() ? name.trim().slice(0, 2).toUpperCase() : <Icon name="storefront" className="text-[26px]" />}
+              </span>
+            )}
+          </div>
           <div className="min-w-0 flex-1 pb-0.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <p className="m-0 truncate text-base font-bold text-ink" title={name.trim() || 'Your Shop Name'}>
