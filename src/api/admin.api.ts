@@ -1,5 +1,17 @@
 // Màn Admin gọi BE thật (FE-215, FE-216). Mọi API cần role ADMIN và quyền tương ứng (BE kiểm tra).
-import type { AdminDashboardStats, AdminUser, AdminUserQuery, Category, CategoryBody, Paginated, SavedCategory } from '@/types'
+import type {
+  AdminDashboardStats,
+  AdminShopDetail,
+  AdminShopQuery,
+  AdminUser,
+  AdminUserQuery,
+  Category,
+  CategoryBody,
+  MyShop,
+  Paginated,
+  SavedCategory,
+  UpdateShopStatusBody,
+} from '@/types'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
@@ -102,4 +114,51 @@ export async function deleteCategory(id: string): Promise<null> {
 export async function getDashboardStats(): Promise<AdminDashboardStats> {
   const { data } = await http.get<AdminDashboardStats>(ENDPOINTS.admin.dashboardStats)
   return data
+}
+
+// ---- Quản lý Shop trên sàn (AdminShopController, BE 60bad56) ----
+
+interface ShopPage {
+  items: MyShop[]
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+}
+
+const toShop = <T extends MyShop>(raw: T): T => ({
+  ...raw,
+  ratingAvg: Number(raw.ratingAvg),
+  reputationScore: Number(raw.reputationScore),
+})
+
+// GET /admin/shops (Permission: SHOP.LIST): ListShopsQueryDto chỉ nhận search, status, page, limit
+export async function listShops({ page = 1, limit = 20, search, status }: AdminShopQuery = {}): Promise<Paginated<MyShop>> {
+  const { data } = await http.get<ShopPage>(ENDPOINTS.admin.shops, {
+    params: { search: search || undefined, status: status || undefined, page, limit },
+  })
+  const totalPages = data.totalPages || 1
+  return {
+    items: data.items.map(toShop),
+    meta: {
+      page: data.page,
+      limit: data.limit,
+      totalItems: data.total,
+      totalPages,
+      hasNextPage: data.page < totalPages,
+      hasPrevPage: data.page > 1,
+    },
+  }
+}
+
+// GET /admin/shops/:id (Permission: SHOP.VIEW)
+export async function getShop(id: string): Promise<AdminShopDetail> {
+  const { data } = await http.get<AdminShopDetail>(ENDPOINTS.admin.shop(id))
+  return toShop(data)
+}
+
+// PATCH /admin/shops/:id/status (Permission: SHOP.UPDATE): trả lại AdminShopDetail sau khi cập nhật
+export async function updateShopStatus(id: string, body: UpdateShopStatusBody): Promise<AdminShopDetail> {
+  const { data } = await http.patch<AdminShopDetail>(ENDPOINTS.admin.shopStatus(id), body)
+  return toShop(data)
 }

@@ -121,6 +121,10 @@ export const ENDPOINTS = {
     // GET: cây danh mục gồm cả danh mục đang ẩn (BE e5ed872)
     categories: '/admin/categories',
     category: (id: string) => `/admin/categories/${id}`,
+    // Quản lý shop trên sàn (AdminShopController, BE 60bad56)
+    shops: '/admin/shops',
+    shop: (id: string) => `/admin/shops/${id}`,
+    shopStatus: (id: string) => `/admin/shops/${id}/status`,
     analyticsOverview: '/admin/analytics/overview',
     penalize: (userId: string) => `/admin/users/${userId}/penalize`,
     auditLogs: '/admin/audit-logs',

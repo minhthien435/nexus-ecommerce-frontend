@@ -1,11 +1,25 @@
 // Mock màn Admin (FE-215, FE-216). Cùng tên hàm, tham số và kiểu trả về với admin.api.ts.
 // Luật giống BE: chỉ ADMIN gọi được; không khoá / xoá / bỏ quyền ADMIN của admin cuối cùng;
 // không khoá / mở khoá tài khoản SUSPENDED; danh mục tối đa 3 cấp; không xoá danh mục còn con hoặc còn sản phẩm.
-import type { AdminDashboardStats, AdminUser, AdminUserQuery, Category, CategoryBody, Paginated, Role, SavedCategory } from '@/types'
+import type {
+  AdminDashboardStats,
+  AdminShopDetail,
+  AdminShopQuery,
+  AdminUser,
+  AdminUserQuery,
+  Category,
+  CategoryBody,
+  MyShop,
+  Paginated,
+  Role,
+  SavedCategory,
+  UpdateShopStatusBody,
+} from '@/types'
 import { ApiError } from '../client/errors'
 import { allCategories, normalizeText } from './catalogData'
 import { paginate } from './query'
 import { currentUser } from './session'
+import { allShops, findShop, saveShop, toMine, type ShopRecord } from './shopData'
 import { mockDelay, resource, type UserRecord } from './store'
 
 const users = resource('users')
@@ -360,4 +374,76 @@ export async function getDashboardStats(): Promise<AdminDashboardStats> {
       timestamp: new Date().toISOString(),
     },
   }
+}
+
+// ---- Quản lý Shop trên sàn (AdminShopController, BE 60bad56) ----
+
+async function toAdminShopDetail(shop: ShopRecord): Promise<AdminShopDetail> {
+  const owner = await users.get(shop.sellerId)
+  return {
+    ...toMine(shop),
+    identityNumber: shop.identityNumber,
+    seller: owner
+      ? {
+          id: owner.id,
+          fullName: owner.fullName,
+          email: owner.email,
+          phone: owner.phoneNumber || shop.phone || null,
+          status: owner.status,
+        }
+      : {
+          id: shop.sellerId,
+          fullName: `${shop.name} Owner`,
+          email: shop.email ?? `${shop.slug}@seller.nexus.vn`,
+          phone: shop.phone,
+          status: 'ACTIVE',
+        },
+  }
+}
+
+// GET /admin/shops?search&status&page&limit
+export async function listShops({ search, status, page = 1, limit = 20 }: AdminShopQuery = {}): Promise<Paginated<MyShop>> {
+  await mockDelay()
+  await requireAdmin()
+  const words = normalizeText(search ?? '').trim()
+  let list = allShops().map(toMine)
+  if (words) {
+    list = list.filter((s) => normalizeText(`${s.name} ${s.slug} ${s.email ?? ''} ${s.phone}`).includes(words))
+  }
+  if (status) list = list.filter((s) => s.status === status)
+  list.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
+  return paginate(list, { page, limit })
+}
+
+// GET /admin/shops/:id
+export async function getShop(id: string): Promise<AdminShopDetail> {
+  await mockDelay()
+  await requireAdmin()
+  const shop = findShop(id)
+  if (!shop) throw fail(404, 'RESOURCE_NOT_FOUND', 'Shop not found')
+  return toAdminShopDetail(shop)
+}
+
+// PATCH /admin/shops/:id/status
+export async function updateShopStatus(id: string, body: UpdateShopStatusBody): Promise<AdminShopDetail> {
+  await mockDelay()
+  await requireAdmin()
+  const shop = findShop(id)
+  if (!shop) throw fail(404, 'RESOURCE_NOT_FOUND', 'Shop not found')
+  const reason = body.reason?.trim()
+  if (!reason) {
+    throw new ApiError({
+      statusCode: 400,
+      errorCode: 'VALIDATION_ERROR',
+      message: 'Please provide a reason for changing the shop status.',
+      errors: [{ field: 'reason', rule: 'minLength', message: 'Reason is required (1–500 characters).' }],
+    })
+  }
+  if (shop.status === body.status) throw fail(409, 'CONFLICT', 'Shop already has this status')
+  const saved = saveShop({
+    ...shop,
+    status: body.status,
+    updatedAt: new Date().toISOString(),
+  })
+  return toAdminShopDetail(saved)
 }

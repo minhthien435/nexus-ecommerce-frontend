@@ -45,6 +45,7 @@ export const ROUTES = {
   sellerOrder: (id: string) => `/seller/orders/${id}`,
   admin: '/admin',
   adminUsers: '/admin/users',
+  adminShops: '/admin/shops',
   adminCategories: '/admin/categories',
   // Khu Support (StaffLayout, FE-301): xử lý đơn và khiếu nại, sprint sau
   support: '/support',

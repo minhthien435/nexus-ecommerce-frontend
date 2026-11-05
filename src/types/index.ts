@@ -947,6 +947,38 @@ export interface UpdateShopBody {
   warehouseAddress?: string
 }
 
+/** Chủ sở hữu shop trong GET /admin/shops/:id (AdminShopService.toDetail của BE) */
+export interface AdminShopSeller {
+  id: string
+  fullName: string
+  email: string
+  phone: string | null
+  status: UserStatus
+}
+
+/** Hồ sơ chi tiết shop cho Admin (GET /admin/shops/:id, PATCH /admin/shops/:id/status) */
+export interface AdminShopDetail extends MyShop {
+  seller: AdminShopSeller
+  /** Số CCCD / mã số thuế của shop (nếu BE hoặc mock trả kèm) */
+  identityNumber?: string | null
+}
+
+export type AdminShopSort = 'createdAt:DESC' | 'createdAt:ASC' | 'name:ASC' | 'name:DESC' | 'reputationScore:DESC' | 'ratingAvg:DESC'
+
+/** GET /admin/shops (ListShopsQueryDto của BE: search, status, page, limit) */
+export interface AdminShopQuery extends PageParams {
+  /** Tìm theo tên shop, slug, email hoặc số điện thoại */
+  search?: string
+  status?: ShopStatus
+}
+
+/** PATCH /admin/shops/:id/status (UpdateShopStatusDto của BE) */
+export interface UpdateShopStatusBody {
+  status: ShopStatus
+  /** Lý do đổi trạng thái, 1–500 ký tự */
+  reason: string
+}
+
 export type ShopProductSort = 'newest' | 'popular' | 'price_asc' | 'price_desc'
 
 /** GET /catalog/shops/:idOrSlug/products (ShopProductQueryDto của BE; limit tối đa 100, sort mặc định newest) */

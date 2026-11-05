@@ -49,6 +49,7 @@ export const STAFF_AREAS: Record<StaffArea, StaffAreaConfig> = {
     menu: [
       { to: ROUTES.admin, icon: 'dashboard', label: 'Dashboard', end: true },
       { to: ROUTES.adminUsers, icon: 'person', label: 'Users' },
+      { to: ROUTES.adminShops, icon: 'storefront', label: 'Shops' },
       { to: ROUTES.adminCategories, icon: 'category', label: 'Categories' },
     ],
   },
