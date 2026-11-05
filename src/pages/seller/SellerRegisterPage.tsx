@@ -5,6 +5,7 @@ import * as Yup from 'yup'
 import { sellerShopApi, toApiError } from '@/api'
 import { loadLocations, type LocationOption, type Locations } from '@/api/locations'
 import Breadcrumb from '@/components/common/Breadcrumb'
+import EmptyState from '@/components/common/EmptyState'
 import FormField from '@/components/common/FormField'
 import Icon from '@/components/common/Icon'
 import ImageField from '@/components/common/ImageField'
@@ -13,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { ROUTES } from '@/constants/routes'
 import { DEFAULT_SHOP_BANNER, NEW_SHOP_REPUTATION, SHOP_TRUST_LEVELS, shopTrustLevelOf } from '@/constants/shop'
+import { isStaffAccount } from '@/constants/staff'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
@@ -161,6 +163,24 @@ export default function SellerRegisterPage() {
   }, [user?.roles])
 
   if (!user) return null
+
+  // Tài khoản nhân viên (Admin, Support) không mở shop, kể cả khi gõ thẳng đường dẫn: mỗi role tách riêng
+  if (isStaffAccount(user.roles)) {
+    return (
+      <main className="page-container py-6">
+        <EmptyState
+          icon="storefront"
+          title="Staff accounts can't open a shop"
+          description="Admin and support accounts are kept separate from selling. Use a buyer account to open a shop."
+          action={
+            <Button asChild>
+              <Link to={ROUTES.home}>Back to marketplace</Link>
+            </Button>
+          }
+        />
+      </main>
+    )
+  }
   if (alreadyHasShop) return <Navigate to={ROUTES.sellerProducts} replace />
 
   if (checkingExistingShop) {

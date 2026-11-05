@@ -71,6 +71,12 @@ export const STAFF_AREAS: Record<StaffArea, StaffAreaConfig> = {
  */
 export const afterLoginPath = (roles: readonly Role[] = []) => (roles.includes(ROLES.ADMIN) ? ROUTES.admin : ROUTES.home)
 
+/** Tài khoản nhân viên sàn (Admin, Support): không mở shop, mỗi role tách riêng */
+export const isStaffAccount = (roles: readonly Role[] = []) => roles.includes(ROLES.ADMIN) || roles.includes(ROLES.SUPPORT_STAFF)
+
+/** Ai được mời mở shop ("Sell on Nexus"): chưa là SELLER và không phải tài khoản nhân viên */
+export const canOpenShop = (roles: readonly Role[] = []) => !roles.includes(ROLES.SELLER) && !isStaffAccount(roles)
+
 /** Các khu nhân viên tài khoản này vào được, theo thứ tự Seller → Support → Admin */
 export function staffAreasOf(roles: readonly Role[] = []): StaffArea[] {
   return (['seller', 'support', 'admin'] as StaffArea[]).filter((key) => STAFF_AREAS[key].roles.some((r) => roles.includes(r)))

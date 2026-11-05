@@ -9,6 +9,7 @@ import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
 import { TRUST_LEVELS } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
+import { canOpenShop } from '@/constants/staff'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/lib/utils'
 import type { User } from '@/types'
@@ -44,7 +45,7 @@ export default function ProfilePage() {
             <h1 className="m-0 text-xl font-semibold sm:text-2xl">Profile &amp; account settings</h1>
             <p className="m-0 mt-1 text-sm text-muted">Manage your personal information, password and delivery addresses.</p>
           </header>
-          {!user.roles.includes('SELLER') && (
+          {canOpenShop(user.roles) && (
             <section aria-labelledby="sell-on-nexus-title" className="rounded border border-brand/40 bg-brand-tint/40 p-4 sm:p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3">
