@@ -5,6 +5,7 @@ import * as Yup from 'yup'
 import { sellerShopApi, toApiError } from '@/api'
 import { loadLocations, type LocationOption, type Locations } from '@/api/locations'
 import Breadcrumb from '@/components/common/Breadcrumb'
+import EmptyState from '@/components/common/EmptyState'
 import FormField from '@/components/common/FormField'
 import Icon from '@/components/common/Icon'
 import ImageField from '@/components/common/ImageField'
@@ -13,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { ROUTES } from '@/constants/routes'
 import { DEFAULT_SHOP_BANNER, NEW_SHOP_REPUTATION, SHOP_TRUST_LEVELS, shopTrustLevelOf } from '@/constants/shop'
+import { isStaffAccount } from '@/constants/staff'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
@@ -161,6 +163,24 @@ export default function SellerRegisterPage() {
   }, [user?.roles])
 
   if (!user) return null
+
+  // Tài khoản nhân viên (Admin, Support) không mở shop, kể cả khi gõ thẳng đường dẫn: mỗi role tách riêng
+  if (isStaffAccount(user.roles)) {
+    return (
+      <main className="page-container py-6">
+        <EmptyState
+          icon="storefront"
+          title="Staff accounts can't open a shop"
+          description="Admin and support accounts are kept separate from selling. Use a buyer account to open a shop."
+          action={
+            <Button asChild>
+              <Link to={ROUTES.home}>Back to marketplace</Link>
+            </Button>
+          }
+        />
+      </main>
+    )
+  }
   if (alreadyHasShop) return <Navigate to={ROUTES.sellerProducts} replace />
 
   if (checkingExistingShop) {
@@ -431,7 +451,7 @@ export default function SellerRegisterPage() {
                       </div>
 
                       <div className="grid gap-4">
-                        <ImageField name="logoUrl" label="Logo" shape="square" hint="Square image (1:1) recommended" />
+                        <ImageField name="logoUrl" label="Logo" shape="round" hint="Square or round image (1:1) recommended" />
                         <ImageField
                           name="bannerUrl"
                           label="Cover banner"
@@ -727,12 +747,20 @@ function LiveStorefrontPreview({ name, slug, headline, logoUrl, bannerUrl, wareh
       {/* Storefront Header Body */}
       <div className="flex flex-col gap-3 p-4">
         <div className="flex items-center gap-3">
-          <img
-            src={logoUrl.trim() || FALLBACK_PRODUCT_IMAGE}
-            alt=""
-            className="size-14 shrink-0 rounded-full border border-line bg-white object-cover shadow-xs"
-            onError={handleImgError}
-          />
+          <div className="relative size-14 shrink-0 overflow-hidden rounded-full border border-line bg-surface shadow-xs flex items-center justify-center">
+            {logoUrl.trim() ? (
+              <img
+                src={logoUrl.trim()}
+                alt=""
+                className="size-full object-cover"
+                onError={handleImgError}
+              />
+            ) : (
+              <span className="flex size-full items-center justify-center bg-brand-tint text-action font-bold text-base">
+                {name.trim() ? name.trim().slice(0, 2).toUpperCase() : <Icon name="storefront" className="text-[20px]" />}
+              </span>
+            )}
+          </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <p className="m-0 truncate text-base font-bold text-ink" title={name.trim() || 'Your Shop Name'}>

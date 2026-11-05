@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ROUTES } from '@/constants/routes'
-import { STAFF_AREAS, staffAreasOf } from '@/constants/staff'
+import { canOpenShop, STAFF_AREAS, staffAreasOf } from '@/constants/staff'
 import type { Role } from '@/types'
 
 interface UserMenuProps {
@@ -25,7 +25,7 @@ interface UserMenuProps {
 // Gom các nút trước đây bày cả hàng (Seller Hub, Sell on Nexus, Hi …, Log out) cho header gọn.
 export default function UserMenu({ fullName, email, avatarUrl, roles, onLogout }: UserMenuProps) {
   const areas = staffAreasOf(roles)
-  const isSeller = roles.includes('SELLER')
+  const showSell = canOpenShop(roles)
 
   return (
     <DropdownMenu modal={false}>
@@ -62,8 +62,8 @@ export default function UserMenu({ fullName, email, avatarUrl, roles, onLogout }
         </DropdownMenuItem>
 
         {/* Lối vào khu nhân viên (FE-301): Seller Hub cho SELLER, Support desk cho SUPPORT_STAFF, ADMIN thấy cả 3.
-            Người chưa bán hàng thì mời mở shop */}
-        {(areas.length > 0 || !isSeller) && <DropdownMenuSeparator />}
+            Người mua chưa bán hàng thì mời mở shop (tài khoản nhân viên không mở shop) */}
+        {(areas.length > 0 || showSell) && <DropdownMenuSeparator />}
         {areas.map((area) => (
           <DropdownMenuItem key={area} asChild>
             <Link to={STAFF_AREAS[area].home}>
@@ -72,7 +72,7 @@ export default function UserMenu({ fullName, email, avatarUrl, roles, onLogout }
             </Link>
           </DropdownMenuItem>
         ))}
-        {!isSeller && (
+        {showSell && (
           <DropdownMenuItem asChild>
             <Link to={ROUTES.sellerRegister}>
               <Icon name="storefront" className="text-[20px] text-action" />
