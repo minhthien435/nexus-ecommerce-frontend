@@ -883,38 +883,33 @@ export interface RejectRefundBody {
   reason: string
 }
 
-// ---- GHN: địa chỉ + phí ship (Hoàng, BE CHƯA CÓ: theo kế hoạch demo 09/11 BE-05 / BE-06, chờ BE chốt tên field) ----
+// ---- GHN: địa chỉ + phí ship (Hoàng, BE nhánh codex/dev3-ghn-checkout 703ca15, CHƯA merge vào main) ----
 
-/** Mã tỉnh của GHN (ProvinceID), khác mã GSO đang lưu trong sổ địa chỉ */
-export interface ShippingProvince {
-  provinceId: number
+/**
+ * 1 tỉnh / quận / phường của GHN (ShippingLocationsService): cùng dạng ở cả 3 cấp. code là mã của GHN dạng chuỗi
+ * (ProvinceID "202", DistrictID "1452", WardCode "21012"), KHÁC mã hành chính GSO trong public/data/vn-locations.json.
+ * Checkout gửi mã GHN này trong shippingAddress.districtCode / wardCode
+ */
+export interface ShippingLocation {
+  code: string
   name: string
 }
 
-export interface ShippingDistrict {
-  districtId: number
-  provinceId: number
-  name: string
-}
-
-export interface ShippingWard {
-  /** Mã phường GHN là chuỗi ("20101") */
-  wardCode: string
-  districtId: number
-  name: string
-}
-
-/** POST /fulfillment/shipping/calculate-fee (CalculateShippingFeeDto) */
+/** POST /fulfillment/shipping/calculate-fee (CalculateShippingFeeDto): weightInGrams nguyên dương, tối đa 5.000.000 */
 export interface ShippingFeeBody {
   toDistrictId: number
   toWardCode: string
   weightInGrams: number
 }
 
+/** Cước GHN cho 1 kiện. Chỉ để hiển thị: BE tính lại phí khi checkout (mỗi shop 1 kiện) */
 export interface ShippingFeeQuote {
-  /** Cước GHN (VND) */
   fee: number
-  /** Ngày giao dự kiến (ISO) */
+  currency: string
+  weightGrams: number
+  /** 2: hàng thường (dưới 20kg), 5: hàng nặng */
+  serviceTypeId: number
+  /** Ngày giao dự kiến (ISO), có thể không có */
   expectedDeliveryTime: string | null
 }
 

@@ -85,7 +85,7 @@ export const ENDPOINTS = {
     rejectRefund: (id: string) => `/commerce/support/refunds/${id}/reject`,
   },
 
-  // GHN: địa chỉ + phí ship (Hoàng). BE CHƯA CÓ: đường dẫn theo kế hoạch demo 09/11 (BE-05, BE-06), provinces là FE đề xuất
+  // GHN: địa chỉ + phí ship (Hoàng, nhánh codex/dev3-ghn-checkout chưa merge). Cần đăng nhập
   shipping: {
     provinces: '/fulfillment/shipping/locations/provinces',
     districts: '/fulfillment/shipping/locations/districts',
