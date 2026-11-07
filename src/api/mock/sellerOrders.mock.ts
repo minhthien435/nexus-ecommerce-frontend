@@ -2,6 +2,7 @@
 // 12 đơn mẫu đủ trạng thái; confirm / ship đổi trạng thái thật và ghi lịch sử, chuyển sai trạng thái thì lỗi 409 như BE.
 import type {
   ConfirmOrderBody,
+  GhnShipResult,
   OrderStatus,
   Paginated,
   Product,
@@ -175,4 +176,24 @@ export async function shipOrder(id: string, { trackingCode, carrierName, note }:
   const reason = [`Đơn vị vận chuyển: ${carrier}`, `Mã vận đơn: ${tracking}`, note && `Ghi chú: ${note}`].filter(Boolean).join(' | ')
   const next = move(id, 'PROCESSING', 'SHIPPED', reason, { trackingCode: tracking, carrierName: carrier })
   return { orderId: next.id, status: next.status, updatedAt: next.updatedAt, trackingCode: tracking, carrierName: carrier }
+}
+
+// Giống BE (19454fb): chỉ đơn PROCESSING, tạo mã vận đơn GHN giả, trả cước + ngày giao dự kiến + link in phiếu
+export async function ghnShip(id: string): Promise<GhnShipResult> {
+  await mockDelay(900)
+  const trackingCode = `GHN${Math.floor(10_000_000 + Math.random() * 89_999_999)}`
+  const carrierName = 'Giao Hàng Nhanh (GHN)'
+  const next = move(id, 'PROCESSING', 'SHIPPED', 'Tạo vận đơn GHN thành công, đơn hàng đang trên đường giao', { trackingCode, carrierName })
+  const expected = new Date(Date.now() + 2 * 86_400_000)
+  expected.setHours(23, 59, 0, 0)
+  return {
+    orderId: next.id,
+    status: 'SHIPPED',
+    trackingCode,
+    carrierName,
+    totalFee: 22000 + next.items.length * 3000,
+    expectedDeliveryTime: expected.toISOString(),
+    printUrl: `https://dev-online-gateway.ghn.vn/a5/public-api/printA5?token=mock-${trackingCode}`,
+    updatedAt: next.updatedAt,
+  }
 }

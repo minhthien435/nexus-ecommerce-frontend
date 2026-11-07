@@ -70,6 +70,34 @@ export const ENDPOINTS = {
     detail: (id: string) => `/commerce/seller/orders/${id}`,
     confirm: (id: string) => `/commerce/seller/orders/${id}/confirm`,
     ship: (id: string) => `/commerce/seller/orders/${id}/ship`,
+    // BE tạo vận đơn GHN thật (sandbox) rồi chuyển SHIPPED (Minh, 19454fb)
+    ghnShip: (id: string) => `/commerce/seller/orders/${id}/ghn-ship`,
+  },
+
+  // Support Desk (demo 09/11, Khoa): đơn toàn sàn, huỷ đơn, quy trình hoàn tiền. Role ADMIN / STAFF
+  support: {
+    orders: '/commerce/support/orders',
+    order: (id: string) => `/commerce/support/orders/${id}`,
+    cancelOrder: (id: string) => `/commerce/support/orders/${id}/cancel`,
+    refunds: '/commerce/support/refunds',
+    processRefund: (id: string) => `/commerce/support/refunds/${id}/process`,
+    confirmRefund: (id: string) => `/commerce/support/refunds/${id}/confirm-transferred`,
+    rejectRefund: (id: string) => `/commerce/support/refunds/${id}/reject`,
+  },
+
+  // GHN: địa chỉ + phí ship (Hoàng). BE CHƯA CÓ: đường dẫn theo kế hoạch demo 09/11 (BE-05, BE-06), provinces là FE đề xuất
+  shipping: {
+    provinces: '/fulfillment/shipping/locations/provinces',
+    districts: '/fulfillment/shipping/locations/districts',
+    wards: '/fulfillment/shipping/locations/wards',
+    fee: '/fulfillment/shipping/calculate-fee',
+  },
+
+  // Khiếu nại 72 giờ (Duy). BE CHƯA CÓ: theo kế hoạch demo 09/11 (BE-12)
+  disputes: {
+    create: (orderId: string) => `/commerce/orders/${orderId}/disputes`,
+    list: '/commerce/support/disputes',
+    resolve: (id: string) => `/commerce/support/disputes/${id}/resolve`,
   },
 
   // Seller Hub: tồn kho (Khoa, a6280fe)

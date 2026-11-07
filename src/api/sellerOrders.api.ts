@@ -4,6 +4,7 @@
 import type {
   ApiEnvelope,
   ConfirmOrderBody,
+  GhnShipResult,
   Paginated,
   SellerOrderDetail,
   SellerOrderItem,
@@ -108,4 +109,11 @@ export async function confirmOrder(id: string, body: ConfirmOrderBody = {}): Pro
 export async function shipOrder(id: string, body: ShipOrderBody): Promise<SellerOrderStatusUpdate> {
   const { data } = await http.patch<SellerOrderStatusUpdate>(ENDPOINTS.sellerOrders.ship(id), body)
   return data
+}
+
+// POST /commerce/seller/orders/:id/ghn-ship (không body): BE tạo vận đơn GHN, lưu mã vào đơn, PROCESSING → SHIPPED.
+// Trả kèm cước GHN, ngày giao dự kiến, link in phiếu
+export async function ghnShip(id: string): Promise<GhnShipResult> {
+  const { data } = await http.post<Omit<GhnShipResult, 'totalFee'> & { totalFee: Money }>(ENDPOINTS.sellerOrders.ghnShip(id))
+  return { ...data, totalFee: Number(data.totalFee) }
 }

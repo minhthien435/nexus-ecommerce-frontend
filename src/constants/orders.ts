@@ -8,7 +8,11 @@ export const ORDER_STATUS: Record<OrderStatus, { label: string; icon: string; pi
   PROCESSING: { label: 'Processing', icon: 'inventory_2', pill: 'border-tertiary/30 bg-tertiary/10 text-tertiary' },
   SHIPPED: { label: 'Shipping', icon: 'local_shipping', pill: 'border-tertiary/30 bg-tertiary/10 text-tertiary' },
   DELIVERED: { label: 'Delivered', icon: 'check_circle', pill: 'border-success/30 bg-success/10 text-success' },
+  COMPLETED: { label: 'Completed', icon: 'verified', pill: 'border-success/30 bg-success/10 text-success' },
+  PAYMENT_FAILED: { label: 'Payment failed', icon: 'error', pill: 'border-danger/30 bg-danger/10 text-danger' },
   CANCELLED: { label: 'Cancelled', icon: 'cancel', pill: 'border-danger/30 bg-danger/10 text-danger' },
+  REFUND_REQUESTED: { label: 'Refund pending', icon: 'replay', pill: 'border-amber/40 bg-amber/10 text-amber-on-white' },
+  REFUNDED: { label: 'Refunded', icon: 'payments', pill: 'border-line bg-canvas text-muted' },
 }
 
 /** Các bước của 1 đơn bình thường, theo thứ tự (dòng thời gian ở trang chi tiết) */

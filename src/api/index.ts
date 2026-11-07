@@ -21,6 +21,9 @@ import * as sellerProductsReal from './sellerProducts.api'
 import * as productImportReal from './productImport.api'
 import * as sellerShopReal from './sellerShop.api'
 import * as shopsReal from './shops.api'
+import * as shippingReal from './shipping.api'
+import * as supportReal from './support.api'
+import * as disputesReal from './disputes.api'
 import * as usersReal from './users.api'
 import { isApiError, isComingSoon } from './client/errors'
 import * as adminMock from './mock/admin.mock'
@@ -39,6 +42,9 @@ import * as sellerProductsMock from './mock/sellerProducts.mock'
 import * as productImportMock from './mock/productImport.mock'
 import * as sellerShopMock from './mock/sellerShop.mock'
 import * as shopsMock from './mock/shops.mock'
+import * as shippingMock from './mock/shipping.mock'
+import * as supportMock from './mock/support.mock'
+import * as disputesMock from './mock/disputes.mock'
 import * as usersMock from './mock/users.mock'
 
 export const API_MODE = import.meta.env.VITE_API_MODE === 'real' ? 'real' : 'mock'
@@ -58,6 +64,8 @@ type SampleModule =
   | 'seller'
   | 'sellerProducts'
   | 'sellerInventory'
+  | 'shipping'
+  | 'disputes'
 const sampleModules = new Set<SampleModule>()
 export const isSampleData = (module: SampleModule) => sampleModules.has(module)
 
@@ -147,6 +155,11 @@ export const mediaApi = pick(mediaMock, mediaReal)
 export const shopsApi = pick(shopsMock, shopsReal)
 export const sellerShopApi = pick(sellerShopMock, sellerShopReal)
 export const productImportApi = pick(productImportMock, productImportReal)
+// Demo 09/11: Support Desk (BE main 6bf3cf2 đã có); GHN địa chỉ + phí ship và khiếu nại BE chưa có → khi chạy dev
+// dùng dữ liệu mẫu tới lúc BE push route (isSampleData('shipping' | 'disputes'))
+export const supportApi = pick(supportMock, supportReal)
+export const shippingApi = withSampleFallback('shipping', shippingMock, shippingReal)
+export const disputesApi = withSampleFallback('disputes', disputesMock, disputesReal)
 const adminImpl = pick(adminMock, adminReal)
 export const adminApi = {
   ...adminImpl,

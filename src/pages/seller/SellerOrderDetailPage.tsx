@@ -203,7 +203,11 @@ const NEXT_STEP: Record<OrderStatus, string> = {
   PROCESSING: 'Pack the items, then hand the parcel over to a carrier and enter the tracking code.',
   SHIPPED: 'The parcel is on its way. The buyer can see the carrier and tracking code.',
   DELIVERED: 'The parcel has been delivered to the buyer.',
+  COMPLETED: 'The order is complete and the payment has been released to your shop.',
+  PAYMENT_FAILED: 'The payment failed. No action is needed.',
   CANCELLED: 'This order was cancelled. No action is needed.',
+  REFUND_REQUESTED: 'This order was cancelled and Nexus Support is refunding the buyer.',
+  REFUNDED: 'This order was cancelled and the buyer has been refunded.',
 }
 
 const shippedEntry = (history: SellerOrderHistoryEntry[]) => history.findLast((h) => h.toStatus === 'SHIPPED')
@@ -461,7 +465,11 @@ const HISTORY_TITLE: Record<OrderStatus, string> = {
   PROCESSING: 'Order confirmed',
   SHIPPED: 'Handed over to carrier',
   DELIVERED: 'Delivered',
+  COMPLETED: 'Order completed',
+  PAYMENT_FAILED: 'Payment failed',
   CANCELLED: 'Order cancelled',
+  REFUND_REQUESTED: 'Refund requested',
+  REFUNDED: 'Buyer refunded',
 }
 
 function historyDetail(entry: SellerOrderHistoryEntry): string | undefined {

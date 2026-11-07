@@ -458,7 +458,21 @@ export interface GuestCartItem {
 // ---- Đơn hàng (Sprint 3.1: NEX-301.1 checkout, NEX-301.2 máy trạng thái, NEX-302 thanh toán PayOS) ----
 
 /** Máy trạng thái đơn hàng (BR-04): PENDING_PAYMENT → PAID → PROCESSING → SHIPPED → DELIVERED; chưa trả thì huỷ được */
-export type OrderStatus = 'PENDING_PAYMENT' | 'PAID' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'
+/**
+ * Đủ 10 trạng thái của BE (order.entity.ts). COMPLETED: hết hạn khiếu nại, tiền về shop. PAYMENT_FAILED: thanh toán lỗi.
+ * REFUND_REQUESTED / REFUNDED: đơn bị huỷ sau khi đã trả tiền, Support đang / đã hoàn tiền
+ */
+export type OrderStatus =
+  | 'PENDING_PAYMENT'
+  | 'PAID'
+  | 'PROCESSING'
+  | 'SHIPPED'
+  | 'DELIVERED'
+  | 'COMPLETED'
+  | 'PAYMENT_FAILED'
+  | 'CANCELLED'
+  | 'REFUND_REQUESTED'
+  | 'REFUNDED'
 /** Cách trả khi đặt hàng: BE chỉ nhận PAYOS hoặc COD (CreateCheckoutDto) */
 export type PaymentMethod = 'PAYOS' | 'COD'
 /** Cách trả của 1 đơn đã có: đơn đặt trước khi BE đổi sang PayOS vẫn lưu STRIPE */
@@ -693,6 +707,254 @@ export interface ShipOrderBody {
   trackingCode: string
   carrierName: string
   note?: string
+}
+
+/**
+ * POST /commerce/seller/orders/:id/ghn-ship (BE 19454fb, không có body): BE tạo vận đơn GHN từ địa chỉ shop → người mua,
+ * lưu mã vào đơn, PROCESSING → SHIPPED. Đơn không ở PROCESSING → 409; GHN lỗi → GHN_CREATE_ORDER_FAILED / GHN_GATEWAY_TIMEOUT
+ */
+export interface GhnShipResult {
+  orderId: string
+  status: 'SHIPPED'
+  trackingCode: string | null
+  carrierName: string | null
+  /** Cước GHN tính cho vận đơn (VND) */
+  totalFee: number
+  /** Ngày giao dự kiến GHN trả (ISO), có thể không có */
+  expectedDeliveryTime?: string | null
+  /** Link in phiếu gửi hàng (AWB), có thể không có */
+  printUrl?: string | null
+  updatedAt: string
+}
+
+// ---- Support Desk: đơn toàn sàn, huỷ đơn, hoàn tiền (BE main 6bf3cf2, SupportOrderService / OrderCancelService / OrderRefundService) ----
+
+/** GET /commerce/support/orders (QuerySupportOrdersDto). q tìm trong mã đơn, SĐT người nhận, mã vận đơn */
+export interface SupportOrderQuery extends PageParams {
+  q?: string
+  buyerEmail?: string
+  status?: OrderStatus
+  /** YYYY-MM-DD hoặc ISO; fromDate <= toDate */
+  fromDate?: string
+  toDate?: string
+}
+
+export interface SupportOrderBuyer {
+  fullName: string
+  email: string
+  phone: string | null
+  status: UserStatus
+}
+
+export interface SupportOrderShop {
+  name: string
+  status: ShopStatus
+  logoUrl: string | null
+}
+
+/** Lần thanh toán mới nhất của đơn */
+export interface SupportOrderPayment {
+  provider: string
+  status: string
+  amount: number
+  currency: string
+  updatedAt: string
+}
+
+/** 1 dòng ở danh sách đơn toàn sàn (toSummary của BE). buyer / sellerShop null khi tài khoản đã bị xoá */
+export interface SupportOrderSummary {
+  id: string
+  /** Mã đơn hiện cho người dùng (ORD-xxxxxx-XXXX) */
+  orderNumber: string
+  buyerId: string
+  buyer: SupportOrderBuyer | null
+  sellerId: string
+  sellerShop: SupportOrderShop | null
+  status: OrderStatus
+  total: number
+  currency: string
+  payment: SupportOrderPayment | null
+  trackingCode: string | null
+  carrierName: string | null
+  recipientName: string | null
+  recipientPhone: string | null
+  createdAt: string
+}
+
+export interface SupportOrderItem {
+  id: string
+  productId: string
+  skuId: string
+  productName: string
+  skuAttributes: Record<string, string> | null
+  unitPrice: number
+  quantity: number
+  discountAmount: number
+  lineTotal: number
+}
+
+export interface SupportOrderHistoryEntry {
+  fromStatus: OrderStatus | null
+  toStatus: OrderStatus
+  reason: string | null
+  /** id người đổi trạng thái (null: hệ thống) */
+  changedBy: string | null
+  createdAt: string
+}
+
+/** GET /commerce/support/orders/:id */
+export interface SupportOrderDetail extends SupportOrderSummary {
+  subtotal: number
+  discountAmount: number
+  shippingFee: number
+  tax: number
+  paymentMethod: OrderPaymentMethod | null
+  /** Bản chụp địa chỉ lúc đặt hàng */
+  shippingAddress: SellerOrderAddress | null
+  items: SupportOrderItem[]
+  statusHistory: SupportOrderHistoryEntry[]
+  updatedAt: string
+}
+
+/**
+ * POST /commerce/support/orders/:id/cancel (ForceCancelOrderDto). Chỉ huỷ được đơn PENDING_PAYMENT / PAID / PROCESSING
+ * (khác → 409 CANNOT_CANCEL_ORDER_IN_STATUS). BE nhả hàng về kho; đơn đã trả tiền thì tự tạo yêu cầu hoàn tiền.
+ * Gửi lại cùng idempotencyKey + cùng lý do → trả kết quả cũ; khác lý do → 409 IDEMPOTENCY_KEY_REUSED
+ */
+export interface SupportCancelBody {
+  /** 1–1000 ký tự */
+  reason: string
+  /** 1–100 ký tự, mỗi lần bấm Huỷ 1 key */
+  idempotencyKey: string
+}
+
+export interface SupportCancelResult {
+  orderId: string
+  status: 'CANCELLED'
+  previousStatus: OrderStatus
+  reason: string
+  idempotencyKey: string
+  /** Yêu cầu hoàn tiền BE vừa tạo (đơn đã trả tiền), null nếu chưa trả */
+  refund: { id: string; status: OrderRefundStatus } | null
+  cancelledAt: string
+}
+
+/** REQUESTED → PROCESSING → COMPLETED (đã chuyển khoản, đơn thành REFUNDED); REQUESTED / PROCESSING → REJECTED */
+export type OrderRefundStatus = 'REQUESTED' | 'PROCESSING' | 'COMPLETED' | 'REJECTED'
+
+/** 1 yêu cầu hoàn tiền: GET /commerce/support/refunds trả nguyên bản ghi commerce.order_refunds */
+export interface OrderRefund {
+  id: string
+  orderId: string
+  paymentId: string
+  /** Mã hoàn tiền hiện cho người dùng */
+  refundCode: string
+  amount: number
+  currency: string
+  reason: string
+  status: OrderRefundStatus
+  /** Cổng đã thu tiền (PAYOS…) */
+  paymentCarrier: string
+  originalTransactionRef: string | null
+  /** Mã giao dịch ngân hàng khi Support xác nhận đã chuyển */
+  bankReferenceCode: string | null
+  idempotencyKey: string
+  requestedBy: string
+  processedBy: string | null
+  processedAt: string | null
+  /** Ghi chú khi chuyển khoản, hoặc lý do từ chối */
+  notes: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface OrderRefundQuery extends PageParams {
+  status?: OrderRefundStatus
+}
+
+/** POST /commerce/support/refunds/:id/confirm-transferred. Mã giao dịch đã dùng cho yêu cầu khác → 409 REFUND_BANK_REFERENCE_EXISTS */
+export interface ConfirmRefundBody {
+  bankReferenceCode: string
+  notes?: string
+}
+
+/** POST /commerce/support/refunds/:id/reject */
+export interface RejectRefundBody {
+  reason: string
+}
+
+// ---- GHN: địa chỉ + phí ship (Hoàng, BE CHƯA CÓ: theo kế hoạch demo 09/11 BE-05 / BE-06, chờ BE chốt tên field) ----
+
+/** Mã tỉnh của GHN (ProvinceID), khác mã GSO đang lưu trong sổ địa chỉ */
+export interface ShippingProvince {
+  provinceId: number
+  name: string
+}
+
+export interface ShippingDistrict {
+  districtId: number
+  provinceId: number
+  name: string
+}
+
+export interface ShippingWard {
+  /** Mã phường GHN là chuỗi ("20101") */
+  wardCode: string
+  districtId: number
+  name: string
+}
+
+/** POST /fulfillment/shipping/calculate-fee (CalculateShippingFeeDto) */
+export interface ShippingFeeBody {
+  toDistrictId: number
+  toWardCode: string
+  weightInGrams: number
+}
+
+export interface ShippingFeeQuote {
+  /** Cước GHN (VND) */
+  fee: number
+  /** Ngày giao dự kiến (ISO) */
+  expectedDeliveryTime: string | null
+}
+
+// ---- Khiếu nại trong 72 giờ sau khi giao (Duy, BE CHƯA CÓ: theo kế hoạch demo 09/11 BE-11 / BE-12, chờ BE chốt) ----
+
+export type DisputeReason = 'DAMAGED' | 'WRONG_ITEM' | 'COUNTERFEIT' | 'MISSING_PARTS' | 'NOT_AS_DESCRIBED' | 'OTHER'
+/** PENDING: chờ Support. ACCEPTED_REFUND: hoàn tiền người mua. REJECTED_PAY_SELLER: bác bỏ, trả tiền cho shop */
+export type DisputeStatus = 'PENDING' | 'ACCEPTED_REFUND' | 'REJECTED_PAY_SELLER'
+export type DisputeDecision = Exclude<DisputeStatus, 'PENDING'>
+
+/** commerce.order_disputes (kế hoạch BE-11) + orderNumber để Support tìm đơn (đề xuất, chờ Duy) */
+export interface OrderDispute {
+  id: string
+  orderId: string
+  orderNumber: string
+  buyerId: string
+  sellerId: string
+  reasonCategory: DisputeReason
+  evidenceDescription: string
+  evidenceImages: string[]
+  status: DisputeStatus
+  staffDecisionNote: string | null
+  createdAt: string
+}
+
+/** POST /commerce/orders/:id/disputes: chỉ đơn DELIVERED của chính người mua, trong 72 giờ */
+export interface CreateDisputeBody {
+  reasonCategory: DisputeReason
+  evidenceDescription: string
+  evidenceImages: string[]
+}
+
+export interface DisputeQuery extends PageParams {
+  status?: DisputeStatus
+}
+
+/** PATCH /commerce/support/disputes/:id/resolve */
+export interface ResolveDisputeBody {
+  decision: DisputeDecision
+  note: string
 }
 
 // ---- Seller Hub: sản phẩm (FE-302, BE /catalog/seller/products của NEX-203) ----
