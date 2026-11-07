@@ -10,6 +10,10 @@ const MESSAGES: Record<string, string> = {
   REFUND_NOT_FOUND: 'This refund request no longer exists.',
   REFUND_TRANSITION_NOT_ALLOWED: 'This refund has already moved to another step. Refresh the list to see its latest status.',
   REFUND_BANK_REFERENCE_EXISTS: 'This bank reference code is already used by another refund.',
+  DISPUTE_NOT_FOUND: 'This dispute record no longer exists.',
+  DISPUTE_ALREADY_RESOLVED: 'This dispute has already been resolved.',
+  DISPUTE_NOT_ALLOWED: 'This order cannot be disputed.',
+  DISPUTE_WINDOW_EXPIRED: 'The 72-hour dispute window has expired.',
 }
 
 export const supportErrorText = (error: unknown) => {

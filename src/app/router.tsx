@@ -39,6 +39,7 @@ import SellerOrdersPage from '@/pages/seller/SellerOrdersPage'
 import SupportOrderDetailPage from '@/pages/support/SupportOrderDetailPage'
 import SupportOrdersPage from '@/pages/support/SupportOrdersPage'
 import SupportRefundsPage from '@/pages/support/SupportRefundsPage'
+import SupportDisputesPage from '@/pages/support/SupportDisputesPage'
 import SellerOrderDetailPage from '@/pages/seller/SellerOrderDetailPage'
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
 import { ROLES } from '@/constants/business'
@@ -148,6 +149,7 @@ export const router = createBrowserRouter([
       { path: ROUTES.supportOrders, element: <SupportOrdersPage /> },
       { path: ROUTES.supportOrder(':code'), element: <SupportOrderDetailPage /> },
       { path: ROUTES.supportRefunds, element: <SupportRefundsPage /> },
+      { path: ROUTES.supportDisputes, element: <SupportDisputesPage /> },
       { path: `${ROUTES.support}/*`, element: <ComingSoonPage /> },
     ],
   },

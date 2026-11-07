@@ -12,14 +12,19 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
-import { SELLER_CARRIER_OPTIONS } from '@/constants/orders'
+import { formatOrderDate, SELLER_CARRIER_OPTIONS } from '@/constants/orders'
 import { useToast } from '@/hooks/useToast'
-import type { SellerOrderStatusUpdate } from '@/types'
+import { cn } from '@/lib/utils'
+import type { GhnShipResult, SellerOrderStatusUpdate } from '@/types'
+import { formatMoney } from '@/utils/format'
 
 export interface ShipOrderTarget {
   id: string
   orderCode: string
   buyerName?: string | null
+  buyerPhone?: string | null
+  recipientPhone?: string | null
+  recipientAddress?: string | null
   totalAmount?: number
   currency?: string
 }
@@ -31,6 +36,8 @@ export interface ShipOrderModalProps {
   onShipped: (result: SellerOrderStatusUpdate) => void
 }
 
+type ShipMode = 'ghn' | 'manual'
+
 interface ShipOrderFormProps {
   order: ShipOrderTarget
   onClose: () => void
@@ -39,34 +46,76 @@ interface ShipOrderFormProps {
 
 function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
   const { showToast } = useToast()
+  const [mode, setMode] = useState<ShipMode>('ghn')
+
+  // State cho tạo vận đơn GHN tự động
+  const [ghnSubmitting, setGhnSubmitting] = useState(false)
+  const [ghnError, setGhnError] = useState<string | null>(null)
+  const [ghnSuccess, setGhnSuccess] = useState<GhnShipResult | null>(null)
+
+  // State cho nhập thủ công
   const [carrierName, setCarrierName] = useState<string>(SELLER_CARRIER_OPTIONS[0].value)
   const [trackingCode, setTrackingCode] = useState(() => {
     const suffix = order.orderCode.replace(/[^A-Za-z0-9]/g, '').slice(-4) || '2026'
     return `GHN-NEXUS-${suffix}`
   })
   const [note, setNote] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [submitting, setSubmitting] = useState(false)
+  const [manualError, setManualError] = useState<string | null>(null)
+  const [manualSubmitting, setManualSubmitting] = useState(false)
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  // 1. Tạo vận đơn GHN tự động qua POST /commerce/seller/orders/:id/ghn-ship
+  const handleGhnShip = async () => {
+    if (ghnSubmitting) return
+    setGhnSubmitting(true)
+    setGhnError(null)
+
+    try {
+      const result = await sellerOrdersApi.ghnShip(order.id)
+      setGhnSuccess(result)
+      showToast({
+        type: 'success',
+        title: 'GHN Waybill Created',
+        message: `Order #${order.orderCode} has been handed over to Giao Hàng Nhanh (GHN).`,
+      })
+      // Cập nhật trạng thái đơn tại chỗ sang SHIPPED (In-place update)
+      onShipped(result)
+    } catch (err) {
+      console.error('[ShipOrderModal] GHN Ship error:', err)
+      const apiErr = toApiError(err)
+      const userMessage =
+        apiErr.statusCode === 400
+          ? 'Unable to create GHN order. Please check shipping address or use manual courier tracking.'
+          : apiErr.message || 'Could not connect to GHN shipping service. Please try again or enter tracking manually.'
+      setGhnError(userMessage)
+      showToast({
+        type: 'error',
+        title: 'GHN Handover Failed',
+        message: userMessage,
+      })
+    } finally {
+      setGhnSubmitting(false)
+    }
+  }
+
+  // 2. Nhập thủ công qua PATCH /commerce/seller/orders/:id/ship
+  const handleManualSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const trimmedTracking = trackingCode.trim()
 
     if (!trimmedTracking) {
-      setError('Please enter a tracking code')
+      setManualError('Please enter a tracking code')
       return
     }
 
     if (trimmedTracking.length > 100) {
-      setError('Tracking code must not exceed 100 characters')
+      setManualError('Tracking code must not exceed 100 characters')
       return
     }
 
-    setError(null)
-    setSubmitting(true)
+    setManualError(null)
+    setManualSubmitting(true)
 
     try {
-      // Gửi 1 request PATCH /commerce/seller/orders/:id/ship gom đủ { carrierName, trackingCode, note }
       const result = await sellerOrdersApi.shipOrder(order.id, {
         carrierName: carrierName.trim() || SELLER_CARRIER_OPTIONS[0].value,
         trackingCode: trimmedTracking,
@@ -79,147 +128,358 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
         message: `Order #${order.orderCode} is now in transit via ${carrierName}. Tracking code: ${trimmedTracking}`,
       })
 
-      // Dồn cập nhật trực tiếp vào đơn hàng ở component cha
       onShipped(result)
       onClose()
     } catch (err) {
+      console.error('[ShipOrderModal] Manual Ship error:', err)
       const apiErr = toApiError(err)
-      setError(apiErr.message || 'Failed to update shipping status')
+      setManualError(apiErr.message || 'Failed to update shipping status')
       showToast({
         type: 'error',
         title: 'Could not ship order',
         message: apiErr.message || 'Please check order status and try again.',
       })
     } finally {
-      setSubmitting(false)
+      setManualSubmitting(false)
     }
   }
 
   const handleFillDemoCode = () => {
     const randomNum = Math.floor(100000 + Math.random() * 900000)
     setTrackingCode(`GHN-VN-${randomNum}`)
-    setError(null)
+    setManualError(null)
+  }
+
+  const handleCopyTracking = (code: string) => {
+    void navigator.clipboard.writeText(code)
+    showToast({
+      type: 'success',
+      title: 'Copied',
+      message: `Tracking code ${code} copied to clipboard`,
+    })
+  }
+
+  const isBusy = ghnSubmitting || manualSubmitting
+  const phone = order.recipientPhone || order.buyerPhone
+
+  // Màn hình hoàn tất sau khi tạo vận đơn GHN thành công
+  if (ghnSuccess) {
+    return (
+      <div className="flex flex-col gap-4">
+        <DialogHeader>
+          <div className="flex items-center gap-2">
+            <span className="flex size-9 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+              <Icon name="check_circle" className="text-[22px]" />
+            </span>
+            <div>
+              <DialogTitle className="text-base sm:text-lg text-ink font-bold">
+                Waybill Created Successfully
+              </DialogTitle>
+              <DialogDescription className="text-xs text-muted">
+                Order <span className="font-mono font-semibold text-ink">#{order.orderCode}</span> is now marked as Shipped.
+              </DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
+
+        <div className="space-y-3 rounded-lg border border-line bg-canvas/70 p-4 text-xs">
+          <div className="flex items-center justify-between border-b border-line/60 pb-2">
+            <span className="text-muted">Carrier</span>
+            <span className="font-semibold text-ink inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-emerald-600" />
+              {ghnSuccess.carrierName || 'Giao Hàng Nhanh (GHN)'}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between border-b border-line/60 pb-2">
+            <span className="text-muted">Tracking Code</span>
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono font-bold text-action text-sm">
+                {ghnSuccess.trackingCode}
+              </span>
+              {ghnSuccess.trackingCode && (
+                <button
+                  type="button"
+                  onClick={() => handleCopyTracking(ghnSuccess.trackingCode!)}
+                  className="rounded p-1 text-muted hover:bg-surface hover:text-ink cursor-pointer"
+                  title="Copy tracking code"
+                >
+                  <Icon name="content_copy" className="text-xs" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {ghnSuccess.totalFee > 0 && (
+            <div className="flex items-center justify-between border-b border-line/60 pb-2">
+              <span className="text-muted">GHN Shipping Fee</span>
+              <span className="font-semibold text-ink tabular-nums">
+                {formatMoney(ghnSuccess.totalFee)}
+              </span>
+            </div>
+          )}
+
+          {ghnSuccess.expectedDeliveryTime && (
+            <div className="flex items-center justify-between">
+              <span className="text-muted">Estimated Delivery</span>
+              <span className="font-semibold text-ink">
+                {formatOrderDate(ghnSuccess.expectedDeliveryTime)}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <DialogFooter className="gap-2 sm:gap-0 pt-2">
+          {ghnSuccess.printUrl && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => window.open(ghnSuccess.printUrl!, '_blank', 'noopener,noreferrer')}
+              className="gap-1.5"
+            >
+              <Icon name="print" className="text-sm" />
+              Print A5 Label
+            </Button>
+          )}
+          <Button type="button" onClick={onClose}>
+            Done
+          </Button>
+        </DialogFooter>
+      </div>
+    )
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2 text-ink">
           <Icon name="local_shipping" className="text-action text-[22px]" />
-          Hand Over to Carrier
+          Hand Over to Courier
         </DialogTitle>
         <DialogDescription>
           Ship order <span className="font-semibold text-ink font-mono">#{order.orderCode}</span>
-          {order.buyerName ? ` to ${order.buyerName}` : ''}. Enter tracking information to notify the buyer.
+          {order.buyerName ? ` to ${order.buyerName}` : ''}. Choose automatic GHN waybill or enter tracking code manually.
         </DialogDescription>
       </DialogHeader>
 
-      <div className="space-y-4 py-1">
-        {/* 1. Chọn đơn vị vận chuyển */}
-        <div className="space-y-1.5">
-          <label htmlFor="carrier-select" className="block text-xs font-semibold text-ink">
-            Shipping Carrier <span className="text-rose-500">*</span>
-          </label>
-          <NativeSelect
-            id="carrier-select"
-            value={carrierName}
-            onChange={(e) => setCarrierName(e.target.value)}
-            disabled={submitting}
-          >
-            {SELLER_CARRIER_OPTIONS.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-
-        {/* 2. Nhập mã vận đơn */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <label htmlFor="tracking-input" className="block text-xs font-semibold text-ink">
-              Tracking Code (Mã vận đơn) <span className="text-rose-500">*</span>
-            </label>
-            <button
-              type="button"
-              onClick={handleFillDemoCode}
-              disabled={submitting}
-              className="text-[11px] font-medium text-action hover:underline disabled:opacity-50 cursor-pointer"
-            >
-              Generate sample code
-            </button>
-          </div>
-          <Input
-            id="tracking-input"
-            type="text"
-            value={trackingCode}
-            onChange={(e) => {
-              setTrackingCode(e.target.value)
-              if (error) setError(null)
-            }}
-            placeholder="e.g. GHN-VN-987654321"
-            disabled={submitting}
-            className={error ? 'border-destructive focus-visible:ring-destructive/20 font-mono text-sm' : 'font-mono text-sm'}
-            autoFocus
-          />
-          {error ? (
-            <p className="m-0 text-xs text-destructive flex items-center gap-1">
-              <Icon name="error" className="text-xs" />
-              {error}
-            </p>
-          ) : (
-            <p className="m-0 text-[11px] text-muted">
-              The buyer will see this tracking code on their order detail page.
-            </p>
+      {/* Tabs chọn phương thức: GHN tự động vs Nhập thủ công */}
+      <div className="flex border-b border-line">
+        <button
+          type="button"
+          onClick={() => setMode('ghn')}
+          disabled={isBusy}
+          className={cn(
+            'flex-1 border-b-2 py-2 text-xs font-semibold transition-colors cursor-pointer text-center',
+            mode === 'ghn'
+              ? 'border-action text-action'
+              : 'border-transparent text-muted hover:text-ink',
           )}
-        </div>
-
-        {/* 3. Ghi chú vận chuyển (tuỳ chọn) */}
-        <div className="space-y-1.5">
-          <label htmlFor="ship-note" className="block text-xs font-semibold text-ink">
-            Note to Courier / Warehouse (Optional)
-          </label>
-          <textarea
-            id="ship-note"
-            rows={2}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="e.g. Fragile items, deliver during office hours..."
-            disabled={submitting}
-            className="w-full rounded border border-input bg-surface p-2.5 font-sans text-sm text-ink placeholder:text-muted outline-none focus-visible:border-action focus-visible:ring-[3px] focus-visible:ring-ring/20 disabled:opacity-50"
-          />
-        </div>
+        >
+          Ship with GHN (Fast)
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode('manual')}
+          disabled={isBusy}
+          className={cn(
+            'flex-1 border-b-2 py-2 text-xs font-semibold transition-colors cursor-pointer text-center',
+            mode === 'manual'
+              ? 'border-action text-action'
+              : 'border-transparent text-muted hover:text-ink',
+          )}
+        >
+          Manual Courier
+        </button>
       </div>
 
-      <DialogFooter className="gap-2 sm:gap-0">
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={onClose}
-          disabled={submitting}
-        >
-          Cancel
-        </Button>
-        <Button type="submit" disabled={submitting}>
-          {submitting ? (
-            <>
-              <Icon name="progress_activity" className="text-sm animate-spin" />
-              Shipping...
-            </>
-          ) : (
-            <>
-              <Icon name="local_shipping" className="text-sm" />
-              Confirm Handover
-            </>
+      {mode === 'ghn' ? (
+        /* CHẾ ĐỘ 1: TẠO VẬN ĐƠN GHN TỰ ĐỘNG */
+        <div className="space-y-4 py-1">
+          <div className="rounded-lg border border-line bg-canvas/60 p-3.5 space-y-2.5 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-ink">Courier Partner</span>
+              <span className="inline-flex items-center gap-1 rounded bg-orange-100 dark:bg-orange-950 px-2 py-0.5 font-bold text-orange-700 dark:text-orange-300">
+                Giao Hàng Nhanh (GHN)
+              </span>
+            </div>
+
+            {order.buyerName && (
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-muted shrink-0">Recipient:</span>
+                <span className="font-semibold text-ink text-right truncate">
+                  {order.buyerName} {phone ? `(${phone})` : ''}
+                </span>
+              </div>
+            )}
+
+            {order.recipientAddress && (
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-muted shrink-0">Destination:</span>
+                <span className="text-muted text-right line-clamp-2">
+                  {order.recipientAddress}
+                </span>
+              </div>
+            )}
+
+            <div className="border-t border-line/50 pt-2 text-[11px] text-muted flex items-center gap-1.5">
+              <Icon name="info" className="text-action text-xs shrink-0" />
+              <span>GHN will generate the tracking code and printable A5 waybill label instantly.</span>
+            </div>
+          </div>
+
+          {ghnError && (
+            <div className="rounded-md bg-destructive/10 p-3 text-xs text-destructive flex items-start gap-2">
+              <Icon name="error" className="text-sm shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="m-0 font-medium">{ghnError}</p>
+                <p className="m-0 mt-1 text-[11px] opacity-90">
+                  Tip: You can switch to the &quot;Manual Courier&quot; tab above to enter sample tracking code.
+                </p>
+              </div>
+            </div>
           )}
-        </Button>
-      </DialogFooter>
-    </form>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onClose}
+              disabled={isBusy}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={handleGhnShip}
+              disabled={isBusy}
+              className="bg-action text-white hover:bg-action/90"
+            >
+              {ghnSubmitting ? (
+                <>
+                  <Icon name="progress_activity" className="text-sm animate-spin" />
+                  Creating GHN Waybill...
+                </>
+              ) : (
+                <>
+                  <Icon name="local_shipping" className="text-sm" />
+                  Create GHN Waybill &amp; Ship
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </div>
+      ) : (
+        /* CHẾ ĐỘ 2: NHẬP THỦ CÔNG */
+        <form onSubmit={handleManualSubmit} className="flex flex-col gap-4">
+          <div className="space-y-4 py-1">
+            {/* Chọn đơn vị vận chuyển */}
+            <div className="space-y-1.5">
+              <label htmlFor="carrier-select" className="block text-xs font-semibold text-ink">
+                Shipping Courier <span className="text-rose-500">*</span>
+              </label>
+              <NativeSelect
+                id="carrier-select"
+                value={carrierName}
+                onChange={(e) => setCarrierName(e.target.value)}
+                disabled={isBusy}
+              >
+                {SELLER_CARRIER_OPTIONS.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+
+            {/* Nhập mã vận đơn */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label htmlFor="tracking-input" className="block text-xs font-semibold text-ink">
+                  Tracking Code (Mã vận đơn) <span className="text-rose-500">*</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={handleFillDemoCode}
+                  disabled={isBusy}
+                  className="text-[11px] font-medium text-action hover:underline disabled:opacity-50 cursor-pointer"
+                >
+                  Generate sample code
+                </button>
+              </div>
+              <Input
+                id="tracking-input"
+                type="text"
+                value={trackingCode}
+                onChange={(e) => {
+                  setTrackingCode(e.target.value)
+                  if (manualError) setManualError(null)
+                }}
+                placeholder="e.g. GHN-VN-987654321"
+                disabled={isBusy}
+                className={manualError ? 'border-destructive focus-visible:ring-destructive/20 font-mono text-sm' : 'font-mono text-sm'}
+                autoFocus
+              />
+              {manualError ? (
+                <p className="m-0 text-xs text-destructive flex items-center gap-1">
+                  <Icon name="error" className="text-xs" />
+                  {manualError}
+                </p>
+              ) : (
+                <p className="m-0 text-[11px] text-muted">
+                  The buyer will see this tracking code on their order detail page.
+                </p>
+              )}
+            </div>
+
+            {/* Ghi chú vận chuyển (tuỳ chọn) */}
+            <div className="space-y-1.5">
+              <label htmlFor="ship-note" className="block text-xs font-semibold text-ink">
+                Note to Courier / Warehouse (Optional)
+              </label>
+              <textarea
+                id="ship-note"
+                rows={2}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="e.g. Fragile items, deliver during office hours..."
+                disabled={isBusy}
+                className="w-full rounded border border-input bg-surface p-2.5 font-sans text-sm text-ink placeholder:text-muted outline-none focus-visible:border-action focus-visible:ring-[3px] focus-visible:ring-ring/20 disabled:opacity-50"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onClose}
+              disabled={isBusy}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isBusy}>
+              {manualSubmitting ? (
+                <>
+                  <Icon name="progress_activity" className="text-sm animate-spin" />
+                  Shipping...
+                </>
+              ) : (
+                <>
+                  <Icon name="local_shipping" className="text-sm" />
+                  Confirm Handover
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      )}
+    </div>
   )
 }
 
 /**
- * FE-FAST-04: Hộp thoại bàn giao đơn hàng cho đơn vị vận chuyển (Thảo).
+ * FE-02 / FE-FAST-04: Hộp thoại bàn giao đơn hàng cho đơn vị vận chuyển (Thảo).
+ * Hỗ trợ tạo vận đơn GHN tự động qua API GHN thật (ghnShip) và nhập thủ công.
  * Dùng chung cho cả danh sách (/seller/orders) và chi tiết (/seller/orders/:id).
  */
 export default function ShipOrderModal({ order, open, onOpenChange, onShipped }: ShipOrderModalProps) {

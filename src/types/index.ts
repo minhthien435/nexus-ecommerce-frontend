@@ -690,8 +690,11 @@ export interface SellerOrderStatusUpdate {
   status: OrderStatus
   updatedAt: string
   /** Chỉ có ở ship */
-  trackingCode?: string
-  carrierName?: string
+  trackingCode?: string | null
+  carrierName?: string | null
+  totalFee?: number
+  expectedDeliveryTime?: string | null
+  printUrl?: string | null
 }
 
 /** Body PATCH .../confirm (ConfirmSellerOrderDto): note tối đa 500 ký tự, thành lý do trong lịch sử */

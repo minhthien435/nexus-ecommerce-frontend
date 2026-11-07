@@ -120,7 +120,15 @@ export default function SellerOrderDetailPage() {
           </div>
 
           <ShipOrderModal
-            order={{ id: data.id, orderCode: data.orderCode, buyerName: data.shippingAddress?.recipientName, totalAmount: data.totalAmount, currency: data.currency }}
+            order={{
+              id: data.id,
+              orderCode: data.orderCode,
+              buyerName: data.shippingAddress?.recipientName,
+              recipientPhone: data.shippingAddress?.recipientPhone,
+              recipientAddress: data.shippingAddress?.addressLine,
+              totalAmount: data.totalAmount,
+              currency: data.currency,
+            }}
             open={shipOpen}
             onOpenChange={setShipOpen}
             onShipped={onShipped}
