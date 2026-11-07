@@ -60,6 +60,7 @@ export const STAFF_AREAS: Record<StaffArea, StaffAreaConfig> = {
     roles: [ROLES.SUPPORT_STAFF],
     menu: [
       { to: ROUTES.supportOrders, icon: 'receipt_long', label: 'Orders' },
+      { to: ROUTES.supportRefunds, icon: 'payments', label: 'Refunds' },
       { to: ROUTES.supportDisputes, icon: 'support_agent', label: 'Disputes' },
     ],
   },

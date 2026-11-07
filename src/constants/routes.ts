@@ -50,6 +50,9 @@ export const ROUTES = {
   // Khu Support (StaffLayout, FE-301): xử lý đơn và khiếu nại, sprint sau
   support: '/support',
   supportOrders: '/support/orders',
+  // Chi tiết đơn theo mã đơn (ORD-…), không để lộ id
+  supportOrder: (orderNumber: string) => `/support/orders/${orderNumber}`,
+  supportRefunds: '/support/refunds',
   supportDisputes: '/support/disputes',
 
   help: '/help',

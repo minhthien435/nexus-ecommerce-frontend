@@ -36,6 +36,9 @@ import SellerShopPage from '@/pages/seller/SellerShopPage'
 import SellerProductFormPage from '@/pages/seller/SellerProductFormPage'
 import SellerProductsPage from '@/pages/seller/SellerProductsPage'
 import SellerOrdersPage from '@/pages/seller/SellerOrdersPage'
+import SupportOrderDetailPage from '@/pages/support/SupportOrderDetailPage'
+import SupportOrdersPage from '@/pages/support/SupportOrdersPage'
+import SupportRefundsPage from '@/pages/support/SupportRefundsPage'
 import SellerOrderDetailPage from '@/pages/seller/SellerOrderDetailPage'
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
 import { ROLES } from '@/constants/business'
@@ -137,11 +140,14 @@ export const router = createBrowserRouter([
     ],
   },
   {
-    // Support desk: SUPPORT_STAFF, ADMIN (EVENT_LOG.VIEW, USER.LIST). Chưa có màn nào, sprint sau
+    // Support desk (demo 09/11): đơn toàn sàn + hoàn tiền (FE-03). Khiếu nại (FE-04b, Thảo) chưa có thì Coming soon
     element: <StaffLayout area="support" />,
     errorElement: <RouteErrorPage />,
     children: [
       { path: ROUTES.support, element: <Navigate to={ROUTES.supportOrders} replace /> },
+      { path: ROUTES.supportOrders, element: <SupportOrdersPage /> },
+      { path: ROUTES.supportOrder(':code'), element: <SupportOrderDetailPage /> },
+      { path: ROUTES.supportRefunds, element: <SupportRefundsPage /> },
       { path: `${ROUTES.support}/*`, element: <ComingSoonPage /> },
     ],
   },
