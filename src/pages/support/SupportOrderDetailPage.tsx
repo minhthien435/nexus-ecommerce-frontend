@@ -273,13 +273,16 @@ function OrderView({ order, onChange }: { order: SupportOrderDetail; onChange: (
             ) : (
               <p className="m-0 text-sm text-muted">No delivery address.</p>
             )}
-            {order.trackingCode && (
-              <ShipmentCard
-                shipment={{ carrierName: order.carrierName, trackingCode: order.trackingCode, note: null }}
-                shippedAt={order.statusHistory.findLast((h) => h.toStatus === 'SHIPPED')?.createdAt}
-                className="mt-3"
-              />
-            )}
+            <ShipmentCard
+              shipment={{ carrierName: order.carrierName, trackingCode: order.trackingCode, note: null }}
+              status={order.status}
+              paymentMethod={order.paymentMethod}
+              history={order.statusHistory}
+              createdAt={order.createdAt}
+              updatedAt={order.updatedAt}
+              shippedAt={order.statusHistory.findLast((h) => h.toStatus === 'SHIPPED')?.createdAt}
+              className="mt-3"
+            />
           </Card>
         </aside>
       </div>

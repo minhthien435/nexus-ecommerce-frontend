@@ -36,6 +36,7 @@ interface RawBackendCartItem {
   reservationExpiresAt?: string | null
   imageUrl?: string
   primaryImageUrl?: string | null
+  weightGrams?: number | string | null
   sku?:
     | string
     | {
@@ -43,6 +44,7 @@ interface RawBackendCartItem {
         skuCode?: string
         productName?: string
         primaryImageUrl?: string | null
+        weightGrams?: number | string | null
         variantAttributes?: Record<string, string>
       }
     | null
@@ -69,6 +71,8 @@ function toCart(raw: RawBackendCart): Cart {
     const unitPrice = Number(it.unitPrice ?? it.currentPrice ?? it.unitPriceSnapshot ?? 0)
     const subtotal = Number(it.lineTotal ?? it.subtotal ?? unitPrice * it.quantity)
     const imageUrl = it.imageUrl ?? it.primaryImageUrl ?? skuObj?.primaryImageUrl ?? ''
+    const rawWeight = Number(it.weightGrams ?? skuObj?.weightGrams ?? 0)
+    const weightGrams = rawWeight > 0 ? rawWeight : undefined
     const isOutOfStock =
       it.isAvailable !== undefined
         ? !it.isAvailable
@@ -92,6 +96,7 @@ function toCart(raw: RawBackendCart): Cart {
       unitPrice,
       subtotal,
       imageUrl,
+      weightGrams,
       isOutOfStock,
       isPriceChanged,
       previousPrice,

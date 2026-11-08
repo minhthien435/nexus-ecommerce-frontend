@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { ordersApi, toApiError, usersApi } from '@/api'
+import { ordersApi, shippingApi, toApiError, usersApi } from '@/api'
 import CheckoutAddressSection from '@/components/checkout/CheckoutAddressSection'
 import CheckoutItemsSection from '@/components/checkout/CheckoutItemsSection'
 import CheckoutPaymentMethod from '@/components/checkout/CheckoutPaymentMethod'
@@ -13,7 +13,10 @@ import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useCart } from '@/hooks/useCart'
 import { useToast } from '@/hooks/useToast'
-import type { Address, CartItem, CheckoutLocationState, PaymentMethod } from '@/types'
+import type { Address, CartItem, CheckoutLocationState, PaymentMethod, ShippingFeeQuote } from '@/types'
+import { isGhnAddress } from '@/utils/shipment'
+
+const DEFAULT_ITEM_WEIGHT_GRAMS = 500
 
 export default function CheckoutPage() {
   const navigate = useNavigate()
@@ -41,6 +44,11 @@ export default function CheckoutPage() {
     return defaultAddr?.id ?? null
   }, [addresses, selectedAddressId])
 
+  const selectedAddress = useMemo(
+    () => addresses.find((a) => a.id === currentAddressId) ?? null,
+    [addresses, currentAddressId],
+  )
+
   // Filter items to checkout. Bỏ món hết hàng và món đang bị giữ cho 1 đơn chờ thanh toán (BE trả 409)
   const checkoutItems = useMemo<CartItem[]>(() => {
     const available = cart.items.filter((item) => !item.isOutOfStock && !item.isReserved)
@@ -49,17 +57,65 @@ export default function CheckoutPage() {
     return available.filter((item) => selectedSet.has(item.id ?? item.skuId) || selectedSet.has(item.skuId))
   }, [cart.items, selectedItemIds])
 
-  // Calculations. BE chưa tính phí ship (0₫) và chưa có voucher
+  // Tổng cân nặng kiện hàng (gram) gửi lên API tính phí GHN
+  const totalWeightGrams = useMemo(
+    () =>
+      checkoutItems.reduce(
+        (sum, item) =>
+          sum + (item.weightGrams && item.weightGrams > 0 ? item.weightGrams : DEFAULT_ITEM_WEIGHT_GRAMS) * item.quantity,
+        0,
+      ),
+    [checkoutItems],
+  )
+
+  // Trạng thái tính phí vận chuyển GHN (FE-01b)
+  const ghnAddressValid = Boolean(selectedAddress && isGhnAddress(selectedAddress))
+  const canQuoteFee = ghnAddressValid && checkoutItems.length > 0
+
+  const feeQuery = useAsync<ShippingFeeQuote | null>(
+    () =>
+      canQuoteFee && selectedAddress
+        ? shippingApi.calculateFee({
+            toDistrictId: Number(selectedAddress.districtCode),
+            toWardCode: selectedAddress.wardCode,
+            weightInGrams: totalWeightGrams,
+          })
+        : Promise.resolve(null),
+    [canQuoteFee, selectedAddress?.id, selectedAddress?.districtCode, selectedAddress?.wardCode, totalWeightGrams],
+  )
+
+  const feeApiError = useMemo(() => {
+    if (!feeQuery.error) return null
+    console.error('[checkout] GHN calculateFee failed:', feeQuery.error)
+    return toApiError(feeQuery.error)
+  }, [feeQuery.error])
+
+  const isCalculatingFee = canQuoteFee && feeQuery.loading
+  const isLegacyAddress =
+    Boolean(selectedAddress && !ghnAddressValid) ||
+    Boolean(feeApiError && (feeApiError.errorCode === 'GHN_ADDRESS_INVALID' || feeApiError.statusCode === 400))
+  const shippingFeeError =
+    feeApiError && !isLegacyAddress
+      ? 'Could not calculate GHN shipping fee right now. Please try again.'
+      : null
+  const shippingQuote = canQuoteFee && !feeApiError ? (feeQuery.data ?? null) : null
+
+  // Tổng tiền hiển thị = Tạm tính + Phí ship GHN (khi đặt hàng BE tự tính lại phí ship)
   const subtotal = useMemo(
     () => checkoutItems.reduce((sum, item) => sum + item.subtotal, 0),
     [checkoutItems],
   )
-  const shippingFee = 0
+  const shippingFee = shippingQuote?.fee ?? 0
   const totalAmount = subtotal + shippingFee
 
   const handleAddressCreated = (newAddress: Address) => {
     addressesQuery.setData((prev = []) => [newAddress, ...prev])
     setSelectedAddressId(newAddress.id)
+  }
+
+  const handleAddressUpdated = (updatedAddress: Address) => {
+    addressesQuery.setData((prev = []) => prev.map((a) => (a.id === updatedAddress.id ? updatedAddress : a)))
+    setSelectedAddressId(updatedAddress.id)
   }
 
   const handleSubmitCheckout = async () => {
@@ -70,6 +126,24 @@ export default function CheckoutPage() {
         type: 'error',
         title: 'Missing shipping address',
         message: 'Please select or add a delivery address to complete your order.',
+      })
+      return
+    }
+
+    if (isLegacyAddress) {
+      showToast({
+        type: 'error',
+        title: 'Address update required',
+        message: 'Please update the province, district, and ward of your address to calculate GHN shipping.',
+      })
+      return
+    }
+
+    if (isCalculatingFee || shippingFeeError) {
+      showToast({
+        type: 'error',
+        title: 'Shipping fee unavailable',
+        message: 'Please wait for GHN shipping fee calculation or retry before placing your order.',
       })
       return
     }
@@ -194,8 +268,10 @@ export default function CheckoutPage() {
             addresses={addresses}
             selectedAddressId={currentAddressId}
             isLoading={addressesQuery.loading}
+            isLegacyAddress={isLegacyAddress}
             onSelectAddress={setSelectedAddressId}
             onAddressCreated={handleAddressCreated}
+            onAddressUpdated={handleAddressUpdated}
           />
 
           <CheckoutItemsSection items={checkoutItems} />
@@ -210,12 +286,19 @@ export default function CheckoutPage() {
         <div className="lg:col-span-4">
           <CheckoutSummaryCard
             itemsCount={checkoutItems.length}
+            totalWeightGrams={totalWeightGrams}
             subtotal={subtotal}
             shippingFee={shippingFee}
+            expectedDeliveryTime={shippingQuote?.expectedDeliveryTime ?? null}
+            isCalculatingFee={isCalculatingFee}
+            shippingFeeError={shippingFeeError}
+            isLegacyAddress={isLegacyAddress}
+            onRetryFee={feeQuery.reload}
+            hasAddress={Boolean(selectedAddress)}
             totalAmount={totalAmount}
             paymentMethod={paymentMethod}
             isSubmitting={isSubmitting}
-            disabled={!currentAddressId || isSubmitting}
+            disabled={!currentAddressId || isSubmitting || isCalculatingFee || isLegacyAddress || Boolean(shippingFeeError)}
             onSubmit={handleSubmitCheckout}
           />
         </div>

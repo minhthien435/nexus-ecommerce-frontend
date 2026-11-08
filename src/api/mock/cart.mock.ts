@@ -44,6 +44,7 @@ const toLine = ({ product, sku }: SkuOnSale): Omit<LocalCartLine, 'quantity'> =>
   sku: variantLabel(sku),
   unitPrice: sku.price,
   imageUrl: sku.imageUrl ?? product.imageUrl,
+  weightGrams: sku.weightGrams ?? 500,
 })
 
 async function findProduct(skuId: string): Promise<SkuOnSale> {

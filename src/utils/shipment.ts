@@ -69,3 +69,10 @@ export function carrierShortName(carrierName: string): string {
     .toUpperCase()
 }
 
+/** Mã quận GHN luôn là số nguyên >= 1000 (ví dụ Quận 1 = 1442); mã GSO cũ là 3 chữ số ("769") */
+export function isGhnAddress(addr: { districtCode: string; wardCode: string } | null | undefined): boolean {
+  if (!addr) return false
+  const districtId = Number(addr.districtCode)
+  return Number.isInteger(districtId) && districtId >= 1000 && Boolean(addr.wardCode?.trim())
+}
+

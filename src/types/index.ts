@@ -259,6 +259,7 @@ export interface ProductSku {
   price: number
   originalPrice: number | null
   availableQuantity: number
+  weightGrams?: number
   currency?: string
   /** Ảnh riêng của biến thể (nếu có), chọn biến thể thì đổi ảnh chính */
   imageUrl?: string | null
@@ -414,6 +415,8 @@ export interface CartItem {
   unitPrice: number
   subtotal: number
   imageUrl: string
+  /** Khối lượng 1 món (gram) để tính cước GHN ở Checkout (mặc định 500g nếu chưa có) */
+  weightGrams?: number
   /** Đánh dấu khi kho hàng hết hoặc không đủ số lượng (FE-208 tiêu chí 2) */
   isOutOfStock?: boolean
   /** Đánh dấu khi giá sản phẩm thay đổi so với thời điểm thêm vào giỏ (FE-208 tiêu chí 2) */

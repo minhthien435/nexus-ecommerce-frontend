@@ -189,20 +189,7 @@ function OrderHeader({ order }: { order: SellerOrderDetail }) {
   )
 }
 
-// ---- Tiến trình (stepper ngang) + ô vận chuyển ----
-
-interface Step {
-  status: OrderStatus
-  title: string
-}
-
-const SELLER_FLOW: Step[] = [
-  { status: 'PENDING_PAYMENT', title: 'Order placed' },
-  { status: 'PAID', title: 'Paid' },
-  { status: 'PROCESSING', title: 'Confirmed' },
-  { status: 'SHIPPED', title: 'Shipped' },
-  { status: 'DELIVERED', title: 'Delivered' },
-]
+// ---- Tiến trình (stepper ngang 5 bước dùng chung ShipmentCard) + ô vận chuyển ----
 
 /** Câu hướng dẫn seller ở từng trạng thái */
 const NEXT_STEP: Record<OrderStatus, string> = {
@@ -222,12 +209,6 @@ const shippedEntry = (history: SellerOrderHistoryEntry[]) => history.findLast((h
 
 function ProgressCard(props: ActionProps) {
   const { order } = props
-  // COD: BE tạo đơn thẳng ở PROCESSING, không có bước Paid
-  const flow = order.paymentMethod === 'COD' ? SELLER_FLOW.filter((s) => s.status !== 'PAID') : SELLER_FLOW
-  const timeOf = (status: OrderStatus) =>
-    order.history.findLast((h) => h.toStatus === status)?.createdAt ?? (status === 'PENDING_PAYMENT' ? order.createdAt : undefined)
-  const cancelled = order.status === 'CANCELLED'
-  const currentIndex = flow.findIndex((s) => s.status === order.status)
   const shipped = shippedEntry(order.history)
   const shipment = shipmentOf(order, shipped?.reason)
 
@@ -243,55 +224,17 @@ function ProgressCard(props: ActionProps) {
         <PrimaryAction {...props} className="max-sm:w-full" />
       </div>
 
-      {cancelled ? (
-        <div className="mt-4 flex items-center gap-2 rounded border border-danger/30 bg-danger/5 px-3 py-2.5 text-sm text-danger">
-          <Icon name="cancel" className="text-[18px]" />
-          Cancelled {timeOf('CANCELLED') ? `on ${formatOrderDate(timeOf('CANCELLED')!)}` : ''}
-        </div>
-      ) : (
-        <ol className="m-0 mt-5 grid list-none p-0" style={{ gridTemplateColumns: `repeat(${flow.length}, minmax(0, 1fr))` }}>
-          {flow.map((step, i) => {
-            const state = i < currentIndex ? 'done' : i === currentIndex ? 'current' : 'upcoming'
-            const time = state === 'upcoming' ? undefined : timeOf(step.status)
-            return (
-              <li key={step.status} className="relative flex flex-col items-center gap-1.5 text-center" aria-current={state === 'current' ? 'step' : undefined}>
-                {i > 0 && (
-                  <span
-                    className={cn('absolute top-3.5 right-1/2 h-0.5 w-full -translate-x-3.5', i <= currentIndex ? 'bg-success/60' : 'bg-line')}
-                    aria-hidden="true"
-                  />
-                )}
-                <span
-                  className={cn(
-                    'relative z-[1] flex size-7 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
-                    state === 'done' && 'bg-success text-white',
-                    state === 'current' && 'bg-action text-white ring-4 ring-brand-tint',
-                    state === 'upcoming' && 'border-2 border-line bg-surface text-muted',
-                  )}
-                  aria-hidden="true"
-                >
-                  {state === 'done' ? <Icon name="check" className="text-[16px]" /> : i + 1}
-                </span>
-                <span className={cn('text-[11px] font-semibold uppercase tracking-wide sm:text-xs', state === 'upcoming' ? 'text-muted' : 'text-ink', state === 'current' && 'text-action')}>
-                  {step.title}
-                </span>
-                {time && <span className="hidden text-[11px] text-muted tabular-nums sm:block">{formatOrderDate(time)}</span>}
-              </li>
-            )
-          })}
-        </ol>
-      )}
-
-      {(order.status === 'SHIPPED' || order.status === 'DELIVERED') && (
-        <div className="mt-5 border-t border-line pt-4">
-          <h3 className="m-0 mb-3 text-sm font-semibold text-ink">Shipping</h3>
-          {shipment ? (
-            <ShipmentCard shipment={shipment} shippedAt={shipped?.createdAt} showNote />
-          ) : (
-            <p className="m-0 text-sm text-muted">Handed over to the carrier without a tracking code.</p>
-          )}
-        </div>
-      )}
+      <ShipmentCard
+        shipment={shipment}
+        status={order.status}
+        paymentMethod={order.paymentMethod}
+        history={order.history}
+        createdAt={order.createdAt}
+        updatedAt={order.updatedAt}
+        shippedAt={shipped?.createdAt}
+        showNote
+        className="mt-5"
+      />
     </section>
   )
 }

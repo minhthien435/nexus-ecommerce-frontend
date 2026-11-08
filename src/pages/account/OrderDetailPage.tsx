@@ -1,35 +1,91 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import { isApiError, isSampleData, ordersApi, toApiError } from '@/api'
+import { disputesApi, isApiError, isSampleData, ordersApi, toApiError } from '@/api'
 import Breadcrumb from '@/components/common/Breadcrumb'
 import ConfirmDialog from '@/components/common/ConfirmDialog'
 import EmptyState from '@/components/common/EmptyState'
 import Icon from '@/components/common/Icon'
+import ImageDropzone from '@/components/common/ImageDropzone'
 import SampleDataNote from '@/components/common/SampleDataNote'
 import { SectionError } from '@/components/common/Section'
 import { OrderItemRow, OrderStatusPill, PaymentHoldBanner, PayNowButton } from '@/components/orders/OrderParts'
 import ShipmentCard from '@/components/orders/ShipmentCard'
-import { shipmentOf } from '@/utils/shipment'
-import { useShippingAddressText } from '@/hooks/useShippingAddressText'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { NativeSelect } from '@/components/ui/native-select'
+import { DISPUTE_WINDOW_HOURS, PAYMENT_METHOD_LABELS } from '@/constants/business'
 import { formatOrderDate, ORDER_FLOW } from '@/constants/orders'
-import { PAYMENT_METHOD_LABELS } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
+import { DISPUTE_REASONS, DISPUTE_STATUS, disputeReasonLabel } from '@/constants/support'
 import { useAsync } from '@/hooks/useAsync'
-import { useToast } from '@/hooks/useToast'
 import { useCart } from '@/hooks/useCart'
+import { useShippingAddressText } from '@/hooks/useShippingAddressText'
+import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
+import type { DisputeReason, Order, OrderDispute, OrderStatusChange } from '@/types'
 import { formatMoney } from '@/utils/format'
-import type { Order, OrderStatusChange } from '@/types'
+import { shipmentOf } from '@/utils/shipment'
 
-// /account/orders/:id (FE-304): chi tiết đơn, dòng thời gian trạng thái, huỷ khi chưa thanh toán.
-// Stitch: nexus_order_detail_tracking_management. Chỉ 1 request GET /commerce/orders/:id; huỷ xong dùng luôn response.
+const MAX_EVIDENCE_IMAGES = 5
+const DISPUTE_STORAGE_PREFIX = 'nexus:order-dispute:'
+
+function readSavedDispute(orderId: string): OrderDispute | null {
+  if (!orderId) return null
+  try {
+    const raw = sessionStorage.getItem(DISPUTE_STORAGE_PREFIX + orderId)
+    return raw ? (JSON.parse(raw) as OrderDispute) : null
+  } catch {
+    return null
+  }
+}
+
+function writeSavedDispute(orderId: string, dispute: OrderDispute) {
+  try {
+    sessionStorage.setItem(DISPUTE_STORAGE_PREFIX + orderId, JSON.stringify(dispute))
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function getDisputeWindowState(order: Order): {
+  deliveredAt: string | null
+  withinWindow: boolean
+  hoursLeft: number
+} {
+  if (order.status !== 'DELIVERED') {
+    return { deliveredAt: null, withinWindow: false, hoursLeft: 0 }
+  }
+  const deliveredAt = order.history.findLast((h) => h.status === 'DELIVERED')?.changedAt ?? order.createdAt
+  const deadlineMs = Date.parse(deliveredAt) + DISPUTE_WINDOW_HOURS * 3_600_000
+  const remainingMs = deadlineMs - Date.now()
+  if (Number.isNaN(remainingMs) || remainingMs <= 0) {
+    return { deliveredAt, withinWindow: false, hoursLeft: 0 }
+  }
+  return {
+    deliveredAt,
+    withinWindow: true,
+    hoursLeft: Math.max(1, Math.ceil(remainingMs / 3_600_000)),
+  }
+}
+
+// /account/orders/:id (FE-304, FE-04a, FE-05): chi tiết đơn, lộ trình vận đơn 5 bước, huỷ khi chưa thanh toán,
+// và gửi khiếu nại / trả hàng trong vòng 72 giờ kể từ lúc DELIVERED.
 export default function OrderDetailPage() {
   const { id = '' } = useParams()
   const { showToast } = useToast()
   const { refresh: refreshCart } = useCart()
   const order = useAsync(() => ordersApi.getOrder(id), [id])
   const [confirmCancel, setConfirmCancel] = useState(false)
+  const [disputeOpen, setDisputeOpen] = useState(false)
+  const [submittedDisputes, setSubmittedDisputes] = useState<Record<string, OrderDispute>>({})
+  const [windowExpiredOrders, setWindowExpiredOrders] = useState<Record<string, boolean>>({})
 
   const cancel = async () => {
     const current = order.data
@@ -48,6 +104,22 @@ export default function OrderDetailPage() {
   }
 
   const data = order.data
+  const activeDispute = data ? (submittedDisputes[data.id] ?? readSavedDispute(data.id)) : null
+  const windowState = data ? getDisputeWindowState(data) : { deliveredAt: null, withinWindow: false, hoursLeft: 0 }
+  const isExpired = Boolean(data && (windowExpiredOrders[data.id] || !windowState.withinWindow))
+  const canDispute = Boolean(data && data.status === 'DELIVERED' && !activeDispute && !isExpired)
+
+  const handleDisputeCreated = (created: OrderDispute) => {
+    writeSavedDispute(created.orderId, created)
+    setSubmittedDisputes((prev) => ({ ...prev, [created.orderId]: created }))
+    setDisputeOpen(false)
+  }
+
+  const handleDisputeWindowExpired = (orderId: string) => {
+    setWindowExpiredOrders((prev) => ({ ...prev, [orderId]: true }))
+    setDisputeOpen(false)
+  }
+
   const crumbs = [
     { label: 'Home', to: ROUTES.home },
     { label: 'My account', to: ROUTES.account.profile },
@@ -84,7 +156,14 @@ export default function OrderDetailPage() {
         <DetailSkeleton />
       ) : (
         <>
-          <OrderHeader order={data} onCancel={() => setConfirmCancel(true)} />
+          <OrderHeader
+            order={data}
+            canDispute={canDispute}
+            hoursLeft={windowState.hoursLeft}
+            onCancel={() => setConfirmCancel(true)}
+            onOpenDispute={() => setDisputeOpen(true)}
+          />
+          {activeDispute && <DisputeStatusCard dispute={activeDispute} />}
           <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
             <StatusTimeline order={data} />
             <div className="flex min-w-0 flex-col gap-4">
@@ -94,6 +173,14 @@ export default function OrderDetailPage() {
               <DeliveryCard order={data} />
             </div>
           </div>
+
+          <DisputeDialog
+            order={data}
+            open={disputeOpen}
+            onOpenChange={setDisputeOpen}
+            onCreated={handleDisputeCreated}
+            onWindowExpired={() => handleDisputeWindowExpired(data.id)}
+          />
         </>
       )}
 
@@ -112,7 +199,19 @@ export default function OrderDetailPage() {
 
 const CARD = 'rounded border border-line bg-surface'
 
-function OrderHeader({ order, onCancel }: { order: Order; onCancel: () => void }) {
+function OrderHeader({
+  order,
+  canDispute,
+  hoursLeft,
+  onCancel,
+  onOpenDispute,
+}: {
+  order: Order
+  canDispute: boolean
+  hoursLeft: number
+  onCancel: () => void
+  onOpenDispute: () => void
+}) {
   const pending = order.status === 'PENDING_PAYMENT'
   return (
     <header className={cn(CARD, 'overflow-hidden')}>
@@ -140,9 +239,283 @@ function OrderHeader({ order, onCancel }: { order: Order; onCancel: () => void }
             {order.paymentMethod !== 'COD' && <PayNowButton order={order} size="default" />}
           </div>
         )}
+        {canDispute && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted tabular-nums">
+              {DISPUTE_WINDOW_HOURS}h buyer protection · {hoursLeft}h left
+            </span>
+            <Button variant="secondary" onClick={onOpenDispute} className="border-amber/50 text-ink hover:border-action hover:text-action">
+              <Icon name="gavel" className="text-[18px] text-action" />
+              Return / Dispute
+            </Button>
+          </div>
+        )}
       </div>
       {pending && <PaymentHoldBanner holdExpiresAt={order.holdExpiresAt} className="border-t border-line" />}
     </header>
+  )
+}
+
+function DisputeStatusCard({ dispute }: { dispute: OrderDispute }) {
+  const badge = DISPUTE_STATUS[dispute.status]
+  return (
+    <section aria-labelledby="dispute-status-title" className={cn(CARD, 'p-4 sm:p-6')}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Icon name="gavel" className="text-[20px] text-action" />
+          <h2 id="dispute-status-title" className="m-0 text-base font-semibold text-ink">
+            Return / Dispute request
+          </h2>
+          <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold', badge.pill)}>
+            {badge.label}
+          </span>
+        </div>
+        <span className="text-xs text-muted tabular-nums">Submitted {formatOrderDate(dispute.createdAt)}</span>
+      </div>
+
+      <div className="mt-3 grid gap-2 text-sm">
+        <p className="m-0">
+          <span className="text-muted">Reason: </span>
+          <span className="font-semibold text-ink">{disputeReasonLabel(dispute.reasonCategory)}</span>
+        </p>
+        <p className="m-0 whitespace-pre-line text-ink">{dispute.evidenceDescription}</p>
+        {dispute.evidenceImages.length > 0 && (
+          <div className="mt-1 flex flex-wrap gap-2">
+            {dispute.evidenceImages.map((url, idx) => (
+              <a
+                key={`${url}-${idx}`}
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                className="block size-16 overflow-hidden rounded border border-line bg-canvas hover:border-action"
+              >
+                <img src={url} alt={`Evidence ${idx + 1}`} className="size-full object-cover" />
+              </a>
+            ))}
+          </div>
+        )}
+        {dispute.staffDecisionNote && (
+          <div className="mt-2 rounded border border-line bg-canvas p-3 text-xs">
+            <p className="m-0 font-semibold text-ink">Nexus Support Decision Note:</p>
+            <p className="m-0 mt-0.5 text-muted">{dispute.staffDecisionNote}</p>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function DisputeDialog({
+  order,
+  open,
+  onOpenChange,
+  onCreated,
+  onWindowExpired,
+}: {
+  order: Order
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onCreated: (dispute: OrderDispute) => void
+  onWindowExpired: () => void
+}) {
+  const { showToast } = useToast()
+  const [reasonCategory, setReasonCategory] = useState<DisputeReason>('DAMAGED')
+  const [description, setDescription] = useState('')
+  const [evidenceImages, setEvidenceImages] = useState<string[]>([])
+  const [manualUrl, setManualUrl] = useState('')
+  const [showUrlField, setShowUrlField] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+
+  const trimmedDesc = description.trim()
+  const remainingSlots = Math.max(0, MAX_EVIDENCE_IMAGES - evidenceImages.length)
+
+  const handleAddManualUrl = () => {
+    const clean = manualUrl.trim()
+    if (!clean || evidenceImages.length >= MAX_EVIDENCE_IMAGES) return
+    if (!/^https?:\/\//i.test(clean)) {
+      setFormError('Please enter a valid http:// or https:// image link.')
+      return
+    }
+    setFormError(null)
+    setEvidenceImages((prev) => [...prev, clean])
+    setManualUrl('')
+  }
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (submitting) return
+    if (trimmedDesc.length < 10 || trimmedDesc.length > 2000) {
+      setFormError('Please describe the issue in at least 10 characters (up to 2,000 characters).')
+      return
+    }
+
+    setSubmitting(true)
+    setFormError(null)
+    try {
+      const created = await disputesApi.createDispute(order.id, {
+        reasonCategory,
+        evidenceDescription: trimmedDesc,
+        evidenceImages,
+      })
+      showToast({
+        type: 'success',
+        title: 'Dispute submitted',
+        message: `Your return/dispute request for Order #${order.orderCode} has been sent to Nexus Support.`,
+      })
+      onCreated(created)
+    } catch (err) {
+      console.error('[dispute] createDispute failed:', err)
+      const apiErr = toApiError(err)
+      if (apiErr.errorCode === 'DISPUTE_WINDOW_EXPIRED') {
+        showToast({
+          type: 'error',
+          title: 'Dispute window expired',
+          message: `Disputes can only be filed within ${DISPUTE_WINDOW_HOURS} hours of delivery.`,
+        })
+        onWindowExpired()
+      } else if (apiErr.errorCode === 'DISPUTE_ALREADY_EXISTS') {
+        showToast({
+          type: 'error',
+          title: 'Already submitted',
+          message: 'A dispute has already been submitted for this order.',
+        })
+        onWindowExpired()
+      } else {
+        setFormError('Could not submit your dispute right now. Please check your details and try again.')
+      }
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => !submitting && onOpenChange(next)}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Return / Dispute Order #{order.orderCode}</DialogTitle>
+          <DialogDescription>
+            Submit your claim within {DISPUTE_WINDOW_HOURS} hours of delivery. Nexus Support will review your evidence and mediate between you and the shop.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="dispute-reason" className="text-[13px] font-semibold text-ink">
+              Reason for return / dispute <span className="text-danger">*</span>
+            </label>
+            <NativeSelect
+              id="dispute-reason"
+              value={reasonCategory}
+              disabled={submitting}
+              onChange={(e) => setReasonCategory(e.target.value as DisputeReason)}
+            >
+              {DISPUTE_REASONS.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between">
+              <label htmlFor="dispute-description" className="text-[13px] font-semibold text-ink">
+                Problem description <span className="text-danger">*</span>
+              </label>
+              <span className="text-xs text-muted tabular-nums">{trimmedDesc.length}/2000</span>
+            </div>
+            <textarea
+              id="dispute-description"
+              rows={4}
+              value={description}
+              disabled={submitting}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Describe what went wrong with the item (at least 10 characters)…"
+              className="w-full rounded border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-action focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[13px] font-semibold text-ink">
+                Evidence photos ({evidenceImages.length}/{MAX_EVIDENCE_IMAGES})
+              </span>
+              {!showUrlField && remainingSlots > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowUrlField(true)}
+                  className="cursor-pointer text-xs font-medium text-action hover:underline"
+                >
+                  Or paste image link
+                </button>
+              )}
+            </div>
+
+            {remainingSlots > 0 && (
+              <ImageDropzone
+                multiple
+                compact
+                maxFiles={remainingSlots}
+                disabled={submitting}
+                onUploaded={(url) => setEvidenceImages((prev) => [...prev, url].slice(0, MAX_EVIDENCE_IMAGES))}
+                onUnavailable={() => setShowUrlField(true)}
+              />
+            )}
+
+            {showUrlField && remainingSlots > 0 && (
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  value={manualUrl}
+                  disabled={submitting}
+                  onChange={(e) => setManualUrl(e.target.value)}
+                  placeholder="https://example.com/photo.jpg"
+                  className="min-w-0 flex-1 rounded border border-line bg-surface px-3 py-1.5 text-xs text-ink focus:border-action focus:outline-none"
+                />
+                <Button type="button" variant="secondary" size="sm" onClick={handleAddManualUrl} disabled={submitting || !manualUrl.trim()}>
+                  Add link
+                </Button>
+              </div>
+            )}
+
+            {evidenceImages.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {evidenceImages.map((url, idx) => (
+                  <div key={`${url}-${idx}`} className="relative size-16 overflow-hidden rounded border border-line bg-canvas">
+                    <img src={url} alt={`Evidence ${idx + 1}`} className="size-full object-cover" />
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => setEvidenceImages((prev) => prev.filter((_, i) => i !== idx))}
+                      aria-label={`Remove evidence photo ${idx + 1}`}
+                      className="absolute top-0.5 right-0.5 flex size-5 cursor-pointer items-center justify-center rounded-full bg-ink/80 text-white hover:bg-danger"
+                    >
+                      <Icon name="close" className="text-[12px]" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {formError && (
+            <p role="alert" className="m-0 text-xs font-medium text-danger">
+              {formError}
+            </p>
+          )}
+
+          <DialogFooter className="pt-2">
+            <Button type="button" variant="secondary" disabled={submitting} onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={submitting || trimmedDesc.length < 10}>
+              {submitting ? 'Submitting…' : 'Submit dispute'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -214,23 +587,26 @@ function TimelineStep({ state, title, time, hint, isLast }: { state: StepState; 
   )
 }
 
-// Bước 6 demo: đơn đã giao cho đơn vị vận chuyển thì hiện đơn vị + mã vận đơn (cột riêng của đơn, BE 8a53c4a;
-// đơn giao trước đó thì đọc từ lý do của dòng lịch sử SHIPPED). Chưa SHIPPED thì không hiện ô này.
+// FE-05: ShipmentCard 5 bước hiển thị tiến trình Đặt hàng → Đã thanh toán → Đang chuẩn bị → Đang giao (GHN) → Giao thành công,
+// kèm logo GHN + mã vận đơn có nút copy + giờ cập nhật gần nhất.
 function ShippingCard({ order }: { order: Order }) {
-  if (order.status !== 'SHIPPED' && order.status !== 'DELIVERED') return null
   const entry = order.history.findLast((h) => h.status === 'SHIPPED')
   const shipment = shipmentOf(order, entry?.reason)
   return (
     <section aria-labelledby="shipping-title" className={cn(CARD, 'p-4 sm:p-6')}>
       <h2 id="shipping-title" className="m-0 flex items-center gap-2 text-base font-semibold">
         <Icon name="local_shipping" className="text-[20px] text-action" />
-        Shipping
+        Shipping & Tracking
       </h2>
-      {shipment ? (
-        <ShipmentCard shipment={shipment} shippedAt={entry?.changedAt} className="mt-3" />
-      ) : (
-        <p className="m-0 mt-3 text-sm text-muted">The seller has handed your parcel to the carrier. Tracking details are not available yet.</p>
-      )}
+      <ShipmentCard
+        shipment={shipment}
+        shippedAt={entry?.changedAt}
+        status={order.status}
+        paymentMethod={order.paymentMethod}
+        history={order.history}
+        createdAt={order.createdAt}
+        className="mt-3"
+      />
     </section>
   )
 }

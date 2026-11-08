@@ -4,10 +4,21 @@
     "userId": "usr-001",
     "recipientName": "Nguyễn Minh Anh",
     "recipientPhone": "0987654321",
+    "provinceCode": "202",
+    "districtCode": "1442",
+    "wardCode": "20101",
+    "addressLine": "123 Nguyễn Huệ",
+    "isDefault": true
+  },
+  {
+    "id": "adr-002",
+    "userId": "usr-001",
+    "recipientName": "Nguyễn Minh Anh (Địa chỉ cũ GSO)",
+    "recipientPhone": "0987654321",
     "provinceCode": "79",
     "districtCode": "769",
     "wardCode": "26800",
     "addressLine": "1 Võ Văn Ngân",
-    "isDefault": true
+    "isDefault": false
   }
 ]
