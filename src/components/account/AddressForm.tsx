@@ -108,7 +108,15 @@ export default function AddressForm({ locations, address, forceDefault, onSubmit
   )
 }
 
-const stripId = ({ id: _id, ...body }: Address): AddressBody => body
+const stripId = (addr: Address): AddressBody => ({
+  recipientName: addr.recipientName ?? '',
+  recipientPhone: addr.recipientPhone ?? '',
+  provinceCode: addr.provinceCode ?? '',
+  districtCode: addr.districtCode ?? '',
+  wardCode: addr.wardCode ?? '',
+  addressLine: addr.addressLine ?? '',
+  isDefault: Boolean(addr.isDefault),
+})
 
 interface LocationSelectProps {
   name: keyof AddressBody

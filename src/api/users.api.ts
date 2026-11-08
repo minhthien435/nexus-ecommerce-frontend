@@ -23,13 +23,34 @@ export async function getAddresses(): Promise<Address[]> {
   return sortAddresses(data ?? [])
 }
 
+const ALLOWED_ADDRESS_FIELDS: (keyof AddressBody)[] = [
+  'recipientName',
+  'recipientPhone',
+  'provinceCode',
+  'districtCode',
+  'wardCode',
+  'addressLine',
+  'isDefault',
+]
+
+/** Lọc bỏ các trường phụ (id, userId, createdAt, updatedAt...) để tránh BE 400 do forbidNonWhitelisted */
+function cleanAddressBody<T extends Partial<AddressBody>>(body: T): Partial<AddressBody> {
+  const cleaned: Partial<AddressBody> = {}
+  for (const key of ALLOWED_ADDRESS_FIELDS) {
+    if (body[key] !== undefined) {
+      cleaned[key] = body[key] as never
+    }
+  }
+  return cleaned
+}
+
 export async function createAddress(body: AddressBody): Promise<Address> {
-  const { data } = await http.post<Address>(ENDPOINTS.users.addresses, body)
+  const { data } = await http.post<Address>(ENDPOINTS.users.addresses, cleanAddressBody(body))
   return data
 }
 
 export async function updateAddress(id: string, body: Partial<AddressBody>): Promise<Address> {
-  const { data } = await http.patch<Address>(ENDPOINTS.users.address(id), body)
+  const { data } = await http.patch<Address>(ENDPOINTS.users.address(id), cleanAddressBody(body))
   return data
 }
 
