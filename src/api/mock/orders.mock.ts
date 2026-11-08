@@ -56,6 +56,7 @@ function makeOrder(n: number, status: OrderStatus, productIndexes: number[], pla
       : { carrierName: null, trackingCode: null }),
     holdExpiresAt: status === 'PENDING_PAYMENT' ? minutesFromNow(12) : null,
     createdAt: minutesAgo(placedMinutesAgo),
+    updatedAt: minutesAgo(Math.max(0, placedMinutesAgo - (FLOW.indexOf(status) >= 0 ? FLOW.indexOf(status) : 1) * stepMinutes)),
     history: historyUntil(status, placedMinutesAgo, stepMinutes),
   }
 }

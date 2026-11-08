@@ -86,6 +86,7 @@ interface RawOrder {
   paymentDeadlineAt?: string | null
   holdExpiresAt?: string | null
   createdAt?: string
+  updatedAt?: string
   statusHistory?: RawStatusChange[]
   history?: RawStatusChange[]
 }
@@ -156,6 +157,7 @@ export function toOrder(raw: RawOrder): Order {
     trackingCode: raw.trackingCode ?? null,
     holdExpiresAt: raw.status === 'PENDING_PAYMENT' ? (raw.paymentDeadlineAt ?? raw.holdExpiresAt ?? null) : null,
     createdAt: raw.createdAt ?? '',
+    updatedAt: raw.updatedAt ?? raw.createdAt ?? '',
     history: (raw.statusHistory ?? raw.history ?? []).map(toStatusChange),
   }
 }

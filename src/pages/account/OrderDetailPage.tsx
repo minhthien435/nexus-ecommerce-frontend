@@ -605,6 +605,7 @@ function ShippingCard({ order }: { order: Order }) {
         paymentMethod={order.paymentMethod}
         history={order.history}
         createdAt={order.createdAt}
+        updatedAt={order.updatedAt}
         className="mt-3"
       />
     </section>

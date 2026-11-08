@@ -536,6 +536,7 @@ export interface Order {
   /** Hết hạn giữ hàng 15 phút (chỉ có khi đang PENDING_PAYMENT) */
   holdExpiresAt: string | null
   createdAt: string
+  updatedAt?: string
   /** Lịch sử trạng thái, cũ trước mới sau. Danh sách đơn có thể không kèm (mảng rỗng) */
   history: OrderStatusChange[]
 }
