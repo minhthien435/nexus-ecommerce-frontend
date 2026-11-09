@@ -78,6 +78,7 @@ function getDisputeWindowState(order: Order): {
 // /account/orders/:id (FE-304, FE-04a, FE-05): chi tiết đơn, lộ trình vận đơn 5 bước, huỷ khi chưa thanh toán,
 // và gửi khiếu nại / trả hàng trong vòng 72 giờ kể từ lúc DELIVERED.
 export default function OrderDetailPage() {
+  // :id là mã đơn (ORD-…) hoặc id cũ: BE nhận cả hai
   const { id = '' } = useParams()
   const { showToast } = useToast()
   const { refresh: refreshCart } = useCart()

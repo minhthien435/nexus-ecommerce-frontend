@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { catalogApi, isApiError } from '@/api'
 import ProductGallery from '@/components/catalog/ProductGallery'
 import QuantityInput from '@/components/catalog/QuantityInput'
@@ -12,6 +12,7 @@ import ProductCard from '@/components/product/ProductCard'
 import { Button } from '@/components/ui/button'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
+import { useAuth } from '@/hooks/useAuth'
 import { useShopActions } from '@/hooks/useShopActions'
 import NotFoundPage from '@/pages/errors/NotFoundPage'
 import type { ProductDetail } from '@/types'
@@ -40,6 +41,9 @@ export default function ProductDetailPage() {
 function ProductView({ product }: { product: ProductDetail }) {
   const navigate = useNavigate()
   const { addToCart } = useShopActions()
+  const { user } = useAuth()
+  // Sản phẩm của chính shop mình: người bán không được tự mua (BE 403 CANNOT_BUY_OWN_PRODUCT)
+  const isOwnProduct = Boolean(user && product.seller.id === user.id)
   const [selection, setSelection] = useState<SkuSelection>(() => defaultSelection(product.skus))
   const [quantity, setQuantity] = useState(1)
   const [image, setImage] = useState(() => findSku(product.skus, selection)?.imageUrl || product.imageUrl)
@@ -137,16 +141,30 @@ function ProductView({ product }: { product: ProductDetail }) {
             </>
           )}
 
-          {/* BR-03: hết hàng thì khoá nút mua nhưng vẫn hiện trang */}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Button variant="secondary" size="lg" disabled={soldOut || adding} onClick={() => add(false)} className="border-action text-action">
-              <Icon name="add_shopping_cart" className="text-[20px]" />
-              Add to cart
-            </Button>
-            <Button size="lg" disabled={soldOut || adding} onClick={() => add(true)}>
-              Buy now
-            </Button>
-          </div>
+          {/* BR-03: hết hàng thì khoá nút mua nhưng vẫn hiện trang. Chủ shop thì thay bằng lối vào Seller Hub */}
+          {isOwnProduct ? (
+            <div className="flex flex-col gap-3 rounded border border-line bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="m-0 flex items-start gap-2 text-sm text-ink">
+                <Icon name="storefront" className="text-[20px] text-action" />
+                <span>
+                  <strong>This product is from your shop.</strong> Buyers see the Add to cart and Buy now buttons here.
+                </span>
+              </p>
+              <Button asChild variant="secondary" size="sm" className="shrink-0">
+                <Link to={ROUTES.sellerProducts}>Manage in Seller Hub</Link>
+              </Button>
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Button variant="secondary" size="lg" disabled={soldOut || adding} onClick={() => add(false)} className="border-action text-action">
+                <Icon name="add_shopping_cart" className="text-[20px]" />
+                Add to cart
+              </Button>
+              <Button size="lg" disabled={soldOut || adding} onClick={() => add(true)}>
+                Buy now
+              </Button>
+            </div>
+          )}
 
           <ul className="m-0 grid list-none grid-cols-2 gap-2 border-t border-line p-0 pt-4 text-xs text-muted sm:grid-cols-4">
             {[

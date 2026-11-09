@@ -23,6 +23,12 @@ const FRIENDLY_MESSAGES = {
   comingSoon: 'Coming soon. This feature is not available yet.',
 } as const
 
+// Lỗi nghiệp vụ BE có mã riêng → câu cố định cho người dùng (đè câu BE gửi)
+const CODE_MESSAGES: Record<string, string> = {
+  // BE 41b38e0: người bán thêm vào giỏ / đặt hàng sản phẩm của chính shop mình
+  CANNOT_BUY_OWN_PRODUCT: 'This product is from your own shop, so you cannot buy it.',
+}
+
 // NestJS trả "Cannot GET /api/v1/..." khi BE chưa có route đó: tính năng chưa làm, hiện "Coming soon"
 const ROUTE_NOT_FOUND = /^Cannot (GET|POST|PUT|PATCH|DELETE) \//
 
@@ -63,7 +69,7 @@ export class ApiError extends Error {
     data = null,
   }: ApiErrorInit = {}) {
     // Mọi ApiError (từ server, mock hay code) đều qua bước lọc này trước khi tới giao diện
-    super(toUserMessage(statusCode, message) ?? FRIENDLY_MESSAGES.unexpected)
+    super(CODE_MESSAGES[errorCode] ?? toUserMessage(statusCode, message) ?? FRIENDLY_MESSAGES.unexpected)
     this.detail = message
     this.name = 'ApiError'
     this.statusCode = statusCode

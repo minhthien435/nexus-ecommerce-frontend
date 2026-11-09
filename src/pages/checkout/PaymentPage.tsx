@@ -131,7 +131,7 @@ export default function PaymentPage() {
             : 'It was cancelled or not paid within 15 minutes. The items are back in your cart, so you can check out again.'}
         </p>
         <div className="flex justify-center gap-3">
-          <Link to={ROUTES.account.order(order.id)}>
+          <Link to={ROUTES.account.order(order.orderCode)}>
             <Button variant="secondary" size="sm" className="text-xs">
               View order
             </Button>
@@ -311,7 +311,7 @@ export default function PaymentPage() {
             </div>
 
             {/* Đơn đã tạo: để thanh toán sau ở trang đơn (vẫn giữ hàng tới hết 15 phút) */}
-            <Link to={ROUTES.account.order(orderId)} className="flex items-center justify-center gap-1 text-xs font-semibold text-text-secondary hover:text-action">
+            <Link to={ROUTES.account.order(order?.orderCode ?? orderId)} className="flex items-center justify-center gap-1 text-xs font-semibold text-text-secondary hover:text-action">
               <Icon name="schedule" className="text-[16px]" />
               Pay later from My orders
             </Link>

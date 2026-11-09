@@ -83,9 +83,10 @@ export async function listOrders({ page = 1, limit = 10, status }: OrderQuery = 
   return paginate(list, { page, limit })
 }
 
+// Giống BE: nhận id hoặc mã đơn
 export async function getOrder(id: string): Promise<Order> {
   await mockDelay()
-  const order = orders.find((o) => o.id === id)
+  const order = orders.find((o) => o.id === id || o.orderCode === id)
   if (!order) throw notFound()
   return order
 }

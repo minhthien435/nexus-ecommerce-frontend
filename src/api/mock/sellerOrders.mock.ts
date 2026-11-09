@@ -111,8 +111,9 @@ const notAllowed = (from: OrderStatus, to: OrderStatus) =>
     message: to === 'PROCESSING' ? `Chỉ có thể xác nhận đơn hàng đang ở trạng thái PAID (hiện tại: ${from})` : `Chỉ có thể giao đơn hàng đang ở trạng thái PROCESSING (hiện tại: ${from})`,
   })
 
+// Giống BE: nhận id hoặc mã đơn
 const find = (id: string) => {
-  const order = orders.find((o) => o.id === id)
+  const order = orders.find((o) => o.id === id || o.orderCode === id)
   if (!order) throw notFound()
   return order
 }

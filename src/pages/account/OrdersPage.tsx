@@ -161,7 +161,8 @@ export default function OrdersPage() {
 function OrderCard({ order, onCancel }: { order: Order; onCancel: () => void }) {
   const pending = order.status === 'PENDING_PAYMENT'
   const extra = order.items.length - PREVIEW_ITEMS
-  const detailHref = ROUTES.account.order(order.id)
+  // URL theo mã đơn, không để lộ id (BE nhận cả id lẫn mã đơn)
+  const detailHref = ROUTES.account.order(order.orderCode)
   return (
     <article className="overflow-hidden rounded border border-line bg-surface">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-canvas/60 px-4 py-2.5 text-[13px]">

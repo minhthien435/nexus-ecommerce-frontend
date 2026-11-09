@@ -33,6 +33,7 @@ const CARD = 'rounded border border-line bg-surface'
  * Sau Confirm / Ship dùng luôn response để sửa đơn đang hiện (setData của useAsync), không GET lại.
  */
 export default function SellerOrderDetailPage() {
+  // :id là mã đơn (ORD-…) hoặc id cũ: BE nhận cả hai
   const { id = '' } = useParams()
   const { showToast } = useToast()
   const order = useAsync(() => sellerOrdersApi.getOrder(id), [id])

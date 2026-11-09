@@ -312,7 +312,7 @@ export default function SellerOrdersPage() {
                 <div className="flex items-center gap-2">
                   {/* Nút xem chi tiết đơn hàng */}
                   <Button asChild variant="secondary" size="sm" className="h-8 sm:h-9 text-xs font-semibold">
-                    <Link to={ROUTES.sellerOrder(order.id)}>
+                    <Link to={ROUTES.sellerOrder(order.orderCode)}>
 
                       Order detail
                     </Link>

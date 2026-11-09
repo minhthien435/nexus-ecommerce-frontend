@@ -108,6 +108,7 @@ export default function SellerShopPage() {
         />
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          {(data.status === 'SUSPENDED' || data.status === 'CLOSED') && <ShopStatusNotice shop={data} />}
           <ShopSummary shop={data} onSaved={(saved) => shop.setData(() => saved)} />
 
           <Formik initialValues={toValues(data)} validationSchema={schema} onSubmit={save} enableReinitialize>
@@ -175,6 +176,34 @@ const initialsOf = (name: string) =>
 
 // Chỉ hiện đúng những gì BE trả (SellerShopView): không có cấp uy tín, số sản phẩm, CCCD
 // Logo và bìa bấm được như Facebook (View / Upload / Remove), lưu ngay bằng PATCH /identity/seller/shop/me
+// Shop bị Admin đình chỉ / đóng: lý do + thời gian (BE cũng gửi email cho seller). Trải hết chiều ngang lưới
+function ShopStatusNotice({ shop }: { shop: MyShop }) {
+  const suspended = shop.status === 'SUSPENDED'
+  const when = shop.statusChangedAt
+    ? new Date(shop.statusChangedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : null
+  return (
+    <section role="alert" className="flex gap-3 rounded border border-danger/30 bg-danger/5 p-4 lg:col-span-2">
+      <Icon name={suspended ? 'warning' : 'lock'} className="text-[24px] text-danger" />
+      <div className="flex min-w-0 flex-col gap-1">
+        <h2 className="m-0 text-base font-semibold text-ink">{suspended ? 'Your shop is suspended' : 'Your shop is closed'}</h2>
+        <p className="m-0 text-sm text-muted">
+          {suspended
+            ? 'Buyers cannot see your shop or buy your products until Nexus lifts the suspension.'
+            : 'Your shop is no longer visible to buyers.'}
+          {when && ` Changed on ${when}.`}
+        </p>
+        {shop.statusReason && (
+          <p className="m-0 text-sm break-words text-ink">
+            <span className="font-semibold">Reason:</span> {shop.statusReason}
+          </p>
+        )}
+        <p className="m-0 text-xs text-muted">We also sent this to your email. If you think this is a mistake, contact Nexus Support to appeal.</p>
+      </div>
+    </section>
+  )
+}
+
 function ShopSummary({ shop, onSaved }: { shop: MyShop; onSaved: (saved: MyShop) => void }) {
   const [logoBroken, setLogoBroken] = useState(false)
   const saveImage = (field: 'logoUrl' | 'bannerUrl') => async (url: string | null) => {

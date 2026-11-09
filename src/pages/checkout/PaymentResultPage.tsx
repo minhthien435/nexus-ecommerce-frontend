@@ -241,7 +241,7 @@ export default function PaymentResultPage() {
                   Refresh status
                 </Button>
               )}
-              <Link to={orderId ? ROUTES.account.order(orderId) : ROUTES.account.orders}>
+              <Link to={order?.orderCode || orderId ? ROUTES.account.order(order?.orderCode ?? orderId!) : ROUTES.account.orders}>
                 <Button className="px-6 py-2.5 bg-brand hover:bg-brand/90 text-white font-semibold text-xs tracking-wide uppercase">
                   Check Order Status
                 </Button>
