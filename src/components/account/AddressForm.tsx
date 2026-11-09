@@ -4,19 +4,25 @@ import * as Yup from 'yup'
 import { shippingApi, toApiError } from '@/api'
 import FormField from '@/components/common/FormField'
 import Icon from '@/components/common/Icon'
+import SearchableSelect from '@/components/common/SearchableSelect'
 import { Button } from '@/components/ui/button'
-import { NativeSelect } from '@/components/ui/native-select'
 import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
 import type { Address, AddressBody, ShippingLocation } from '@/types'
 import { isShippableAddress } from '@/utils/address'
 
-type Values = Pick<AddressBody, 'recipientName' | 'recipientPhone' | 'provinceCode' | 'wardCode' | 'addressLine' | 'isDefault'>
+type Values = Pick<
+  AddressBody,
+  'recipientName' | 'recipientPhone' | 'provinceCode' | 'wardCode' | 'addressLine' | 'isDefault'
+>
 
 // Luật giống CreateAddressDto của BE: đủ các trường, SĐT đúng 10 chữ số; Tỉnh → Phường theo GHN 2 cấp
 const schema = Yup.object({
   recipientName: Yup.string().trim().required('Please enter the recipient name').max(150),
-  recipientPhone: Yup.string().trim().required('Please enter a phone number').matches(/^\d{10}$/, 'Phone number must have exactly 10 digits'),
+  recipientPhone: Yup.string()
+    .trim()
+    .required('Please enter a phone number')
+    .matches(/^\d{10}$/, 'Phone number must have exactly 10 digits'),
   provinceCode: Yup.string().required('Please choose a province / city'),
   wardCode: Yup.string().required('Please choose a ward / commune'),
   addressLine: Yup.string().trim().required('Please enter the house number and street'),
@@ -70,18 +76,38 @@ export default function AddressForm({ address, forceDefault, onSubmit, onCancel 
       {({ isSubmitting }) => (
         <Form className="flex flex-col gap-4" noValidate>
           {upgrading && (
-            <p role="note" className="m-0 flex items-start gap-2 rounded border border-amber/40 bg-amber/10 p-3 text-xs text-ink">
+            <p
+              role="note"
+              className="m-0 flex items-start gap-2 rounded border border-amber/40 bg-amber/10 p-3 text-xs text-ink"
+            >
               <Icon name="info" className="text-[18px] text-amber-on-white" />
-              Vietnam now uses province and ward only (no district). Please choose the province and ward of this address again so it can be used for
-              delivery.
+              Vietnam now uses province and ward only (no district). Please choose the province and ward of this address
+              again so it can be used for delivery.
             </p>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField name="recipientName" label="Recipient name" required autoComplete="name" />
-            <FormField name="recipientPhone" label="Phone number" required inputMode="tel" autoComplete="tel" placeholder="0912345678" />
+            <FormField
+              name="recipientPhone"
+              label="Phone number"
+              required
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="0912345678"
+            />
           </div>
-          <LocationFields provinces={provinces.data} provincesError={Boolean(provinces.error)} onRetry={provinces.reload} />
-          <FormField name="addressLine" label="House number, street" required autoComplete="street-address" placeholder="1 Vo Van Ngan" />
+          <LocationFields
+            provinces={provinces.data}
+            provincesError={Boolean(provinces.error)}
+            onRetry={provinces.reload}
+          />
+          <FormField
+            name="addressLine"
+            label="House number, street"
+            required
+            autoComplete="street-address"
+            placeholder="1 Vo Van Ngan"
+          />
           {!forceDefault && !address?.isDefault && (
             <label className="flex cursor-pointer items-center gap-2 text-sm">
               <Field type="checkbox" name="isDefault" className="size-4 accent-[var(--color-action)]" />
@@ -116,9 +142,21 @@ const loadWards = (provinceCode: string) => {
   return promise
 }
 
-function LocationFields({ provinces, provincesError, onRetry }: { provinces?: ShippingLocation[]; provincesError: boolean; onRetry: () => void }) {
+function LocationFields({
+  provinces,
+  provincesError,
+  onRetry,
+}: {
+  provinces?: ShippingLocation[]
+  provincesError: boolean
+  onRetry: () => void
+}) {
   const { values, setFieldValue } = useFormikContext<Values>()
-  const [wards, setWards] = useState<{ province: string; list: ShippingLocation[] | null; error: boolean }>({ province: '', list: null, error: false })
+  const [wards, setWards] = useState<{ province: string; list: ShippingLocation[] | null; error: boolean }>({
+    province: '',
+    list: null,
+    error: false,
+  })
 
   useEffect(() => {
     if (!values.provinceCode) return
@@ -132,7 +170,8 @@ function LocationFields({ provinces, provincesError, onRetry }: { provinces?: Sh
   }, [values.provinceCode])
 
   const wardList = wards.province === values.provinceCode ? wards.list : null
-  const loadingWards = Boolean(values.provinceCode) && !wardList && !(wards.province === values.provinceCode && wards.error)
+  const loadingWards =
+    Boolean(values.provinceCode) && !wardList && !(wards.province === values.provinceCode && wards.error)
 
   if (provincesError) {
     return (
@@ -159,7 +198,15 @@ function LocationFields({ provinces, provincesError, onRetry }: { provinces?: Sh
         name="wardCode"
         label="Ward / Commune"
         options={wardList ?? []}
-        placeholder={!values.provinceCode ? 'Choose a province first' : loadingWards ? 'Loading…' : wards.error ? 'Could not load wards' : 'Choose…'}
+        placeholder={
+          !values.provinceCode
+            ? 'Choose a province first'
+            : loadingWards
+              ? 'Loading…'
+              : wards.error
+                ? 'Could not load wards'
+                : 'Choose…'
+        }
         disabled={!wardList}
       />
     </div>
@@ -175,8 +222,9 @@ interface LocationSelectProps {
   onPicked?: () => void
 }
 
+// Ô chọn có tìm kiếm (TP.HCM có 168 phường): gõ không dấu để lọc
 function LocationSelect({ name, label, options, placeholder, disabled, onPicked }: LocationSelectProps) {
-  const [field, meta] = useField<string>(name)
+  const [field, meta, helpers] = useField<string>(name)
   const id = `field-${name}`
   const invalid = Boolean(meta.touched && meta.error)
   return (
@@ -185,24 +233,28 @@ function LocationSelect({ name, label, options, placeholder, disabled, onPicked 
         {label}
         <span className="text-danger"> *</span>
       </label>
-      <NativeSelect
+      <SearchableSelect
         id={id}
-        {...field}
+        options={options}
+        value={field.value}
+        placeholder={placeholder}
         disabled={disabled}
-        aria-invalid={invalid}
-        onChange={(event) => {
-          field.onChange(event)
+        invalid={invalid}
+        emptyText={
+          name === 'wardCode'
+            ? 'No ward matches. Wards were merged in 2025, try the new ward name.'
+            : 'No province matches'
+        }
+        onChange={(code) => {
+          if (code === field.value) return
+          void helpers.setValue(code)
           onPicked?.()
         }}
-      >
-        <option value="">{placeholder}</option>
-        {options.map((option) => (
-          <option key={option.code} value={option.code}>
-            {option.name}
-          </option>
-        ))}
-      </NativeSelect>
-      <ErrorMessage name={name}>{(message) => <p className="m-0 text-xs font-medium text-danger">{message}</p>}</ErrorMessage>
+        onBlur={() => void helpers.setTouched(true)}
+      />
+      <ErrorMessage name={name}>
+        {(message) => <p className="m-0 text-xs font-medium text-danger">{message}</p>}
+      </ErrorMessage>
     </div>
   )
 }

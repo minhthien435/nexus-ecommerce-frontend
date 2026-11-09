@@ -275,7 +275,8 @@ export async function listRefunds({ page = 1, limit = 20, status }: OrderRefundQ
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((r) => {
       const order = orders.find((o) => o.id === r.orderId)
-      return { ...r, orderNumber: order?.orderNumber ?? null, buyerName: order?.buyer?.fullName ?? null }
+      const source: 'DISPUTE' | 'CANCELLATION' = order?.status === 'REFUND_REQUESTED' ? 'DISPUTE' : 'CANCELLATION'
+      return { ...r, orderNumber: order?.orderNumber ?? null, buyerName: order?.buyer?.fullName ?? null, source, disputeId: null }
     })
   return structuredClone(paginate(list, { page, limit }))
 }

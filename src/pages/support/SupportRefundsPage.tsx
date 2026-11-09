@@ -40,7 +40,10 @@ export default function SupportRefundsPage() {
   const [rejecting, setRejecting] = useState<OrderRefund | null>(null)
   const status = (params.get('status') as OrderRefundStatus) || null
   const page = Number(params.get('page')) || 1
-  const result = useAsync(() => supportApi.listRefunds({ status: status ?? undefined, page, limit: LIMIT }), [status, page])
+  const result = useAsync(
+    () => supportApi.listRefunds({ status: status ?? undefined, page, limit: LIMIT }),
+    [status, page],
+  )
 
   const setQuery = (next: { status?: OrderRefundStatus | null; page?: number }) => {
     const search = new URLSearchParams()
@@ -54,7 +57,9 @@ export default function SupportRefundsPage() {
   const apply = (updated: OrderRefund) =>
     result.setData((current) => {
       if (!current) return current
-      if (!status || updated.status === status) return { ...current, items: current.items.map((r) => (r.id === updated.id ? updated : r)) }
+      // Bản ghi BE trả sau thao tác không có orderNumber / buyerName / source: giữ lại từ dòng cũ
+      if (!status || updated.status === status)
+        return { ...current, items: current.items.map((r) => (r.id === updated.id ? { ...r, ...updated } : r)) }
       const totalItems = Math.max(0, current.meta.totalItems - 1)
       return { items: current.items.filter((r) => r.id !== updated.id), meta: { ...current.meta, totalItems } }
     })
@@ -72,11 +77,28 @@ export default function SupportRefundsPage() {
     }
   }
 
-  const start = (refund: OrderRefund) => run(refund, () => supportApi.processRefund(refund.id), 'Refund in progress', 'Could not start the refund').catch(() => {})
+  const start = (refund: OrderRefund) =>
+    run(refund, () => supportApi.processRefund(refund.id), 'Refund in progress', 'Could not start the refund').catch(
+      () => {},
+    )
   const confirm = (body: ConfirmRefundBody) =>
-    transferring ? run(transferring, () => supportApi.confirmRefund(transferring.id, body), 'Refund completed', 'Could not complete the refund') : Promise.resolve()
+    transferring
+      ? run(
+          transferring,
+          () => supportApi.confirmRefund(transferring.id, body),
+          'Refund completed',
+          'Could not complete the refund',
+        )
+      : Promise.resolve()
   const reject = (reason: string) =>
-    rejecting ? run(rejecting, () => supportApi.rejectRefund(rejecting.id, { reason }), 'Refund rejected', 'Could not reject the refund') : Promise.resolve()
+    rejecting
+      ? run(
+          rejecting,
+          () => supportApi.rejectRefund(rejecting.id, { reason }),
+          'Refund rejected',
+          'Could not reject the refund',
+        )
+      : Promise.resolve()
 
   // BE trả kèm mã đơn (977e509): mở thẳng trang theo mã đơn, id truyền qua state. Thiếu mã đơn thì lấy chi tiết đơn trước
   const openOrder = async (refund: OrderRefund) => {
@@ -99,7 +121,10 @@ export default function SupportRefundsPage() {
       <header>
         <p className="m-0 text-xs text-muted">Support desk</p>
         <h1 className="m-0 text-2xl font-semibold">Refunds</h1>
-        <p className="m-0 mt-0.5 text-sm text-muted">Refund requests are created when a paid order is cancelled. Transfer the money, then record the bank reference.</p>
+        <p className="m-0 mt-0.5 text-sm text-muted">
+          Refund requests are created when a paid order is cancelled. Transfer the money, then record the bank
+          reference.
+        </p>
       </header>
 
       <nav aria-label="Refund status" className="flex gap-1 overflow-x-auto border-b border-line">
@@ -138,22 +163,38 @@ export default function SupportRefundsPage() {
         />
       ) : (
         <>
-          <ul className={cn('m-0 flex list-none flex-col gap-3 p-0 transition-opacity', result.loading && 'opacity-60')}>
+          <ul
+            className={cn('m-0 flex list-none flex-col gap-3 p-0 transition-opacity', result.loading && 'opacity-60')}
+          >
             {items.map((refund) => {
               const info = REFUND_STATUS[refund.status]
               const open = refund.status === 'REQUESTED' || refund.status === 'PROCESSING'
               const busy = busyId === refund.id
               return (
-                <li key={refund.id} className="flex flex-col gap-3 rounded border border-line bg-surface p-4 md:flex-row md:items-center md:justify-between">
+                <li
+                  key={refund.id}
+                  className="flex flex-col gap-3 rounded border border-line bg-surface p-4 md:flex-row md:items-center md:justify-between"
+                >
                   <div className="flex min-w-0 flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-sm font-semibold text-ink">{refund.refundCode}</span>
-                      <span className={cn('rounded-full border px-2 py-0.5 text-xs font-semibold', info.pill)}>{info.label}</span>
-                      <span className="text-base font-semibold tabular-nums">{formatMoney(refund.amount, refund.currency)}</span>
+                      <span className={cn('rounded-full border px-2 py-0.5 text-xs font-semibold', info.pill)}>
+                        {info.label}
+                      </span>
+                      <span className="text-base font-semibold tabular-nums">
+                        {formatMoney(refund.amount, refund.currency)}
+                      </span>
+                      {refund.source && (
+                        <span className="rounded border border-line bg-canvas px-1.5 py-0.5 text-[11px] font-semibold text-muted">
+                          {refund.source === 'DISPUTE' ? 'From dispute' : 'From cancellation'}
+                        </span>
+                      )}
                     </div>
                     {(refund.orderNumber || refund.buyerName) && (
                       <p className="m-0 text-xs text-muted">
-                        {refund.orderNumber && <span className="font-mono font-semibold text-ink">{refund.orderNumber}</span>}
+                        {refund.orderNumber && (
+                          <span className="font-mono font-semibold text-ink">{refund.orderNumber}</span>
+                        )}
                         {refund.orderNumber && refund.buyerName && ' · '}
                         {refund.buyerName}
                       </p>
@@ -169,7 +210,9 @@ export default function SupportRefundsPage() {
                         {refund.notes && <span className="text-muted"> · {refund.notes}</span>}
                       </p>
                     )}
-                    {refund.status === 'REJECTED' && refund.notes && <p className="m-0 text-xs text-danger">Rejected: {refund.notes}</p>}
+                    {refund.status === 'REJECTED' && refund.notes && (
+                      <p className="m-0 text-xs text-danger">Rejected: {refund.notes}</p>
+                    )}
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-2">
                     <Button variant="ghost" size="sm" onClick={() => openOrder(refund)} disabled={busy}>
@@ -177,15 +220,27 @@ export default function SupportRefundsPage() {
                     </Button>
                     {refund.status === 'REQUESTED' && (
                       <Button variant="secondary" size="sm" onClick={() => start(refund)} disabled={busy}>
-                        <Icon name={busy ? 'progress_activity' : 'play_arrow'} className={cn('text-[18px]', busy && 'animate-spin')} />
+                        <Icon
+                          name={busy ? 'progress_activity' : 'play_arrow'}
+                          className={cn('text-[18px]', busy && 'animate-spin')}
+                        />
                         Start
                       </Button>
                     )}
                     {open && (
                       <>
-                        <Button variant="secondary" size="sm" onClick={() => setRejecting(refund)} disabled={busy} className="text-danger hover:not-disabled:border-danger hover:not-disabled:text-danger">
-                          Reject
-                        </Button>
+                        {/* Khiếu nại đã chấp thuận hoàn tiền: không reject được nữa, chỉ còn chuyển khoản */}
+                        {refund.source !== 'DISPUTE' && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setRejecting(refund)}
+                            disabled={busy}
+                            className="text-danger hover:not-disabled:border-danger hover:not-disabled:text-danger"
+                          >
+                            Reject
+                          </Button>
+                        )}
                         <Button size="sm" onClick={() => setTransferring(refund)} disabled={busy}>
                           <Icon name="check_circle" className="text-[18px]" />
                           Mark as transferred
@@ -201,7 +256,11 @@ export default function SupportRefundsPage() {
         </>
       )}
 
-      <RefundTransferDialog refund={transferring} onOpenChange={(open) => !open && setTransferring(null)} onSubmit={confirm} />
+      <RefundTransferDialog
+        refund={transferring}
+        onOpenChange={(open) => !open && setTransferring(null)}
+        onSubmit={confirm}
+      />
       <ReasonDialog
         open={Boolean(rejecting)}
         onOpenChange={(open) => !open && setRejecting(null)}

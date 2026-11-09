@@ -909,6 +909,9 @@ export interface OrderRefund {
   /** Chỉ có ở danh sách; null khi không tìm thấy đơn */
   orderNumber?: string | null
   buyerName?: string | null
+  /** Chỉ có ở danh sách (BE 86aa09a): DISPUTE = khiếu nại được chấp thuận (không reject được), CANCELLATION = đơn bị huỷ */
+  source?: 'DISPUTE' | 'CANCELLATION'
+  disputeId?: string | null
   paymentId: string
   /** Mã hoàn tiền hiện cho người dùng */
   refundCode: string
