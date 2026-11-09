@@ -79,6 +79,21 @@ function makeOrder(n: number, status: OrderStatus, productIndexes: number[], pla
   }
 }
 
+function makeCancelledRefundedOrder(n: number, productIndexes: number[], placedMinutesAgo: number): Order {
+  const o = makeOrder(n, 'REFUNDED', productIndexes, placedMinutesAgo)
+  return {
+    ...o,
+    carrierName: null,
+    trackingCode: null,
+    history: [
+      { status: 'PENDING_PAYMENT', previousStatus: null, reason: null, changedAt: minutesAgo(placedMinutesAgo) },
+      { status: 'PAID', previousStatus: 'PENDING_PAYMENT', reason: 'Payment confirmed', changedAt: minutesAgo(placedMinutesAgo - 10) },
+      { status: 'CANCELLED', previousStatus: 'PAID', reason: 'Shop out of stock, buyer agreed to cancel', changedAt: minutesAgo(placedMinutesAgo - 60) },
+      { status: 'REFUNDED', previousStatus: 'CANCELLED', reason: 'Refund transferred to buyer', changedAt: minutesAgo(placedMinutesAgo - 120) },
+    ],
+  }
+}
+
 let orders: Order[] = [
   makeOrder(1, 'PENDING_PAYMENT', [0, 1], 3, 1),
   makeOrder(2, 'SHIPPED', [2], 60 * 30),
@@ -89,6 +104,7 @@ let orders: Order[] = [
   makeOrder(7, 'DELIVERED', [9, 10], 60 * 24 * 12),
   makeOrder(8, 'REFUND_REQUESTED', [1], 60 * 24 * 3),
   makeOrder(9, 'REFUNDED', [3], 60 * 24 * 5),
+  makeCancelledRefundedOrder(10, [4], 60 * 24 * 4),
 ]
 
 const notFound = () => new ApiError({ statusCode: 404, errorCode: 'NOT_FOUND', message: 'We could not find this order.' })

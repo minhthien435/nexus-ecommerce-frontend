@@ -12,7 +12,6 @@ import type {
   ResolveDisputeBody,
   ResolveDisputeResult,
 } from '@/types'
-import { isApiError } from './client/errors'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
@@ -31,18 +30,10 @@ export async function createDispute(orderId: string, body: CreateDisputeBody): P
   return data
 }
 
-// GET /commerce/orders/:id/dispute (id hoặc mã đơn của chính người mua, BE 86aa09a)
-// Chưa khiếu nại thì BE trả 404 DISPUTE_NOT_FOUND → trả về null
+// GET /commerce/orders/:id/dispute (id hoặc mã đơn của chính người mua, BE 49905ea trả 200 + null khi chưa có khiếu nại)
 export async function getOrderDispute(orderId: string): Promise<BuyerOrderDispute | null> {
-  try {
-    const { data } = await http.get<BuyerOrderDispute>(ENDPOINTS.disputes.getByOrder(orderId))
-    return data
-  } catch (err) {
-    if (isApiError(err) && err.errorCode === 'DISPUTE_NOT_FOUND') {
-      return null
-    }
-    throw err
-  }
+  const { data } = await http.get<BuyerOrderDispute | null>(ENDPOINTS.disputes.getByOrder(orderId))
+  return data ?? null
 }
 
 // GET /commerce/support/disputes?q&status&reasonCategory&buyerEmail&fromDate&toDate&page&limit: mới nhất trước

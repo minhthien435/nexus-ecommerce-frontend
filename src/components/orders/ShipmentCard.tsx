@@ -27,10 +27,12 @@ const FIVE_STEP_FLOW: ShipmentStep[] = [
   { status: 'DELIVERED', title: 'Delivered' },
 ]
 
-const CANCELLED_STATUSES: OrderStatus[] = ['CANCELLED', 'PAYMENT_FAILED']
+const CANCELLED_STATUSES: OrderStatus[] = ['CANCELLED', 'REFUND_REQUESTED', 'REFUNDED', 'PAYMENT_FAILED']
 
 const CANCELLED_LABELS: Partial<Record<OrderStatus, string>> = {
   CANCELLED: 'Order cancelled',
+  REFUND_REQUESTED: 'Order cancelled · Refund requested',
+  REFUNDED: 'Order cancelled · Refunded',
   PAYMENT_FAILED: 'Payment failed',
 }
 
@@ -101,21 +103,23 @@ export default function ShipmentCard({
   const effectiveStatus: OrderStatus | undefined =
     status === 'COMPLETED' ? 'DELIVERED' : status ?? (trackingCode || carrierName ? 'SHIPPED' : undefined)
 
-  const isRefundFlow = effectiveStatus === 'REFUND_REQUESTED' || effectiveStatus === 'REFUNDED'
+  // Chỉ thêm bước hoàn tiền khi lịch sử đơn có DELIVERED (khiếu nại được chấp thuận sau giao)
+  const returnedAfterDelivery =
+    (effectiveStatus === 'REFUND_REQUESTED' || effectiveStatus === 'REFUNDED') &&
+    history.some((h) => entryStatus(h) === 'DELIVERED')
 
   // Đơn COD không có bước "Paid"
   const baseFlow = paymentMethod === 'COD' ? FIVE_STEP_FLOW.filter((s) => s.status !== 'PAID') : FIVE_STEP_FLOW
 
-  // Khi đơn ở REFUND_REQUESTED hoặc REFUNDED: thêm bước sau Delivered
-  const refundStep: ShipmentStep | null =
-    effectiveStatus === 'REFUND_REQUESTED'
+  // Khi đơn ở REFUND_REQUESTED hoặc REFUNDED VÀ đã từng giao hàng: thêm bước sau Delivered
+  const refundStep: ShipmentStep | null = returnedAfterDelivery
+    ? effectiveStatus === 'REFUND_REQUESTED'
       ? { status: 'REFUND_REQUESTED', title: 'Return approved · Refund in progress' }
-      : effectiveStatus === 'REFUNDED'
-        ? { status: 'REFUNDED', title: 'Refunded' }
-        : null
+      : { status: 'REFUNDED', title: 'Refunded' }
+    : null
 
   const flow: ShipmentStep[] = refundStep ? [...baseFlow, refundStep] : baseFlow
-  const isCancelled = Boolean(effectiveStatus && CANCELLED_STATUSES.includes(effectiveStatus) && !isRefundFlow)
+  const isCancelled = Boolean(effectiveStatus && CANCELLED_STATUSES.includes(effectiveStatus) && !returnedAfterDelivery)
   const currentIndex = effectiveStatus ? flow.findIndex((s) => s.status === effectiveStatus) : -1
 
   const cancelEntry = history.findLast((h) => {

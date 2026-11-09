@@ -675,8 +675,13 @@ function StatusTimeline({ order }: { order: Order }) {
         )
       : ORDER_FLOW
 
-  const isRefundRequested = order.status === 'REFUND_REQUESTED'
-  const isRefunded = order.status === 'REFUNDED'
+  // Chỉ thêm bước hoàn tiền khi lịch sử đơn có DELIVERED (khiếu nại được chấp thuận sau giao)
+  const returnedAfterDelivery =
+    (order.status === 'REFUND_REQUESTED' || order.status === 'REFUNDED') &&
+    order.history.some((h) => h.status === 'DELIVERED')
+
+  const isRefundRequested = order.status === 'REFUND_REQUESTED' && returnedAfterDelivery
+  const isRefunded = order.status === 'REFUNDED' && returnedAfterDelivery
 
   const refundStep = isRefundRequested
     ? {
@@ -703,11 +708,28 @@ function StatusTimeline({ order }: { order: Order }) {
         ? order.updatedAt
         : undefined)
 
-  const cancelled = order.status === 'CANCELLED'
-  const cancelEntry = order.history.find((h) => h.status === 'CANCELLED')
+  const isCancelledOrder =
+    order.status === 'CANCELLED' ||
+    order.status === 'PAYMENT_FAILED' ||
+    ((order.status === 'REFUND_REQUESTED' || order.status === 'REFUNDED') && !returnedAfterDelivery)
+
+  const cancelTitle =
+    order.status === 'REFUNDED'
+      ? 'Order cancelled · Refunded'
+      : order.status === 'REFUND_REQUESTED'
+        ? 'Order cancelled · Refund requested'
+        : order.status === 'PAYMENT_FAILED'
+          ? 'Payment failed'
+          : 'Cancelled'
+
+  const cancelEntry = order.history.findLast(
+    (h) => h.status === 'CANCELLED' || h.status === 'REFUNDED' || h.status === 'REFUND_REQUESTED' || h.status === 'PAYMENT_FAILED',
+  )
+  const cancelTime = cancelEntry?.changedAt ?? order.updatedAt
+
   const currentIndex = flow.findIndex((s) => s.status === order.status)
-  // Đơn huỷ: chỉ các bước đã thật sự qua (có trong lịch sử), ít nhất là "Order placed"
-  const steps = cancelled ? flow.filter((s, i) => i === 0 || timeOf(s.status)) : flow
+  // Đơn huỷ / hoàn tiền trước giao: chỉ các bước đã thật sự qua (có trong lịch sử), ít nhất là "Order placed"
+  const steps = isCancelledOrder ? flow.filter((s, i) => i === 0 || timeOf(s.status)) : flow
 
   return (
     <section aria-labelledby="timeline-title" className={cn(CARD, 'p-4 sm:p-6')}>
@@ -718,7 +740,7 @@ function StatusTimeline({ order }: { order: Order }) {
       <ol className="m-0 mt-4 list-none p-0">
         {steps.map((step, i) => {
           let state: StepState
-          if (cancelled) {
+          if (isCancelledOrder) {
             state = 'done'
           } else if (order.status === 'COMPLETED' || isRefunded) {
             state = 'done'
@@ -728,13 +750,13 @@ function StatusTimeline({ order }: { order: Order }) {
             state = i < currentIndex ? 'done' : i === currentIndex ? 'current' : 'upcoming'
           }
           const time = timeOf(step.status)
-          const isLast = i === steps.length - 1 && !cancelled
+          const isLast = i === steps.length - 1 && !isCancelledOrder
           return (
             <TimelineStep key={step.status} state={state} title={step.title} time={time} hint={state === 'upcoming' ? undefined : step.hint} isLast={isLast} />
           )
         })}
-        {cancelled && (
-          <TimelineStep state="cancelled" title="Cancelled" time={cancelEntry?.changedAt} isLast />
+        {isCancelledOrder && (
+          <TimelineStep state="cancelled" title={cancelTitle} time={cancelTime} isLast />
         )}
       </ol>
     </section>
