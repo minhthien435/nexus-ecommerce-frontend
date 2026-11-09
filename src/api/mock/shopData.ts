@@ -42,6 +42,8 @@ let shops: ShopRecord[] = sellerIds.map((sellerId, i) => {
     identityNumber: `0792030${String(10000 + i)}`,
     warehouseAddress: 'Lê Lợi, Bến Nghé, Quận 1, TP. Hồ Chí Minh',
     status: 'ACTIVE',
+    statusReason: null,
+    statusChangedAt: null,
     reputationScore: score,
     trustLevel: shopTrustLevelOf(score),
     ratingAvg: 4.2 + (i % 8) / 10,
@@ -74,10 +76,9 @@ export const productsOfShop = (shop: ShopRecord) => products.filter((p) => p.sel
 
 /** Trang shop công khai: đúng ShopProfile */
 export function toPublic(shop: ShopRecord): ShopProfile {
-  const { id, sellerId, name, slug, headline, description, logoUrl, bannerUrl, ratingAvg, reviewCount, followerCount, reputationScore, warehouseAddress, trustLevel, totalProducts, activeAuctionsCount, createdAt } = shop
+  const { id, name, slug, headline, description, logoUrl, bannerUrl, ratingAvg, reviewCount, followerCount, reputationScore, warehouseAddress, trustLevel, totalProducts, activeAuctionsCount, createdAt } = shop
   return {
     id,
-    sellerId,
     name,
     slug,
     headline,
@@ -98,6 +99,6 @@ export function toPublic(shop: ShopRecord): ShopProfile {
 
 /** Shop của tôi: đúng SellerShopView của BE (seller-shop.service.ts toView) */
 export function toMine(shop: ShopRecord): MyShop {
-  const { id, sellerId, name, slug, headline, description, logoUrl, bannerUrl, phone, email, warehouseAddress, status, ratingAvg, reviewCount, followerCount, reputationScore, createdAt, updatedAt } = shop
-  return { id, sellerId, name, slug, headline, description, logoUrl, bannerUrl, phone, email, warehouseAddress, status, ratingAvg, reviewCount, followerCount, reputationScore, createdAt, updatedAt }
+  const { id, sellerId, name, slug, headline, description, logoUrl, bannerUrl, phone, email, warehouseAddress, status, statusReason, statusChangedAt, ratingAvg, reviewCount, followerCount, reputationScore, createdAt, updatedAt } = shop
+  return { id, sellerId, name, slug, headline, description, logoUrl, bannerUrl, phone, email, warehouseAddress, status, statusReason, statusChangedAt, ratingAvg, reviewCount, followerCount, reputationScore, createdAt, updatedAt }
 }

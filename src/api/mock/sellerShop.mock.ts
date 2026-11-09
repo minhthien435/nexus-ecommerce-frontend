@@ -48,6 +48,8 @@ export async function registerShop(body: RegisterShopBody): Promise<RegisteredSh
     description: body.description?.trim() || null,
     logoUrl: body.logoUrl || null,
     bannerUrl: body.bannerUrl || null,
+    statusReason: null,
+    statusChangedAt: null,
     phone: body.phone,
     email: body.email || null,
     identityNumber: body.identityNumber,

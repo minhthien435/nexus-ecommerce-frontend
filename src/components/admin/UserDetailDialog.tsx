@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import type { AdminUser, Role } from '@/types'
 import UserStatusBadge from './UserStatusBadge'
 
-const ROLES: Role[] = ['BUYER', 'SELLER', 'SUPPORT_STAFF', 'ADMIN']
+const ROLES: Role[] = ['BUYER', 'SELLER', 'STAFF', 'ADMIN']
 
 type Action = 'lock' | 'unlock' | 'delete'
 

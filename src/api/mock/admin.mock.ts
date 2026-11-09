@@ -25,7 +25,7 @@ import { mockDelay, resource, type UserRecord } from './store'
 const users = resource('users')
 const categories = resource('categories')
 
-const ROLE_CODES: Role[] = ['BUYER', 'SELLER', 'SUPPORT_STAFF', 'ADMIN']
+const ROLE_CODES: Role[] = ['BUYER', 'SELLER', 'STAFF', 'ADMIN']
 
 const fail = (statusCode: number, errorCode: string, message: string) => new ApiError({ statusCode, errorCode, message })
 
@@ -439,10 +439,14 @@ export async function updateShopStatus(id: string, body: UpdateShopStatusBody): 
     })
   }
   if (shop.status === body.status) throw fail(409, 'CONFLICT', 'Shop already has this status')
+  // Giống BE e3d1496: lưu lý do + giờ đổi (seller thấy ở Shop profile, BE còn gửi email)
+  const at = new Date().toISOString()
   const saved = saveShop({
     ...shop,
     status: body.status,
-    updatedAt: new Date().toISOString(),
+    statusReason: reason,
+    statusChangedAt: at,
+    updatedAt: at,
   })
   return toAdminShopDetail(saved)
 }

@@ -17,7 +17,7 @@ import type { AdminUser, AdminUserQuery, AdminUserSort, Role, UserStatus } from 
 
 const LIMIT = 20
 const STATUSES: UserStatus[] = ['ACTIVE', 'LOCKED', 'SUSPENDED']
-const ROLES: Role[] = ['BUYER', 'SELLER', 'SUPPORT_STAFF', 'ADMIN']
+const ROLES: Role[] = ['BUYER', 'SELLER', 'STAFF', 'ADMIN']
 const SORTS: { value: string; label: string }[] = [
   { value: 'fullName:ASC', label: 'Name A–Z' },
   { value: 'fullName:DESC', label: 'Name Z–A' },

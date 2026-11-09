@@ -29,24 +29,24 @@ import { useCart } from '@/hooks/useCart'
 import { useShippingAddressText } from '@/hooks/useShippingAddressText'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
-import type { DisputeReason, Order, OrderDispute, OrderStatusChange } from '@/types'
+import type { CreatedDispute, DisputeReason, Order, OrderStatusChange } from '@/types'
 import { formatMoney } from '@/utils/format'
 import { shipmentOf } from '@/utils/shipment'
 
 const MAX_EVIDENCE_IMAGES = 5
 const DISPUTE_STORAGE_PREFIX = 'nexus:order-dispute:'
 
-function readSavedDispute(orderId: string): OrderDispute | null {
+function readSavedDispute(orderId: string): CreatedDispute | null {
   if (!orderId) return null
   try {
     const raw = sessionStorage.getItem(DISPUTE_STORAGE_PREFIX + orderId)
-    return raw ? (JSON.parse(raw) as OrderDispute) : null
+    return raw ? (JSON.parse(raw) as CreatedDispute) : null
   } catch {
     return null
   }
 }
 
-function writeSavedDispute(orderId: string, dispute: OrderDispute) {
+function writeSavedDispute(orderId: string, dispute: CreatedDispute) {
   try {
     sessionStorage.setItem(DISPUTE_STORAGE_PREFIX + orderId, JSON.stringify(dispute))
   } catch {
@@ -84,7 +84,7 @@ export default function OrderDetailPage() {
   const order = useAsync(() => ordersApi.getOrder(id), [id])
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [disputeOpen, setDisputeOpen] = useState(false)
-  const [submittedDisputes, setSubmittedDisputes] = useState<Record<string, OrderDispute>>({})
+  const [submittedDisputes, setSubmittedDisputes] = useState<Record<string, CreatedDispute>>({})
   const [windowExpiredOrders, setWindowExpiredOrders] = useState<Record<string, boolean>>({})
 
   const cancel = async () => {
@@ -109,7 +109,7 @@ export default function OrderDetailPage() {
   const isExpired = Boolean(data && (windowExpiredOrders[data.id] || !windowState.withinWindow))
   const canDispute = Boolean(data && data.status === 'DELIVERED' && !activeDispute && !isExpired)
 
-  const handleDisputeCreated = (created: OrderDispute) => {
+  const handleDisputeCreated = (created: CreatedDispute) => {
     writeSavedDispute(created.orderId, created)
     setSubmittedDisputes((prev) => ({ ...prev, [created.orderId]: created }))
     setDisputeOpen(false)
@@ -256,7 +256,7 @@ function OrderHeader({
   )
 }
 
-function DisputeStatusCard({ dispute }: { dispute: OrderDispute }) {
+function DisputeStatusCard({ dispute }: { dispute: CreatedDispute }) {
   const badge = DISPUTE_STATUS[dispute.status]
   return (
     <section aria-labelledby="dispute-status-title" className={cn(CARD, 'p-4 sm:p-6')}>
@@ -294,12 +294,6 @@ function DisputeStatusCard({ dispute }: { dispute: OrderDispute }) {
             ))}
           </div>
         )}
-        {dispute.staffDecisionNote && (
-          <div className="mt-2 rounded border border-line bg-canvas p-3 text-xs">
-            <p className="m-0 font-semibold text-ink">Nexus Support Decision Note:</p>
-            <p className="m-0 mt-0.5 text-muted">{dispute.staffDecisionNote}</p>
-          </div>
-        )}
       </div>
     </section>
   )
@@ -315,7 +309,7 @@ function DisputeDialog({
   order: Order
   open: boolean
   onOpenChange: (open: boolean) => void
-  onCreated: (dispute: OrderDispute) => void
+  onCreated: (dispute: CreatedDispute) => void
   onWindowExpired: () => void
 }) {
   const { showToast } = useToast()

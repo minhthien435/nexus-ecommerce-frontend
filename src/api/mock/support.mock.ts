@@ -254,7 +254,14 @@ export async function cancelOrder(id: string, { reason, idempotencyKey }: Suppor
 
 export async function listRefunds({ page = 1, limit = 20, status }: OrderRefundQuery = {}): Promise<Paginated<OrderRefund>> {
   await mockDelay()
-  const list = refunds.filter((r) => !status || r.status === status).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  // Giống BE 977e509: mỗi dòng kèm mã đơn + tên người mua
+  const list = refunds
+    .filter((r) => !status || r.status === status)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map((r) => {
+      const order = orders.find((o) => o.id === r.orderId)
+      return { ...r, orderNumber: order?.orderNumber ?? null, buyerName: order?.buyer?.fullName ?? null }
+    })
   return structuredClone(paginate(list, { page, limit }))
 }
 

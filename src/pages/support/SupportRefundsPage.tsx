@@ -78,8 +78,9 @@ export default function SupportRefundsPage() {
   const reject = (reason: string) =>
     rejecting ? run(rejecting, () => supportApi.rejectRefund(rejecting.id, { reason }), 'Refund rejected', 'Could not reject the refund') : Promise.resolve()
 
-  // Yêu cầu hoàn tiền chỉ có id đơn: lấy chi tiết đơn rồi mở trang theo mã đơn (URL không lộ id)
+  // BE trả kèm mã đơn (977e509): mở thẳng trang theo mã đơn, id truyền qua state. Thiếu mã đơn thì lấy chi tiết đơn trước
   const openOrder = async (refund: OrderRefund) => {
+    if (refund.orderNumber) return navigate(ROUTES.supportOrder(refund.orderNumber), { state: { id: refund.orderId } })
     setBusyId(refund.id)
     try {
       const order = await supportApi.getOrder(refund.orderId)
@@ -150,6 +151,13 @@ export default function SupportRefundsPage() {
                       <span className={cn('rounded-full border px-2 py-0.5 text-xs font-semibold', info.pill)}>{info.label}</span>
                       <span className="text-base font-semibold tabular-nums">{formatMoney(refund.amount, refund.currency)}</span>
                     </div>
+                    {(refund.orderNumber || refund.buyerName) && (
+                      <p className="m-0 text-xs text-muted">
+                        {refund.orderNumber && <span className="font-mono font-semibold text-ink">{refund.orderNumber}</span>}
+                        {refund.orderNumber && refund.buyerName && ' · '}
+                        {refund.buyerName}
+                      </p>
+                    )}
                     <p className="m-0 text-sm break-words text-ink">{refund.reason}</p>
                     <p className="m-0 text-xs text-muted">
                       Requested {formatOrderDate(refund.createdAt)} · Paid via {refund.paymentCarrier}

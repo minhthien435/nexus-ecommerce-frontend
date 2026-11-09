@@ -39,7 +39,7 @@ type RawDetail = Omit<SupportOrderDetail, 'total' | 'payment' | 'subtotal' | 'di
 
 type RawRefund = Omit<OrderRefund, 'amount'> & { amount: Money }
 
-/** Danh sách đơn: meta { page, limit, totalItems, totalPages } */
+/** Danh sách đơn / hoàn tiền: meta { page, limit, totalItems, totalPages } */
 interface RawOrderMeta {
   page: number
   limit: number
@@ -47,13 +47,6 @@ interface RawOrderMeta {
   totalPages: number
 }
 
-/** Danh sách hoàn tiền: meta { currentPage, itemsPerPage, totalItems, totalPages } (OrderRefundService.list) */
-interface RawRefundMeta {
-  currentPage: number
-  itemsPerPage: number
-  totalItems: number
-  totalPages: number
-}
 
 const toMeta = (page: number, limit: number, totalItems: number, totalPages: number): PaginationMeta => {
   const pages = Math.max(1, totalPages)
@@ -105,14 +98,11 @@ export async function cancelOrder(id: string, body: SupportCancelBody): Promise<
   return data
 }
 
-// GET /commerce/support/refunds?status&page&limit: mới nhất trước
+// GET /commerce/support/refunds?status&page&limit: mới nhất trước, mỗi dòng kèm orderNumber + buyerName (BE 977e509)
 export async function listRefunds({ page = 1, limit = 20, status }: OrderRefundQuery = {}): Promise<Paginated<OrderRefund>> {
   const envelope: ApiEnvelope<RawRefund[]> = await http.get(ENDPOINTS.support.refunds, { params: { page, limit, status } })
-  const meta = envelope.meta as unknown as RawRefundMeta
-  return {
-    items: envelope.data.map(toRefund),
-    meta: toMeta(meta.currentPage, meta.itemsPerPage, meta.totalItems, meta.totalPages),
-  }
+  const meta = envelope.meta as unknown as RawOrderMeta
+  return { items: envelope.data.map(toRefund), meta: toMeta(meta.page, meta.limit, meta.totalItems, meta.totalPages) }
 }
 
 // POST /commerce/support/refunds/:id/process: REQUESTED → PROCESSING. Sai bước → 409 REFUND_TRANSITION_NOT_ALLOWED

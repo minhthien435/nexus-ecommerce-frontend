@@ -13,7 +13,7 @@ export const REFUND_STATUS: Record<OrderRefundStatus, { label: string; pill: str
 }
 
 export const DISPUTE_STATUS: Record<DisputeStatus, { label: string; pill: string }> = {
-  PENDING: { label: 'Waiting for review', pill: 'border-amber/40 bg-amber/10 text-amber-on-white' },
+  PENDING_STAFF_REVIEW: { label: 'Waiting for review', pill: 'border-amber/40 bg-amber/10 text-amber-on-white' },
   ACCEPTED_REFUND: { label: 'Refund approved', pill: 'border-success/30 bg-success/10 text-success' },
   REJECTED_PAY_SELLER: { label: 'Rejected, paid to seller', pill: 'border-line bg-canvas text-muted' },
 }

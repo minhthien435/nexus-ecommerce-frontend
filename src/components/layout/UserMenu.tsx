@@ -61,7 +61,7 @@ export default function UserMenu({ fullName, email, avatarUrl, roles, onLogout }
           </Link>
         </DropdownMenuItem>
 
-        {/* Lối vào khu nhân viên (FE-301): Seller Hub cho SELLER, Support desk cho SUPPORT_STAFF, ADMIN thấy cả 3.
+        {/* Lối vào khu nhân viên (FE-301): Seller Hub cho SELLER, Support desk cho STAFF, ADMIN thấy cả 3.
             Người mua chưa bán hàng thì mời mở shop (tài khoản nhân viên không mở shop) */}
         {(areas.length > 0 || showSell) && <DropdownMenuSeparator />}
         {areas.map((area) => (

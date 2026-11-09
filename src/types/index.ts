@@ -4,8 +4,8 @@
 // ---- Giá trị liệt kê (business-rules-nexus.docx) ----
 
 /** BR-01.4: vai trò */
-// Mã role đúng như bảng identity.roles của BE (nhân viên hỗ trợ là SUPPORT_STAFF)
-export type Role = 'BUYER' | 'SELLER' | 'SUPPORT_STAFF' | 'ADMIN'
+// Mã role đúng như bảng identity.roles của BE. Nhân viên hỗ trợ là STAFF (BE bỏ SUPPORT_STAFF từ migration MigrateSupportStaffRole)
+export type Role = 'BUYER' | 'SELLER' | 'STAFF' | 'ADMIN'
 /** BR-02.1: cấp uy tín theo điểm */
 export type TrustLevelKey = 'VIP' | 'TRUSTED' | 'STANDARD' | 'RESTRICTED' | 'UNTRUSTED'
 /** BR-03.1: trạng thái sản phẩm */
@@ -849,10 +849,13 @@ export interface SupportCancelResult {
 /** REQUESTED → PROCESSING → COMPLETED (đã chuyển khoản, đơn thành REFUNDED); REQUESTED / PROCESSING → REJECTED */
 export type OrderRefundStatus = 'REQUESTED' | 'PROCESSING' | 'COMPLETED' | 'REJECTED'
 
-/** 1 yêu cầu hoàn tiền: GET /commerce/support/refunds trả nguyên bản ghi commerce.order_refunds */
+/** 1 yêu cầu hoàn tiền: bản ghi commerce.order_refunds; danh sách GET /commerce/support/refunds kèm mã đơn + tên người mua */
 export interface OrderRefund {
   id: string
   orderId: string
+  /** Chỉ có ở danh sách; null khi không tìm thấy đơn */
+  orderNumber?: string | null
+  buyerName?: string | null
   paymentId: string
   /** Mã hoàn tiền hiện cho người dùng */
   refundCode: string
@@ -920,15 +923,15 @@ export interface ShippingFeeQuote {
   expectedDeliveryTime: string | null
 }
 
-// ---- Khiếu nại trong 72 giờ sau khi giao (Duy, BE CHƯA CÓ: theo kế hoạch demo 09/11 BE-11 / BE-12, chờ BE chốt) ----
+// ---- Khiếu nại trong 72 giờ sau khi giao (Duy, BE e4614db: OrderDisputeService) ----
 
 export type DisputeReason = 'DAMAGED' | 'WRONG_ITEM' | 'COUNTERFEIT' | 'MISSING_PARTS' | 'NOT_AS_DESCRIBED' | 'OTHER'
-/** PENDING: chờ Support. ACCEPTED_REFUND: hoàn tiền người mua. REJECTED_PAY_SELLER: bác bỏ, trả tiền cho shop */
-export type DisputeStatus = 'PENDING' | 'ACCEPTED_REFUND' | 'REJECTED_PAY_SELLER'
-export type DisputeDecision = Exclude<DisputeStatus, 'PENDING'>
+/** PENDING_STAFF_REVIEW: chờ Support. ACCEPTED_REFUND: hoàn tiền người mua. REJECTED_PAY_SELLER: bác bỏ, trả tiền cho shop */
+export type DisputeStatus = 'PENDING_STAFF_REVIEW' | 'ACCEPTED_REFUND' | 'REJECTED_PAY_SELLER'
+export type DisputeDecision = Exclude<DisputeStatus, 'PENDING_STAFF_REVIEW'>
 
-/** commerce.order_disputes (kế hoạch BE-11) + orderNumber để Support tìm đơn (đề xuất, chờ Duy) */
-export interface OrderDispute {
+/** POST /commerce/orders/:id/disputes trả về (CreatedDisputeResponse). Mỗi đơn chỉ 1 lần */
+export interface CreatedDispute {
   id: string
   orderId: string
   orderNumber: string
@@ -938,25 +941,59 @@ export interface OrderDispute {
   evidenceDescription: string
   evidenceImages: string[]
   status: DisputeStatus
-  staffDecisionNote: string | null
   createdAt: string
+  updatedAt: string
 }
 
-/** POST /commerce/orders/:id/disputes: chỉ đơn DELIVERED của chính người mua, trong 72 giờ */
+/** 1 dòng ở GET /commerce/support/disputes (SupportDisputeItem). buyer / sellerShop / order null khi đã bị xoá */
+export interface OrderDispute extends Omit<CreatedDispute, 'orderNumber'> {
+  orderNumber: string | null
+  buyer: SupportOrderBuyer | null
+  sellerShop: SupportOrderShop | null
+  order: { status: OrderStatus; total: number; currency: string } | null
+  staffDecisionNote: string | null
+  resolvedBy: string | null
+  resolvedAt: string | null
+}
+
+/**
+ * POST /commerce/orders/:id/disputes (CreateOrderDisputeDto): chỉ đơn DELIVERED của chính người mua, trong 72 giờ.
+ * Mô tả 5–2000 ký tự, tối đa 5 link ảnh https. Lỗi: 409 DISPUTE_ALREADY_EXISTS / DISPUTE_WINDOW_EXPIRED / ORDER_STATUS_INVALID
+ */
 export interface CreateDisputeBody {
   reasonCategory: DisputeReason
   evidenceDescription: string
-  evidenceImages: string[]
+  evidenceImages?: string[]
 }
 
+/** GET /commerce/support/disputes. q tìm theo mã đơn */
 export interface DisputeQuery extends PageParams {
+  q?: string
   status?: DisputeStatus
+  reasonCategory?: DisputeReason
+  buyerEmail?: string
+  /** YYYY-MM-DD hoặc ISO */
+  fromDate?: string
+  toDate?: string
 }
 
-/** PATCH /commerce/support/disputes/:id/resolve */
+/** PATCH /commerce/support/disputes/:id/resolve (ResolveOrderDisputeDto): ghi chú 5–2000 ký tự. Đã xử lý → 409 DISPUTE_ALREADY_RESOLVED */
 export interface ResolveDisputeBody {
   decision: DisputeDecision
-  note: string
+  staffDecisionNote: string
+}
+
+/** Kết quả resolve (ResolveDisputeResponse). Chấp thuận thì BE tạo yêu cầu hoàn tiền (refundId / refundStatus) */
+export interface ResolveDisputeResult {
+  id: string
+  orderId: string
+  orderNumber: string
+  status: DisputeDecision
+  staffDecisionNote: string
+  resolvedBy: string
+  resolvedAt: string
+  refundId?: string
+  refundStatus?: OrderRefundStatus
 }
 
 // ---- Seller Hub: sản phẩm (FE-302, BE /catalog/seller/products của NEX-203) ----
@@ -1082,7 +1119,6 @@ export type ShopStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'CLOSED'
  */
 export interface ShopProfile {
   id: string
-  sellerId: string
   name: string
   slug: string
   headline: string | null
@@ -1166,6 +1202,9 @@ export interface MyShop {
   email: string | null
   warehouseAddress: string
   status: ShopStatus
+  /** Lý do Admin đổi trạng thái gần nhất (đình chỉ / đóng), null nếu chưa từng đổi. BE cũng gửi email cho seller */
+  statusReason: string | null
+  statusChangedAt: string | null
   ratingAvg: number
   reviewCount: number
   followerCount: number

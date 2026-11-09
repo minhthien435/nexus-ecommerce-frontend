@@ -25,14 +25,14 @@ import {
 import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
-import type { DisputeDecision, DisputeReason, DisputeStatus, OrderDispute } from '@/types'
+import type { DisputeDecision, DisputeReason, DisputeStatus, OrderDispute, ResolveDisputeResult } from '@/types'
 import { supportErrorText } from '@/utils/supportErrors'
 
 const LIMIT = 15
 
 const TABS: { status: DisputeStatus | null; label: string }[] = [
   { status: null, label: 'All Cases' },
-  { status: 'PENDING', label: 'Waiting for Review' },
+  { status: 'PENDING_STAFF_REVIEW', label: 'Waiting for Review' },
   { status: 'ACCEPTED_REFUND', label: 'Refund Approved' },
   { status: 'REJECTED_PAY_SELLER', label: 'Rejected (Paid Seller)' },
 ]
@@ -108,7 +108,7 @@ export default function SupportDisputesPage() {
 
   const rawStatus = params.get('status') as DisputeStatus | null
   const status: DisputeStatus | null =
-    rawStatus && ['PENDING', 'ACCEPTED_REFUND', 'REJECTED_PAY_SELLER'].includes(rawStatus)
+    rawStatus && ['PENDING_STAFF_REVIEW', 'ACCEPTED_REFUND', 'REJECTED_PAY_SELLER'].includes(rawStatus)
       ? rawStatus
       : null
 
@@ -147,7 +147,16 @@ export default function SupportDisputesPage() {
    * Cập nhật bản ghi khiếu nại tại chỗ (In-place update sau khi nhận 200 OK)
    * Không gọi lại listDisputes, giữ nguyên mượt mà giao diện.
    */
-  const applyUpdate = (updated: OrderDispute) => {
+  // BE (ResolveDisputeResponse) chỉ trả trạng thái + ghi chú + người / giờ xử lý: ghép vào bản ghi đang có
+  const applyUpdate = (resolved: ResolveDisputeResult) => {
+    const merge = (item: OrderDispute): OrderDispute => ({
+      ...item,
+      status: resolved.status,
+      staffDecisionNote: resolved.staffDecisionNote,
+      resolvedBy: resolved.resolvedBy,
+      resolvedAt: resolved.resolvedAt,
+    })
+    const updated = { id: resolved.id, status: resolved.status }
     result.setData((current) => {
       if (!current) return current
       // Nếu đang lọc tab theo status cụ thể và bản ghi chuyển sang status khác -> loại khỏi tab
@@ -163,13 +172,13 @@ export default function SupportDisputesPage() {
       }
       return {
         ...current,
-        items: current.items.map((item) => (item.id === updated.id ? updated : item)),
+        items: current.items.map((item) => (item.id === updated.id ? merge(item) : item)),
       }
     })
 
     // Đồng bộ cả dispute đang mở xem
     if (inspectingDispute?.id === updated.id) {
-      setInspectingDispute(updated)
+      setInspectingDispute(merge(inspectingDispute))
     }
   }
 
@@ -201,8 +210,8 @@ export default function SupportDisputesPage() {
       setDecisionNoteError('Resolution note must be at least 10 characters long.')
       return
     }
-    if (trimmed.length > 1000) {
-      setDecisionNoteError('Resolution note must not exceed 1000 characters.')
+    if (trimmed.length > 2000) {
+      setDecisionNoteError('Resolution note must not exceed 2000 characters.')
       return
     }
 
@@ -212,7 +221,7 @@ export default function SupportDisputesPage() {
     try {
       const updated = await disputesApi.resolveDispute(inspectingDispute.id, {
         decision: decisionAction,
-        note: trimmed,
+        staffDecisionNote: trimmed,
       })
 
       applyUpdate(updated)
@@ -243,7 +252,7 @@ export default function SupportDisputesPage() {
 
   const items = result.data?.items ?? []
   const meta = result.data?.meta
-  const pendingCount = items.filter((d) => d.status === 'PENDING').length
+  const pendingCount = items.filter((d) => d.status === 'PENDING_STAFF_REVIEW').length
 
   return (
     <div className="flex flex-col gap-6 pb-12">
@@ -289,7 +298,7 @@ export default function SupportDisputesPage() {
                 )}
               >
                 {tab.label}
-                {tab.status === 'PENDING' && pendingCount > 0 && (
+                {tab.status === 'PENDING_STAFF_REVIEW' && pendingCount > 0 && (
                   <span className="ml-1 rounded-full bg-amber-500/15 px-1.5 py-0.2 text-[10px] font-bold text-amber-700 dark:text-amber-300">
                     {pendingCount}
                   </span>
@@ -346,7 +355,7 @@ export default function SupportDisputesPage() {
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         {/* Mã đơn hàng */}
                         <Link
-                          to={ROUTES.supportOrder(dispute.orderNumber)}
+                          to={dispute.orderNumber ? ROUTES.supportOrder(dispute.orderNumber) : ROUTES.supportOrders}
                           className="font-mono font-bold text-action hover:underline text-sm sm:text-base flex items-center gap-1"
                           title="Open order in Support Desk"
                         >
@@ -371,7 +380,7 @@ export default function SupportDisputesPage() {
                         </span>
 
                         {/* Đồng hồ SLA 72h */}
-                        {dispute.status === 'PENDING' ? (
+                        {dispute.status === 'PENDING_STAFF_REVIEW' ? (
                           <span
                             className={cn(
                               'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold',
@@ -457,7 +466,7 @@ export default function SupportDisputesPage() {
                         Review Case
                       </Button>
 
-                      {dispute.status === 'PENDING' && (
+                      {dispute.status === 'PENDING_STAFF_REVIEW' && (
                         <Button
                           type="button"
                           size="sm"
@@ -540,7 +549,7 @@ export default function SupportDisputesPage() {
 
                 <div className="flex items-center justify-between">
                   <span className="text-muted">72h SLA Deadline</span>
-                  {inspectingDispute.status === 'PENDING' ? (
+                  {inspectingDispute.status === 'PENDING_STAFF_REVIEW' ? (
                     <span className="font-semibold text-amber-600 dark:text-amber-400">
                       {getSlaInfo(inspectingDispute.createdAt).text}
                     </span>
@@ -607,7 +616,7 @@ export default function SupportDisputesPage() {
                   Close
                 </Button>
 
-                {inspectingDispute.status === 'PENDING' && (
+                {inspectingDispute.status === 'PENDING_STAFF_REVIEW' && (
                   <div className="flex gap-2">
                     <Button
                       type="button"
