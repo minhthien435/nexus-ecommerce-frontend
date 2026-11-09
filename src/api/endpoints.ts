@@ -102,9 +102,10 @@ export const ENDPOINTS = {
     wardsV2: '/fulfillment/shipping/locations/v2/wards',
   },
 
-  // Khiếu nại 72 giờ (Duy). BE CHƯA CÓ: theo kế hoạch demo 09/11 (BE-12)
+  // Khiếu nại 72 giờ (Duy, BE 86aa09a / GET /commerce/orders/:id/dispute)
   disputes: {
     create: (orderId: string) => `/commerce/orders/${orderId}/disputes`,
+    getByOrder: (orderId: string) => `/commerce/orders/${orderId}/dispute`,
     list: '/commerce/support/disputes',
     resolve: (id: string) => `/commerce/support/disputes/${id}/resolve`,
   },

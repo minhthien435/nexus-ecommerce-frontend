@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { disputesApi, isApiError, isSampleData, ordersApi, toApiError } from '@/api'
 import Breadcrumb from '@/components/common/Breadcrumb'
@@ -29,30 +29,11 @@ import { useCart } from '@/hooks/useCart'
 import { useShippingAddressText } from '@/hooks/useShippingAddressText'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
-import type { CreatedDispute, DisputeReason, Order, OrderStatusChange } from '@/types'
+import type { BuyerOrderDispute, CreatedDispute, DisputeReason, Order, OrderStatusChange } from '@/types'
 import { formatMoney } from '@/utils/format'
 import { shipmentOf } from '@/utils/shipment'
 
 const MAX_EVIDENCE_IMAGES = 5
-const DISPUTE_STORAGE_PREFIX = 'nexus:order-dispute:'
-
-function readSavedDispute(orderId: string): CreatedDispute | null {
-  if (!orderId) return null
-  try {
-    const raw = sessionStorage.getItem(DISPUTE_STORAGE_PREFIX + orderId)
-    return raw ? (JSON.parse(raw) as CreatedDispute) : null
-  } catch {
-    return null
-  }
-}
-
-function writeSavedDispute(orderId: string, dispute: CreatedDispute) {
-  try {
-    sessionStorage.setItem(DISPUTE_STORAGE_PREFIX + orderId, JSON.stringify(dispute))
-  } catch {
-    // ignore storage quota errors
-  }
-}
 
 function getDisputeWindowState(order: Order): {
   deliveredAt: string | null
@@ -86,7 +67,7 @@ export default function OrderDetailPage() {
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [confirmComplete, setConfirmComplete] = useState(false)
   const [disputeOpen, setDisputeOpen] = useState(false)
-  const [submittedDisputes, setSubmittedDisputes] = useState<Record<string, CreatedDispute>>({})
+  const [fetchedDispute, setFetchedDispute] = useState<{ orderId: string; dispute: BuyerOrderDispute | null } | null>(null)
   const [windowExpiredOrders, setWindowExpiredOrders] = useState<Record<string, boolean>>({})
 
   const cancel = async () => {
@@ -148,15 +129,65 @@ export default function OrderDetailPage() {
   }
 
   const data = order.data
-  const activeDispute = data ? (submittedDisputes[data.id] ?? readSavedDispute(data.id)) : null
+  const orderId = data?.id
+  const orderStatus = data?.status
+  const isDeliveredOrPast = Boolean(
+    orderStatus === 'DELIVERED' ||
+    orderStatus === 'COMPLETED' ||
+    orderStatus === 'REFUNDED' ||
+    data?.history.some((h) => h.status === 'DELIVERED')
+  )
+
+  useEffect(() => {
+    if (!orderId || !isDeliveredOrPast) return
+
+    let cancelled = false
+
+    disputesApi
+      .getOrderDispute(orderId)
+      .then((dispute) => {
+        if (!cancelled) setFetchedDispute({ orderId, dispute: dispute ?? null })
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          if (isApiError(err) && (err.statusCode === 404 || err.errorCode === 'DISPUTE_NOT_FOUND')) {
+            setFetchedDispute({ orderId, dispute: null })
+          } else {
+            console.warn('[dispute] Could not fetch order dispute:', err)
+          }
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [orderId, isDeliveredOrPast])
+
+  const activeDispute = fetchedDispute && data && fetchedDispute.orderId === data.id ? fetchedDispute.dispute : null
   const windowState = data ? getDisputeWindowState(data) : { deliveredAt: null, withinWindow: false, hoursLeft: 0 }
   const isExpired = Boolean(data && (windowExpiredOrders[data.id] || !windowState.withinWindow))
   const canDispute = Boolean(data && data.status === 'DELIVERED' && !activeDispute && !isExpired)
   const canComplete = Boolean(data && data.status === 'DELIVERED' && !activeDispute)
 
   const handleDisputeCreated = (created: CreatedDispute) => {
-    writeSavedDispute(created.orderId, created)
-    setSubmittedDisputes((prev) => ({ ...prev, [created.orderId]: created }))
+    setFetchedDispute({
+      orderId: created.orderId,
+      dispute: {
+        id: created.id,
+        orderId: created.orderId,
+        orderNumber: created.orderNumber,
+        buyerId: created.buyerId,
+        sellerId: created.sellerId,
+        reasonCategory: created.reasonCategory,
+        evidenceDescription: created.evidenceDescription,
+        evidenceImages: created.evidenceImages,
+        status: created.status,
+        staffDecisionNote: created.staffDecisionNote ?? null,
+        resolvedAt: created.resolvedAt ?? null,
+        createdAt: created.createdAt,
+        updatedAt: created.updatedAt,
+      },
+    })
     setDisputeOpen(false)
   }
 
@@ -330,8 +361,9 @@ function OrderHeader({
   )
 }
 
-function DisputeStatusCard({ dispute }: { dispute: CreatedDispute }) {
+function DisputeStatusCard({ dispute }: { dispute: BuyerOrderDispute }) {
   const badge = DISPUTE_STATUS[dispute.status]
+  const isResolved = dispute.status !== 'PENDING_STAFF_REVIEW'
   return (
     <section aria-labelledby="dispute-status-title" className={cn(CARD, 'p-4 sm:p-6')}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -346,6 +378,49 @@ function DisputeStatusCard({ dispute }: { dispute: CreatedDispute }) {
         </div>
         <span className="text-xs text-muted tabular-nums">Submitted {formatOrderDate(dispute.createdAt)}</span>
       </div>
+
+      {/* Support decision callout when resolved or notes provided */}
+      {(isResolved || Boolean(dispute.staffDecisionNote)) && (
+        <div
+          className={cn(
+            'mt-3.5 rounded border p-3.5 text-sm',
+            dispute.status === 'ACCEPTED_REFUND'
+              ? 'border-success/30 bg-success/5 text-ink'
+              : dispute.status === 'REJECTED_PAY_SELLER'
+                ? 'border-line bg-canvas/70 text-ink'
+                : 'border-amber/30 bg-amber/5 text-ink'
+          )}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 font-semibold text-ink">
+              <Icon
+                name={
+                  dispute.status === 'ACCEPTED_REFUND'
+                    ? 'check_circle'
+                    : dispute.status === 'REJECTED_PAY_SELLER'
+                      ? 'cancel'
+                      : 'info'
+                }
+                className={cn(
+                  'text-[18px]',
+                  dispute.status === 'ACCEPTED_REFUND'
+                    ? 'text-success'
+                    : dispute.status === 'REJECTED_PAY_SELLER'
+                      ? 'text-muted'
+                      : 'text-amber'
+                )}
+              />
+              Support decision: {badge.label}
+            </span>
+            {dispute.resolvedAt && (
+              <span className="text-xs text-muted tabular-nums">Resolved {formatOrderDate(dispute.resolvedAt)}</span>
+            )}
+          </div>
+          {dispute.staffDecisionNote && (
+            <p className="mt-2 mb-0 whitespace-pre-line text-sm text-ink">{dispute.staffDecisionNote}</p>
+          )}
+        </div>
+      )}
 
       <div className="mt-3 grid gap-2 text-sm">
         <p className="m-0">

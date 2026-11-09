@@ -1007,6 +1007,25 @@ export interface CreatedDispute {
   evidenceDescription: string
   evidenceImages: string[]
   status: DisputeStatus
+  staffDecisionNote?: string | null
+  resolvedAt?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+/** GET /commerce/orders/:id/dispute (BE 86aa09a): người mua xem khiếu nại của chính đơn mình */
+export interface BuyerOrderDispute {
+  id: string
+  orderId: string
+  orderNumber: string
+  buyerId?: string
+  sellerId?: string
+  status: DisputeStatus
+  reasonCategory: DisputeReason
+  evidenceDescription: string
+  evidenceImages: string[]
+  staffDecisionNote: string | null
+  resolvedAt: string | null
   createdAt: string
   updatedAt: string
 }

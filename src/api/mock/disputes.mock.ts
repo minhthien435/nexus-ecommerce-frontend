@@ -3,6 +3,7 @@
 // kể từ lúc giao, mỗi đơn 1 lần, mô tả 5–2000 ký tự, tối đa 5 ảnh. Chấp thuận → có yêu cầu hoàn tiền (refundId).
 import { DISPUTE_WINDOW_HOURS } from '@/constants/support'
 import type {
+  BuyerOrderDispute,
   CreateDisputeBody,
   CreatedDispute,
   DisputeQuery,
@@ -121,6 +122,31 @@ export async function createDispute(orderId: string, body: CreateDisputeBody): P
   disputes = [created, ...disputes]
   const { buyer: _b, sellerShop: _s, order: _o, staffDecisionNote: _n, resolvedBy: _r, resolvedAt: _a, ...result } = created
   return structuredClone({ ...result, orderNumber: order.orderCode })
+}
+
+export async function getOrderDispute(orderId: string): Promise<BuyerOrderDispute | null> {
+  await mockDelay()
+  const order = await getOrder(orderId).catch(() => null)
+  const dispute = disputes.find(
+    (d) =>
+      d.orderId === orderId ||
+      d.orderNumber === orderId ||
+      (order && (d.orderId === order.id || d.orderNumber === order.orderCode))
+  )
+  if (!dispute) return null
+  return {
+    id: dispute.id,
+    orderId: dispute.orderId,
+    orderNumber: dispute.orderNumber ?? order?.orderCode ?? '',
+    status: dispute.status,
+    reasonCategory: dispute.reasonCategory,
+    evidenceDescription: dispute.evidenceDescription,
+    evidenceImages: dispute.evidenceImages,
+    staffDecisionNote: dispute.staffDecisionNote,
+    resolvedAt: dispute.resolvedAt,
+    createdAt: dispute.createdAt,
+    updatedAt: dispute.updatedAt,
+  }
 }
 
 export async function listDisputes({ page = 1, limit = 20, q, status, reasonCategory, buyerEmail }: DisputeQuery = {}): Promise<Paginated<OrderDispute>> {

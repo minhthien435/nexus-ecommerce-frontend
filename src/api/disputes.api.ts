@@ -3,6 +3,7 @@
 // Giữ đúng field BE trả; chỉ đổi tổng tiền dạng chuỗi sang number.
 import type {
   ApiEnvelope,
+  BuyerOrderDispute,
   CreateDisputeBody,
   CreatedDispute,
   DisputeQuery,
@@ -11,6 +12,7 @@ import type {
   ResolveDisputeBody,
   ResolveDisputeResult,
 } from '@/types'
+import { isApiError } from './client/errors'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
@@ -27,6 +29,20 @@ interface RawMeta {
 export async function createDispute(orderId: string, body: CreateDisputeBody): Promise<CreatedDispute> {
   const { data } = await http.post<CreatedDispute>(ENDPOINTS.disputes.create(orderId), body)
   return data
+}
+
+// GET /commerce/orders/:id/dispute (id hoặc mã đơn của chính người mua, BE 86aa09a)
+// Chưa khiếu nại thì BE trả 404 DISPUTE_NOT_FOUND → trả về null
+export async function getOrderDispute(orderId: string): Promise<BuyerOrderDispute | null> {
+  try {
+    const { data } = await http.get<BuyerOrderDispute>(ENDPOINTS.disputes.getByOrder(orderId))
+    return data
+  } catch (err) {
+    if (isApiError(err) && (err.statusCode === 404 || err.errorCode === 'DISPUTE_NOT_FOUND')) {
+      return null
+    }
+    throw err
+  }
 }
 
 // GET /commerce/support/disputes?q&status&reasonCategory&buyerEmail&fromDate&toDate&page&limit: mới nhất trước
