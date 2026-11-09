@@ -64,8 +64,6 @@ type SampleModule =
   | 'seller'
   | 'sellerProducts'
   | 'sellerInventory'
-  | 'shipping'
-  | 'disputes'
 const sampleModules = new Set<SampleModule>()
 export const isSampleData = (module: SampleModule) => sampleModules.has(module)
 
@@ -155,11 +153,11 @@ export const mediaApi = pick(mediaMock, mediaReal)
 export const shopsApi = pick(shopsMock, shopsReal)
 export const sellerShopApi = pick(sellerShopMock, sellerShopReal)
 export const productImportApi = pick(productImportMock, productImportReal)
-// Demo 09/11: Support Desk (BE main 6bf3cf2 đã có); GHN địa chỉ + phí ship và khiếu nại BE chưa có → khi chạy dev
-// dùng dữ liệu mẫu tới lúc BE push route (isSampleData('shipping' | 'disputes'))
+// Demo 09/11: Support Desk, GHN (địa chỉ 2 cấp + báo giá, BE ee83576) và khiếu nại (BE e4614db / 86aa09a) BE đều đã có:
+// gọi thẳng BE, lỗi 404 thật (vd DISPUTE_NOT_FOUND) không bị thay bằng dữ liệu mẫu
 export const supportApi = pick(supportMock, supportReal)
-export const shippingApi = withSampleFallback('shipping', shippingMock, shippingReal)
-export const disputesApi = withSampleFallback('disputes', disputesMock, disputesReal)
+export const shippingApi = pick(shippingMock, shippingReal)
+export const disputesApi = pick(disputesMock, disputesReal)
 const adminImpl = pick(adminMock, adminReal)
 export const adminApi = {
   ...adminImpl,
