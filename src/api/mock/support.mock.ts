@@ -3,6 +3,8 @@
 // Lỗi giống BE: huỷ sai trạng thái → 409 CANNOT_CANCEL_ORDER_IN_STATUS, hoàn tiền sai bước → 409 REFUND_TRANSITION_NOT_ALLOWED.
 import type {
   ConfirmRefundBody,
+  MarkDeliveredBody,
+  MarkDeliveredResult,
   OrderRefund,
   OrderRefundQuery,
   OrderRefundStatus,
@@ -250,6 +252,19 @@ export async function cancelOrder(id: string, { reason, idempotencyKey }: Suppor
   const result: SupportCancelResult = { orderId: id, status: 'CANCELLED', previousStatus, reason: text, idempotencyKey, refund, cancelledAt: next.updatedAt }
   cancellations.set(idempotencyKey, { ...result, fingerprint })
   return structuredClone(result)
+}
+
+// Giống BE f54c8eb: chỉ đơn SHIPPED, lý do 5–500 ký tự → DELIVERED
+export async function markDelivered(id: string, { reason }: MarkDeliveredBody): Promise<MarkDeliveredResult> {
+  await mockDelay()
+  const text = reason.trim()
+  if (text.length < 5 || text.length > 500) throw new ApiError({ statusCode: 400, errorCode: 'VALIDATION_ERROR', message: 'Lý do phải có 5–500 ký tự' })
+  const order = findOrder(id)
+  if (order.status !== 'SHIPPED') {
+    throw new ApiError({ statusCode: 409, errorCode: 'ORDER_STATUS_INVALID', message: `Order cannot be marked delivered in status ${order.status}` })
+  }
+  const next = moveOrder(order, 'DELIVERED', text)
+  return { orderId: next.id, orderNumber: next.orderNumber, status: 'DELIVERED', deliveredAt: next.updatedAt, updatedAt: next.updatedAt }
 }
 
 export async function listRefunds({ page = 1, limit = 20, status }: OrderRefundQuery = {}): Promise<Paginated<OrderRefund>> {

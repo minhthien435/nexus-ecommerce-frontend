@@ -3,6 +3,8 @@
 import type {
   ApiEnvelope,
   ConfirmRefundBody,
+  MarkDeliveredBody,
+  MarkDeliveredResult,
   OrderRefund,
   OrderRefundQuery,
   Paginated,
@@ -95,6 +97,13 @@ export async function getOrder(id: string): Promise<SupportOrderDetail> {
 // POST /commerce/support/orders/:id/cancel { reason, idempotencyKey }: nhả hàng về kho, đơn đã trả tiền thì tạo yêu cầu hoàn tiền
 export async function cancelOrder(id: string, body: SupportCancelBody): Promise<SupportCancelResult> {
   const { data } = await http.post<SupportCancelResult>(ENDPOINTS.support.cancelOrder(id), body)
+  return data
+}
+
+// POST /commerce/support/orders/:id/mark-delivered { reason }: SHIPPED → DELIVERED, bắt đầu 72 giờ khiếu nại.
+// Đơn không ở SHIPPED → 409 ORDER_STATUS_INVALID
+export async function markDelivered(id: string, body: MarkDeliveredBody): Promise<MarkDeliveredResult> {
+  const { data } = await http.post<MarkDeliveredResult>(ENDPOINTS.support.markDelivered(id), body)
   return data
 }
 

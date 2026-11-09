@@ -19,6 +19,7 @@ import { supportErrorText } from '@/utils/supportErrors'
 
 /** BE chỉ cho Support huỷ đơn ở 3 trạng thái này (OrderCancelService) */
 const CANCELLABLE: OrderStatus[] = ['PENDING_PAYMENT', 'PAID', 'PROCESSING']
+const DELIVER_REASONS = ['Buyer confirmed by phone that the parcel arrived', 'GHN driver confirmed delivery, tracking was not updated', 'Proof of delivery photo received from GHN']
 const CANCEL_REASONS = ['Shop is out of stock', 'Buyer asked to cancel', 'Item lost or damaged before shipping', 'Suspected fraud', 'Duplicate order']
 
 /** Lý do BE ghi bằng mã → câu cho nhân viên; câu do người dùng nhập giữ nguyên */
@@ -80,6 +81,7 @@ export default function SupportOrderDetailPage() {
 function OrderView({ order, onChange }: { order: SupportOrderDetail; onChange: (next: SupportOrderDetail) => void }) {
   const { showToast } = useToast()
   const [cancelKey, setCancelKey] = useState<string | null>(null)
+  const [delivering, setDelivering] = useState(false)
   const [refundCreated, setRefundCreated] = useState(false)
   const status = ORDER_STATUS[order.status]
   const canCancel = CANCELLABLE.includes(order.status)
@@ -98,6 +100,23 @@ function OrderView({ order, onChange }: { order: SupportOrderDetail; onChange: (
   )
 
   // 1 request: dùng luôn kết quả BE trả (trạng thái + giờ huỷ), thêm dòng lịch sử tại chỗ, không tải lại đơn
+  // GHN không báo về (sandbox / sự cố): Support xác nhận đã giao, bắt đầu 72 giờ khiếu nại. 1 request, dùng luôn kết quả BE
+  const markDelivered = async (reason: string) => {
+    try {
+      const result = await supportApi.markDelivered(order.id, { reason })
+      onChange({
+        ...order,
+        status: result.status,
+        updatedAt: result.updatedAt,
+        statusHistory: [...order.statusHistory, { fromStatus: order.status, toStatus: result.status, reason, changedBy: 'support', createdAt: result.deliveredAt }],
+      })
+      showToast({ type: 'success', title: 'Marked as delivered', message: 'The buyer now has 72 hours to report a problem.' })
+    } catch (error) {
+      showToast({ type: 'error', title: 'Could not mark the order as delivered', message: supportErrorText(error) })
+      throw error
+    }
+  }
+
   const cancel = async (reason: string) => {
     try {
       const result = await supportApi.cancelOrder(order.id, { reason, idempotencyKey: cancelKey ?? crypto.randomUUID() })
@@ -147,6 +166,12 @@ function OrderView({ order, onChange }: { order: SupportOrderDetail; onChange: (
             Placed {formatOrderDate(order.createdAt)} · Updated {formatOrderDate(order.updatedAt)}
           </p>
         </div>
+        {order.status === 'SHIPPED' && (
+          <Button onClick={() => setDelivering(true)}>
+            <Icon name="check_circle" className="text-[18px]" />
+            Mark as delivered
+          </Button>
+        )}
         {canCancel && (
           <Button variant="secondary" onClick={() => setCancelKey(crypto.randomUUID())} className="text-danger hover:not-disabled:border-danger hover:not-disabled:text-danger">
             <Icon name="cancel" className="text-[18px]" />
@@ -298,6 +323,21 @@ function OrderView({ order, onChange }: { order: SupportOrderDetail; onChange: (
           </Card>
         </aside>
       </div>
+
+      <ReasonDialog
+        open={delivering}
+        onOpenChange={setDelivering}
+        title={`Mark ${order.orderNumber} as delivered?`}
+        description="Use this only when the parcel has reached the buyer but GHN did not update the tracking. The 72-hour return window starts now."
+        label="How did you confirm the delivery?"
+        presets={DELIVER_REASONS}
+        minLength={5}
+        maxLength={500}
+        confirmLabel="Mark as delivered"
+        busyLabel="Saving…"
+        icon="check_circle"
+        onSubmit={markDelivered}
+      />
 
       <ReasonDialog
         open={Boolean(cancelKey)}

@@ -13,10 +13,9 @@ import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useCart } from '@/hooks/useCart'
 import { useToast } from '@/hooks/useToast'
-import type { Address, CartItem, CheckoutLocationState, PaymentMethod, ShippingFeeQuote } from '@/types'
+import type { Address, CartItem, CheckoutLocationState, PaymentMethod, ShippingQuote } from '@/types'
 import { isGhnAddress } from '@/utils/shipment'
 
-const DEFAULT_ITEM_WEIGHT_GRAMS = 500
 
 export default function CheckoutPage() {
   const navigate = useNavigate()
@@ -57,47 +56,35 @@ export default function CheckoutPage() {
     return available.filter((item) => selectedSet.has(item.id ?? item.skuId) || selectedSet.has(item.skuId))
   }, [cart.items, selectedItemIds])
 
-  // Tổng cân nặng kiện hàng (gram) gửi lên API tính phí GHN
-  const totalWeightGrams = useMemo(
-    () =>
-      checkoutItems.reduce(
-        (sum, item) =>
-          sum + (item.weightGrams && item.weightGrams > 0 ? item.weightGrams : DEFAULT_ITEM_WEIGHT_GRAMS) * item.quantity,
-        0,
-      ),
-    [checkoutItems],
-  )
-
   // Trạng thái tính phí vận chuyển GHN (FE-01b)
   const ghnAddressValid = Boolean(selectedAddress && isGhnAddress(selectedAddress))
   const canQuoteFee = ghnAddressValid && checkoutItems.length > 0
 
-  const feeQuery = useAsync<ShippingFeeQuote | null>(
+  // Báo giá GHN (BE ee83576): BE tự tính cân nặng từ sản phẩm, mỗi shop 1 kiện; tổng phí = cộng phí các shop.
+  // Đổi địa chỉ hoặc món đang chọn thì báo giá lại. Khi đặt hàng BE tự lấy báo giá mới
+  const selectedCartItemIds = useMemo(() => checkoutItems.map((item) => item.id ?? item.skuId), [checkoutItems])
+  const feeQuery = useAsync<ShippingQuote | null>(
     () =>
       canQuoteFee && selectedAddress
-        ? shippingApi.calculateFee({
-            toDistrictId: Number(selectedAddress.districtCode),
-            toWardCode: selectedAddress.wardCode,
-            weightInGrams: totalWeightGrams,
-          })
+        ? shippingApi.quoteShipping({ addressId: selectedAddress.id, selectedCartItemIds })
         : Promise.resolve(null),
-    [canQuoteFee, selectedAddress?.id, selectedAddress?.districtCode, selectedAddress?.wardCode, totalWeightGrams],
+    [canQuoteFee, selectedAddress?.id, selectedCartItemIds.join(',')],
   )
 
   const feeApiError = useMemo(() => {
     if (!feeQuery.error) return null
-    console.error('[checkout] GHN calculateFee failed:', feeQuery.error)
+    console.error('[checkout] GHN shipping quote failed:', feeQuery.error)
     return toApiError(feeQuery.error)
   }, [feeQuery.error])
 
   const isCalculatingFee = canQuoteFee && feeQuery.loading
-  const isLegacyAddress =
-    Boolean(selectedAddress && !ghnAddressValid) ||
-    Boolean(feeApiError && (feeApiError.errorCode === 'GHN_ADDRESS_INVALID' || feeApiError.statusCode === 400))
-  const shippingFeeError =
-    feeApiError && !isLegacyAddress
-      ? 'Could not calculate GHN shipping fee right now. Please try again.'
-      : null
+  // Địa chỉ cũ 3 cấp: BE từ chối báo giá (400 "An upgraded GHN two-level saved address is required")
+  const isLegacyAddress = Boolean(selectedAddress && !ghnAddressValid)
+  const shippingFeeError = !feeApiError
+    ? null
+    : feeApiError.errorCode === 'SHIPPING_WEIGHT_MISSING'
+      ? 'An item in your order has no shipping weight yet, so GHN cannot quote it. Please contact the shop or remove the item.'
+      : 'Could not calculate GHN shipping fee right now. Please try again.'
   const shippingQuote = canQuoteFee && !feeApiError ? (feeQuery.data ?? null) : null
 
   // Tổng tiền hiển thị = Tạm tính + Phí ship GHN (khi đặt hàng BE tự tính lại phí ship)
@@ -105,7 +92,7 @@ export default function CheckoutPage() {
     () => checkoutItems.reduce((sum, item) => sum + item.subtotal, 0),
     [checkoutItems],
   )
-  const shippingFee = shippingQuote?.fee ?? 0
+  const shippingFee = shippingQuote?.totalFee ?? 0
   const totalAmount = subtotal + shippingFee
 
   const handleAddressCreated = (newAddress: Address) => {
@@ -286,10 +273,10 @@ export default function CheckoutPage() {
         <div className="lg:col-span-4">
           <CheckoutSummaryCard
             itemsCount={checkoutItems.length}
-            totalWeightGrams={totalWeightGrams}
+            totalWeightGrams={shippingQuote?.sellers.reduce((sum, s) => sum + s.weightGrams, 0) ?? 0}
             subtotal={subtotal}
             shippingFee={shippingFee}
-            expectedDeliveryTime={shippingQuote?.expectedDeliveryTime ?? null}
+            expectedDeliveryTime={null}
             isCalculatingFee={isCalculatingFee}
             shippingFeeError={shippingFeeError}
             isLegacyAddress={isLegacyAddress}

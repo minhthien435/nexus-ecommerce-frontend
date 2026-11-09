@@ -1,5 +1,6 @@
 [
   {
+    "addressScheme": "legacy",
     "id": "adr-001",
     "userId": "usr-001",
     "recipientName": "Nguyễn Minh Anh",
@@ -8,9 +9,12 @@
     "districtCode": "1442",
     "wardCode": "20101",
     "addressLine": "123 Nguyễn Huệ",
-    "isDefault": true
+    "isDefault": true,
+    "provinceName": null,
+    "wardName": null
   },
   {
+    "addressScheme": "legacy",
     "id": "adr-002",
     "userId": "usr-001",
     "recipientName": "Nguyễn Minh Anh (Địa chỉ cũ GSO)",
@@ -19,6 +23,8 @@
     "districtCode": "769",
     "wardCode": "26800",
     "addressLine": "1 Võ Văn Ngân",
-    "isDefault": false
+    "isDefault": false,
+    "provinceName": null,
+    "wardName": null
   }
 ]

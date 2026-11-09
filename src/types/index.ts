@@ -106,19 +106,44 @@ export interface ChangePasswordBody {
 }
 
 /** Địa chỉ nhận hàng. Mã tỉnh / quận / phường theo Tổng cục Thống kê (dùng cho GHN / GHTK ở Sprint 4) */
+/**
+ * legacy: địa chỉ cũ 3 cấp (Tỉnh → Quận → Phường, mã hành chính GSO hoặc mã GHN cũ). Vẫn đọc được nhưng KHÔNG dùng để
+ * checkout / giao GHN được nữa, phải chọn lại. ghn_v3: địa chỉ mới 2 cấp của GHN (Tỉnh → Phường, sau sáp nhập), BE ee83576
+ */
+export type AddressScheme = 'legacy' | 'ghn_v3'
+
 export interface Address {
   id: string
+  addressScheme: AddressScheme
   recipientName: string
   recipientPhone: string
+  /** ghn_v3: mã tỉnh GHN mới ("1000001"); legacy: mã cũ */
   provinceCode: string
-  districtCode: string
+  /** Chỉ địa chỉ legacy có; ghn_v3 là null */
+  districtCode: string | null
   wardCode: string
+  /** Tên do BE lưu sẵn cho địa chỉ ghn_v3 (legacy là null, FE tự ghép tên từ mã) */
+  provinceName: string | null
+  wardName: string | null
   /** Số nhà, tên đường */
   addressLine: string
   isDefault: boolean
 }
 
-export type AddressBody = Omit<Address, 'id'>
+/**
+ * POST / PATCH /users/addresses (CreateAddressDto). Địa chỉ mới gửi addressScheme "ghn_v3" + provinceCode + wardCode, không có
+ * districtCode. Nâng địa chỉ cũ lên ghn_v3 phải gửi lại cả tỉnh lẫn phường
+ */
+export interface AddressBody {
+  addressScheme?: AddressScheme
+  recipientName: string
+  recipientPhone: string
+  provinceCode: string
+  districtCode?: string
+  wardCode: string
+  addressLine: string
+  isDefault: boolean
+}
 
 // ---- Admin (FE-215, FE-216) ----
 
@@ -504,6 +529,9 @@ export interface OrderStatusChange {
 
 /** Địa chỉ giao hàng chụp lại lúc đặt (commerce.orders.shipping_address JSONB) */
 export interface OrderShippingAddress {
+  /** Có ở đơn đặt bằng địa chỉ ghn_v3 (BE lưu tên lúc đặt); đơn cũ không có thì ghép tên từ mã */
+  provinceName?: string | null
+  wardName?: string | null
   recipientName: string
   recipientPhone: string
   /** Số nhà, tên đường (BE chưa ghép sẵn tên phường / quận / tỉnh) */
@@ -634,6 +662,9 @@ export interface SellerOrderSummary {
 
 /** Địa chỉ giao chụp lúc đặt (orders.shipping_address_snapshot), chỉ có mã phường / quận / tỉnh */
 export interface SellerOrderAddress {
+  /** Có ở đơn đặt bằng địa chỉ ghn_v3 (BE lưu tên lúc đặt); đơn cũ không có thì ghép tên từ mã */
+  provinceName?: string | null
+  wardName?: string | null
   recipientName: string
   recipientPhone: string
   addressLine: string
@@ -846,6 +877,28 @@ export interface SupportCancelResult {
   cancelledAt: string
 }
 
+/** POST /commerce/support/orders/:id/mark-delivered (MarkOrderDeliveredDto): Support xác nhận đã giao khi GHN không báo về. Chỉ đơn SHIPPED */
+export interface MarkDeliveredBody {
+  /** 5–500 ký tự, ghi vào lịch sử đơn + audit log */
+  reason: string
+}
+
+export interface MarkDeliveredResult {
+  orderId: string
+  orderNumber: string
+  status: 'DELIVERED'
+  deliveredAt: string
+  updatedAt: string
+}
+
+/** POST /commerce/orders/:id/complete: người mua xác nhận đã nhận hàng → COMPLETED (đơn DELIVERED, chưa khiếu nại). Sau đó không khiếu nại được nữa */
+export interface CompleteOrderResult {
+  orderId: string
+  orderNumber: string
+  status: 'COMPLETED'
+  updatedAt: string
+}
+
 /** REQUESTED → PROCESSING → COMPLETED (đã chuyển khoản, đơn thành REFUNDED); REQUESTED / PROCESSING → REJECTED */
 export type OrderRefundStatus = 'REQUESTED' | 'PROCESSING' | 'COMPLETED' | 'REJECTED'
 
@@ -905,7 +958,20 @@ export interface ShippingLocation {
   name: string
 }
 
-/** POST /fulfillment/shipping/calculate-fee (CalculateShippingFeeDto): weightInGrams nguyên dương, tối đa 5.000.000 */
+/** POST /commerce/orders/shipping-quote: báo giá ship GHN cho các món đang chọn, giao tới 1 địa chỉ ghn_v3 đã lưu (BE ee83576) */
+export interface ShippingQuoteBody {
+  addressId: string
+  selectedCartItemIds: string[]
+}
+
+/** Mỗi shop là 1 kiện riêng: tổng phí = cộng phí các shop. Cân nặng BE tự tính từ sản phẩm */
+export interface ShippingQuote {
+  currency: string
+  totalFee: number
+  sellers: { sellerId: string; weightGrams: number; fee: number }[]
+}
+
+/** POST /fulfillment/shipping/calculate-fee (CalculateShippingFeeDto, địa chỉ 3 cấp cũ): weightInGrams nguyên dương, tối đa 5.000.000 */
 export interface ShippingFeeBody {
   toDistrictId: number
   toWardCode: string

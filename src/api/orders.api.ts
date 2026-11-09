@@ -14,8 +14,7 @@ import type {
   OrderStatusChange,
   Paginated,
   PaginationMeta,
-  PaymentMethod,
-} from '@/types'
+  PaymentMethod, CompleteOrderResult } from '@/types'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
@@ -54,6 +53,8 @@ interface RawAddress {
   provinceCode?: string | null
   districtCode?: string | null
   wardCode?: string | null
+  provinceName?: string | null
+  wardName?: string | null
 }
 
 interface RawOrder {
@@ -131,6 +132,8 @@ const toAddress = (raw: RawAddress | null | undefined): OrderShippingAddress | n
         provinceCode: raw.provinceCode ?? null,
         districtCode: raw.districtCode ?? null,
         wardCode: raw.wardCode ?? null,
+        provinceName: raw.provinceName ?? null,
+        wardName: raw.wardName ?? null,
       }
     : null
 
@@ -195,6 +198,12 @@ export async function getOrder(id: string): Promise<Order> {
 }
 
 // PATCH /commerce/orders/:id/cancel: chỉ khi PENDING_PAYMENT. BE không trả đơn mới thì trả null, trang tự đổi trạng thái
+// POST /commerce/orders/:id/complete (id UUID của đơn): đơn DELIVERED → COMPLETED. Đơn đang khiếu nại → 409 ORDER_HAS_DISPUTE
+export async function completeOrder(id: string): Promise<CompleteOrderResult> {
+  const { data } = await http.post<CompleteOrderResult>(ENDPOINTS.orders.complete(id))
+  return data
+}
+
 export async function cancelOrder(id: string): Promise<Order | null> {
   const { data } = await http.patch<RawOrder | null>(ENDPOINTS.orders.cancel(id))
   return data && typeof data === 'object' && 'status' in data ? toOrder(data) : null

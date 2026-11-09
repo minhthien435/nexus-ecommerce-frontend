@@ -12,8 +12,10 @@ interface ReasonDialogProps {
   label: string
   /** Lý do hay dùng: bấm để điền nhanh, vẫn sửa được */
   presets?: string[]
-  /** Giới hạn ký tự của BE (huỷ đơn 1000, từ chối hoàn tiền 500) */
+  /** Giới hạn ký tự của BE (huỷ đơn 1000, từ chối hoàn tiền 500, xác nhận đã giao 500) */
   maxLength: number
+  /** Số ký tự tối thiểu (xác nhận đã giao: 5) */
+  minLength?: number
   confirmLabel: string
   busyLabel: string
   icon: string
@@ -37,6 +39,7 @@ function ReasonForm({
   label,
   presets = [],
   maxLength,
+  minLength = 1,
   confirmLabel,
   busyLabel,
   icon,
@@ -48,7 +51,13 @@ function ReasonForm({
   const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   const text = reason.trim()
-  const error = !text ? 'Please enter a reason.' : text.length > maxLength ? `Up to ${maxLength.toLocaleString('en-US')} characters.` : null
+  const error = !text
+    ? 'Please enter a reason.'
+    : text.length < minLength
+      ? `At least ${minLength} characters.`
+      : text.length > maxLength
+        ? `Up to ${maxLength.toLocaleString('en-US')} characters.`
+        : null
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()

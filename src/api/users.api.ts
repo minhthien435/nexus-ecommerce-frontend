@@ -24,6 +24,7 @@ export async function getAddresses(): Promise<Address[]> {
 }
 
 const ALLOWED_ADDRESS_FIELDS: (keyof AddressBody)[] = [
+  'addressScheme',
   'recipientName',
   'recipientPhone',
   'provinceCode',

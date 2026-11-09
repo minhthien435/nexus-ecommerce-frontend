@@ -1,3 +1,5 @@
+import type { Address } from '@/types'
+import { isShippableAddress } from '@/utils/address'
 // Thông tin vận chuyển của 1 đơn, dùng chung cho trang chi tiết đơn của Seller và của người mua.
 // Từ BE 8a53c4a, đơn có cột riêng carrierName / trackingCode (shipmentOf đọc trước). BE vẫn ghi vào lý do của dòng lịch sử
 // SHIPPED theo dạng "Đơn vị vận chuyển: <carrier> | Mã vận đơn: <tracking> | Ghi chú: <note>": ghi chú chỉ có ở đó,
@@ -70,9 +72,8 @@ export function carrierShortName(carrierName: string): string {
 }
 
 /** Mã quận GHN luôn là số nguyên >= 1000 (ví dụ Quận 1 = 1442); mã GSO cũ là 3 chữ số ("769") */
-export function isGhnAddress(addr: { districtCode: string; wardCode: string } | null | undefined): boolean {
-  if (!addr) return false
-  const districtId = Number(addr.districtCode)
-  return Number.isInteger(districtId) && districtId >= 1000 && Boolean(addr.wardCode?.trim())
+export function isGhnAddress(addr: Pick<Address, 'addressScheme' | 'provinceName' | 'wardName'> | null | undefined): boolean {
+  // Từ BE ee83576 chỉ địa chỉ GHN 2 cấp (ghn_v3) mới báo giá / đặt hàng / tạo vận đơn được
+  return isShippableAddress(addr)
 }
 

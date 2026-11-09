@@ -41,6 +41,10 @@ export const ENDPOINTS = {
     list: '/commerce/orders',
     detail: (id: string) => `/commerce/orders/${id}`,
     cancel: (id: string) => `/commerce/orders/${id}/cancel`,
+    // Người mua xác nhận đã nhận hàng → COMPLETED (BE f54c8eb, :id là UUID)
+    complete: (id: string) => `/commerce/orders/${id}/complete`,
+    // Báo giá ship GHN theo giỏ đang chọn + địa chỉ ghn_v3 đã lưu (BE ee83576)
+    shippingQuote: '/commerce/orders/shipping-quote',
   },
 
   payments: {
@@ -83,6 +87,8 @@ export const ENDPOINTS = {
     processRefund: (id: string) => `/commerce/support/refunds/${id}/process`,
     confirmRefund: (id: string) => `/commerce/support/refunds/${id}/confirm-transferred`,
     rejectRefund: (id: string) => `/commerce/support/refunds/${id}/reject`,
+    // Support xác nhận đã giao (BE f54c8eb), :id là UUID
+    markDelivered: (id: string) => `/commerce/support/orders/${id}/mark-delivered`,
   },
 
   // GHN: địa chỉ + phí ship (Hoàng, nhánh codex/dev3-ghn-checkout chưa merge). Cần đăng nhập
@@ -91,6 +97,9 @@ export const ENDPOINTS = {
     districts: '/fulfillment/shipping/locations/districts',
     wards: '/fulfillment/shipping/locations/wards',
     fee: '/fulfillment/shipping/calculate-fee',
+    // Địa chỉ mới 2 cấp của GHN (Tỉnh → Phường), BE ee83576
+    provincesV2: '/fulfillment/shipping/locations/v2/provinces',
+    wardsV2: '/fulfillment/shipping/locations/v2/wards',
   },
 
   // Khiếu nại 72 giờ (Duy). BE CHƯA CÓ: theo kế hoạch demo 09/11 (BE-12)

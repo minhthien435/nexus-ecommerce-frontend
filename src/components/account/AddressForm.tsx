@@ -1,35 +1,28 @@
+import { useEffect, useState } from 'react'
 import { ErrorMessage, Field, Form, Formik, useField, useFormikContext, type FormikHelpers } from 'formik'
 import * as Yup from 'yup'
-import { toApiError } from '@/api'
-import type { LocationOption, Locations } from '@/api/locations'
+import { shippingApi, toApiError } from '@/api'
 import FormField from '@/components/common/FormField'
+import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
+import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
-import type { Address, AddressBody } from '@/types'
+import type { Address, AddressBody, ShippingLocation } from '@/types'
+import { isShippableAddress } from '@/utils/address'
 
-const EMPTY: AddressBody = {
-  recipientName: '',
-  recipientPhone: '',
-  provinceCode: '',
-  districtCode: '',
-  wardCode: '',
-  addressLine: '',
-  isDefault: false,
-}
+type Values = Pick<AddressBody, 'recipientName' | 'recipientPhone' | 'provinceCode' | 'wardCode' | 'addressLine' | 'isDefault'>
 
-// Luật giống CreateAddressDto của BE: đủ các trường, SĐT đúng 10 chữ số
+// Luật giống CreateAddressDto của BE: đủ các trường, SĐT đúng 10 chữ số; Tỉnh → Phường theo GHN 2 cấp
 const schema = Yup.object({
   recipientName: Yup.string().trim().required('Please enter the recipient name').max(150),
   recipientPhone: Yup.string().trim().required('Please enter a phone number').matches(/^\d{10}$/, 'Phone number must have exactly 10 digits'),
   provinceCode: Yup.string().required('Please choose a province / city'),
-  districtCode: Yup.string().required('Please choose a district'),
-  wardCode: Yup.string().required('Please choose a ward'),
+  wardCode: Yup.string().required('Please choose a ward / commune'),
   addressLine: Yup.string().trim().required('Please enter the house number and street'),
 })
 
 interface AddressFormProps {
-  locations: Locations
   /** Có thì đang sửa địa chỉ này, không có thì thêm mới */
   address?: Address
   /** Địa chỉ đầu tiên luôn là mặc định: ẩn ô "đặt làm mặc định" */
@@ -38,18 +31,32 @@ interface AddressFormProps {
   onCancel: () => void
 }
 
-export default function AddressForm({ locations, address, forceDefault, onSubmit, onCancel }: AddressFormProps) {
+// Form địa chỉ nhận hàng theo GHN 2 cấp (Tỉnh → Phường, sau sáp nhập, BE ee83576). Luôn lưu addressScheme "ghn_v3".
+// Sửa địa chỉ cũ 3 cấp thì giữ tên / SĐT / số nhà, để trống Tỉnh / Phường cho người dùng chọn lại (BE bắt gửi lại cả 2).
+// Dùng chung ở sổ địa chỉ (Profile) và Checkout.
+export default function AddressForm({ address, forceDefault, onSubmit, onCancel }: AddressFormProps) {
   const { showToast } = useToast()
-  const initial: AddressBody = address ? { ...EMPTY, ...stripId(address) } : { ...EMPTY, isDefault: Boolean(forceDefault) }
+  const provinces = useAsync(() => shippingApi.getNewProvinces(), [])
+  const upgrading = Boolean(address && !isShippableAddress(address))
+  const initial: Values = {
+    recipientName: address?.recipientName ?? '',
+    recipientPhone: address?.recipientPhone ?? '',
+    provinceCode: address && !upgrading ? address.provinceCode : '',
+    wardCode: address && !upgrading ? address.wardCode : '',
+    addressLine: address?.addressLine ?? '',
+    isDefault: address ? address.isDefault : Boolean(forceDefault),
+  }
 
-  const submit = async (values: AddressBody, { setErrors }: FormikHelpers<AddressBody>) => {
+  const submit = async (values: Values, { setErrors }: FormikHelpers<Values>) => {
     try {
       await onSubmit({
-        ...values,
+        addressScheme: 'ghn_v3',
         recipientName: values.recipientName.trim(),
         recipientPhone: values.recipientPhone.trim(),
+        provinceCode: values.provinceCode,
+        wardCode: values.wardCode,
         addressLine: values.addressLine.trim(),
-        isDefault: forceDefault || values.isDefault,
+        isDefault: Boolean(forceDefault) || values.isDefault,
       })
     } catch (e) {
       const error = toApiError(e)
@@ -60,33 +67,20 @@ export default function AddressForm({ locations, address, forceDefault, onSubmit
 
   return (
     <Formik initialValues={initial} validationSchema={schema} onSubmit={submit}>
-      {({ isSubmitting, values }) => (
+      {({ isSubmitting }) => (
         <Form className="flex flex-col gap-4" noValidate>
+          {upgrading && (
+            <p role="note" className="m-0 flex items-start gap-2 rounded border border-amber/40 bg-amber/10 p-3 text-xs text-ink">
+              <Icon name="info" className="text-[18px] text-amber-on-white" />
+              Vietnam now uses province and ward only (no district). Please choose the province and ward of this address again so it can be used for
+              delivery.
+            </p>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField name="recipientName" label="Recipient name" required autoComplete="name" />
             <FormField name="recipientPhone" label="Phone number" required inputMode="tel" autoComplete="tel" placeholder="0912345678" />
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <LocationSelect
-              name="provinceCode"
-              label="Province / City"
-              options={locations.provinces}
-              resetFields={['districtCode', 'wardCode']}
-            />
-            <LocationSelect
-              name="districtCode"
-              label="District"
-              options={values.provinceCode ? locations.districtsOf(values.provinceCode) : []}
-              resetFields={['wardCode']}
-              disabled={!values.provinceCode}
-            />
-            <LocationSelect
-              name="wardCode"
-              label="Ward"
-              options={values.districtCode ? locations.wardsOf(values.provinceCode, values.districtCode) : []}
-              disabled={!values.districtCode}
-            />
-          </div>
+          <LocationFields provinces={provinces.data} provincesError={Boolean(provinces.error)} onRetry={provinces.reload} />
           <FormField name="addressLine" label="House number, street" required autoComplete="street-address" placeholder="1 Vo Van Ngan" />
           {!forceDefault && !address?.isDefault && (
             <label className="flex cursor-pointer items-center gap-2 text-sm">
@@ -108,28 +102,81 @@ export default function AddressForm({ locations, address, forceDefault, onSubmit
   )
 }
 
-const stripId = (addr: Address): AddressBody => ({
-  recipientName: addr.recipientName ?? '',
-  recipientPhone: addr.recipientPhone ?? '',
-  provinceCode: addr.provinceCode ?? '',
-  districtCode: addr.districtCode ?? '',
-  wardCode: addr.wardCode ?? '',
-  addressLine: addr.addressLine ?? '',
-  isDefault: Boolean(addr.isDefault),
-})
-
-interface LocationSelectProps {
-  name: keyof AddressBody
-  label: string
-  options: LocationOption[]
-  /** Đổi tỉnh thì xoá quận, phường đã chọn (và tương tự với quận) */
-  resetFields?: (keyof AddressBody)[]
-  disabled?: boolean
+// Phường của 1 tỉnh chỉ tải khi chọn tỉnh đó, nhớ lại để đổi qua đổi lại không gọi lại API
+const wardCache = new Map<string, Promise<ShippingLocation[]>>()
+const loadWards = (provinceCode: string) => {
+  let promise = wardCache.get(provinceCode)
+  if (!promise) {
+    promise = shippingApi.getNewWards(provinceCode).catch((error: unknown) => {
+      wardCache.delete(provinceCode)
+      throw error
+    })
+    wardCache.set(provinceCode, promise)
+  }
+  return promise
 }
 
-function LocationSelect({ name, label, options, resetFields = [], disabled }: LocationSelectProps) {
+function LocationFields({ provinces, provincesError, onRetry }: { provinces?: ShippingLocation[]; provincesError: boolean; onRetry: () => void }) {
+  const { values, setFieldValue } = useFormikContext<Values>()
+  const [wards, setWards] = useState<{ province: string; list: ShippingLocation[] | null; error: boolean }>({ province: '', list: null, error: false })
+
+  useEffect(() => {
+    if (!values.provinceCode) return
+    let active = true
+    loadWards(values.provinceCode)
+      .then((list) => active && setWards({ province: values.provinceCode, list, error: false }))
+      .catch(() => active && setWards({ province: values.provinceCode, list: null, error: true }))
+    return () => {
+      active = false
+    }
+  }, [values.provinceCode])
+
+  const wardList = wards.province === values.provinceCode ? wards.list : null
+  const loadingWards = Boolean(values.provinceCode) && !wardList && !(wards.province === values.provinceCode && wards.error)
+
+  if (provincesError) {
+    return (
+      <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-danger">
+        Could not load the province list.
+        <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
+          Try again
+        </Button>
+      </p>
+    )
+  }
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <LocationSelect
+        name="provinceCode"
+        label="Province / City"
+        options={provinces ?? []}
+        placeholder={provinces ? 'Choose…' : 'Loading…'}
+        disabled={!provinces}
+        onPicked={() => setFieldValue('wardCode', '')}
+      />
+      <LocationSelect
+        name="wardCode"
+        label="Ward / Commune"
+        options={wardList ?? []}
+        placeholder={!values.provinceCode ? 'Choose a province first' : loadingWards ? 'Loading…' : wards.error ? 'Could not load wards' : 'Choose…'}
+        disabled={!wardList}
+      />
+    </div>
+  )
+}
+
+interface LocationSelectProps {
+  name: 'provinceCode' | 'wardCode'
+  label: string
+  options: ShippingLocation[]
+  placeholder: string
+  disabled?: boolean
+  onPicked?: () => void
+}
+
+function LocationSelect({ name, label, options, placeholder, disabled, onPicked }: LocationSelectProps) {
   const [field, meta] = useField<string>(name)
-  const { setFieldValue } = useFormikContext<AddressBody>()
   const id = `field-${name}`
   const invalid = Boolean(meta.touched && meta.error)
   return (
@@ -145,10 +192,10 @@ function LocationSelect({ name, label, options, resetFields = [], disabled }: Lo
         aria-invalid={invalid}
         onChange={(event) => {
           field.onChange(event)
-          resetFields.forEach((f) => setFieldValue(f, ''))
+          onPicked?.()
         }}
       >
-        <option value="">Choose…</option>
+        <option value="">{placeholder}</option>
         {options.map((option) => (
           <option key={option.code} value={option.code}>
             {option.name}

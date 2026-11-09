@@ -4,6 +4,7 @@ import type { Address, AddressBody, ChangePasswordBody, FieldError, UpdateProfil
 import { PATTERNS } from '@/utils/validators'
 import { ApiError } from '../client/errors'
 import { currentUser } from './session'
+import { v3NamesOf } from './shipping.mock'
 import { mockDelay, resource, type AddressRecord } from './store'
 
 const users = resource('users')
@@ -74,7 +75,8 @@ const mine = async () => {
 
 function validateAddress(body: Partial<AddressBody>, partial: boolean) {
   const errors: FieldError[] = []
-  const required = ['recipientName', 'provinceCode', 'districtCode', 'wardCode', 'addressLine'] as const
+  // Giống CreateAddressDto: địa chỉ ghn_v3 không có districtCode
+  const required = body.addressScheme === 'ghn_v3' ? (['recipientName', 'provinceCode', 'wardCode', 'addressLine'] as const) : (['recipientName', 'provinceCode', 'districtCode', 'wardCode', 'addressLine'] as const)
   for (const field of required) {
     const value = body[field]
     if ((!partial || value !== undefined) && !String(value ?? '').trim()) {
@@ -85,6 +87,14 @@ function validateAddress(body: Partial<AddressBody>, partial: boolean) {
     errors.push({ field: 'recipientPhone', rule: 'pattern', message: 'Phone number must have 10 digits' })
   }
   if (errors.length) throw validationError(errors)
+}
+
+// Giống BE resolveLocation: ghn_v3 thì tra tên tỉnh / phường theo danh sách GHN mới (sai mã → 400), xoá Quận; cũ thì không có tên
+function resolveScheme(body: Pick<AddressBody, 'addressScheme' | 'provinceCode' | 'wardCode' | 'districtCode'>) {
+  if (body.addressScheme !== 'ghn_v3') return { addressScheme: 'legacy' as const, districtCode: body.districtCode ?? null, provinceName: null, wardName: null }
+  const names = v3NamesOf(body.provinceCode, body.wardCode)
+  if (!names) throw new ApiError({ statusCode: 400, errorCode: 'BAD_REQUEST', message: 'Invalid GHN v3 province or ward' })
+  return { addressScheme: 'ghn_v3' as const, districtCode: null, ...names }
 }
 
 // Đặt 1 địa chỉ làm mặc định thì bỏ cờ mặc định ở các địa chỉ khác (BE làm trong 1 transaction)
@@ -107,7 +117,7 @@ export async function createAddress(body: AddressBody): Promise<Address> {
   // Địa chỉ đầu tiên luôn là mặc định
   const isDefault = body.isDefault || list.length === 0
   if (isDefault) await clearDefault(list)
-  return toAddress(await addresses.create({ ...body, isDefault, userId: user.id }))
+  return toAddress(await addresses.create({ ...body, ...resolveScheme(body), isDefault, userId: user.id }))
 }
 
 // PATCH /users/addresses/:id
@@ -118,8 +128,15 @@ export async function updateAddress(id: string, body: Partial<AddressBody>): Pro
   if (!list.some((a) => a.id === id)) {
     throw new ApiError({ statusCode: 404, errorCode: 'RESOURCE_NOT_FOUND', message: 'Address not found' })
   }
+  const current = list.find((a) => a.id === id)!
+  // Giống BE: nâng địa chỉ cũ lên ghn_v3 phải gửi lại cả tỉnh lẫn phường
+  if (body.addressScheme === 'ghn_v3' && current.addressScheme !== 'ghn_v3' && (!body.provinceCode || !body.wardCode)) {
+    throw new ApiError({ statusCode: 400, errorCode: 'BAD_REQUEST', message: 'Explicit province and ward are required to upgrade an address' })
+  }
   if (body.isDefault) await clearDefault(list, id)
-  return toAddress((await addresses.update(id, body))!)
+  const scheme = body.addressScheme ?? current.addressScheme
+  const location = body.provinceCode || body.wardCode || body.addressScheme ? resolveScheme({ addressScheme: scheme, provinceCode: body.provinceCode ?? current.provinceCode, wardCode: body.wardCode ?? current.wardCode, districtCode: body.districtCode ?? current.districtCode ?? undefined }) : {}
+  return toAddress((await addresses.update(id, { ...body, ...location }))!)
 }
 
 // DELETE /users/addresses/:id

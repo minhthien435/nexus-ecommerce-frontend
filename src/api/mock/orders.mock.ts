@@ -1,7 +1,7 @@
 // Đơn hàng mẫu (cùng dạng orders.api.ts) để làm giao diện khi BE chưa xong NEX-301.
 // Giữ trong bộ nhớ: tải lại trang là về dữ liệu mẫu ban đầu. Không gắn với user (dùng được cả khi chạy real,
 // xem withSampleFallback trong api/index.ts).
-import type { CheckoutBody, CheckoutResult, Order, OrderQuery, OrderStatus, OrderStatusChange, Paginated, Product } from '@/types'
+import type { CheckoutBody, CheckoutResult, Order, OrderQuery, OrderStatus, OrderStatusChange, Paginated, Product, CompleteOrderResult } from '@/types'
 import { ApiError } from '../client/errors'
 import seedProducts from './seed/products.json'
 import { paginate } from './query'
@@ -98,6 +98,20 @@ export function markOrderPaid(id: string) {
       ? { ...o, status: 'PAID', holdExpiresAt: null, history: [...o.history, { status: 'PAID', previousStatus: 'PENDING_PAYMENT', reason: null, changedAt: new Date().toISOString() }] }
       : o,
   )
+}
+
+// Giống BE f54c8eb: chỉ đơn DELIVERED → COMPLETED (mock không kiểm tra khiếu nại: tránh import vòng với disputes.mock)
+export async function completeOrder(id: string): Promise<CompleteOrderResult> {
+  await mockDelay()
+  const order = orders.find((o) => o.id === id)
+  if (!order) throw notFound()
+  if (order.status !== 'DELIVERED') {
+    throw new ApiError({ statusCode: 409, errorCode: 'ORDER_STATUS_INVALID', message: `Only delivered orders can be completed (current: ${order.status})` })
+  }
+  const at = new Date().toISOString()
+  const completed: Order = { ...order, status: 'COMPLETED', history: [...order.history, { status: 'COMPLETED', previousStatus: 'DELIVERED', reason: 'Buyer confirmed receipt', changedAt: at }] }
+  orders = orders.map((o) => (o.id === id ? completed : o))
+  return { orderId: id, orderNumber: order.orderCode, status: 'COMPLETED', updatedAt: at }
 }
 
 export async function cancelOrder(id: string): Promise<Order | null> {

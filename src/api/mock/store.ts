@@ -68,7 +68,7 @@ export interface Resource<T extends { id: string }> {
 // JSON được TypeScript suy kiểu lỏng (status là string), ép về kiểu bản ghi tương ứng
 const SEEDS: { [K in ResourceName]: ResourceMap[K][] } = {
   users: users as UserRecord[],
-  addresses,
+  addresses: addresses as AddressRecord[],
   products: products as Product[],
   auctions: auctions as AuctionRecord[],
   categories: categories as Category[],

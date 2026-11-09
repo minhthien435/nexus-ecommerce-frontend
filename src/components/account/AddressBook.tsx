@@ -10,9 +10,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
 import type { Address, AddressBody } from '@/types'
+import { addressText, isShippableAddress } from '@/utils/address'
 import AddressForm from './AddressForm'
 
-// Sổ địa chỉ nhận hàng (CRUD /users/addresses): thêm, sửa, xoá, đặt mặc định. Dùng lại ở Checkout (FE-304).
+// Sổ địa chỉ nhận hàng (CRUD /users/addresses): thêm, sửa, xoá, đặt mặc định. Form theo GHN 2 cấp (Tỉnh → Phường).
+// Địa chỉ cũ 3 cấp hiện nhãn "Needs update": vẫn xem được (ghép tên từ file tĩnh GSO) nhưng phải cập nhật mới đặt hàng được.
 export default function AddressBook() {
   const { showToast } = useToast()
   const addresses = useAsync(() => usersApi.getAddresses(), [])
@@ -23,7 +25,8 @@ export default function AddressBook() {
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const list = addresses.data ?? []
-  const error = addresses.error || locations.error
+  // File GSO chỉ để hiện tên cho địa chỉ cũ: lỗi thì vẫn hiện số nhà, không chặn cả sổ địa chỉ
+  const error = addresses.error
 
   // BE trả lại địa chỉ vừa lưu: cập nhật danh sách tại chỗ, khỏi GET /users/addresses lần nữa.
   // Giống BE: đặt 1 địa chỉ làm mặc định thì các địa chỉ khác bỏ mặc định; mặc định luôn đứng đầu.
@@ -79,7 +82,7 @@ export default function AddressBook() {
             locations.reload()
           }}
         />
-      ) : !addresses.data || !locations.data ? (
+      ) : !addresses.data ? (
         <div className="grid gap-3 md:grid-cols-2">
           <div className="skeleton h-28" />
           <div className="skeleton h-28" />
@@ -103,11 +106,17 @@ export default function AddressBook() {
                   {address.isDefault && (
                     <span className="rounded bg-brand-tint px-1.5 py-0.5 text-[11px] font-bold text-action">Default</span>
                   )}
+                  {!isShippableAddress(address) && (
+                    <span className="rounded bg-amber/15 px-1.5 py-0.5 text-[11px] font-bold text-amber-on-white">Needs update</span>
+                  )}
                 </div>
-                <p className="m-0 text-sm text-ink">{locations.data!.format(address)}</p>
+                <p className="m-0 text-sm text-ink">{addressText(address, locations.data)}</p>
+                {!isShippableAddress(address) && (
+                  <p className="m-0 text-xs text-muted">Old address format. Update it with the new province and ward before checking out.</p>
+                )}
                 <div className="mt-auto flex flex-wrap gap-2 pt-1">
-                  <Button variant="secondary" size="sm" onClick={() => setEditing(address)}>
-                    Edit
+                  <Button variant={isShippableAddress(address) ? 'secondary' : 'default'} size="sm" onClick={() => setEditing(address)}>
+                    {isShippableAddress(address) ? 'Edit' : 'Update address'}
                   </Button>
                   {!address.isDefault && (
                     <Button variant="secondary" size="sm" disabled={busyId === address.id} onClick={() => makeDefault(address)}>
@@ -134,11 +143,10 @@ export default function AddressBook() {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>{editing === 'new' ? 'Add address' : 'Edit address'}</DialogTitle>
-            <DialogDescription>Orders are delivered to this address.</DialogDescription>
+            <DialogDescription>Orders are delivered to this address by GHN.</DialogDescription>
           </DialogHeader>
-          {editing !== null && locations.data && (
+          {editing !== null && (
             <AddressForm
-              locations={locations.data}
               address={editing === 'new' ? undefined : editing}
               forceDefault={editing === 'new' && list.length === 0}
               onSubmit={save}
@@ -152,7 +160,7 @@ export default function AddressBook() {
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
         title="Delete this address?"
-        description={deleting ? `${deleting.recipientName}, ${locations.data?.format(deleting) ?? deleting.addressLine}` : undefined}
+        description={deleting ? `${deleting.recipientName}, ${addressText(deleting, locations.data)}` : undefined}
         confirmLabel="Delete"
         destructive
         onConfirm={remove}
