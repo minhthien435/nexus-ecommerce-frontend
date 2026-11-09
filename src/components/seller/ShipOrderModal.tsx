@@ -65,6 +65,11 @@ function mapGhnShipError(err: unknown): string {
     return 'GHN could not create the shipment, try again'
   }
 
+  // BE ab82834: GHN từ chối địa chỉ người mua (tên đường không thuộc phường)
+  if (code === 'GHN_ADDRESS_INVALID' || raw.includes('to address conflict')) {
+    return "GHN rejected the buyer's address (the street is not in the selected ward). Contact the buyer or Nexus Support."
+  }
+
   // Đơn của địa chỉ cũ (chưa nâng cấp lên GHN v3 2 cấp Tỉnh -> Phường)
   if (
     code === 'ORDER_ADDRESS_INVALID' ||
