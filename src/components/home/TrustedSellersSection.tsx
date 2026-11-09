@@ -64,11 +64,12 @@ function SellerCard({ seller }: { seller: Seller }) {
         <Stat label="Response">{seller.responseRate}</Stat>
       </dl>
 
-      <Button asChild variant="secondary" size="sm" className="mt-auto w-full">
-        <Link to={ROUTES.shop(seller.id)}>
-          Visit shop
-        </Link>
-      </Button>
+      {/* Trang shop theo slug (không để lộ id); chưa có slug thì không làm link */}
+      {seller.shopSlug && (
+        <Button asChild variant="secondary" size="sm" className="mt-auto w-full">
+          <Link to={ROUTES.shop(seller.shopSlug)}>Visit shop</Link>
+        </Button>
+      )}
     </article>
   )
 }

@@ -198,9 +198,6 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
             {!isEnded && !isUpcoming && <span className="size-2 animate-live-pulse rounded-full bg-white mr-1.5 inline-block" />}
             {statusLabel.text}
           </Badge>
-          <span className="text-xs text-muted">
-            Session ID: <strong className="font-mono text-foreground">{auction.id}</strong>
-          </span>
         </div>
 
         <div className="flex items-center gap-2 text-right">

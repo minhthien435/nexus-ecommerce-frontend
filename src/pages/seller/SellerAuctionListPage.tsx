@@ -129,7 +129,7 @@ export default function SellerAuctionListPage() {
       showToast({
         type: 'success',
         title: 'Success',
-        message: `Successfully ended auction #${endingAuction.id} early.`,
+        message: `Ended ${endingAuction.product?.name ?? 'the auction'} early.`,
       })
       setEndingAuction(null)
       auctions.reload()
@@ -284,11 +284,10 @@ export default function SellerAuctionListPage() {
                                   <Link
                                     to={ROUTES.auction(auction.id)}
                                     className="font-medium text-foreground hover:text-action hover:underline line-clamp-1"
-                                    title={product?.name ?? `Auction #${auction.id}`}
+                                    title={product?.name ?? 'Untitled auction'}
                                   >
-                                    {product?.name ?? `Auction #${auction.id}`}
+                                    {product?.name ?? 'Untitled auction'}
                                   </Link>
-                                  <span className="text-xs text-muted block mt-0.5">Session ID: #{auction.id}</span>
                                 </div>
                               </div>
                             </td>
@@ -399,7 +398,7 @@ export default function SellerAuctionListPage() {
             <DialogDescription className="pt-2">
               Are you sure you want to end auction{' '}
               <strong className="text-foreground">
-                {endingAuction?.product?.name ?? `#${endingAuction?.id}`}
+                {endingAuction?.product?.name ?? 'this auction'}
               </strong>
               ?
               <br />

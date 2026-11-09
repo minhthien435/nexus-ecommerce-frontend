@@ -127,6 +127,8 @@ export const ENDPOINTS = {
   sellerShop: {
     register: '/identity/seller/register',
     me: '/identity/seller/shop/me',
+    // Seller tự đóng shop (BE df179ce): không có body, đã đóng thì trả lại shop như cũ
+    close: '/identity/seller/shop/me/close',
   },
 
   // Sprint 3.2 (kế hoạch BE 23/10, mục 4.1): đổi từ /auction/sessions sang /auctions

@@ -246,9 +246,12 @@ function TopSellers() {
                   {seller.positiveRate}% · {seller.rating.toFixed(1)} <span className="text-amber">★</span>
                 </p>
               </div>
-              <Button asChild variant="secondary" size="sm" className="h-7 px-2 text-xs">
-                <Link to={ROUTES.shop(seller.id)}>Visit</Link>
-              </Button>
+              {/* Trang shop theo slug (không để lộ id); chưa có slug thì không làm link */}
+              {seller.shopSlug && (
+                <Button asChild variant="secondary" size="sm" className="h-7 px-2 text-xs">
+                  <Link to={ROUTES.shop(seller.shopSlug)}>Visit</Link>
+                </Button>
+              )}
             </li>
           ))}
         </ul>

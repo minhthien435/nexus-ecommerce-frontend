@@ -78,6 +78,17 @@ export async function getMyShop(): Promise<MyShop | null> {
   return shop ? structuredClone(toMine(shop)) : null
 }
 
+// Giống BE: đã đóng thì trả lại như cũ
+export async function closeMyShop(): Promise<MyShop> {
+  await mockDelay()
+  const userId = (await actor())?.id ?? SAMPLE_SELLER_ID
+  const shop = shopOfSeller(userId)
+  if (!shop) throw new ApiError({ statusCode: 404, errorCode: 'NOT_FOUND', message: 'Không tìm thấy cửa hàng' })
+  if (shop.status === 'CLOSED') return toMine(shop)
+  const at = new Date().toISOString()
+  return toMine(saveShop({ ...shop, status: 'CLOSED', statusReason: 'Closed by the seller', statusChangedAt: at, updatedAt: at }))
+}
+
 export async function updateMyShop(body: UpdateShopBody): Promise<MyShop> {
   await mockDelay()
   const userId = (await actor())?.id ?? SAMPLE_SELLER_ID

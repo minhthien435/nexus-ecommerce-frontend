@@ -3,6 +3,7 @@ import { Field, Form, Formik, type FormikHelpers } from 'formik'
 import { Link } from 'react-router'
 import * as Yup from 'yup'
 import { sellerShopApi, toApiError } from '@/api'
+import ConfirmDialog from '@/components/common/ConfirmDialog'
 import EmptyState from '@/components/common/EmptyState'
 import Icon from '@/components/common/Icon'
 import FormField from '@/components/common/FormField'
@@ -109,7 +110,10 @@ export default function SellerShopPage() {
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
           {(data.status === 'SUSPENDED' || data.status === 'CLOSED') && <ShopStatusNotice shop={data} />}
-          <ShopSummary shop={data} onSaved={(saved) => shop.setData(() => saved)} />
+          <div className="flex flex-col gap-4">
+            <ShopSummary shop={data} onSaved={(saved) => shop.setData(() => saved)} />
+            {data.status !== 'CLOSED' && <CloseShopCard shop={data} onClosed={(saved) => shop.setData(() => saved)} />}
+          </div>
 
           <Formik initialValues={toValues(data)} validationSchema={schema} onSubmit={save} enableReinitialize>
             {({ isSubmitting, dirty, values, errors, touched }) => (
@@ -176,6 +180,43 @@ const initialsOf = (name: string) =>
 
 // Chỉ hiện đúng những gì BE trả (SellerShopView): không có cấp uy tín, số sản phẩm, CCCD
 // Logo và bìa bấm được như Facebook (View / Upload / Remove), lưu ngay bằng PATCH /identity/seller/shop/me
+// Seller tự đóng shop: hỏi xác nhận vì không tự mở lại được. 1 request, dùng luôn shop BE trả (trang hiện khung "Your shop is closed")
+function CloseShopCard({ shop, onClosed }: { shop: MyShop; onClosed: (saved: MyShop) => void }) {
+  const { showToast } = useToast()
+  const [open, setOpen] = useState(false)
+  const close = async () => {
+    try {
+      onClosed(await sellerShopApi.closeMyShop())
+      showToast({ type: 'success', title: 'Shop closed', message: shop.name })
+    } catch (error) {
+      showToast({ type: 'error', title: 'Could not close the shop', message: toApiError(error).message })
+      throw error
+    }
+  }
+  return (
+    <section aria-labelledby="close-shop-title" className="flex flex-col gap-2 rounded border border-danger/30 bg-surface p-4">
+      <h2 id="close-shop-title" className="m-0 text-sm font-semibold text-ink">
+        Close shop
+      </h2>
+      <p className="m-0 text-xs text-muted">Buyers will no longer see your shop. You cannot reopen it yourself; contact Nexus Support to reopen.</p>
+      <div>
+        <Button variant="secondary" size="sm" onClick={() => setOpen(true)} className="text-danger hover:not-disabled:border-danger hover:not-disabled:text-danger">
+          Close this shop
+        </Button>
+      </div>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={`Close ${shop.name}?`}
+        description="Buyers will no longer see your shop or buy from it. Orders already placed still need to be shipped. Only Nexus Support can reopen the shop."
+        confirmLabel="Close shop"
+        destructive
+        onConfirm={close}
+      />
+    </section>
+  )
+}
+
 // Shop bị Admin đình chỉ / đóng: lý do + thời gian (BE cũng gửi email cho seller). Trải hết chiều ngang lưới
 function ShopStatusNotice({ shop }: { shop: MyShop }) {
   const suspended = shop.status === 'SUSPENDED'

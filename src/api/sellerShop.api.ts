@@ -28,6 +28,12 @@ export async function getMyShop(): Promise<MyShop | null> {
 }
 
 // PATCH /identity/seller/shop/me → shop sau khi sửa (dùng luôn, không GET lại). null = xoá giá trị
+// POST /identity/seller/shop/me/close → shop CLOSED (người mua không còn thấy shop; seller không tự mở lại được)
+export async function closeMyShop(): Promise<MyShop> {
+  const { data } = await http.post<MyShop>(ENDPOINTS.sellerShop.close)
+  return toMyShop(data)
+}
+
 export async function updateMyShop(body: UpdateShopBody): Promise<MyShop> {
   const { data } = await http.patch<MyShop>(ENDPOINTS.sellerShop.me, body)
   return toMyShop(data)

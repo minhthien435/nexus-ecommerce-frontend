@@ -273,10 +273,6 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
                   Shop & Warehouse
                 </h4>
                 <dl className="m-0 grid grid-cols-[105px_minmax(0,1fr)] gap-x-2 gap-y-1.5 text-[13px]">
-                  <dt className="text-muted">Shop ID</dt>
-                  <dd className="m-0 truncate font-mono text-xs" title={shop.id}>
-                    {shop.id}
-                  </dd>
                   <dt className="text-muted">Hotline</dt>
                   <dd className="m-0 font-medium tabular-nums">{shop.phone || '—'}</dd>
                   <dt className="text-muted">Shop email</dt>
@@ -303,10 +299,6 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
                   <dd className="m-0 break-all">{shop.seller.email}</dd>
                   <dt className="text-muted">Phone</dt>
                   <dd className="m-0 tabular-nums">{shop.seller.phone || '—'}</dd>
-                  <dt className="text-muted">Seller ID</dt>
-                  <dd className="m-0 truncate font-mono text-xs" title={shop.seller.id}>
-                    {shop.seller.id}
-                  </dd>
                 </dl>
               </section>
             </div>
