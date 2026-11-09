@@ -44,6 +44,43 @@ interface ShipOrderFormProps {
   onShipped: (result: SellerOrderStatusUpdate) => void
 }
 
+/**
+ * Map mã lỗi từ BE GHN sang thông báo chuẩn cho người bán (ee83576).
+ * Lỗi gốc kỹ thuật chỉ ghi ra console.
+ */
+function mapGhnShipError(err: unknown): string {
+  const apiErr = toApiError(err)
+  const code = (apiErr.errorCode || '').toUpperCase()
+  const raw = `${apiErr.detail ?? ''} ${apiErr.message ?? ''}`.toLowerCase()
+
+  if (code === 'GHN_CONFIG_MISSING' || code === 'GHN_ORIGIN_UNAVAILABLE') {
+    return 'Shipping is not set up yet, contact Nexus'
+  }
+
+  if (
+    code === 'GHN_CREATE_ORDER_FAILED' ||
+    code === 'GHN_REQUEST_FAILED' ||
+    code === 'GHN_GATEWAY_TIMEOUT'
+  ) {
+    return 'GHN could not create the shipment, try again'
+  }
+
+  // Đơn của địa chỉ cũ (chưa nâng cấp lên GHN v3 2 cấp Tỉnh -> Phường)
+  if (
+    code === 'ORDER_ADDRESS_INVALID' ||
+    code === 'INVALID_ADDRESS' ||
+    code === 'LEGACY_ADDRESS' ||
+    raw.includes('địa chỉ') ||
+    raw.includes('address') ||
+    raw.includes('ghn_v3') ||
+    apiErr.statusCode === 400
+  ) {
+    return 'This order uses an old address and cannot be shipped with GHN'
+  }
+
+  return apiErr.message || 'GHN could not create the shipment, try again'
+}
+
 function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
   const { showToast } = useToast()
   const [mode, setMode] = useState<ShipMode>('ghn')
@@ -80,12 +117,9 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
       // Cập nhật trạng thái đơn tại chỗ sang SHIPPED (In-place update)
       onShipped(result)
     } catch (err) {
+      // Lỗi gốc chỉ ghi console
       console.error('[ShipOrderModal] GHN Ship error:', err)
-      const apiErr = toApiError(err)
-      const userMessage =
-        apiErr.statusCode === 400
-          ? 'Unable to create GHN order. Please check shipping address or use manual courier tracking.'
-          : apiErr.message || 'Could not connect to GHN shipping service. Please try again or enter tracking manually.'
+      const userMessage = mapGhnShipError(err)
       setGhnError(userMessage)
       showToast({
         type: 'error',

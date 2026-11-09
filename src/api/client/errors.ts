@@ -27,6 +27,12 @@ const FRIENDLY_MESSAGES = {
 const CODE_MESSAGES: Record<string, string> = {
   // BE 41b38e0: người bán thêm vào giỏ / đặt hàng sản phẩm của chính shop mình
   CANNOT_BUY_OWN_PRODUCT: 'This product is from your own shop, so you cannot buy it.',
+  // GHN Shipping error codes (ee83576)
+  GHN_CONFIG_MISSING: 'Shipping is not set up yet, contact Nexus',
+  GHN_ORIGIN_UNAVAILABLE: 'Shipping is not set up yet, contact Nexus',
+  GHN_CREATE_ORDER_FAILED: 'GHN could not create the shipment, try again',
+  GHN_REQUEST_FAILED: 'GHN could not create the shipment, try again',
+  GHN_GATEWAY_TIMEOUT: 'GHN could not create the shipment, try again',
 }
 
 // NestJS trả "Cannot GET /api/v1/..." khi BE chưa có route đó: tính năng chưa làm, hiện "Coming soon"
