@@ -34,7 +34,8 @@ export const ROUTES = {
   seller: '/seller',
   sellerProducts: '/seller/products',
   sellerProductNew: '/seller/products/new',
-  sellerProductEdit: (id: string) => `/seller/products/${id}/edit`,
+  // Sửa sản phẩm theo slug (không để lộ id); BE cb3a736 tra được cả id lẫn slug
+  sellerProductEdit: (slug: string) => `/seller/products/${slug}/edit`,
   sellerInventory: '/seller/inventory',
   // Hồ sơ shop của seller (kế hoạch Seller Shop). sellerRegister: người mua mở shop, ngoài khung Seller Hub (Nguyên)
   sellerShop: '/seller/shop',

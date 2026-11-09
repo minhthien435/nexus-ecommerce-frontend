@@ -228,7 +228,7 @@ export default function SellerProductsPage() {
                       }}
                     />
                     <div className="min-w-0">
-                      <Link to={ROUTES.sellerProductEdit(product.id)} className="m-0 line-clamp-2 text-sm font-semibold hover:text-action" title={product.name}>
+                      <Link to={ROUTES.sellerProductEdit(product.slug)} className="m-0 line-clamp-2 text-sm font-semibold hover:text-action" title={product.name}>
                         {product.name}
                       </Link>
                       <p className="m-0 truncate text-xs text-muted" title={product.skus[0]?.skuCode}>
@@ -247,7 +247,7 @@ export default function SellerProductsPage() {
                     <ProductStatusBadge status={product.status} />
                     <div className="flex justify-end gap-1.5">
                       <Button asChild variant="secondary" size="sm">
-                        <Link to={ROUTES.sellerProductEdit(product.id)}>Edit</Link>
+                        <Link to={ROUTES.sellerProductEdit(product.slug)}>Edit</Link>
                       </Button>
                       <Button variant="secondary" size="sm" disabled={busy} onClick={() => toggleStatus(product)}>
                         {busy ? 'Saving…' : product.status === 'ACTIVE' ? 'Hide' : 'Publish'}

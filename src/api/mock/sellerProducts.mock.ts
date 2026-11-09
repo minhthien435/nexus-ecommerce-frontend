@@ -96,9 +96,10 @@ export async function listProducts({ page = 1, limit = 20, status, search }: Sel
   return structuredClone(paginate(items, { page, limit }))
 }
 
-export async function getProduct(id: string): Promise<SellerProduct> {
+// Giống BE cb3a736: xem chi tiết nhận id hoặc slug (các thao tác sửa / xoá vẫn theo id)
+export async function getProduct(idOrSlug: string): Promise<SellerProduct> {
   await mockDelay()
-  return structuredClone(find(id))
+  return structuredClone(find(products.find((p) => p.slug === idOrSlug)?.id ?? idOrSlug))
 }
 
 export async function createProduct(body: SellerProductBody): Promise<SellerProduct> {

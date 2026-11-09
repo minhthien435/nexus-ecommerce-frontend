@@ -65,6 +65,7 @@ function ScrollToFirstError() {
 // /seller/products/new và /seller/products/:id/edit (FE-302). Sản phẩm mới luôn lưu ở DRAFT;
 // "Save & publish" lưu xong thì bật ACTIVE luôn (BE kiểm tra đủ ảnh chính, SKU, danh mục lá).
 export default function SellerProductFormPage() {
+  // :id là slug (link mới) hoặc id cũ: BE cb3a736 nhận cả hai. Lưu / ẩn / xoá dùng product.id của sản phẩm đã tải
   const { id } = useParams()
   const navigate = useNavigate()
   const { showToast } = useToast()
