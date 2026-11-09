@@ -23,7 +23,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { DISPUTE_WINDOW_HOURS, PAYMENT_METHOD_LABELS } from '@/constants/business'
 import { formatOrderDate, ORDER_FLOW } from '@/constants/orders'
 import { ROUTES } from '@/constants/routes'
-import { DISPUTE_REASONS, DISPUTE_STATUS, disputeReasonLabel } from '@/constants/support'
+import { DISPUTE_DESCRIPTION_MAX, DISPUTE_DESCRIPTION_MIN, DISPUTE_REASONS, DISPUTE_STATUS, disputeReasonLabel } from '@/constants/support'
 import { useAsync } from '@/hooks/useAsync'
 import { useCart } from '@/hooks/useCart'
 import { useShippingAddressText } from '@/hooks/useShippingAddressText'
@@ -340,8 +340,8 @@ function DisputeDialog({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (submitting) return
-    if (trimmedDesc.length < 10 || trimmedDesc.length > 2000) {
-      setFormError('Please describe the issue in at least 10 characters (up to 2,000 characters).')
+    if (trimmedDesc.length < DISPUTE_DESCRIPTION_MIN || trimmedDesc.length > DISPUTE_DESCRIPTION_MAX) {
+      setFormError(`Please describe the issue in at least ${DISPUTE_DESCRIPTION_MIN} characters (up to 2,000 characters).`)
       return
     }
 
@@ -418,7 +418,7 @@ function DisputeDialog({
               <label htmlFor="dispute-description" className="text-[13px] font-semibold text-ink">
                 Problem description <span className="text-danger">*</span>
               </label>
-              <span className="text-xs text-muted tabular-nums">{trimmedDesc.length}/2000</span>
+              <span className="text-xs text-muted tabular-nums">{trimmedDesc.length}/{DISPUTE_DESCRIPTION_MAX}</span>
             </div>
             <textarea
               id="dispute-description"
@@ -426,9 +426,16 @@ function DisputeDialog({
               value={description}
               disabled={submitting}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe what went wrong with the item (at least 10 characters)…"
+              placeholder={`Describe what went wrong with the item (at least ${DISPUTE_DESCRIPTION_MIN} characters)…`}
+              aria-describedby="dispute-description-hint"
               className="w-full rounded border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-action focus:outline-none"
             />
+            {/* Nút gửi luôn bấm được; còn thiếu chữ thì nói rõ thiếu bao nhiêu thay vì để nút xám */}
+            <p id="dispute-description-hint" className="m-0 text-xs text-muted">
+              {trimmedDesc.length < DISPUTE_DESCRIPTION_MIN
+                ? `Add ${DISPUTE_DESCRIPTION_MIN - trimmedDesc.length} more character${DISPUTE_DESCRIPTION_MIN - trimmedDesc.length === 1 ? '' : 's'} to describe the problem.`
+                : 'Clear photos of the item and the parcel help Support decide faster.'}
+            </p>
           </div>
 
           <div className="flex flex-col gap-2">
@@ -504,7 +511,7 @@ function DisputeDialog({
             <Button type="button" variant="secondary" disabled={submitting} onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={submitting || trimmedDesc.length < 10}>
+            <Button type="submit" disabled={submitting}>
               {submitting ? 'Submitting…' : 'Submit dispute'}
             </Button>
           </DialogFooter>

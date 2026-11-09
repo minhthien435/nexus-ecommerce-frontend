@@ -5,6 +5,10 @@ import type { DisputeReason, DisputeStatus, OrderRefundStatus } from '@/types'
 /** Người mua được khiếu nại trong 72 giờ kể từ lúc đơn DELIVERED (BR-07) */
 export const DISPUTE_WINDOW_HOURS = 72
 
+/** Mô tả khiếu nại 5–2000 ký tự (CreateOrderDisputeDto của BE) */
+export const DISPUTE_DESCRIPTION_MIN = 5
+export const DISPUTE_DESCRIPTION_MAX = 2000
+
 export const REFUND_STATUS: Record<OrderRefundStatus, { label: string; pill: string }> = {
   REQUESTED: { label: 'Requested', pill: 'border-amber/40 bg-amber/10 text-amber-on-white' },
   PROCESSING: { label: 'Processing', pill: 'border-tertiary/30 bg-tertiary/10 text-tertiary' },
