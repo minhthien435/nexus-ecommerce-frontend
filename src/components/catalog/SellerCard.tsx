@@ -15,10 +15,10 @@ interface SellerCardProps {
 }
 
 // Thông tin và uy tín người bán ở trang chi tiết sản phẩm (BR-02: cấp uy tín theo điểm)
-// Nếu BE chưa trả shopName trong chi tiết sản phẩm nhưng có shopSlug, tự động nạp từ shopsApi.getShop(slug)
+// Tự động nạp thông tin shop (logoUrl, reputationScore, trustLevel) từ shopsApi.getShop(slug) khi có shopSlug
 export default function SellerCard({ seller, shopSlug }: SellerCardProps) {
   const slug = shopSlug ?? seller.shopSlug
-  const shouldFetch = !seller.shopName && Boolean(slug)
+  const shouldFetch = Boolean(slug)
   const shop = useAsync(() => (shouldFetch && slug ? shopsApi.getShop(slug) : Promise.resolve(null)), [shouldFetch, slug])
 
   const slugTitle = slug

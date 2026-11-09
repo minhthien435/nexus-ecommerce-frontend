@@ -65,7 +65,7 @@ let orders: Order[] = [
   makeOrder(1, 'PENDING_PAYMENT', [0, 1], 3, 1),
   makeOrder(2, 'SHIPPED', [2], 60 * 30),
   makeOrder(3, 'PAID', [3, 4], 60 * 5, 10),
-  makeOrder(4, 'DELIVERED', [5], 60 * 24 * 6),
+  makeOrder(4, 'DELIVERED', [5], 60 * 6),
   makeOrder(5, 'PROCESSING', [6, 7], 60 * 20, 60 * 8),
   makeOrder(6, 'CANCELLED', [8], 60 * 24 * 2, 15),
   makeOrder(7, 'DELIVERED', [9, 10], 60 * 24 * 12),

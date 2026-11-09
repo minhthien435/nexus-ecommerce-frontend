@@ -84,6 +84,7 @@ export default function OrderDetailPage() {
   const { refresh: refreshCart } = useCart()
   const order = useAsync(() => ordersApi.getOrder(id), [id])
   const [confirmCancel, setConfirmCancel] = useState(false)
+  const [confirmComplete, setConfirmComplete] = useState(false)
   const [disputeOpen, setDisputeOpen] = useState(false)
   const [submittedDisputes, setSubmittedDisputes] = useState<Record<string, CreatedDispute>>({})
   const [windowExpiredOrders, setWindowExpiredOrders] = useState<Record<string, boolean>>({})
@@ -104,11 +105,54 @@ export default function OrderDetailPage() {
     }
   }
 
+  const complete = async () => {
+    const current = order.data
+    if (!current) return
+    try {
+      // BE completeOrder chỉ nhận UUID order.id, không nhận orderCode
+      const res = await ordersApi.completeOrder(current.id)
+      const at = res?.updatedAt || new Date().toISOString()
+      const change: OrderStatusChange = {
+        status: 'COMPLETED',
+        previousStatus: current.status,
+        reason: 'Buyer confirmed receipt',
+        changedAt: at,
+      }
+      order.setData(() => ({
+        ...current,
+        status: 'COMPLETED',
+        history: [...current.history, change],
+      }))
+      showToast({
+        type: 'success',
+        title: 'Order completed',
+        message: `Order #${current.orderCode} has been confirmed. Thank you!`,
+      })
+    } catch (e) {
+      const apiErr = toApiError(e)
+      if (apiErr.errorCode === 'ORDER_HAS_DISPUTE' || apiErr.statusCode === 409) {
+        showToast({
+          type: 'error',
+          title: 'Cannot complete order',
+          message: 'This order already has an active dispute and cannot be marked as completed.',
+        })
+      } else {
+        showToast({
+          type: 'error',
+          title: 'Could not complete order',
+          message: apiErr.message,
+        })
+      }
+      throw e
+    }
+  }
+
   const data = order.data
   const activeDispute = data ? (submittedDisputes[data.id] ?? readSavedDispute(data.id)) : null
   const windowState = data ? getDisputeWindowState(data) : { deliveredAt: null, withinWindow: false, hoursLeft: 0 }
   const isExpired = Boolean(data && (windowExpiredOrders[data.id] || !windowState.withinWindow))
   const canDispute = Boolean(data && data.status === 'DELIVERED' && !activeDispute && !isExpired)
+  const canComplete = Boolean(data && data.status === 'DELIVERED' && !activeDispute)
 
   const handleDisputeCreated = (created: CreatedDispute) => {
     writeSavedDispute(created.orderId, created)
@@ -160,9 +204,11 @@ export default function OrderDetailPage() {
           <OrderHeader
             order={data}
             canDispute={canDispute}
+            canComplete={canComplete}
             hoursLeft={windowState.hoursLeft}
             onCancel={() => setConfirmCancel(true)}
             onOpenDispute={() => setDisputeOpen(true)}
+            onOpenComplete={() => setConfirmComplete(true)}
           />
           {activeDispute && <DisputeStatusCard dispute={activeDispute} />}
           <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
@@ -194,6 +240,19 @@ export default function OrderDetailPage() {
         destructive
         onConfirm={cancel}
       />
+
+      <ConfirmDialog
+        open={confirmComplete}
+        onOpenChange={setConfirmComplete}
+        title="Confirm receipt of this order?"
+        description={
+          data
+            ? `Confirm that you have received Order #${data.orderCode} in good condition. Once confirmed, you will no longer be able to open a dispute.`
+            : undefined
+        }
+        confirmLabel="Confirm receipt"
+        onConfirm={complete}
+      />
     </main>
   )
 }
@@ -203,15 +262,19 @@ const CARD = 'rounded border border-line bg-surface'
 function OrderHeader({
   order,
   canDispute,
+  canComplete,
   hoursLeft,
   onCancel,
   onOpenDispute,
+  onOpenComplete,
 }: {
   order: Order
   canDispute: boolean
+  canComplete: boolean
   hoursLeft: number
   onCancel: () => void
   onOpenDispute: () => void
+  onOpenComplete: () => void
 }) {
   const pending = order.status === 'PENDING_PAYMENT'
   return (
@@ -240,15 +303,25 @@ function OrderHeader({
             {order.paymentMethod !== 'COD' && <PayNowButton order={order} size="default" />}
           </div>
         )}
-        {canDispute && (
+        {(canComplete || canDispute) && (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-muted tabular-nums">
-              {DISPUTE_WINDOW_HOURS}h buyer protection · {hoursLeft}h left
-            </span>
-            <Button variant="secondary" onClick={onOpenDispute} className="border-amber/50 text-ink hover:border-action hover:text-action">
-              <Icon name="gavel" className="text-[18px] text-action" />
-              Return / Dispute
-            </Button>
+            {canDispute && (
+              <span className="text-xs text-muted tabular-nums">
+                {DISPUTE_WINDOW_HOURS}h buyer protection · {hoursLeft}h left
+              </span>
+            )}
+            {canDispute && (
+              <Button variant="secondary" onClick={onOpenDispute} className="border-amber/50 text-ink hover:border-action hover:text-action">
+                <Icon name="gavel" className="text-[18px] text-action" />
+                Return / Dispute
+              </Button>
+            )}
+            {canComplete && (
+              <Button onClick={onOpenComplete} className="bg-action text-white hover:bg-action-hover">
+                <Icon name="check_circle" className="text-[18px]" />
+                Confirm receipt
+              </Button>
+            )}
           </div>
         )}
       </div>
