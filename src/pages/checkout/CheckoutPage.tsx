@@ -80,11 +80,17 @@ export default function CheckoutPage() {
   const isCalculatingFee = canQuoteFee && feeQuery.loading
   // Địa chỉ cũ 3 cấp: BE từ chối báo giá (400 "An upgraded GHN two-level saved address is required")
   const isLegacyAddress = Boolean(selectedAddress && !ghnAddressValid)
+  // Mã lỗi BE (ee83576) → câu cho người mua. GHN_REQUEST_FAILED gộp cả "GHN tạm lỗi" lẫn "GHN từ chối địa chỉ"
+  // (vd tên đường không nằm trong phường đã chọn), nên nhắc kiểm tra phường trước
   const shippingFeeError = !feeApiError
     ? null
     : feeApiError.errorCode === 'SHIPPING_WEIGHT_MISSING'
       ? 'An item in your order has no shipping weight yet, so GHN cannot quote it. Please contact the shop or remove the item.'
-      : 'Could not calculate GHN shipping fee right now. Please try again.'
+      : feeApiError.errorCode === 'GHN_ORIGIN_UNAVAILABLE' || feeApiError.errorCode === 'GHN_CONFIG_MISSING'
+        ? 'Shipping is not set up yet. Please contact Nexus Support.'
+        : feeApiError.errorCode === 'GHN_REQUEST_FAILED'
+          ? 'GHN could not quote this address. Check that the ward matches your street, then try again.'
+          : 'Could not calculate GHN shipping fee right now. Please try again.'
   const shippingQuote = canQuoteFee && !feeApiError ? (feeQuery.data ?? null) : null
 
   // Tổng tiền hiển thị = Tạm tính + Phí ship GHN (khi đặt hàng BE tự tính lại phí ship)
