@@ -150,11 +150,8 @@ export default function OrderDetailPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          if (isApiError(err) && (err.statusCode === 404 || err.errorCode === 'DISPUTE_NOT_FOUND')) {
-            setFetchedDispute({ orderId, dispute: null })
-          } else {
-            console.warn('[dispute] Could not fetch order dispute:', err)
-          }
+          console.warn('[dispute] Could not fetch order dispute:', err)
+          setFetchedDispute({ orderId, dispute: null })
         }
       })
 
@@ -163,11 +160,12 @@ export default function OrderDetailPage() {
     }
   }, [orderId, isDeliveredOrPast])
 
+  const disputeLoaded = !isDeliveredOrPast || fetchedDispute?.orderId === data?.id
   const activeDispute = fetchedDispute && data && fetchedDispute.orderId === data.id ? fetchedDispute.dispute : null
   const windowState = data ? getDisputeWindowState(data) : { deliveredAt: null, withinWindow: false, hoursLeft: 0 }
   const isExpired = Boolean(data && (windowExpiredOrders[data.id] || !windowState.withinWindow))
-  const canDispute = Boolean(data && data.status === 'DELIVERED' && !activeDispute && !isExpired)
-  const canComplete = Boolean(data && data.status === 'DELIVERED' && !activeDispute)
+  const canDispute = Boolean(data && data.status === 'DELIVERED' && disputeLoaded && !activeDispute && !isExpired)
+  const canComplete = Boolean(data && data.status === 'DELIVERED' && disputeLoaded && !activeDispute)
 
   const handleDisputeCreated = (created: CreatedDispute) => {
     setFetchedDispute({
@@ -176,14 +174,12 @@ export default function OrderDetailPage() {
         id: created.id,
         orderId: created.orderId,
         orderNumber: created.orderNumber,
-        buyerId: created.buyerId,
-        sellerId: created.sellerId,
         reasonCategory: created.reasonCategory,
         evidenceDescription: created.evidenceDescription,
         evidenceImages: created.evidenceImages,
         status: created.status,
-        staffDecisionNote: created.staffDecisionNote ?? null,
-        resolvedAt: created.resolvedAt ?? null,
+        staffDecisionNote: null,
+        resolvedAt: null,
         createdAt: created.createdAt,
         updatedAt: created.updatedAt,
       },

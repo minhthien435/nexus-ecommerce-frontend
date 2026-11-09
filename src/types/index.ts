@@ -1007,8 +1007,6 @@ export interface CreatedDispute {
   evidenceDescription: string
   evidenceImages: string[]
   status: DisputeStatus
-  staffDecisionNote?: string | null
-  resolvedAt?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -1018,8 +1016,6 @@ export interface BuyerOrderDispute {
   id: string
   orderId: string
   orderNumber: string
-  buyerId?: string
-  sellerId?: string
   status: DisputeStatus
   reasonCategory: DisputeReason
   evidenceDescription: string

@@ -38,7 +38,7 @@ export async function getOrderDispute(orderId: string): Promise<BuyerOrderDisput
     const { data } = await http.get<BuyerOrderDispute>(ENDPOINTS.disputes.getByOrder(orderId))
     return data
   } catch (err) {
-    if (isApiError(err) && (err.statusCode === 404 || err.errorCode === 'DISPUTE_NOT_FOUND')) {
+    if (isApiError(err) && err.errorCode === 'DISPUTE_NOT_FOUND') {
       return null
     }
     throw err
