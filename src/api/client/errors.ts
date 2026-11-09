@@ -33,6 +33,8 @@ const CODE_MESSAGES: Record<string, string> = {
   GHN_CREATE_ORDER_FAILED: 'GHN could not create the shipment, try again',
   GHN_REQUEST_FAILED: 'GHN could not create the shipment, try again',
   GHN_GATEWAY_TIMEOUT: 'GHN could not create the shipment, try again',
+  // BE ab82834: GHN từ chối địa chỉ (vd tên đường không thuộc phường đã chọn), 400 tách khỏi GHN_REQUEST_FAILED
+  GHN_ADDRESS_INVALID: 'GHN cannot deliver to this address. Check that the street belongs to the selected ward.',
 }
 
 // NestJS trả "Cannot GET /api/v1/..." khi BE chưa có route đó: tính năng chưa làm, hiện "Coming soon"

@@ -3,18 +3,15 @@
 //  - flash deals, người bán uy tín: báo "Coming soon" (ném lỗi NOT_IMPLEMENTED), vì dữ liệu giả trỏ tới sản phẩm /
 //    shop không có trên BE, bấm vào sẽ ra 404
 //  - spotlight, từ khoá thịnh hành, số liệu ở hero (chỉ để trang trí Landing): vẫn lấy từ mock, xem api/index.ts
-import type { ApiEnvelope, Auction, FlashDeals, PageParams, Paginated, PaginationMeta, Seller } from '@/types'
+import type { FlashDeals, PageParams, Seller } from '@/types'
+import { listAuctions } from './auction.api'
 import { ApiError } from './client/errors'
 import { getCategories, searchProducts } from './catalog.api'
-import { http } from './client/http'
-import { ENDPOINTS } from './endpoints'
 import type { GetAuctionsParams, GetFeaturedProductsParams } from './mock/landing.mock'
 
-const toList = <T>({ data, meta }: ApiEnvelope<T[]>): Paginated<T> => ({ items: data, meta: meta as PaginationMeta })
-
-// GET /auctions (kế hoạch BE Sprint 3.2, mục 4.1; trước là /auction/sessions). BE làm xong ở tuần 2, tới lúc đó vẫn 404 → Coming soon.
+// GET /auctions (BE 90af2ab): data là { items, page, limit, total, totalPages }, dùng chung cách đọc với trang đấu giá
 export async function getAuctions({ status = 'LIVE', page = 1, limit = 10, sort }: GetAuctionsParams = {}) {
-  return toList(await http.get<Auction[]>(ENDPOINTS.auction.list, { params: { status, page, limit, sort }, auth: false }))
+  return listAuctions({ status, page, limit, sort })
 }
 
 // API doc §4.1. NEX-202 chỉ có sort newest / price_asc / price_desc, chưa có "phổ biến" nên dùng thứ tự mặc định của BE.
