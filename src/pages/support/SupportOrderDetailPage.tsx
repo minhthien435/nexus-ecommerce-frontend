@@ -31,6 +31,9 @@ const REASON_CODES: Record<string, string> = {
 const reasonText = (reason: string | null) => {
   if (!reason) return null
   if (reason.startsWith('REFUND_COMPLETED')) return 'Refund transferred to the buyer'
+  // Khiếu nại (BE ghi "DISPUTE_ACCEPTED:<id dispute>"): không hiện id
+  if (reason.startsWith('DISPUTE_ACCEPTED')) return 'Dispute approved: the buyer will be refunded'
+  if (reason.startsWith('DISPUTE_REJECTED')) return 'Dispute rejected: payment released to the shop'
   return REASON_CODES[reason] ?? (/^[A-Z0-9_]+$/.test(reason) ? null : reason)
 }
 
@@ -116,8 +119,17 @@ function OrderView({ order, onChange }: { order: SupportOrderDetail; onChange: (
     }
   }
 
+  // Bước khiếu nại / hoàn tiền luôn do nhân viên làm (tài khoản test có thể vừa là shop vừa là Admin)
   const actor = (entry: SupportOrderHistoryEntry) =>
-    !entry.changedBy ? 'System' : entry.changedBy === order.buyerId ? 'Buyer' : entry.changedBy === order.sellerId ? 'Shop' : 'Nexus staff'
+    /^(DISPUTE_|REFUND_)/.test(entry.reason ?? '')
+      ? 'Nexus staff'
+      : !entry.changedBy
+        ? 'System'
+        : entry.changedBy === order.buyerId
+          ? 'Buyer'
+          : entry.changedBy === order.sellerId
+            ? 'Shop'
+            : 'Nexus staff'
 
   return (
     <>

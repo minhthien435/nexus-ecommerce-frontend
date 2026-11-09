@@ -110,6 +110,14 @@ export default function ShipmentCard({
     return Boolean(s && CANCELLED_STATUSES.includes(s))
   })
   const cancelTime = (effectiveStatus && timeOf(effectiveStatus)) ?? (cancelEntry ? entryTime(cancelEntry) : undefined) ?? updatedAt
+  // Hoàn tiền sau khi đã giao (khiếu nại được chấp thuận: DELIVERED → REFUND_REQUESTED → REFUNDED) không phải đơn bị huỷ
+  const returnedAfterDelivery =
+    (effectiveStatus === 'REFUND_REQUESTED' || effectiveStatus === 'REFUNDED') && history.some((h) => entryStatus(h) === 'DELIVERED')
+  const closedLabel = returnedAfterDelivery
+    ? effectiveStatus === 'REFUND_REQUESTED'
+      ? 'Return approved · Refund in progress'
+      : 'Returned · Buyer refunded'
+    : (effectiveStatus && CANCELLED_LABELS[effectiveStatus]) ?? 'Order cancelled'
 
   const isGhn = !carrierName || /ghn|giao\s*h[aà]ng\s*nhanh/i.test(carrierName)
   const shortCarrier = carrierName ? carrierShortName(carrierName) : 'GHN'
@@ -134,13 +142,20 @@ export default function ShipmentCard({
           {isCancelled ? (
             <div
               role="status"
-              className="flex flex-wrap items-center justify-between gap-2 rounded border border-danger/30 bg-danger/5 px-3.5 py-2.5 text-sm text-danger"
+              className={cn(
+                'flex flex-wrap items-center justify-between gap-2 rounded border px-3.5 py-2.5 text-sm',
+                !returnedAfterDelivery
+                  ? 'border-danger/30 bg-danger/5 text-danger'
+                  : effectiveStatus === 'REFUND_REQUESTED'
+                    ? 'border-amber/40 bg-amber/10 text-amber-on-white'
+                    : 'border-line bg-canvas text-muted',
+              )}
             >
               <div className="flex items-center gap-2 font-semibold">
-                <Icon name="cancel" className="text-[18px] shrink-0" />
-                <span>{CANCELLED_LABELS[effectiveStatus] ?? 'Order cancelled'}</span>
+                <Icon name={returnedAfterDelivery ? 'replay' : 'cancel'} className="text-[18px] shrink-0" />
+                <span>{closedLabel}</span>
               </div>
-              {cancelTime && <span className="text-xs text-danger/80 tabular-nums">{formatOrderDate(cancelTime)}</span>}
+              {cancelTime && <span className="text-xs tabular-nums opacity-80">{formatOrderDate(cancelTime)}</span>}
             </div>
           ) : (
             <ol
