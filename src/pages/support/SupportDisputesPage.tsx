@@ -455,29 +455,28 @@ export default function SupportDisputesPage() {
 
                     {/* Cột thao tác */}
                     <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-line">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => setInspectingDispute(dispute)}
-                        className="gap-1.5 text-xs cursor-pointer w-full sm:w-auto"
-                      >
-                        <Icon name="visibility" className="text-xs" />
-                        Review Case
-                      </Button>
-
-                      {dispute.status === 'PENDING_STAFF_REVIEW' && (
+                      {/* Hồ sơ đang chờ: xem bằng chứng trước rồi mới chọn Hoàn tiền / Bác bỏ ở trong popup chi tiết.
+                          (Trước đây nút Resolve mở thẳng hộp hoàn tiền; tắt hộp đó lại lòi ra popup chi tiết) */}
+                      {dispute.status === 'PENDING_STAFF_REVIEW' ? (
                         <Button
                           type="button"
                           size="sm"
-                          onClick={() => {
-                            setInspectingDispute(dispute)
-                            handleOpenDecision('ACCEPTED_REFUND')
-                          }}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1 text-xs cursor-pointer w-full sm:w-auto"
+                          onClick={() => setInspectingDispute(dispute)}
+                          className="gap-1.5 text-xs cursor-pointer w-full sm:w-auto"
                         >
-                          <Icon name="check" className="text-xs" />
-                          Resolve
+                          <Icon name="gavel" className="text-xs" />
+                          Review &amp; resolve
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setInspectingDispute(dispute)}
+                          className="gap-1.5 text-xs cursor-pointer w-full sm:w-auto"
+                        >
+                          <Icon name="visibility" className="text-xs" />
+                          View case
                         </Button>
                       )}
                     </div>
