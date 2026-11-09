@@ -215,6 +215,14 @@ export default function SupportDisputesPage() {
       return
     }
 
+    // Kiểm tra nếu đơn hàng không còn ở trạng thái DELIVERED
+    if (inspectingDispute.order?.status && inspectingDispute.order.status !== 'DELIVERED') {
+      const msg = `This order is no longer delivered (đang ${inspectingDispute.order.status}), so the dispute cannot be resolved here`
+      setDecisionNoteError(msg)
+      showToast({ type: 'error', title: 'Cannot resolve dispute', message: msg })
+      return
+    }
+
     setIsSubmitting(true)
     setDecisionNoteError(null)
 
@@ -343,6 +351,11 @@ export default function SupportDisputesPage() {
               const sla = getSlaInfo(dispute.createdAt)
               const reasonLabel = disputeReasonLabel(dispute.reasonCategory)
               const statusPill = DISPUTE_STATUS[dispute.status]
+              const orderStatus = dispute.order?.status
+              const isOrderNoLongerDelivered =
+                dispute.status === 'PENDING_STAFF_REVIEW' &&
+                Boolean(orderStatus && orderStatus !== 'DELIVERED')
+              const notDeliveredMessage = `This order is no longer delivered (đang ${orderStatus}), so the dispute cannot be resolved here`
 
               return (
                 <article
@@ -440,6 +453,14 @@ export default function SupportDisputesPage() {
                         </div>
                       )}
 
+                      {/* Cảnh báo đơn không còn ở trạng thái DELIVERED */}
+                      {isOrderNoLongerDelivered && (
+                        <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-1.5 font-medium">
+                          <Icon name="warning" className="text-xs shrink-0 text-amber-600" />
+                          <span>{notDeliveredMessage}</span>
+                        </div>
+                      )}
+
                       {/* Ghi chú phân xử nếu đã xử lý */}
                       {dispute.staffDecisionNote && (
                         <div className="rounded bg-canvas/70 p-2.5 text-xs border border-line/60 text-muted">
@@ -455,17 +476,17 @@ export default function SupportDisputesPage() {
 
                     {/* Cột thao tác */}
                     <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-line">
-                      {/* Hồ sơ đang chờ: xem bằng chứng trước rồi mới chọn Hoàn tiền / Bác bỏ ở trong popup chi tiết.
-                          (Trước đây nút Resolve mở thẳng hộp hoàn tiền; tắt hộp đó lại lòi ra popup chi tiết) */}
+                      {/* Hồ sơ đang chờ: xem bằng chứng trước rồi mới chọn Hoàn tiền / Bác bỏ ở trong popup chi tiết */}
                       {dispute.status === 'PENDING_STAFF_REVIEW' ? (
                         <Button
                           type="button"
                           size="sm"
+                          variant={isOrderNoLongerDelivered ? 'secondary' : 'default'}
                           onClick={() => setInspectingDispute(dispute)}
                           className="gap-1.5 text-xs cursor-pointer w-full sm:w-auto"
                         >
-                          <Icon name="gavel" className="text-xs" />
-                          Review &amp; resolve
+                          <Icon name={isOrderNoLongerDelivered ? 'visibility' : 'gavel'} className="text-xs" />
+                          {isOrderNoLongerDelivered ? 'Review case' : 'Review & resolve'}
                         </Button>
                       ) : (
                         <Button
@@ -605,6 +626,23 @@ export default function SupportDisputesPage() {
                 </div>
               )}
 
+              {/* Cảnh báo đơn không còn ở trạng thái DELIVERED */}
+              {inspectingDispute.status === 'PENDING_STAFF_REVIEW' &&
+                inspectingDispute.order?.status &&
+                inspectingDispute.order.status !== 'DELIVERED' && (
+                  <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+                    <Icon name="warning" className="text-base text-amber-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="m-0 font-medium">
+                        This order is no longer delivered (đang {inspectingDispute.order.status}), so the dispute cannot be resolved here
+                      </p>
+                      <p className="m-0 mt-1 text-[11px] opacity-80">
+                        Dispute resolution actions are disabled because disputes can only be resolved for orders currently in DELIVERED status.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
               {/* Footer hành động */}
               <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-line">
                 <Button
@@ -615,27 +653,37 @@ export default function SupportDisputesPage() {
                   Close
                 </Button>
 
-                {inspectingDispute.status === 'PENDING_STAFF_REVIEW' && (
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      onClick={() => handleOpenDecision('REJECTED_PAY_SELLER')}
-                      className="gap-1 text-xs"
-                    >
-                      <Icon name="close" className="text-xs" />
-                      Reject Dispute
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={() => handleOpenDecision('ACCEPTED_REFUND')}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1 text-xs"
-                    >
-                      <Icon name="check" className="text-xs" />
-                      Approve Refund
-                    </Button>
-                  </div>
-                )}
+                {inspectingDispute.status === 'PENDING_STAFF_REVIEW' && (() => {
+                  const ordStatus = inspectingDispute.order?.status
+                  const isLocked = Boolean(ordStatus && ordStatus !== 'DELIVERED')
+                  const lockReason = `This order is no longer delivered (đang ${ordStatus}), so the dispute cannot be resolved here`
+
+                  return (
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        disabled={isLocked}
+                        onClick={() => handleOpenDecision('REJECTED_PAY_SELLER')}
+                        className="gap-1 text-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                        title={isLocked ? lockReason : undefined}
+                      >
+                        <Icon name="close" className="text-xs" />
+                        Reject Dispute
+                      </Button>
+                      <Button
+                        type="button"
+                        disabled={isLocked}
+                        onClick={() => handleOpenDecision('ACCEPTED_REFUND')}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1 text-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                        title={isLocked ? lockReason : undefined}
+                      >
+                        <Icon name="check" className="text-xs" />
+                        Approve Refund
+                      </Button>
+                    </div>
+                  )
+                })()}
               </DialogFooter>
             </div>
           )}
@@ -769,7 +817,13 @@ export default function SupportDisputesPage() {
                 <Button
                   type="button"
                   onClick={handleSubmitDecision}
-                  disabled={isSubmitting}
+                  disabled={
+                    isSubmitting ||
+                    Boolean(
+                      inspectingDispute.order?.status &&
+                        inspectingDispute.order.status !== 'DELIVERED',
+                    )
+                  }
                   className={cn(
                     decisionAction === 'ACCEPTED_REFUND'
                       ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
