@@ -22,7 +22,7 @@ const schema = Yup.object({
   recipientPhone: Yup.string()
     .trim()
     .required('Please enter a phone number')
-    .matches(/^\d{10}$/, 'Phone number must have exactly 10 digits'),
+    .matches(/^(03|05|07|08|09)\d{8}$/, 'Phone number must start with 03, 05, 07, 08, or 09 (10 digits)'),
   provinceCode: Yup.string().required('Please choose a province / city'),
   wardCode: Yup.string().required('Please choose a ward / commune'),
   addressLine: Yup.string().trim().required('Please enter the house number and street'),

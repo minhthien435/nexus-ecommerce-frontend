@@ -29,7 +29,7 @@ import { useCart } from '@/hooks/useCart'
 import { useShippingAddressText } from '@/hooks/useShippingAddressText'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
-import type { BuyerOrderDispute, CreatedDispute, DisputeReason, Order, OrderStatusChange } from '@/types'
+import type { BuyerOrderDispute, CreatedDispute, DisputeReason, Order, OrderStatus, OrderStatusChange } from '@/types'
 import { formatMoney } from '@/utils/format'
 import { shipmentOf } from '@/utils/shipment'
 
@@ -668,15 +668,41 @@ function DisputeDialog({
 // Dòng thời gian theo máy trạng thái. Đơn huỷ: hiện các bước đã qua rồi bước "Cancelled" kèm lý do.
 function StatusTimeline({ order }: { order: Order }) {
   // COD: BE tạo đơn thẳng ở PROCESSING (không giữ hàng, không có bước thanh toán)
-  const flow =
+  const baseFlow =
     order.paymentMethod === 'COD'
       ? ORDER_FLOW.filter((s) => s.status !== 'PAID').map((s) =>
           s.status === 'PENDING_PAYMENT' ? { ...s, hint: 'You will pay in cash when the parcel arrives.' } : s,
         )
       : ORDER_FLOW
+
+  const isRefundRequested = order.status === 'REFUND_REQUESTED'
+  const isRefunded = order.status === 'REFUNDED'
+
+  const refundStep = isRefundRequested
+    ? {
+        status: 'REFUND_REQUESTED' as OrderStatus,
+        title: 'Return approved · Refund in progress',
+        hint: 'Nexus Support approved your return and is processing the refund.',
+      }
+    : isRefunded
+      ? {
+          status: 'REFUNDED' as OrderStatus,
+          title: 'Refunded',
+          hint: 'The refund has been completed.',
+        }
+      : null
+
+  const flow = refundStep ? [...baseFlow, refundStep] : baseFlow
+
   // Bước "Order placed" lấy giờ tạo đơn (đơn cũ không có dòng lịch sử lúc tạo, đơn COD bắt đầu từ PROCESSING)
   const timeOf = (status: string) =>
-    order.history.find((h) => h.status === status)?.changedAt ?? (status === 'PENDING_PAYMENT' ? order.createdAt : undefined)
+    order.history.find((h) => h.status === status)?.changedAt ??
+    (status === 'PENDING_PAYMENT'
+      ? order.createdAt
+      : (status === 'REFUND_REQUESTED' || status === 'REFUNDED') && order.status === status
+        ? order.updatedAt
+        : undefined)
+
   const cancelled = order.status === 'CANCELLED'
   const cancelEntry = order.history.find((h) => h.status === 'CANCELLED')
   const currentIndex = flow.findIndex((s) => s.status === order.status)
@@ -691,7 +717,16 @@ function StatusTimeline({ order }: { order: Order }) {
       </h2>
       <ol className="m-0 mt-4 list-none p-0">
         {steps.map((step, i) => {
-          const state = cancelled ? 'done' : i < currentIndex ? 'done' : i === currentIndex ? 'current' : 'upcoming'
+          let state: StepState
+          if (cancelled) {
+            state = 'done'
+          } else if (order.status === 'COMPLETED' || isRefunded) {
+            state = 'done'
+          } else if (isRefundRequested) {
+            state = i < currentIndex ? 'done' : 'amber'
+          } else {
+            state = i < currentIndex ? 'done' : i === currentIndex ? 'current' : 'upcoming'
+          }
           const time = timeOf(step.status)
           const isLast = i === steps.length - 1 && !cancelled
           return (
@@ -706,7 +741,7 @@ function StatusTimeline({ order }: { order: Order }) {
   )
 }
 
-type StepState = 'done' | 'current' | 'upcoming' | 'cancelled'
+type StepState = 'done' | 'current' | 'upcoming' | 'cancelled' | 'amber'
 
 function TimelineStep({ state, title, time, hint, isLast }: { state: StepState; title: string; time?: string; hint?: string; isLast: boolean }) {
   const dot = {
@@ -714,16 +749,33 @@ function TimelineStep({ state, title, time, hint, isLast }: { state: StepState; 
     current: 'bg-action text-white ring-4 ring-brand-tint',
     upcoming: 'border-2 border-line bg-surface text-muted',
     cancelled: 'bg-danger text-white',
+    amber: 'bg-amber text-white ring-4 ring-amber/25',
   }[state]
-  const icon = { done: 'check', current: 'radio_button_checked', upcoming: '', cancelled: 'close' }[state]
+  const icon = { done: 'check', current: 'radio_button_checked', upcoming: '', cancelled: 'close', amber: 'replay' }[state]
   return (
-    <li className="relative flex gap-3 pb-5 last:pb-0" aria-current={state === 'current' ? 'step' : undefined}>
-      {!isLast && <span className={cn('absolute top-7 bottom-0 left-[13px] w-0.5', state === 'done' ? 'bg-success/50' : 'bg-line')} aria-hidden="true" />}
+    <li className="relative flex gap-3 pb-5 last:pb-0" aria-current={state === 'current' || state === 'amber' ? 'step' : undefined}>
+      {!isLast && (
+        <span
+          className={cn(
+            'absolute top-7 bottom-0 left-[13px] w-0.5',
+            state === 'done' ? 'bg-success/50' : state === 'amber' ? 'bg-amber/50' : 'bg-line',
+          )}
+          aria-hidden="true"
+        />
+      )}
       <span className={cn('relative flex size-7 shrink-0 items-center justify-center rounded-full', dot)} aria-hidden="true">
         {icon && <Icon name={icon} className="text-[16px]" />}
       </span>
       <div className="flex min-w-0 flex-col gap-0.5 pt-0.5">
-        <p className={cn('m-0 text-sm font-semibold', state === 'upcoming' && 'font-normal text-muted', state === 'current' && 'text-action', state === 'cancelled' && 'text-danger')}>
+        <p
+          className={cn(
+            'm-0 text-sm font-semibold',
+            state === 'upcoming' && 'font-normal text-muted',
+            state === 'current' && 'text-action',
+            state === 'cancelled' && 'text-danger',
+            state === 'amber' && 'text-amber-on-white',
+          )}
+        >
           {title}
         </p>
         {time && <p className="m-0 text-xs text-muted tabular-nums">{formatOrderDate(time)}</p>}

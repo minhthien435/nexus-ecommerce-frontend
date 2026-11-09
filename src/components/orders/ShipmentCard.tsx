@@ -27,12 +27,10 @@ const FIVE_STEP_FLOW: ShipmentStep[] = [
   { status: 'DELIVERED', title: 'Delivered' },
 ]
 
-const CANCELLED_STATUSES: OrderStatus[] = ['CANCELLED', 'REFUND_REQUESTED', 'REFUNDED', 'PAYMENT_FAILED']
+const CANCELLED_STATUSES: OrderStatus[] = ['CANCELLED', 'PAYMENT_FAILED']
 
 const CANCELLED_LABELS: Partial<Record<OrderStatus, string>> = {
   CANCELLED: 'Order cancelled',
-  REFUND_REQUESTED: 'Order cancelled · Refund requested',
-  REFUNDED: 'Order cancelled · Refunded',
   PAYMENT_FAILED: 'Payment failed',
 }
 
@@ -89,6 +87,9 @@ export default function ShipmentCard({
     if (matched) return entryTime(matched)
     if (target === 'PENDING_PAYMENT') return createdAt
     if (target === 'SHIPPED') return shippedAt
+    if ((target === 'REFUND_REQUESTED' || target === 'REFUNDED') && effectiveStatus === target) {
+      return updatedAt
+    }
     return undefined
   }
 
@@ -96,13 +97,25 @@ export default function ShipmentCard({
   const lastHistoryTime = history.length > 0 ? entryTime(history[history.length - 1]) : undefined
   const lastUpdatedAt = updatedAt ?? lastHistoryTime ?? shippedAt ?? createdAt
 
-  // Trạng thái hiệu lực cho thanh 5 bước (COMPLETED coi như đã DELIVERED)
+  // Trạng thái hiệu lực cho thanh tiến trình (COMPLETED coi như đã DELIVERED)
   const effectiveStatus: OrderStatus | undefined =
     status === 'COMPLETED' ? 'DELIVERED' : status ?? (trackingCode || carrierName ? 'SHIPPED' : undefined)
 
+  const isRefundFlow = effectiveStatus === 'REFUND_REQUESTED' || effectiveStatus === 'REFUNDED'
+
   // Đơn COD không có bước "Paid"
-  const flow = paymentMethod === 'COD' ? FIVE_STEP_FLOW.filter((s) => s.status !== 'PAID') : FIVE_STEP_FLOW
-  const isCancelled = Boolean(effectiveStatus && CANCELLED_STATUSES.includes(effectiveStatus))
+  const baseFlow = paymentMethod === 'COD' ? FIVE_STEP_FLOW.filter((s) => s.status !== 'PAID') : FIVE_STEP_FLOW
+
+  // Khi đơn ở REFUND_REQUESTED hoặc REFUNDED: thêm bước sau Delivered
+  const refundStep: ShipmentStep | null =
+    effectiveStatus === 'REFUND_REQUESTED'
+      ? { status: 'REFUND_REQUESTED', title: 'Return approved · Refund in progress' }
+      : effectiveStatus === 'REFUNDED'
+        ? { status: 'REFUNDED', title: 'Refunded' }
+        : null
+
+  const flow: ShipmentStep[] = refundStep ? [...baseFlow, refundStep] : baseFlow
+  const isCancelled = Boolean(effectiveStatus && CANCELLED_STATUSES.includes(effectiveStatus) && !isRefundFlow)
   const currentIndex = effectiveStatus ? flow.findIndex((s) => s.status === effectiveStatus) : -1
 
   const cancelEntry = history.findLast((h) => {
@@ -110,14 +123,6 @@ export default function ShipmentCard({
     return Boolean(s && CANCELLED_STATUSES.includes(s))
   })
   const cancelTime = (effectiveStatus && timeOf(effectiveStatus)) ?? (cancelEntry ? entryTime(cancelEntry) : undefined) ?? updatedAt
-  // Hoàn tiền sau khi đã giao (khiếu nại được chấp thuận: DELIVERED → REFUND_REQUESTED → REFUNDED) không phải đơn bị huỷ
-  const returnedAfterDelivery =
-    (effectiveStatus === 'REFUND_REQUESTED' || effectiveStatus === 'REFUNDED') && history.some((h) => entryStatus(h) === 'DELIVERED')
-  const closedLabel = returnedAfterDelivery
-    ? effectiveStatus === 'REFUND_REQUESTED'
-      ? 'Return approved · Refund in progress'
-      : 'Returned · Buyer refunded'
-    : (effectiveStatus && CANCELLED_LABELS[effectiveStatus]) ?? 'Order cancelled'
 
   const isGhn = !carrierName || /ghn|giao\s*h[aà]ng\s*nhanh/i.test(carrierName)
   const shortCarrier = carrierName ? carrierShortName(carrierName) : 'GHN'
@@ -136,26 +141,19 @@ export default function ShipmentCard({
 
   return (
     <div className={cn('flex flex-col gap-4', className)}>
-      {/* Thanh tiến trình 5 bước hoặc trạng thái huỷ */}
+      {/* Thanh tiến trình hoặc trạng thái huỷ */}
       {!hideStepper && effectiveStatus && (
         <div>
           {isCancelled ? (
             <div
               role="status"
-              className={cn(
-                'flex flex-wrap items-center justify-between gap-2 rounded border px-3.5 py-2.5 text-sm',
-                !returnedAfterDelivery
-                  ? 'border-danger/30 bg-danger/5 text-danger'
-                  : effectiveStatus === 'REFUND_REQUESTED'
-                    ? 'border-amber/40 bg-amber/10 text-amber-on-white'
-                    : 'border-line bg-canvas text-muted',
-              )}
+              className="flex flex-wrap items-center justify-between gap-2 rounded border border-danger/30 bg-danger/5 px-3.5 py-2.5 text-sm text-danger"
             >
               <div className="flex items-center gap-2 font-semibold">
-                <Icon name={returnedAfterDelivery ? 'replay' : 'cancel'} className="text-[18px] shrink-0" />
-                <span>{closedLabel}</span>
+                <Icon name="cancel" className="text-[18px] shrink-0" />
+                <span>{(effectiveStatus && CANCELLED_LABELS[effectiveStatus]) ?? 'Order cancelled'}</span>
               </div>
-              {cancelTime && <span className="text-xs tabular-nums opacity-80">{formatOrderDate(cancelTime)}</span>}
+              {cancelTime && <span className="text-xs text-danger/80 tabular-nums">{formatOrderDate(cancelTime)}</span>}
             </div>
           ) : (
             <ol
@@ -164,7 +162,9 @@ export default function ShipmentCard({
               style={{ gridTemplateColumns: `repeat(${flow.length}, minmax(0, 1fr))` }}
             >
               {flow.map((step, i) => {
-                const isAllDone = effectiveStatus === 'DELIVERED'
+                const isAmberStep = step.status === 'REFUND_REQUESTED'
+                const isRefundedStep = step.status === 'REFUNDED'
+                const isAllDone = effectiveStatus === 'DELIVERED' || effectiveStatus === 'REFUNDED'
                 const state: 'done' | 'current' | 'upcoming' =
                   isAllDone || i < currentIndex ? 'done' : i === currentIndex ? 'current' : 'upcoming'
                 const stepTime = state === 'upcoming' ? undefined : timeOf(step.status)
@@ -179,7 +179,13 @@ export default function ShipmentCard({
                       <span
                         className={cn(
                           'absolute top-3.5 right-1/2 h-0.5 w-full -translate-x-3.5 transition-colors',
-                          i <= currentIndex ? 'bg-success/70' : 'bg-line',
+                          i < currentIndex
+                            ? 'bg-success/70'
+                            : i === currentIndex && isAmberStep
+                              ? 'bg-amber/70'
+                              : i <= currentIndex
+                                ? 'bg-success/70'
+                                : 'bg-line',
                         )}
                         aria-hidden="true"
                       />
@@ -188,18 +194,27 @@ export default function ShipmentCard({
                       className={cn(
                         'relative z-[1] flex size-7 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-all',
                         state === 'done' && 'bg-success text-white',
-                        state === 'current' && 'bg-action text-white ring-4 ring-brand-tint',
+                        state === 'current' && !isAmberStep && 'bg-action text-white ring-4 ring-brand-tint',
+                        state === 'current' && isAmberStep && 'bg-amber text-white ring-4 ring-amber/25',
                         state === 'upcoming' && 'border-2 border-line bg-surface text-muted',
                       )}
                       aria-hidden="true"
                     >
-                      {state === 'done' ? <Icon name="check" className="text-[16px]" /> : i + 1}
+                      {state === 'done' ? (
+                        <Icon name="check" className="text-[16px]" />
+                      ) : isAmberStep ? (
+                        <Icon name="replay" className="text-[16px]" />
+                      ) : (
+                        i + 1
+                      )}
                     </span>
                     <span
                       className={cn(
                         'px-1 text-[11px] font-semibold tracking-tight sm:text-xs',
                         state === 'upcoming' ? 'text-muted' : 'text-ink',
-                        state === 'current' && 'text-action',
+                        state === 'current' && !isAmberStep && 'text-action',
+                        state === 'current' && isAmberStep && 'text-amber-on-white',
+                        isRefundedStep && state === 'done' && 'text-success',
                       )}
                     >
                       {step.title}

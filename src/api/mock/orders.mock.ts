@@ -16,13 +16,31 @@ const ADDRESS = { recipientName: 'Nguyễn Văn An', recipientPhone: '0901234567
 
 // Lịch sử từ lúc đặt tới trạng thái `status`, mỗi bước cách nhau tối đa `stepMinutes` (không vượt quá hiện tại)
 function historyUntil(status: OrderStatus, placedMinutesAgo: number, stepMinutes: number): OrderStatusChange[] {
-  const steps = status === 'CANCELLED' ? ['PENDING_PAYMENT', 'CANCELLED'] : FLOW.slice(0, FLOW.indexOf(status) + 1)
+  let steps: OrderStatus[]
+  if (status === 'CANCELLED') {
+    steps = ['PENDING_PAYMENT', 'CANCELLED']
+  } else if (status === 'REFUND_REQUESTED') {
+    steps = [...FLOW, 'REFUND_REQUESTED']
+  } else if (status === 'REFUNDED') {
+    steps = [...FLOW, 'REFUND_REQUESTED', 'REFUNDED']
+  } else {
+    steps = FLOW.slice(0, FLOW.indexOf(status) + 1)
+  }
   const step = Math.min(stepMinutes, placedMinutesAgo / steps.length)
   return steps.map((s, i) => ({
-    status: s as OrderStatus,
-    previousStatus: i === 0 ? null : (steps[i - 1] as OrderStatus),
+    status: s,
+    previousStatus: i === 0 ? null : steps[i - 1],
     // SHIPPED: đúng câu BE ghi khi seller giao (đơn vị + mã vận đơn nằm trong lý do)
-    reason: s === 'CANCELLED' ? 'Payment window expired' : s === 'SHIPPED' ? 'Đơn vị vận chuyển: Giao Hàng Nhanh (GHN) | Mã vận đơn: GHN-VN-987654321' : null,
+    reason:
+      s === 'CANCELLED'
+        ? 'Payment window expired'
+        : s === 'SHIPPED'
+          ? 'Đơn vị vận chuyển: Giao Hàng Nhanh (GHN) | Mã vận đơn: GHN-VN-987654321'
+          : s === 'REFUND_REQUESTED'
+            ? 'Support accepted return request'
+            : s === 'REFUNDED'
+              ? 'Refund transferred to buyer'
+              : null,
     changedAt: minutesAgo(placedMinutesAgo - i * step),
   }))
 }
@@ -51,7 +69,7 @@ function makeOrder(n: number, status: OrderStatus, productIndexes: number[], pla
     totalAmount: subtotal + shippingFee,
     currency: 'VND',
     shippingAddress: ADDRESS,
-    ...(status === 'SHIPPED' || status === 'DELIVERED'
+    ...(status === 'SHIPPED' || status === 'DELIVERED' || status === 'REFUND_REQUESTED' || status === 'REFUNDED'
       ? { carrierName: 'Giao Hàng Nhanh (GHN)', trackingCode: `GHN-VN-${String(987654300 + n)}` }
       : { carrierName: null, trackingCode: null }),
     holdExpiresAt: status === 'PENDING_PAYMENT' ? minutesFromNow(12) : null,
@@ -69,6 +87,8 @@ let orders: Order[] = [
   makeOrder(5, 'PROCESSING', [6, 7], 60 * 20, 60 * 8),
   makeOrder(6, 'CANCELLED', [8], 60 * 24 * 2, 15),
   makeOrder(7, 'DELIVERED', [9, 10], 60 * 24 * 12),
+  makeOrder(8, 'REFUND_REQUESTED', [1], 60 * 24 * 3),
+  makeOrder(9, 'REFUNDED', [3], 60 * 24 * 5),
 ]
 
 const notFound = () => new ApiError({ statusCode: 404, errorCode: 'NOT_FOUND', message: 'We could not find this order.' })
