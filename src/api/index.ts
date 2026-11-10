@@ -6,9 +6,11 @@
 // Bản mock và bản real của mỗi module có cùng tên hàm và cùng kiểu trả về,
 // nên đổi chế độ không phải sửa component.
 import * as adminReal from './admin.api'
+import * as aiReal from './ai.api'
 import * as auctionReal from './auction.api'
 import * as authReal from './auth.api'
 import * as cartReal from './cart.api'
+import * as chatReal from './chat.api'
 import * as catalogReal from './catalog.api'
 import * as landingReal from './landing.api'
 import * as ordersReal from './orders.api'
@@ -27,9 +29,11 @@ import * as disputesReal from './disputes.api'
 import * as usersReal from './users.api'
 import { isApiError, isComingSoon } from './client/errors'
 import * as adminMock from './mock/admin.mock'
+import * as aiMock from './mock/ai.mock'
 import * as auctionMock from './mock/auction.mock'
 import * as authMock from './mock/auth.mock'
 import * as cartMock from './mock/cart.mock'
+import * as chatMock from './mock/chat.mock'
 import * as catalogMock from './mock/catalog.mock'
 import * as landingMock from './mock/landing.mock'
 import * as ordersMock from './mock/orders.mock'
@@ -64,6 +68,7 @@ type SampleModule =
   | 'seller'
   | 'sellerProducts'
   | 'sellerInventory'
+  | 'ai'
 const sampleModules = new Set<SampleModule>()
 export const isSampleData = (module: SampleModule) => sampleModules.has(module)
 
@@ -158,6 +163,9 @@ export const productImportApi = pick(productImportMock, productImportReal)
 export const supportApi = pick(supportMock, supportReal)
 export const shippingApi = pick(shippingMock, shippingReal)
 export const disputesApi = pick(disputesMock, disputesReal)
+// Chatbox (plan v2): chat 1-1 BE đã có (main f31bfaf) → gọi thẳng BE. Trợ lý AI BE chưa làm: dev dùng câu trả lời mẫu
+export const chatApi = pick(chatMock, chatReal)
+export const aiApi = withSampleFallback('ai', aiMock, aiReal)
 const adminImpl = pick(adminMock, adminReal)
 export const adminApi = {
   ...adminImpl,

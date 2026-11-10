@@ -1472,3 +1472,163 @@ export interface AdminDashboardStats {
   recentOrders: AdminRecentOrder[]
   systemHealth: AdminSystemHealth
 }
+
+// ---- Chat 1-1 người mua ↔ shop (BE main f31bfaf, module chat) ----
+// Ghi đúng field BE trả. Tiền trong context (BE gửi chuỗi decimal) đổi sang number ở chat.api.ts.
+
+export type ChatRole = 'BUYER' | 'SELLER'
+export type ChatMessageType = 'TEXT' | 'IMAGE' | 'PRODUCT' | 'ORDER'
+
+/** Ảnh trong tin IMAGE = kết quả POST /media/upload (folder chat), đổi mimetype → mimeType */
+export interface ChatImage {
+  url: string
+  /** Đường dẫn trong kho, phải bắt đầu bằng "chat/" */
+  key: string
+  size: number
+  mimeType: string
+}
+
+/** Thẻ sản phẩm BE tự tạo khi người mua mở hội thoại kèm productSlug */
+export interface ChatProductContext {
+  productSlug: string
+  name: string
+  imageUrl: string | null
+  minPrice: number | null
+}
+
+/** Thẻ đơn hàng BE tự tạo khi người mua mở hội thoại kèm orderNumber */
+export interface ChatOrderContext {
+  orderNumber: string
+  status: OrderStatus
+  totalAmount: number
+}
+
+interface ChatMessageBase {
+  id: string
+  conversationId: string
+  senderId: string
+  senderRole: ChatRole
+  clientMessageId: string
+  readAt: string | null
+  createdAt: string
+}
+
+/** 1 tin nhắn (ChatMessageEntity). Mỗi loại chỉ có 1 trong text / attachment / context */
+export type ChatMessage = ChatMessageBase &
+  (
+    | { type: 'TEXT'; text: string; attachment: null; context: null }
+    | { type: 'IMAGE'; text: null; attachment: ChatImage; context: null }
+    | { type: 'PRODUCT'; text: null; attachment: null; context: ChatProductContext }
+    | { type: 'ORDER'; text: null; attachment: null; context: ChatOrderContext }
+  )
+
+/** Shop / người mua kèm mỗi hội thoại: BE chưa trả (việc C1 trong plan chatbox v2), có thì FE hiện tên + ảnh */
+export interface ChatConversationShop {
+  name: string
+  slug: string
+  logoUrl: string | null
+}
+export interface ChatConversationBuyer {
+  fullName: string
+  avatarUrl: string | null
+}
+
+/** 1 hội thoại (ChatConversationEntity) */
+export interface ChatConversation {
+  id: string
+  buyerId: string
+  sellerId: string
+  shopId: string
+  buyerUnreadCount: number
+  sellerUnreadCount: number
+  lastMessagePreview: string | null
+  lastMessageAt: string | null
+  createdAt: string
+  updatedAt: string
+  /** Chưa có trên BE (C1) */
+  shop?: ChatConversationShop
+  /** Chưa có trên BE (C1) */
+  buyer?: ChatConversationBuyer
+}
+
+/** POST /chat/conversations: chỉ người mua; tối đa 1 trong productSlug / orderNumber */
+export interface OpenConversationBody {
+  shopId: string
+  productSlug?: string
+  orderNumber?: string
+}
+
+/** POST /chat/conversations/:id/messages. clientMessageId: UUID do FE tạo, gửi lại dùng đúng mã cũ */
+export type SendChatMessageBody =
+  | { clientMessageId: string; type: 'TEXT'; text: string }
+  | { clientMessageId: string; type: 'IMAGE'; image: ChatImage }
+
+export interface SendChatMessageResult {
+  message: ChatMessage
+  /** true: tin này đã gửi trước đó (cùng clientMessageId), BE trả lại tin cũ */
+  duplicate: boolean
+}
+
+/** GET /chat/conversations/:id/messages: mới nhất trước, nextCursor null = hết tin cũ */
+export interface ChatHistoryPage {
+  items: ChatMessage[]
+  nextCursor: string | null
+}
+
+export interface ChatReadResult {
+  readAt: string
+  updated: number
+}
+
+/** Socket message:read: người kia đã đọc tới readAt */
+export interface ChatReadEvent {
+  conversationId: string
+  userId: string
+  readAt: string
+}
+
+/** Socket typing:start / typing:stop */
+export interface ChatTypingEvent {
+  conversationId: string
+  userId: string
+  isTyping: boolean
+}
+
+// ---- Trợ lý mua sắm AI: POST /ai/chat (BE chưa làm; hợp đồng theo plan chatbox v2 mục 4.5) ----
+
+export interface AiChatImage {
+  url: string
+  key: string
+}
+
+export interface AiChatBody {
+  sessionId: string
+  message: string
+  /** Chỉ người đã đăng nhập; ảnh đã upload vào folder ai */
+  image?: AiChatImage
+  context?: { currentPath?: string }
+}
+
+export interface AiProductCard {
+  slug: string
+  name: string
+  imageUrl: string | null
+  minPrice: number
+  originalPrice: number | null
+  unitsSold: number
+  shop: { name: string; slug: string } | null
+}
+
+export type AiAction =
+  | { type: 'SHOW_PRODUCTS' }
+  | { type: 'NAVIGATE'; url: string }
+  | { type: 'OPEN_SEARCH'; url: string }
+  | { type: 'HANDOFF_TO_SHOP'; shopSlug: string; productSlug?: string }
+
+export interface AiChatReply {
+  /** Markdown đơn giản (in đậm, gạch đầu dòng), không có link */
+  reply: string
+  products: AiProductCard[]
+  action: AiAction | null
+  suggestions: string[]
+}

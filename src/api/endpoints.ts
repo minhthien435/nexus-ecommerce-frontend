@@ -144,6 +144,19 @@ export const ENDPOINTS = {
     refunds: '/fulfillment/refunds',
   },
 
+  // Chat 1-1 người mua ↔ shop (BE main f31bfaf). Realtime qua socket namespace /chat (api/socket.ts)
+  chat: {
+    conversations: '/chat/conversations',
+    messages: (conversationId: string) => `/chat/conversations/${conversationId}/messages`,
+    read: (conversationId: string) => `/chat/conversations/${conversationId}/read`,
+    unreadSummary: '/chat/unread-summary',
+  },
+
+  // Trợ lý mua sắm AI (plan chatbox v2 mục 4.5, BE chưa làm)
+  ai: {
+    chat: '/ai/chat',
+  },
+
   notifications: {
     list: '/notifications',
     read: (id: string) => `/notifications/${id}/read`,

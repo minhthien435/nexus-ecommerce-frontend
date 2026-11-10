@@ -19,3 +19,16 @@ export const auctionSocket: Socket = io(`${SOCKET_URL}/auction`, {
     cb({ token: token ? `Bearer ${token}` : undefined })
   },
 })
+
+/**
+ * Socket chat 1-1, namespace /chat (BE main f31bfaf, ChatGateway). Chỉ ChatProvider mở / đóng kết nối.
+ * ChatGateway xác thực auth.token là access token TRẦN (không kèm "Bearer "); token sai thì BE ngắt kết nối.
+ * Mỗi lần kết nối lại lấy token mới nhất.
+ */
+export const chatSocket: Socket = io(`${SOCKET_URL}/chat`, {
+  autoConnect: false,
+  path: '/socket.io',
+  transports: ['websocket', 'polling'],
+  withCredentials: true,
+  auth: (cb) => cb({ token: tokenStore.get() ?? undefined }),
+})
