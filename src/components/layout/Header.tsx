@@ -8,6 +8,7 @@ import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
 import { useCart } from '@/hooks/useCart'
+import { useChat } from '@/hooks/useChat'
 import { useToast } from '@/hooks/useToast'
 import { Button } from '@/components/ui/button'
 
@@ -17,6 +18,7 @@ export default function Header() {
   const { openModal } = useAuthModal()
   const { showToast } = useToast()
   const { totalItems } = useCart()
+  const chat = useChat()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [searchParams] = useSearchParams()
@@ -97,6 +99,26 @@ export default function Header() {
             <span className="live-dot" />
             Live Auctions
           </a>
+
+          {/* Tin nhắn với shop (FE-C1): mở widget chat ở tab Shop messages, badge = tổng tin chưa đọc */}
+          {chat.canChat && (
+            <button
+              type="button"
+              onClick={() => chat.openWidget('shop')}
+              className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-ink transition-colors duration-200 hover:text-action max-sm:hidden"
+              aria-label={chat.unreadTotal > 0 ? `Messages, ${chat.unreadTotal} unread` : 'Messages'}
+            >
+              <Icon name="chat" className="text-[24px]" />
+              {chat.unreadTotal > 0 && (
+                <span
+                  className="absolute -top-0.5 -right-1 min-w-[18px] rounded bg-danger px-1 text-center text-[11px] leading-[18px] font-bold text-white tabular-nums"
+                  aria-hidden="true"
+                >
+                  {chat.unreadTotal > 99 ? '99+' : chat.unreadTotal}
+                </span>
+              )}
+            </button>
+          )}
 
           <Link
             to={ROUTES.cart}

@@ -68,7 +68,7 @@ export async function sendAiMessage(body: AiChatBody): Promise<AiChatReply> {
     }
   }
 
-  if (/ban chay|trending|hot|pho bien/.test(text)) {
+  if (/ban chay|best ?sell|trending|popular|\bhot\b|pho bien/.test(text)) {
     const top = [...products].sort((a, b) => b.soldCount - a.soldCount).slice(0, 3)
     return {
       reply: `Đây là **${top.length} sản phẩm bán chạy nhất** trên Nexus 30 ngày qua:\n\n${top.map((p) => `- ${p.name}: ${money(p.price)}`).join('\n')}`,
@@ -78,11 +78,15 @@ export async function sendAiMessage(body: AiChatBody): Promise<AiChatReply> {
     }
   }
 
-  const words = text.split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !STOP_WORDS.has(w))
-  const maxPrice = /duoi\s*(\d+)\s*k/.exec(text)
+  // "dưới 500k" / "under 1,000k": giá tối đa (nghìn đồng)
+  const priceMatch = /(?:duoi|under)\s*([\d,.]+)\s*k/.exec(text)
+  const maxPrice = priceMatch ? Number(priceMatch[1].replace(/[,.]/g, '')) * 1000 : null
+  const words = text
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length > 1 && !/\d/.test(w) && !STOP_WORDS.has(w) && w !== 'under' && w !== 'duoi')
   const scored = products
     .map((p) => ({ p, score: words.filter((w) => plain(p.name).includes(w)).length }))
-    .filter(({ p, score }) => score > 0 && (!maxPrice || p.price <= Number(maxPrice[1]) * 1000))
+    .filter(({ p, score }) => score > 0 && (maxPrice === null || p.price <= maxPrice))
     .sort((a, b) => b.score - a.score || b.p.soldCount - a.p.soldCount)
     .slice(0, 3)
     .map(({ p }) => p)

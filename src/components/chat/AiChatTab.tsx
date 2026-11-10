@@ -1,0 +1,402 @@
+import { Fragment, useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { mediaApi, shopsApi } from '@/api'
+import Icon from '@/components/common/Icon'
+import { IMAGE_UPLOAD_ACCEPT, IMAGE_UPLOAD_MAX_BYTES, IMAGE_UPLOAD_TYPES } from '@/constants/media'
+import { ROUTES } from '@/constants/routes'
+import type { AiChatEntry } from '@/contexts/ChatContext'
+import { useAuth } from '@/hooks/useAuth'
+import { useAuthModal } from '@/hooks/useAuthModal'
+import { useChat } from '@/hooks/useChat'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { useToast } from '@/hooks/useToast'
+import { cn } from '@/lib/utils'
+import type { AiAction, AiProductCard } from '@/types'
+import { formatMoney } from '@/utils/format'
+import { chatErrorText } from '@/utils/chatErrors'
+import { isCheckoutPath } from './paths'
+
+const STARTERS = ['Best sellers this month', 'Ceramic tea set under 1,000k', 'Vietnamese coffee gifts']
+const MAX_LENGTH = 1000
+
+// BE trả link theo plan (/products/:slug, /search?q=...), FE dùng /product/:slug và /search?keyword=...
+const productSlugOf = (url: string) => /^\/products?\/([^/?#]+)/.exec(url)?.[1] ?? null
+const searchPathOf = (url: string) => {
+  const query = new URLSearchParams(url.split('?')[1] ?? '').get('q') ?? ''
+  return query ? `${ROUTES.search}?keyword=${encodeURIComponent(query)}` : ROUTES.search
+}
+
+// In đậm **...** trong 1 dòng, không dùng HTML thô
+function inline(text: string): ReactNode[] {
+  return text
+    .split(/(\*\*[^*]+\*\*)/g)
+    .map((part, i) =>
+      part.startsWith('**') && part.endsWith('**') ? (
+        <strong key={i}>{part.slice(2, -2)}</strong>
+      ) : (
+        <Fragment key={i}>{part}</Fragment>
+      ),
+    )
+}
+
+// Markdown đơn giản của câu trả lời AI: đoạn văn, gạch đầu dòng "- ", in đậm
+function Markdown({ text }: { text: string }) {
+  const blocks: ReactNode[] = []
+  let bullets: string[] = []
+  const flush = () => {
+    if (!bullets.length) return
+    blocks.push(
+      <ul key={`ul-${blocks.length}`} className="m-0 list-disc pl-5">
+        {bullets.map((b, i) => (
+          <li key={i}>{inline(b)}</li>
+        ))}
+      </ul>,
+    )
+    bullets = []
+  }
+  text.split('\n').forEach((line) => {
+    const trimmed = line.trim()
+    if (/^[-*] /.test(trimmed)) return void bullets.push(trimmed.slice(2))
+    flush()
+    if (trimmed)
+      blocks.push(
+        <p key={`p-${blocks.length}`} className="m-0">
+          {inline(trimmed)}
+        </p>,
+      )
+  })
+  flush()
+  return <div className="flex flex-col gap-1.5">{blocks}</div>
+}
+
+function ProductCard({ product, onOpen }: { product: AiProductCard; onOpen: () => void }) {
+  return (
+    <Link
+      to={ROUTES.product(product.slug)}
+      onClick={onOpen}
+      className="flex w-[148px] shrink-0 flex-col overflow-hidden rounded border border-line bg-surface text-ink no-underline hover:border-action"
+    >
+      {product.imageUrl ? (
+        <img src={product.imageUrl} alt="" className="aspect-square w-full object-cover" loading="lazy" />
+      ) : (
+        <span className="flex aspect-square w-full items-center justify-center bg-canvas">
+          <Icon name="image" className="text-[28px] text-muted" />
+        </span>
+      )}
+      <span className="flex flex-1 flex-col gap-0.5 p-2">
+        <span className="line-clamp-2 text-xs font-semibold">{product.name}</span>
+        <span className="text-sm font-bold text-danger tabular-nums">{formatMoney(product.minPrice)}</span>
+        {product.originalPrice !== null && product.originalPrice > product.minPrice && (
+          <span className="text-[11px] text-muted line-through tabular-nums">{formatMoney(product.originalPrice)}</span>
+        )}
+        <span className="mt-auto text-[11px] text-muted tabular-nums">
+          {product.unitsSold.toLocaleString('en-US')} sold
+        </span>
+      </span>
+    </Link>
+  )
+}
+
+// Tab "Assistant" (FE-C2, plan chatbox v2 mục 4.5–4.6): hỏi bằng chữ hoặc ảnh (ảnh cần đăng nhập), thẻ sản phẩm,
+// chip gợi ý, action của AI. NAVIGATE chỉ tự chuyển trang khi KHÔNG ở Checkout / Thanh toán; điện thoại thì đóng widget
+// để thấy trang vừa mở. Lịch sử nằm trong ChatProvider nên đổi trang không mất.
+export default function AiChatTab() {
+  const { aiEntries, aiSending, sendAiMessage, resetAi, closeWidget, openShopChat } = useChat()
+  const { user } = useAuth()
+  const { openModal } = useAuthModal()
+  const { showToast } = useToast()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const isPhone = useMediaQuery('(max-width: 639px)')
+  const [draft, setDraft] = useState('')
+  const [image, setImage] = useState<{ url: string; key: string; previewUrl: string } | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const handled = useRef(new Set<string>())
+
+  const last = aiEntries.at(-1)
+
+  // Tin mới → cuộn xuống cuối
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
+  }, [aiEntries.length, aiSending])
+
+  const leaveForPage = () => {
+    if (isPhone) closeWidget()
+  }
+
+  const runAction = async (action: AiAction) => {
+    if (action.type === 'NAVIGATE') {
+      const slug = productSlugOf(action.url)
+      if (!slug) return
+      navigate(ROUTES.product(slug))
+      leaveForPage()
+    } else if (action.type === 'OPEN_SEARCH') {
+      navigate(searchPathOf(action.url))
+      leaveForPage()
+    } else if (action.type === 'HANDOFF_TO_SHOP') {
+      try {
+        const shop = await shopsApi.getShop(action.shopSlug)
+        await openShopChat({ shopId: shop.id, productSlug: action.productSlug })
+      } catch (error) {
+        showToast({ type: 'error', title: 'Could not open the shop chat', message: chatErrorText(error) })
+      }
+    }
+  }
+
+  // AI yêu cầu mở sản phẩm: chuyển trang 1 lần cho câu trả lời mới nhất (trừ khi đang Checkout)
+  useEffect(() => {
+    const action = last?.reply?.action
+    if (!last || action?.type !== 'NAVIGATE' || handled.current.has(last.id)) return
+    handled.current.add(last.id)
+    if (isCheckoutPath(pathname)) return
+    const slug = productSlugOf(action.url)
+    if (!slug) return
+    navigate(ROUTES.product(slug))
+    if (isPhone) closeWidget()
+  }, [last, pathname, navigate, isPhone, closeWidget])
+
+  const send = (text: string) => {
+    const message = text.trim().slice(0, MAX_LENGTH)
+    if ((!message && !image) || aiSending || uploading) return
+    void sendAiMessage(message, image ?? undefined)
+    setDraft('')
+    setImage(null)
+  }
+
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault()
+      send(draft)
+    }
+  }
+
+  const pickImage = () => {
+    if (!user) return openModal('login', { redirectTo: pathname })
+    fileRef.current?.click()
+  }
+
+  const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!(IMAGE_UPLOAD_TYPES as readonly string[]).includes(file.type) || file.size > IMAGE_UPLOAD_MAX_BYTES) {
+      showToast({ type: 'error', title: 'Image not supported', message: 'Use a JPG, PNG, WebP or GIF up to 5 MB.' })
+      return
+    }
+    setUploading(true)
+    try {
+      const uploaded = await mediaApi.uploadImage(file, 'ai')
+      setImage({ url: uploaded.url, key: uploaded.key, previewUrl: URL.createObjectURL(file) })
+    } catch (error) {
+      showToast({ type: 'error', title: 'Could not upload the image', message: chatErrorText(error) })
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const renderEntry = (entry: AiChatEntry) => {
+    if (entry.role === 'user') {
+      return (
+        <div key={entry.id} className="flex flex-col items-end gap-1">
+          {entry.imageUrl && (
+            <img src={entry.imageUrl} alt="Your photo" className="max-h-40 rounded border border-line object-cover" />
+          )}
+          {entry.text && (
+            <p className="m-0 max-w-[85%] rounded bg-action px-3 py-2 text-sm break-words whitespace-pre-wrap text-white">
+              {entry.text}
+            </p>
+          )}
+        </div>
+      )
+    }
+    if (entry.error) {
+      const question =
+        [...aiEntries].reverse().find((e) => e.role === 'user' && e.createdAt <= entry.createdAt)?.text ?? ''
+      return (
+        <div
+          key={entry.id}
+          className="flex max-w-[90%] flex-col gap-2 rounded border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-ink"
+        >
+          <p className="m-0">{entry.error}</p>
+          {question && (
+            <Link
+              to={`${ROUTES.search}?keyword=${encodeURIComponent(question)}`}
+              onClick={leaveForPage}
+              className="text-xs font-semibold text-action"
+            >
+              Search the catalog instead
+            </Link>
+          )}
+        </div>
+      )
+    }
+    const reply = entry.reply
+    const action = reply?.action
+    const isLast = entry.id === last?.id
+    return (
+      <div key={entry.id} className="flex flex-col gap-2">
+        <div className="flex max-w-[90%] gap-2">
+          <span className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-tint text-action">
+            <Icon name="smart_toy" className="text-[16px]" />
+          </span>
+          <div className="rounded bg-canvas px-3 py-2 text-sm text-ink">
+            <Markdown text={entry.text} />
+          </div>
+        </div>
+        {reply && reply.products.length > 0 && (
+          <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1">
+            {reply.products.map((product) => (
+              <ProductCard key={product.slug} product={product} onOpen={leaveForPage} />
+            ))}
+          </div>
+        )}
+        {action?.type === 'NAVIGATE' && isCheckoutPath(pathname) && (
+          <ActionButton icon="open_in_new" label="Open product" onClick={() => void runAction(action)} />
+        )}
+        {action?.type === 'OPEN_SEARCH' && (
+          <ActionButton icon="search" label="See all results" onClick={() => void runAction(action)} />
+        )}
+        {action?.type === 'HANDOFF_TO_SHOP' && (
+          <ActionButton icon="storefront" label="Ask the shop" onClick={() => void runAction(action)} />
+        )}
+        {isLast && !aiSending && reply && reply.suggestions.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {reply.suggestions.map((s) => (
+              <Chip key={s} label={s} onClick={() => send(s)} />
+            ))}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3" aria-live="polite">
+        {aiEntries.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 text-center">
+            <span className="inline-flex size-12 items-center justify-center rounded-full bg-brand-tint text-action">
+              <Icon name="smart_toy" className="text-[26px]" />
+            </span>
+            <p className="m-0 text-sm font-semibold text-ink">Hi! I am the Nexus shopping assistant.</p>
+            <p className="m-0 text-xs text-muted">
+              Ask about products, prices or best sellers. Log in to search with a photo.
+            </p>
+            <div className="flex flex-wrap justify-center gap-1.5">
+              {STARTERS.map((s) => (
+                <Chip key={s} label={s} onClick={() => send(s)} />
+              ))}
+            </div>
+          </div>
+        ) : (
+          aiEntries.map(renderEntry)
+        )}
+        {aiSending && (
+          <div className="flex items-center gap-2 text-xs text-muted" role="status">
+            <span className="inline-flex gap-1" aria-hidden="true">
+              <span className="size-1.5 animate-bounce rounded-full bg-muted" />
+              <span className="size-1.5 animate-bounce rounded-full bg-muted [animation-delay:120ms]" />
+              <span className="size-1.5 animate-bounce rounded-full bg-muted [animation-delay:240ms]" />
+            </span>
+            Thinking…
+          </div>
+        )}
+      </div>
+
+      <div className="border-t border-line p-2">
+        {image && (
+          <div className="relative mb-2 inline-block">
+            <img
+              src={image.previewUrl}
+              alt="Selected photo"
+              className="h-16 w-16 rounded border border-line object-cover"
+            />
+            <button
+              type="button"
+              onClick={() => setImage(null)}
+              aria-label="Remove photo"
+              className="absolute -top-2 -right-2 inline-flex size-5 cursor-pointer items-center justify-center rounded-full border-0 bg-ink text-white"
+            >
+              <Icon name="close" className="text-[14px]" />
+            </button>
+          </div>
+        )}
+        <div className="flex items-end gap-1.5">
+          <button
+            type="button"
+            onClick={pickImage}
+            disabled={uploading || aiSending}
+            aria-label={user ? 'Search with a photo' : 'Log in to search with a photo'}
+            className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted hover:bg-canvas hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Icon
+              name={uploading ? 'progress_activity' : 'add_photo_alternate'}
+              className={cn('text-[20px]', uploading && 'animate-spin')}
+            />
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept={IMAGE_UPLOAD_ACCEPT}
+            className="hidden"
+            onChange={(e) => void onFile(e)}
+          />
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value.slice(0, MAX_LENGTH))}
+            onKeyDown={onKeyDown}
+            rows={1}
+            placeholder="Ask about products…"
+            aria-label="Message the shopping assistant"
+            className="max-h-28 min-h-9 flex-1 resize-none rounded border border-input bg-surface px-3 py-2 text-sm text-ink outline-none [field-sizing:content] focus-visible:border-action"
+          />
+          <button
+            type="button"
+            onClick={() => send(draft)}
+            disabled={(!draft.trim() && !image) || aiSending || uploading}
+            aria-label="Send"
+            className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-action text-white disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Icon name="send" className="text-[18px]" />
+          </button>
+        </div>
+        {aiEntries.length > 0 && (
+          <button
+            type="button"
+            onClick={resetAi}
+            className="mt-1 cursor-pointer border-0 bg-transparent p-0 text-[11px] text-muted hover:text-action"
+          >
+            Start a new chat
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Chip({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="cursor-pointer rounded-full border border-line bg-surface px-2.5 py-1 text-xs text-ink hover:border-action hover:text-action"
+    >
+      {label}
+    </button>
+  )
+}
+
+function ActionButton({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:border-action hover:text-action"
+    >
+      <Icon name={icon} className="text-[16px]" />
+      {label}
+    </button>
+  )
+}
