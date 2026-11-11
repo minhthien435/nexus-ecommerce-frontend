@@ -36,6 +36,7 @@ import SellerShopPage from '@/pages/seller/SellerShopPage'
 import SellerProductFormPage from '@/pages/seller/SellerProductFormPage'
 import SellerProductsPage from '@/pages/seller/SellerProductsPage'
 import SellerOrdersPage from '@/pages/seller/SellerOrdersPage'
+import SellerMessagesPage from '@/pages/seller/SellerMessagesPage'
 import SupportOrderDetailPage from '@/pages/support/SupportOrderDetailPage'
 import SupportOrdersPage from '@/pages/support/SupportOrdersPage'
 import SupportRefundsPage from '@/pages/support/SupportRefundsPage'
@@ -124,6 +125,7 @@ export const router = createBrowserRouter([
       { path: ROUTES.sellerShop, element: <SellerShopPage /> },
       { path: ROUTES.sellerOrders, element: <SellerOrdersPage /> },
       { path: ROUTES.sellerOrder(':id'), element: <SellerOrderDetailPage /> },
+      { path: ROUTES.sellerMessages, element: <SellerMessagesPage /> },
       { path: ROUTES.seller, element: <Navigate to={ROUTES.sellerProducts} replace /> },
       { path: `${ROUTES.seller}/*`, element: <ComingSoonPage /> },
     ],

@@ -8,6 +8,7 @@ import Logo from '@/components/common/Logo'
 import { ROUTES } from '@/constants/routes'
 import { STAFF_AREAS, type StaffArea } from '@/constants/staff'
 import { useAuth } from '@/hooks/useAuth'
+import { useChat } from '@/hooks/useChat'
 import { cn } from '@/lib/utils'
 
 // Khung trang nhân viên (FE-301): Seller, Admin, Support. Stitch: nexus_seller_center_dashboard (STAFF SHELL).
@@ -29,6 +30,7 @@ export default function StaffLayout({ area }: { area: StaffArea }) {
 
 function StaffShell({ area }: { area: StaffArea }) {
   const { user } = useAuth()
+  const { unreadTotal } = useChat()
   const [menuOpen, setMenuOpen] = useState(false)
   const config = STAFF_AREAS[area]
   const roles = user?.roles ?? []
@@ -80,24 +82,32 @@ function StaffShell({ area }: { area: StaffArea }) {
 
         <nav aria-label={config.label} className="flex-1 overflow-y-auto border-t border-white/10 px-2 pt-3">
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
-            {menu.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex items-center gap-3 rounded px-3 py-2.5 text-sm transition-colors',
-                      // bg-action (không phải bg-brand): chữ trắng trên brand chỉ 3:1, trên action 5.2:1
-                      isActive ? 'bg-action font-semibold text-white' : 'text-white/80 hover:bg-white/10 hover:text-white',
-                    )
-                  }
-                >
-                  <Icon name={item.icon} className="text-[20px]" />
-                  {item.label}
-                </NavLink>
-              </li>
-            ))}
+            {menu.map((item) => {
+              const isMessages = item.to === ROUTES.sellerMessages
+              return (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) =>
+                      cn(
+                        'flex items-center gap-3 rounded px-3 py-2.5 text-sm transition-colors',
+                        // bg-action (không phải bg-brand): chữ trắng trên brand chỉ 3:1, trên action 5.2:1
+                        isActive ? 'bg-action font-semibold text-white' : 'text-white/80 hover:bg-white/10 hover:text-white',
+                      )
+                    }
+                  >
+                    <Icon name={item.icon} className="text-[20px]" />
+                    <span className="flex-1 truncate">{item.label}</span>
+                    {isMessages && unreadTotal > 0 && (
+                      <span className="rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                        {unreadTotal > 99 ? '99+' : unreadTotal}
+                      </span>
+                    )}
+                  </NavLink>
+                </li>
+              )
+            })}
           </ul>
         </nav>
 

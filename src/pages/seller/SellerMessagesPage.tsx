@@ -1,0 +1,858 @@
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { chatApi, sellerShopApi } from '@/api'
+import Icon from '@/components/common/Icon'
+import EmptyState from '@/components/common/EmptyState'
+import ImageLightbox from '@/components/chat/ImageLightbox'
+import { ROUTES } from '@/constants/routes'
+import { useAuth } from '@/hooks/useAuth'
+import { useChat } from '@/hooks/useChat'
+import { useChatImageUpload } from '@/hooks/useChatImageUpload'
+import { useToast } from '@/hooks/useToast'
+import { cn } from '@/lib/utils'
+import type { ChatConversation, ChatMessage, MyShop } from '@/types'
+import { chatErrorText } from '@/utils/chatErrors'
+import { formatMoney } from '@/utils/format'
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/)
+  if (parts.length === 0) return '?'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+}
+
+function formatChatTime(isoString: string | null): string {
+  if (!isoString) return ''
+  const date = new Date(isoString)
+  const now = new Date()
+  const diffMs = now.getTime() - date.getTime()
+  const diffMins = Math.floor(diffMs / 60000)
+
+  if (diffMins < 1) return 'Just now'
+  if (diffMins < 60) return `${diffMins}m ago`
+
+  const diffHours = Math.floor(diffMins / 60)
+  if (diffHours < 24 && date.getDate() === now.getDate()) {
+    return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  }
+
+  const yesterday = new Date(now)
+  yesterday.setDate(now.getDate() - 1)
+  if (
+    date.getDate() === yesterday.getDate() &&
+    date.getMonth() === yesterday.getMonth() &&
+    date.getFullYear() === yesterday.getFullYear()
+  ) {
+    return 'Yesterday'
+  }
+
+  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+}
+
+function groupDateLabel(isoString: string): string {
+  const date = new Date(isoString)
+  const now = new Date()
+  if (
+    date.getDate() === now.getDate() &&
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear()
+  ) {
+    return 'Today'
+  }
+  const yesterday = new Date(now)
+  yesterday.setDate(now.getDate() - 1)
+  if (
+    date.getDate() === yesterday.getDate() &&
+    date.getMonth() === yesterday.getMonth() &&
+    date.getFullYear() === yesterday.getFullYear()
+  ) {
+    return 'Yesterday'
+  }
+  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+/**
+ * Trang quản lý tin nhắn của người bán (/seller/messages - FE-C6).
+ * Bố cục 2 cột (danh sách khách hàng bên trái, khung hội thoại bên phải).
+ * Hỗ trợ URL search param (?c=<id>), gửi tin nhắn chữ & ảnh, socket realtime.
+ */
+export default function SellerMessagesPage() {
+  const { user } = useAuth()
+  const { showToast } = useToast()
+  const { subscribe, markRead, sendTyping } = useChat()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeId = searchParams.get('c')
+
+  const [shop, setShop] = useState<MyShop | null>(null)
+  const [conversations, setConversations] = useState<ChatConversation[]>([])
+  const [conversationsLoaded, setConversationsLoaded] = useState(false)
+  const loadingConversations = !conversationsLoaded
+  const [search, setSearch] = useState('')
+
+  // Tin nhắn của hội thoại đang chọn
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [loadedId, setLoadedId] = useState<string | null>(null)
+  const loadingMessages = Boolean(activeId && loadedId !== activeId)
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [customerTyping, setCustomerTyping] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [sending, setSending] = useState(false)
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
+
+  // Upload ảnh cho ô soạn tin nhắn chat
+  const {
+    pick: pickImage,
+    preview: imagePreview,
+    uploading: uploadingImage,
+    clear: clearImage,
+    handlePaste,
+    handleDrop,
+    handleDragOver,
+  } = useChatImageUpload('chat')
+
+  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const messagesContainerRef = useRef<HTMLDivElement>(null)
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // 1. Tải thông tin shop của seller (để kiểm tra shop có bị CLOSED/SUSPENDED không)
+  useEffect(() => {
+    sellerShopApi
+      .getMyShop()
+      .then((s) => setShop(s))
+      .catch((err) => console.warn('[SellerMessages] Could not load shop profile', err))
+  }, [])
+
+  // 2. Tải danh sách hội thoại
+  const loadConversations = useCallback(async () => {
+    try {
+      const data = await chatApi.listConversations()
+      const sorted = [...data].sort((a, b) => {
+        const timeA = new Date(a.lastMessageAt || a.createdAt).getTime()
+        const timeB = new Date(b.lastMessageAt || b.createdAt).getTime()
+        return timeB - timeA
+      })
+      setConversations(sorted)
+    } catch (err) {
+      console.error('[SellerMessages] Could not load conversations', err)
+      showToast({ type: 'error', title: 'Error', message: 'Could not load conversations.' })
+    } finally {
+      setConversationsLoaded(true)
+    }
+  }, [showToast])
+
+  useEffect(() => {
+    let active = true
+    chatApi
+      .listConversations()
+      .then((data) => {
+        if (!active) return
+        const sorted = [...data].sort((a, b) => {
+          const timeA = new Date(a.lastMessageAt || a.createdAt).getTime()
+          const timeB = new Date(b.lastMessageAt || b.createdAt).getTime()
+          return timeB - timeA
+        })
+        setConversations(sorted)
+        setConversationsLoaded(true)
+      })
+      .catch((err) => {
+        if (!active) return
+        console.error('[SellerMessages] Could not load conversations', err)
+        setConversationsLoaded(true)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // 3. Tải tin nhắn khi đổi hội thoại active
+  useEffect(() => {
+    if (!activeId) return
+
+    let isMounted = true
+
+    chatApi
+      .getMessages(activeId)
+      .then((page) => {
+        if (!isMounted) return
+        // getMessages trả mới nhất trước, hiển thị trên giao diện từ cũ tới mới
+        setMessages([...page.items].reverse())
+        setNextCursor(page.nextCursor)
+        setLoadedId(activeId)
+        // Đánh dấu đã đọc
+        void markRead(activeId)
+        setConversations((prev) =>
+          prev.map((c) => (c.id === activeId ? { ...c, sellerUnreadCount: 0 } : c)),
+        )
+      })
+      .catch((err) => {
+        if (!isMounted) return
+        console.error('[SellerMessages] Could not load messages', err)
+        setLoadedId(activeId)
+        showToast({ type: 'error', title: 'Error', message: chatErrorText(err) })
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [activeId, markRead, showToast])
+
+  // Tải thêm tin nhắn cũ hơn khi cuộn lên đầu
+  const handleLoadOlder = async () => {
+    if (!activeId || !nextCursor || loadingOlder) return
+    const container = messagesContainerRef.current
+    const prevScrollHeight = container?.scrollHeight ?? 0
+    const prevScrollTop = container?.scrollTop ?? 0
+
+    try {
+      setLoadingOlder(true)
+      const page = await chatApi.getMessages(activeId, nextCursor)
+      setMessages((prev) => [...[...page.items].reverse(), ...prev])
+      setNextCursor(page.nextCursor)
+
+      // Giữ nguyên vị trí cuộn sau khi tải thêm tin cũ
+      requestAnimationFrame(() => {
+        if (container) {
+          const newScrollHeight = container.scrollHeight
+          container.scrollTop = prevScrollTop + (newScrollHeight - prevScrollHeight)
+        }
+      })
+    } catch (err) {
+      console.error('[SellerMessages] Could not load older messages', err)
+    } finally {
+      setLoadingOlder(false)
+    }
+  }
+
+  // Tự động cuộn xuống cuối khi có tin mới
+  useEffect(() => {
+    if (!loadingMessages && !loadingOlder) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    }
+  }, [messages, loadingMessages, loadingOlder])
+
+  // 4. Lắng nghe sự kiện socket realtime
+  useEffect(() => {
+    const unsubNew = subscribe('message:new', (msg) => {
+      // Nếu tin thuộc hội thoại đang mở
+      if (activeId && msg.conversationId === activeId) {
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === msg.id || m.clientMessageId === msg.clientMessageId)) {
+            return prev
+          }
+          return [...prev, msg]
+        })
+        void markRead(activeId)
+      }
+
+      // Cập nhật danh sách hội thoại bên trái
+      setConversations((prev) => {
+        const index = prev.findIndex((c) => c.id === msg.conversationId)
+        if (index === -1) {
+          void loadConversations()
+          return prev
+        }
+        const target = { ...prev[index] }
+        target.lastMessageAt = msg.createdAt
+        target.lastMessagePreview =
+          msg.type === 'TEXT'
+            ? msg.text
+            : msg.type === 'IMAGE'
+              ? 'Image'
+              : msg.type === 'PRODUCT'
+                ? 'Product'
+                : 'Order'
+
+        if (msg.conversationId === activeId) {
+          target.sellerUnreadCount = 0
+        } else if (msg.senderRole === 'BUYER') {
+          target.sellerUnreadCount += 1
+        }
+
+        const remaining = prev.filter((_, i) => i !== index)
+        return [target, ...remaining]
+      })
+    })
+
+    const unsubRead = subscribe('message:read', (evt) => {
+      if (activeId && evt.conversationId === activeId) {
+        setMessages((prev) =>
+          prev.map((m) => {
+            if (m.senderRole === 'SELLER' && !m.readAt) {
+              return { ...m, readAt: evt.readAt }
+            }
+            return m
+          }),
+        )
+      }
+    })
+
+    const unsubTyping = subscribe('typing', (evt) => {
+      if (activeId && evt.conversationId === activeId && evt.userId !== user?.id) {
+        setCustomerTyping(evt.isTyping)
+      }
+    })
+
+    return () => {
+      unsubNew()
+      unsubRead()
+      unsubTyping()
+    }
+  }, [activeId, user?.id, subscribe, markRead, loadConversations])
+
+  // Xử lý gửi tin nhắn
+  const handleSendMessage = async () => {
+    if (!activeId || sending || uploadingImage) return
+    const trimmed = draft.trim()
+    if (!trimmed && !imagePreview) return
+
+    setSending(true)
+    const clientMessageId = crypto.randomUUID()
+
+    try {
+      let latestMessage: ChatMessage | null = null
+
+      if (imagePreview) {
+        const payload = {
+          clientMessageId,
+          type: 'IMAGE' as const,
+          image: {
+            url: imagePreview.url,
+            key: imagePreview.key,
+            size: imagePreview.size,
+            mimeType: imagePreview.mimeType,
+          },
+        }
+        clearImage()
+        const res = await chatApi.sendMessage(activeId, payload)
+        latestMessage = res.message
+        setMessages((prev) => [...prev, res.message])
+      }
+
+      if (trimmed) {
+        const textPayload = {
+          clientMessageId: imagePreview ? crypto.randomUUID() : clientMessageId,
+          type: 'TEXT' as const,
+          text: trimmed,
+        }
+        setDraft('')
+        const res = await chatApi.sendMessage(activeId, textPayload)
+        latestMessage = res.message
+        setMessages((prev) => [...prev, res.message])
+      }
+
+      // Thông báo dừng typing
+      sendTyping(activeId, false)
+
+      // Cập nhật tại chỗ danh sách hội thoại từ response 200/201 của BE (In-place update)
+      // Dồn hội thoại vừa gửi lên đầu danh sách, cập nhật tin cuối, không cần gọi lại API
+      if (latestMessage) {
+        setConversations((prev) => {
+          const index = prev.findIndex((c) => c.id === activeId)
+          if (index === -1) return prev
+          const target = {
+            ...prev[index],
+            lastMessageAt: latestMessage.createdAt,
+            lastMessagePreview: latestMessage.type === 'TEXT' ? latestMessage.text : 'Image',
+            sellerUnreadCount: 0,
+          }
+          return [target, ...prev.filter((_, i) => i !== index)]
+        })
+      }
+    } catch (err) {
+      console.error('[SellerMessages] Send failed', err)
+      showToast({ type: 'error', title: 'Could not send', message: chatErrorText(err) })
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault()
+      void handleSendMessage()
+    }
+  }
+
+  const handleTextChange = (value: string) => {
+    setDraft(value)
+    if (!activeId) return
+    sendTyping(activeId, true)
+    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
+    typingTimeoutRef.current = setTimeout(() => {
+      sendTyping(activeId, false)
+    }, 2000)
+  }
+
+  const handleSelectConversation = (id: string) => {
+    if (id !== activeId) {
+      setMessages([])
+      setNextCursor(null)
+      setCustomerTyping(false)
+      clearImage()
+      setDraft('')
+    }
+    setSearchParams({ c: id })
+  }
+
+  const handleBack = () => {
+    setMessages([])
+    setNextCursor(null)
+    setCustomerTyping(false)
+    clearImage()
+    setDraft('')
+    setSearchParams({})
+  }
+
+  const activeConversation = conversations.find((c) => c.id === activeId)
+  const isShopDisabled = shop ? shop.status !== 'ACTIVE' : false
+
+  const filteredConversations = conversations.filter((c) => {
+    const q = search.trim().toLowerCase()
+    if (!q) return true
+    const name = c.buyer?.fullName?.toLowerCase() ?? ''
+    const preview = c.lastMessagePreview?.toLowerCase() ?? ''
+    return name.includes(q) || preview.includes(q)
+  })
+
+  return (
+    <div className="flex flex-col h-[calc(100dvh-64px)] lg:h-dvh bg-canvas">
+      {/* Tiêu đề trang & cảnh báo trạng thái Shop */}
+      <div className="border-b border-line bg-surface px-4 py-3 shrink-0">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="m-0 text-lg font-bold text-ink">Customer Messages</h1>
+            <p className="m-0 text-xs text-muted">
+              Connect with buyers and provide direct customer support.
+            </p>
+          </div>
+          {isShopDisabled && (
+            <span className="rounded bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive">
+              Shop is {shop?.status.toLowerCase()} (Messaging disabled)
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Khung nội dung 2 cột */}
+      <div className="flex-1 flex overflow-hidden">
+        {/* CỘT TRÁI: DANH SÁCH KHÁCH HÀNG (Ẩn trên điện thoại khi đang mở 1 hội thoại) */}
+        <aside
+          aria-label="Conversation list"
+          className={cn(
+            'w-full md:w-80 lg:w-96 border-r border-line bg-surface flex flex-col shrink-0',
+            activeId ? 'hidden md:flex' : 'flex',
+          )}
+        >
+          {/* Ô tìm kiếm khách hàng */}
+          <div className="p-3 border-b border-line">
+            <div className="relative flex items-center">
+              <Icon
+                name="search"
+                className="absolute left-2.5 text-muted text-[18px] pointer-events-none"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search customers or messages…"
+                aria-label="Search conversations"
+                className="w-full rounded border border-line bg-canvas pl-9 pr-3 py-1.5 text-xs text-ink placeholder:text-muted outline-none focus:border-action"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute right-2.5 text-muted hover:text-ink cursor-pointer"
+                  aria-label="Clear search"
+                >
+                  <Icon name="close" className="text-[16px]" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Danh sách các hội thoại */}
+          <div className="flex-1 overflow-y-auto divide-y divide-line/40">
+            {loadingConversations ? (
+              <div className="flex flex-col items-center justify-center p-8 text-center text-muted text-xs gap-2">
+                <Icon name="progress_activity" className="text-xl animate-spin text-action" />
+                <span>Loading conversations…</span>
+              </div>
+            ) : filteredConversations.length === 0 ? (
+              <div className="p-6">
+                {conversations.length === 0 ? (
+                  <EmptyState
+                    icon="chat"
+                    title="No messages yet"
+                    description="When customers click 'Chat with shop' on your product pages, messages will appear here."
+                    className="border-0 p-0"
+                  />
+                ) : (
+                  <p className="m-0 text-center text-xs text-muted">
+                    No conversations match your search.
+                  </p>
+                )}
+              </div>
+            ) : (
+              filteredConversations.map((c) => {
+                const isSelected = c.id === activeId
+                const unread = c.sellerUnreadCount
+                const buyerName = c.buyer?.fullName || `Customer #${c.buyerId.slice(0, 6)}`
+                const avatar = c.buyer?.avatarUrl
+
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => handleSelectConversation(c.id)}
+                    className={cn(
+                      'w-full flex items-center gap-3 p-3 text-left transition-colors cursor-pointer border-0',
+                      isSelected ? 'bg-line/40 font-medium' : 'bg-surface hover:bg-canvas/80',
+                    )}
+                  >
+                    {/* Avatar */}
+                    <div className="relative shrink-0">
+                      {avatar ? (
+                        <img
+                          src={avatar}
+                          alt=""
+                          className="size-10 rounded-full object-cover border border-line"
+                        />
+                      ) : (
+                        <div className="size-10 rounded-full bg-line/80 flex items-center justify-center text-xs font-bold text-ink">
+                          {initialsOf(buyerName)}
+                        </div>
+                      )}
+                      {unread > 0 && (
+                        <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-destructive ring-2 ring-surface" />
+                      )}
+                    </div>
+
+                    {/* Tên khách & nội dung tóm tắt */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-1 mb-0.5">
+                        <span
+                          className={cn(
+                            'truncate text-xs text-ink',
+                            unread > 0 ? 'font-bold' : 'font-semibold',
+                          )}
+                        >
+                          {buyerName}
+                        </span>
+                        <span className="text-[10px] text-muted shrink-0 tabular-nums">
+                          {formatChatTime(c.lastMessageAt || c.createdAt)}
+                        </span>
+                      </div>
+                      <p
+                        className={cn(
+                          'm-0 truncate text-xs',
+                          unread > 0 ? 'font-semibold text-ink' : 'text-muted',
+                        )}
+                      >
+                        {c.lastMessagePreview || 'New inquiry'}
+                      </p>
+                    </div>
+
+                    {/* Số tin chưa đọc */}
+                    {unread > 0 && (
+                      <span className="rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums shrink-0">
+                        {unread > 99 ? '99+' : unread}
+                      </span>
+                    )}
+                  </button>
+                )
+              })
+            )}
+          </div>
+        </aside>
+
+        {/* CỘT PHẢI: KHUNG XEM VÀ SOẠN TIN NHẮN (Ẩn trên điện thoại khi chưa chọn hội thoại) */}
+        <main
+          aria-label="Chat conversation thread"
+          className={cn(
+            'flex-1 flex flex-col bg-surface min-w-0',
+            !activeId ? 'hidden md:flex' : 'flex',
+          )}
+        >
+          {activeConversation ? (
+            <>
+              {/* Header của hội thoại */}
+              <div className="border-b border-line px-4 py-2.5 flex items-center justify-between bg-surface shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {/* Nút quay lại trên mobile */}
+                  <button
+                    type="button"
+                    onClick={handleBack}
+                    className="md:hidden rounded p-1 text-muted hover:bg-canvas hover:text-ink cursor-pointer"
+                    aria-label="Back to conversations"
+                  >
+                    <Icon name="arrow_back" className="text-[20px]" />
+                  </button>
+
+                  <div className="size-9 rounded-full bg-line/80 flex items-center justify-center text-xs font-bold text-ink shrink-0">
+                    {initialsOf(activeConversation.buyer?.fullName || 'Customer')}
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="m-0 truncate text-sm font-semibold text-ink">
+                      {activeConversation.buyer?.fullName || 'Customer'}
+                    </p>
+                    <p className="m-0 text-[11px] text-muted flex items-center gap-1">
+                      {customerTyping ? (
+                        <span className="text-action font-medium animate-pulse">Typing…</span>
+                      ) : (
+                        <span>Customer on Nexus</span>
+                      )}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Danh sách tin nhắn */}
+              <div
+                ref={messagesContainerRef}
+                className="flex-1 overflow-y-auto p-4 space-y-3 bg-canvas/40"
+              >
+                {/* Nút tải thêm tin nhắn cũ */}
+                {nextCursor && (
+                  <div className="text-center py-1">
+                    <button
+                      type="button"
+                      onClick={handleLoadOlder}
+                      disabled={loadingOlder}
+                      className="text-xs text-action hover:underline disabled:opacity-50 cursor-pointer"
+                    >
+                      {loadingOlder ? 'Loading older messages…' : 'Load older messages'}
+                    </button>
+                  </div>
+                )}
+
+                {loadingMessages ? (
+                  <div className="flex flex-col items-center justify-center p-12 text-center text-muted text-xs gap-2">
+                    <Icon name="progress_activity" className="text-xl animate-spin text-action" />
+                    <span>Loading messages…</span>
+                  </div>
+                ) : messages.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-full text-center text-muted p-8">
+                    <Icon name="forum" className="text-3xl mb-2 text-muted/60" />
+                    <p className="m-0 text-sm font-medium">No messages in this conversation yet</p>
+                    <p className="m-0 text-xs">Send a greeting to assist your customer.</p>
+                  </div>
+                ) : (
+                  messages.map((m, idx) => {
+                    const isMe = m.senderRole === 'SELLER'
+                    const showDateHeader =
+                      idx === 0 ||
+                      groupDateLabel(m.createdAt) !== groupDateLabel(messages[idx - 1].createdAt)
+
+                    return (
+                      <div key={m.id || m.clientMessageId}>
+                        {showDateHeader && (
+                          <div className="flex justify-center my-3">
+                            <span className="rounded bg-line/60 px-2 py-0.5 text-[10px] font-medium text-muted">
+                              {groupDateLabel(m.createdAt)}
+                            </span>
+                          </div>
+                        )}
+
+                        <div
+                          className={cn(
+                            'flex flex-col max-w-[85%] sm:max-w-[70%]',
+                            isMe ? 'ml-auto items-end' : 'mr-auto items-start',
+                          )}
+                        >
+                          {/* 1. Tin nhắn chữ */}
+                          {m.type === 'TEXT' && (
+                            <div
+                              className={cn(
+                                'rounded px-3 py-2 text-xs break-words whitespace-pre-wrap leading-relaxed',
+                                isMe ? 'bg-action text-white' : 'bg-surface border border-line text-ink',
+                              )}
+                            >
+                              {m.text}
+                            </div>
+                          )}
+
+                          {/* 2. Tin nhắn ảnh */}
+                          {m.type === 'IMAGE' && m.attachment && (
+                            <div className="relative group">
+                              <img
+                                src={m.attachment.url}
+                                alt="Shared photo"
+                                onClick={() => setLightboxUrl(m.attachment.url)}
+                                className="max-h-56 max-w-full rounded border border-line object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                              />
+                            </div>
+                          )}
+
+                          {/* 3. Thẻ sản phẩm */}
+                          {m.type === 'PRODUCT' && m.context && (
+                            <Link
+                              to={ROUTES.product(m.context.productSlug)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="flex items-center gap-2.5 rounded border border-line bg-surface p-2.5 text-xs text-ink no-underline hover:border-action transition-colors w-64 max-w-full shadow-xs"
+                            >
+                              {m.context.imageUrl && (
+                                <img
+                                  src={m.context.imageUrl}
+                                  alt=""
+                                  className="size-12 rounded object-cover border border-line shrink-0"
+                                />
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <p className="m-0 truncate font-semibold">{m.context.name}</p>
+                                <p className="m-0 text-price font-bold mt-0.5 tabular-nums">
+                                  {formatMoney(m.context.minPrice)}
+                                </p>
+                              </div>
+                            </Link>
+                          )}
+
+                          {/* 4. Thẻ đơn hàng */}
+                          {m.type === 'ORDER' && m.context && (
+                            <Link
+                              to={ROUTES.sellerOrder(m.context.orderNumber)}
+                              className="flex flex-col gap-1 rounded border border-line bg-surface p-2.5 text-xs text-ink no-underline hover:border-action transition-colors w-64 max-w-full shadow-xs"
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="font-semibold text-action">
+                                  #{m.context.orderNumber}
+                                </span>
+                                <span className="rounded bg-line/60 px-1.5 py-0.5 text-[10px] font-semibold">
+                                  {m.context.status}
+                                </span>
+                              </div>
+                              <p className="m-0 text-muted text-[11px]">
+                                Total:{' '}
+                                <strong className="text-ink">
+                                  {formatMoney(m.context.totalAmount)}
+                                </strong>
+                              </p>
+                            </Link>
+                          )}
+
+                          {/* Thời gian & Trạng thái đã đọc */}
+                          <div
+                            className={cn(
+                              'flex items-center gap-1 mt-1 text-[10px] text-muted tabular-nums',
+                              isMe ? 'justify-end' : 'justify-start',
+                            )}
+                          >
+                            <span>
+                              {new Date(m.createdAt).toLocaleTimeString('en-GB', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
+                            {isMe && (
+                              <span className="text-[10px]">
+                                {m.readAt ? (
+                                  <span className="text-action">· Seen</span>
+                                ) : (
+                                  <span>· Sent</span>
+                                )}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+
+              {/* Ô soạn tin nhắn */}
+              <div
+                className="border-t border-line bg-surface p-3 shrink-0"
+                onDrop={handleDrop}
+                onDragOver={handleDragOver}
+              >
+                {/* Xem trước ảnh đính kèm trước khi gửi */}
+                {imagePreview && (
+                  <div className="relative mb-2 inline-block">
+                    <img
+                      src={imagePreview.previewUrl}
+                      alt="Attached preview"
+                      className="size-16 rounded border border-line object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={clearImage}
+                      aria-label="Remove attached photo"
+                      className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-ink text-white hover:bg-black cursor-pointer border-0"
+                    >
+                      <Icon name="close" className="text-[13px]" />
+                    </button>
+                  </div>
+                )}
+
+                {isShopDisabled ? (
+                  <div className="rounded border border-destructive/30 bg-destructive/5 p-3 text-center text-xs text-destructive">
+                    Your shop is currently {shop?.status.toLowerCase()}. You can review past messages,
+                    but new messages cannot be sent.
+                  </div>
+                ) : (
+                  <div className="flex items-end gap-2">
+                    <button
+                      type="button"
+                      onClick={pickImage}
+                      disabled={uploadingImage || sending}
+                      title="Attach photo"
+                      aria-label="Attach photo"
+                      className="inline-flex size-9 shrink-0 items-center justify-center rounded text-muted hover:bg-canvas hover:text-ink disabled:opacity-50 cursor-pointer border-0"
+                    >
+                      <Icon
+                        name={uploadingImage ? 'progress_activity' : 'add_photo_alternate'}
+                        className={cn('text-[20px]', uploadingImage && 'animate-spin')}
+                      />
+                    </button>
+
+                    <textarea
+                      value={draft}
+                      onChange={(e) => handleTextChange(e.target.value.slice(0, 4000))}
+                      onKeyDown={handleKeyDown}
+                      onPaste={handlePaste}
+                      rows={1}
+                      placeholder="Type a message… (Enter to send, Shift+Enter for new line)"
+                      aria-label="Type message"
+                      className="max-h-28 min-h-9 flex-1 resize-none rounded border border-line bg-canvas px-3 py-2 text-xs text-ink outline-none [field-sizing:content] focus:border-action"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => void handleSendMessage()}
+                      disabled={(!draft.trim() && !imagePreview) || sending || uploadingImage}
+                      aria-label="Send message"
+                      className="inline-flex size-9 shrink-0 items-center justify-center rounded bg-action text-white hover:bg-action/90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer border-0"
+                    >
+                      <Icon name="send" className="text-[18px]" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-muted">
+              <Icon name="forum" className="text-4xl text-muted/50 mb-3" />
+              <h2 className="m-0 text-base font-bold text-ink">Select a conversation</h2>
+              <p className="m-0 text-xs text-muted max-w-sm mt-1">
+                Choose a customer from the left list to view their inquiry, answer questions and send
+                product recommendations.
+              </p>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Lightbox phóng to ảnh khi bấm xem */}
+      <ImageLightbox
+        src={lightboxUrl || ''}
+        open={Boolean(lightboxUrl)}
+        onOpenChange={(open) => !open && setLightboxUrl(null)}
+      />
+    </div>
+  )
+}

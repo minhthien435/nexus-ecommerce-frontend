@@ -1,13 +1,13 @@
-import { Fragment, useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { mediaApi, shopsApi } from '@/api'
+import { shopsApi } from '@/api'
 import Icon from '@/components/common/Icon'
-import { IMAGE_UPLOAD_ACCEPT, IMAGE_UPLOAD_MAX_BYTES, IMAGE_UPLOAD_TYPES } from '@/constants/media'
 import { ROUTES } from '@/constants/routes'
 import type { AiChatEntry } from '@/contexts/ChatContext'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
 import { useChat } from '@/hooks/useChat'
+import { useChatImageUpload } from '@/hooks/useChatImageUpload'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
@@ -109,9 +109,15 @@ export default function AiChatTab() {
   const { pathname } = useLocation()
   const isPhone = useMediaQuery('(max-width: 639px)')
   const [draft, setDraft] = useState('')
-  const [image, setImage] = useState<{ url: string; key: string; previewUrl: string } | null>(null)
-  const [uploading, setUploading] = useState(false)
-  const fileRef = useRef<HTMLInputElement>(null)
+  const {
+    pick: pickUploadImage,
+    preview: image,
+    uploading,
+    clear: clearImage,
+    handlePaste,
+    handleDrop,
+    handleDragOver,
+  } = useChatImageUpload('ai')
   const listRef = useRef<HTMLDivElement>(null)
   const handled = useRef(new Set<string>())
 
@@ -160,9 +166,10 @@ export default function AiChatTab() {
   const send = (text: string) => {
     const message = text.trim().slice(0, MAX_LENGTH)
     if ((!message && !image) || aiSending || uploading) return
-    void sendAiMessage(message, image ?? undefined)
+    const attached = image ? { url: image.url, key: image.key, previewUrl: image.previewUrl } : undefined
+    void sendAiMessage(message, attached)
     setDraft('')
-    setImage(null)
+    clearImage()
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -174,26 +181,7 @@ export default function AiChatTab() {
 
   const pickImage = () => {
     if (!user) return openModal('login', { redirectTo: pathname })
-    fileRef.current?.click()
-  }
-
-  const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
-    if (!(IMAGE_UPLOAD_TYPES as readonly string[]).includes(file.type) || file.size > IMAGE_UPLOAD_MAX_BYTES) {
-      showToast({ type: 'error', title: 'Image not supported', message: 'Use a JPG, PNG, WebP or GIF up to 5 MB.' })
-      return
-    }
-    setUploading(true)
-    try {
-      const uploaded = await mediaApi.uploadImage(file, 'ai')
-      setImage({ url: uploaded.url, key: uploaded.key, previewUrl: URL.createObjectURL(file) })
-    } catch (error) {
-      showToast({ type: 'error', title: 'Could not upload the image', message: chatErrorText(error) })
-    } finally {
-      setUploading(false)
-    }
+    pickUploadImage()
   }
 
   const renderEntry = (entry: AiChatEntry) => {
@@ -315,7 +303,7 @@ export default function AiChatTab() {
             />
             <button
               type="button"
-              onClick={() => setImage(null)}
+              onClick={clearImage}
               aria-label="Remove photo"
               className="absolute -top-2 -right-2 inline-flex size-5 cursor-pointer items-center justify-center rounded-full border-0 bg-ink text-white"
             >
@@ -323,7 +311,7 @@ export default function AiChatTab() {
             </button>
           </div>
         )}
-        <div className="flex items-end gap-1.5">
+        <div className="flex items-end gap-1.5" onDrop={handleDrop} onDragOver={handleDragOver}>
           <button
             type="button"
             onClick={pickImage}
@@ -336,17 +324,11 @@ export default function AiChatTab() {
               className={cn('text-[20px]', uploading && 'animate-spin')}
             />
           </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept={IMAGE_UPLOAD_ACCEPT}
-            className="hidden"
-            onChange={(e) => void onFile(e)}
-          />
           <textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value.slice(0, MAX_LENGTH))}
             onKeyDown={onKeyDown}
+            onPaste={handlePaste}
             rows={1}
             placeholder="Ask about products…"
             aria-label="Message the shopping assistant"
