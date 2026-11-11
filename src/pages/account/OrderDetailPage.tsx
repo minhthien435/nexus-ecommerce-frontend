@@ -29,7 +29,15 @@ import { useCart } from '@/hooks/useCart'
 import { useShippingAddressText } from '@/hooks/useShippingAddressText'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
-import type { BuyerOrderDispute, CreatedDispute, DisputeReason, Order, OrderStatus, OrderStatusChange } from '@/types'
+import type {
+  BuyerOrderDispute,
+  CreatedDispute,
+  DisputeReason,
+  Order,
+  OrderStatus,
+  OrderStatusChange,
+  RefundAccountResult,
+} from '@/types'
 import { formatMoney } from '@/utils/format'
 import { shipmentOf } from '@/utils/shipment'
 
@@ -166,6 +174,11 @@ export default function OrderDetailPage() {
   const isExpired = Boolean(data && (windowExpiredOrders[data.id] || !windowState.withinWindow))
   const canDispute = Boolean(data && data.status === 'DELIVERED' && disputeLoaded && !activeDispute && !isExpired)
   const canComplete = Boolean(data && data.status === 'DELIVERED' && disputeLoaded && !activeDispute)
+  const showRefundAccount = Boolean(
+    data &&
+      (data.status === 'REFUND_REQUESTED' ||
+        (data.status === 'CANCELLED' && data.history.some((h) => h.status === 'PAID'))),
+  )
 
   const handleDisputeCreated = (created: CreatedDispute) => {
     setFetchedDispute({
@@ -238,6 +251,7 @@ export default function OrderDetailPage() {
             onOpenComplete={() => setConfirmComplete(true)}
           />
           {activeDispute && <DisputeStatusCard dispute={activeDispute} />}
+          {showRefundAccount && <RefundAccountCard key={data.id} order={data} />}
           <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
             <StatusTimeline order={data} />
             <div className="flex min-w-0 flex-col gap-4">
@@ -440,6 +454,231 @@ function DisputeStatusCard({ dispute }: { dispute: BuyerOrderDispute }) {
           </div>
         )}
       </div>
+    </section>
+  )
+}
+
+const REFUND_ERROR_MESSAGES: Record<string, string> = {
+  REFUND_NOT_FOUND: 'No refund request was found for this order yet.',
+  REFUND_ALREADY_COMPLETED: 'This refund has already been completed and can no longer be updated.',
+  REFUND_REJECTED: 'This refund request has been rejected and cannot be updated.',
+  REFUND_STATUS_INVALID: 'This refund cannot be updated in its current status.',
+}
+
+// Form nhập tài khoản ngân hàng nhận hoàn tiền khi đơn đang REFUND_REQUESTED hoặc CANCELLED sau khi đã PAID.
+// BE chưa có API GET lại thông tin đã lưu nên form khởi tạo trống; sau khi lưu hiện lại kết quả trả về.
+function RefundAccountCard({ order }: { order: Order }) {
+  const { showToast } = useToast()
+  const [bankName, setBankName] = useState('')
+  const [accountNumber, setAccountNumber] = useState('')
+  const [accountHolderName, setAccountHolderName] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [savedAccount, setSavedAccount] = useState<RefundAccountResult | null>(null)
+  const [editing, setEditing] = useState(true)
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (saving) return
+
+    const cleanBank = bankName.trim()
+    const cleanAccount = accountNumber.trim()
+    const cleanHolder = accountHolderName.trim().toUpperCase()
+
+    if (cleanBank.length < 2 || cleanBank.length > 100) {
+      setFormError('Bank name must be between 2 and 100 characters.')
+      return
+    }
+    if (cleanAccount.length < 6 || cleanAccount.length > 50) {
+      setFormError('Account number must be between 6 and 50 characters.')
+      return
+    }
+    if (cleanHolder.length < 2 || cleanHolder.length > 150) {
+      setFormError('Account holder name must be between 2 and 150 characters.')
+      return
+    }
+
+    setSaving(true)
+    setFormError(null)
+    try {
+      const res = await ordersApi.updateRefundAccount(order.id, {
+        bankName: cleanBank,
+        accountNumber: cleanAccount,
+        accountHolderName: cleanHolder,
+      })
+      setSavedAccount(res)
+      setBankName(res.buyerBankName)
+      setAccountNumber(res.buyerAccountNumber)
+      setAccountHolderName(res.buyerAccountHolderName)
+      setEditing(false)
+      showToast({
+        type: 'success',
+        title: 'Refund bank account saved',
+        message: 'Nexus Support will transfer your refund to this bank account.',
+      })
+    } catch (err) {
+      const apiErr = toApiError(err)
+      const msg = REFUND_ERROR_MESSAGES[apiErr.errorCode] ?? apiErr.message
+      setFormError(msg)
+      showToast({
+        type: 'error',
+        title: 'Could not save bank account',
+        message: msg,
+      })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section aria-labelledby="refund-account-title" className={cn(CARD, 'p-4 sm:p-6')}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <Icon name="payments" className="text-[20px] text-action" />
+            <h2 id="refund-account-title" className="m-0 text-base font-semibold text-ink">
+              Refund bank account
+            </h2>
+          </div>
+          <p className="m-0 text-xs text-muted">
+            Provide the bank account where Nexus Support should transfer your refund of{' '}
+            <strong className="font-semibold text-ink tabular-nums">
+              {formatMoney(order.totalAmount, order.currency)}
+            </strong>
+            .
+          </p>
+        </div>
+        {savedAccount && !editing && (
+          <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(true)}>
+            <Icon name="edit" className="text-[16px]" />
+            Update account
+          </Button>
+        )}
+      </div>
+
+      {savedAccount && !editing ? (
+        <div className="mt-4 rounded border border-success/30 bg-success/5 p-3.5 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 font-semibold text-ink">
+              <Icon name="check_circle" className="text-[18px] text-success" />
+              Bank account saved for refund #{savedAccount.refundCode}
+            </span>
+            {savedAccount.updatedAt && (
+              <span className="text-xs text-muted tabular-nums">
+                Updated {formatOrderDate(savedAccount.updatedAt)}
+              </span>
+            )}
+          </div>
+          <dl className="m-0 mt-3 grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded border border-line bg-surface px-3 py-2">
+              <dt className="text-muted">Bank name</dt>
+              <dd className="m-0 mt-0.5 font-semibold text-ink">{savedAccount.buyerBankName}</dd>
+            </div>
+            <div className="rounded border border-line bg-surface px-3 py-2">
+              <dt className="text-muted">Account number</dt>
+              <dd className="m-0 mt-0.5 font-mono font-semibold text-ink tabular-nums">
+                {savedAccount.buyerAccountNumber}
+              </dd>
+            </div>
+            <div className="rounded border border-line bg-surface px-3 py-2">
+              <dt className="text-muted">Account holder</dt>
+              <dd className="m-0 mt-0.5 font-semibold text-ink">{savedAccount.buyerAccountHolderName}</dd>
+            </div>
+            <div className="rounded border border-line bg-surface px-3 py-2">
+              <dt className="text-muted">Refund amount</dt>
+              <dd className="m-0 mt-0.5 font-semibold text-price tabular-nums">
+                {formatMoney(savedAccount.amount, savedAccount.currency)}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="flex flex-col gap-1">
+              <label htmlFor="refund-bank-name" className="text-xs font-semibold text-ink">
+                Bank name <span className="text-danger">*</span>
+              </label>
+              <input
+                id="refund-bank-name"
+                type="text"
+                required
+                minLength={2}
+                maxLength={100}
+                disabled={saving}
+                value={bankName}
+                onChange={(e) => setBankName(e.target.value)}
+                placeholder="e.g. Vietcombank, MB Bank"
+                className="h-9 rounded border border-line bg-surface px-3 text-sm text-ink focus:border-action focus:outline-none disabled:opacity-60"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label htmlFor="refund-account-number" className="text-xs font-semibold text-ink">
+                Account number <span className="text-danger">*</span>
+              </label>
+              <input
+                id="refund-account-number"
+                type="text"
+                inputMode="numeric"
+                required
+                minLength={6}
+                maxLength={50}
+                disabled={saving}
+                value={accountNumber}
+                onChange={(e) => setAccountNumber(e.target.value)}
+                placeholder="6–50 characters"
+                className="h-9 rounded border border-line bg-surface px-3 font-mono text-sm text-ink tabular-nums focus:border-action focus:outline-none disabled:opacity-60"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label htmlFor="refund-account-holder" className="text-xs font-semibold text-ink">
+                Account holder name <span className="text-danger">*</span>
+              </label>
+              <input
+                id="refund-account-holder"
+                type="text"
+                required
+                minLength={2}
+                maxLength={150}
+                disabled={saving}
+                value={accountHolderName}
+                onChange={(e) => setAccountHolderName(e.target.value.toUpperCase())}
+                placeholder="e.g. NGUYEN VAN A"
+                className="h-9 rounded border border-line bg-surface px-3 text-sm uppercase text-ink focus:border-action focus:outline-none disabled:opacity-60"
+              />
+            </div>
+          </div>
+
+          {formError && (
+            <p role="alert" className="m-0 text-xs font-medium text-danger">
+              {formError}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {savedAccount && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={saving}
+                onClick={() => {
+                  setFormError(null)
+                  setEditing(false)
+                }}
+              >
+                Cancel
+              </Button>
+            )}
+            <Button type="submit" size="sm" disabled={saving}>
+              <Icon name={saving ? 'progress_activity' : 'check'} className={cn('text-[16px]', saving && 'animate-spin')} />
+              {saving ? 'Saving…' : 'Save bank account'}
+            </Button>
+          </div>
+        </form>
+      )}
     </section>
   )
 }
