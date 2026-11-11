@@ -13,18 +13,28 @@ import { ChatContext, type AiChatEntry, type ChatContextValue, type ChatEventMap
 
 type Handler = (payload: never) => void
 
-// Mã phiên của trợ lý AI: 1 mã cho mỗi tab trình duyệt, để BE nhớ vài lượt hỏi gần nhất
-const AI_SESSION_KEY = 'nexus:ai-session'
-function aiSessionId() {
+// Lịch sử trợ lý AI lưu theo tab trình duyệt (sessionStorage) để F5 không mất: chủ của lịch sử, mã phiên gửi BE
+// (BE nhớ vài lượt hỏi gần nhất theo mã này) và các tin. Đóng tab là hết, đúng như phiên chat.
+const AI_CHAT_KEY = 'nexus:ai-chat'
+const MAX_SAVED_ENTRIES = 60
+interface SavedAiChat {
+  ownerId: string | null
+  sessionId: string
+  entries: AiChatEntry[]
+}
+function loadAiChat(): SavedAiChat {
   try {
-    const saved = sessionStorage.getItem(AI_SESSION_KEY)
-    if (saved) return saved
-    const id = crypto.randomUUID()
-    sessionStorage.setItem(AI_SESSION_KEY, id)
-    return id
+    const saved = JSON.parse(sessionStorage.getItem(AI_CHAT_KEY) ?? 'null') as Partial<SavedAiChat> | null
+    if (saved && typeof saved.sessionId === 'string' && Array.isArray(saved.entries))
+      return {
+        ownerId: typeof saved.ownerId === 'string' ? saved.ownerId : null,
+        sessionId: saved.sessionId,
+        entries: saved.entries,
+      }
   } catch {
-    return crypto.randomUUID()
+    // Dữ liệu hỏng hoặc trình duyệt chặn bộ nhớ: bắt đầu lịch sử mới
   }
+  return { ownerId: null, sessionId: crypto.randomUUID(), entries: [] }
 }
 
 // Widget chat (FE-C0, plan chatbox v2): trạng thái widget, 1 kết nối socket /chat cho cả app, badge tin chưa đọc,
@@ -34,7 +44,8 @@ export default function ChatProvider({ children }: { children: ReactNode }) {
   const { openModal } = useAuthModal()
   const { showToast } = useToast()
   const userId = user?.id ?? null
-  const widgetEnabled = !isStaffAccount(user?.roles)
+  // Đang tải tài khoản thì chưa hiện widget: Staff / Admin không bị chớp nút chat rồi mất
+  const widgetEnabled = status !== 'loading' && !isStaffAccount(user?.roles)
   const canChat = status === 'authenticated' && Boolean(userId) && widgetEnabled
 
   const [isOpen, setIsOpen] = useState(false)
@@ -45,7 +56,9 @@ export default function ChatProvider({ children }: { children: ReactNode }) {
   // Chạy mock: không có socket, sự kiện đi qua mockChatEvents nên coi như luôn kết nối
   const connected = canChat && (API_MODE === 'mock' || socketConnected)
   const [unreadTotal, setUnreadTotal] = useState(0)
-  const [aiEntries, setAiEntries] = useState<AiChatEntry[]>([])
+  const [savedAi] = useState(loadAiChat)
+  const [aiEntries, setAiEntries] = useState<AiChatEntry[]>(savedAi.entries)
+  const [aiSessionId, setAiSessionId] = useState(savedAi.sessionId)
   const [aiSending, setAiSending] = useState(false)
 
   // ---- Sự kiện realtime: component đăng ký qua subscribe ----
@@ -89,16 +102,34 @@ export default function ChatProvider({ children }: { children: ReactNode }) {
     [refreshUnread],
   )
 
-  // Đăng xuất / đổi tài khoản: xoá mọi thứ của tài khoản trước (đổi state ngay lúc render, không đợi effect)
-  const [owner, setOwner] = useState(userId)
-  if (owner !== userId) {
+  // Đăng xuất / đổi tài khoản: xoá mọi thứ của tài khoản trước (đổi state ngay lúc render, không đợi effect).
+  // Đợi tải xong tài khoản: lúc F5 user tạm là null, xoá lúc đó là mất lịch sử AI vừa khôi phục.
+  // Khách đăng nhập giữa chừng (null → A) thì giữ lịch sử AI; A → khách / A → B thì xoá luôn mã phiên BE.
+  const [owner, setOwner] = useState(savedAi.ownerId)
+  if (status !== 'loading' && owner !== userId) {
     setOwner(userId)
     setActiveConversationId(null)
     setUnreadTotal(0)
-    setAiEntries([])
     setTab('ai')
     if (!userId) setIsOpen(false)
+    if (owner !== null) {
+      setAiEntries([])
+      setAiSessionId(crypto.randomUUID())
+    }
   }
+
+  useEffect(() => {
+    try {
+      const saved: SavedAiChat = {
+        ownerId: owner,
+        sessionId: aiSessionId,
+        entries: aiEntries.slice(-MAX_SAVED_ENTRIES),
+      }
+      sessionStorage.setItem(AI_CHAT_KEY, JSON.stringify(saved))
+    } catch {
+      // Bộ nhớ đầy / bị chặn: vẫn chat được, chỉ là F5 sẽ mất lịch sử
+    }
+  }, [owner, aiSessionId, aiEntries])
 
   useEffect(() => {
     if (!canChat) return
@@ -213,43 +244,49 @@ export default function ChatProvider({ children }: { children: ReactNode }) {
   )
 
   // ---- Trợ lý AI ----
-  const sessionId = useRef<string | null>(null)
-  const sendAiMessage = useCallback(async (message: string, image?: AiChatImage & { previewUrl?: string }) => {
-    sessionId.current ??= aiSessionId()
-    const now = () => new Date().toISOString()
-    setAiEntries((list) => [
-      ...list,
-      {
-        id: crypto.randomUUID(),
-        role: 'user',
-        text: message,
-        imageUrl: image?.previewUrl ?? image?.url,
-        createdAt: now(),
-      },
-    ])
-    setAiSending(true)
-    try {
-      const reply = await aiApi.sendAiMessage({
-        sessionId: sessionId.current,
-        message,
-        image: image ? { url: image.url, key: image.key } : undefined,
-        context: { currentPath: window.location.pathname },
-      })
+  const sendAiMessage = useCallback(
+    async (message: string, image?: AiChatImage & { previewUrl?: string }) => {
+      const now = () => new Date().toISOString()
       setAiEntries((list) => [
         ...list,
-        { id: crypto.randomUUID(), role: 'assistant', text: reply.reply, reply, createdAt: now() },
+        {
+          id: crypto.randomUUID(),
+          role: 'user',
+          text: message,
+          // Link ảnh đã upload: link blob: của ảnh xem trước bị thu hồi ngay khi gửi và cũng không còn sau F5
+          imageUrl: image?.url ?? image?.previewUrl,
+          createdAt: now(),
+        },
       ])
-    } catch (error) {
-      console.warn('[ai] Assistant request failed', error)
-      setAiEntries((list) => [
-        ...list,
-        { id: crypto.randomUUID(), role: 'assistant', text: '', error: chatErrorText(error), createdAt: now() },
-      ])
-    } finally {
-      setAiSending(false)
-    }
+      setAiSending(true)
+      try {
+        const reply = await aiApi.sendAiMessage({
+          sessionId: aiSessionId,
+          message,
+          image: image ? { url: image.url, key: image.key } : undefined,
+          context: { currentPath: window.location.pathname },
+        })
+        setAiEntries((list) => [
+          ...list,
+          { id: crypto.randomUUID(), role: 'assistant', text: reply.reply, reply, createdAt: now() },
+        ])
+      } catch (error) {
+        console.warn('[ai] Assistant request failed', error)
+        setAiEntries((list) => [
+          ...list,
+          { id: crypto.randomUUID(), role: 'assistant', text: '', error: chatErrorText(error), createdAt: now() },
+        ])
+      } finally {
+        setAiSending(false)
+      }
+    },
+    [aiSessionId],
+  )
+  // Chat mới: đổi luôn mã phiên, nếu không BE vẫn nhớ các câu hỏi cũ dù khung chat đã trống
+  const resetAi = useCallback(() => {
+    setAiEntries([])
+    setAiSessionId(crypto.randomUUID())
   }, [])
-  const resetAi = useCallback(() => setAiEntries([]), [])
 
   const value = useMemo<ChatContextValue>(
     () => ({
