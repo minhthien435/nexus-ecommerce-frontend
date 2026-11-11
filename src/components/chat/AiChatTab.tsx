@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { shopsApi } from '@/api'
 import Icon from '@/components/common/Icon'
@@ -16,7 +16,7 @@ import { formatMoney } from '@/utils/format'
 import { chatErrorText } from '@/utils/chatErrors'
 import { isCheckoutPath } from './paths'
 
-const STARTERS = ['Best sellers this month', 'Ceramic tea set under 1,000k', 'Vietnamese coffee gifts']
+const STARTERS = ['Best sellers this month', 'Lipstick under 300k', 'Wireless earphones']
 const MAX_LENGTH = 1000
 
 // BE trả link theo plan (/products/:slug, /search?q=...), FE dùng /product/:slug và /search?keyword=...
@@ -69,7 +69,15 @@ function Markdown({ text }: { text: string }) {
   return <div className="flex flex-col gap-1.5">{blocks}</div>
 }
 
-function ProductCard({ product, onOpen }: { product: AiProductCard; onOpen: () => void }) {
+function ProductCard({
+  product,
+  onOpen,
+  onImageLoad,
+}: {
+  product: AiProductCard
+  onOpen: () => void
+  onImageLoad?: () => void
+}) {
   return (
     <Link
       to={ROUTES.product(product.slug)}
@@ -77,7 +85,13 @@ function ProductCard({ product, onOpen }: { product: AiProductCard; onOpen: () =
       className="flex w-[148px] shrink-0 flex-col overflow-hidden rounded border border-line bg-surface text-ink no-underline hover:border-action"
     >
       {product.imageUrl ? (
-        <img src={product.imageUrl} alt="" className="aspect-square w-full object-cover" loading="lazy" />
+        <img
+          src={product.imageUrl}
+          alt=""
+          className="aspect-square w-full object-cover"
+          loading="lazy"
+          onLoad={onImageLoad}
+        />
       ) : (
         <span className="flex aspect-square w-full items-center justify-center bg-canvas">
           <Icon name="image" className="text-[28px] text-muted" />
@@ -135,40 +149,62 @@ export default function AiChatTab() {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
   }, [aiEntries.length, aiSending])
 
-  const leaveForPage = () => {
-    if (isPhone) closeWidget()
-  }
-
-  const runAction = async (action: AiAction) => {
-    if (action.type === 'NAVIGATE') {
-      const slug = productSlugOf(action.url)
-      if (!slug) return
-      navigate(ROUTES.product(slug))
-      leaveForPage()
-    } else if (action.type === 'OPEN_SEARCH') {
-      navigate(searchPathOf(action.url))
-      leaveForPage()
-    } else if (action.type === 'HANDOFF_TO_SHOP') {
-      try {
-        const shop = await shopsApi.getShop(action.shopSlug)
-        await openShopChat({ shopId: shop.id, productSlug: action.productSlug })
-      } catch (error) {
-        showToast({ type: 'error', title: 'Could not open the shop chat', message: chatErrorText(error) })
-      }
+  // Tự cuộn khi ảnh tải xong nếu người dùng đang ở gần cuối danh sách (cách đáy khoảng 120px)
+  const scrollIfNearBottom = () => {
+    const el = listRef.current
+    if (!el) return
+    const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight
+    if (distanceToBottom <= 120) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
     }
   }
 
-  // AI yêu cầu mở sản phẩm: chuyển trang 1 lần cho câu trả lời mới nhất (trừ khi đang Checkout)
+  const leaveForPage = useCallback(() => {
+    if (isPhone) closeWidget()
+  }, [isPhone, closeWidget])
+
+  const runAction = useCallback(
+    async (action: AiAction) => {
+      if (action.type === 'NAVIGATE') {
+        const slug = productSlugOf(action.url)
+        if (!slug) return
+        navigate(ROUTES.product(slug))
+        leaveForPage()
+      } else if (action.type === 'OPEN_SEARCH') {
+        navigate(searchPathOf(action.url))
+        leaveForPage()
+      } else if (action.type === 'HANDOFF_TO_SHOP') {
+        try {
+          const shop = await shopsApi.getShop(action.shopSlug)
+          await openShopChat({ shopId: shop.id, productSlug: action.productSlug })
+        } catch (error) {
+          showToast({ type: 'error', title: 'Could not open the shop chat', message: chatErrorText(error) })
+        }
+      }
+    },
+    [navigate, leaveForPage, openShopChat, showToast],
+  )
+
+  // AI yêu cầu điều hướng / chuyển tab: thực hiện 1 lần cho câu trả lời mới nhất (dùng chung handled)
+  // - NAVIGATE: chuyển trang 1 lần (trừ khi đang Checkout)
+  // - HANDOFF_TO_SHOP: tự mở tab Shop messages 1 lần khi đã đăng nhập (khách chưa đăng nhập thì giữ nút Ask the shop)
   useEffect(() => {
     const action = last?.reply?.action
-    if (!last || action?.type !== 'NAVIGATE' || handled.current.has(last.id)) return
-    handled.current.add(last.id)
-    if (isCheckoutPath(pathname)) return
-    const slug = productSlugOf(action.url)
-    if (!slug) return
-    navigate(ROUTES.product(slug))
-    if (isPhone) closeWidget()
-  }, [last, pathname, navigate, isPhone, closeWidget])
+    if (!last || !action || handled.current.has(last.id)) return
+
+    if (action.type === 'NAVIGATE') {
+      handled.current.add(last.id)
+      if (isCheckoutPath(pathname)) return
+      const slug = productSlugOf(action.url)
+      if (!slug) return
+      navigate(ROUTES.product(slug))
+      if (isPhone) closeWidget()
+    } else if (action.type === 'HANDOFF_TO_SHOP') {
+      if (!user) return
+      handled.current.add(last.id)
+      void runAction(action)
+    }
+  }, [last, pathname, navigate, isPhone, closeWidget, user, runAction])
 
   const send = (text: string) => {
     const message = text.trim().slice(0, MAX_LENGTH)
@@ -196,7 +232,12 @@ export default function AiChatTab() {
       return (
         <div key={entry.id} className="flex flex-col items-end gap-1">
           {entry.imageUrl && (
-            <img src={entry.imageUrl} alt="Your photo" className="max-h-40 rounded border border-line object-cover" />
+            <img
+              src={entry.imageUrl}
+              alt="Your photo"
+              className="max-h-40 rounded border border-line object-cover"
+              onLoad={scrollIfNearBottom}
+            />
           )}
           {entry.text && (
             <p className="m-0 max-w-[85%] rounded bg-action px-3 py-2 text-sm break-words whitespace-pre-wrap text-white">
@@ -243,7 +284,12 @@ export default function AiChatTab() {
         {reply && reply.products.length > 0 && (
           <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1">
             {reply.products.map((product) => (
-              <ProductCard key={product.slug} product={product} onOpen={leaveForPage} />
+              <ProductCard
+                key={product.slug}
+                product={product}
+                onOpen={leaveForPage}
+                onImageLoad={scrollIfNearBottom}
+              />
             ))}
           </div>
         )}
