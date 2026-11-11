@@ -131,11 +131,13 @@ export async function placeBid(id: string, bidAmount: number): Promise<PlaceBidR
     throw new ApiError({ statusCode: 404, errorCode: 'AUCTION_NOT_FOUND', message: 'Phiên đấu giá không tồn tại' })
   }
 
-  if (bidAmount <= raw.currentPrice) {
+  const minRequired = raw.minNextBid ?? (raw.currentPrice + (raw.bidStep ?? 0))
+  if (bidAmount < minRequired) {
     throw new ApiError({
       statusCode: 409,
-      errorCode: 'AUCTION_OUTBID',
-      message: 'Giá thầu của bạn phải lớn hơn giá hiện tại',
+      errorCode: 'BID_TOO_LOW',
+      message: 'Giá đặt thấp hơn mức tối thiểu',
+      minNextBid: minRequired,
     })
   }
 

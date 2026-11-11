@@ -7,6 +7,7 @@ export interface ApiErrorInit {
   message?: string
   errors?: FieldError[]
   data?: unknown
+  minNextBid?: number
 }
 
 /** Envelope lỗi do BE (hoặc mock) trả về, có thể thiếu field. NestJS trả message dạng mảng khi validate lỗi. */
@@ -27,6 +28,9 @@ const FRIENDLY_MESSAGES = {
 const CODE_MESSAGES: Record<string, string> = {
   // BE 41b38e0: người bán thêm vào giỏ / đặt hàng sản phẩm của chính shop mình
   CANNOT_BUY_OWN_PRODUCT: 'This product is from your own shop, so you cannot buy it.',
+  // BE 2b2e3cb: đấu giá
+  CANNOT_BID_OWN_AUCTION: 'You cannot bid on your own auction.',
+  BID_TOO_LOW: 'Your bid must be at least the minimum required amount.',
   // GHN Shipping error codes (ee83576)
   GHN_CONFIG_MISSING: 'Shipping is not set up yet, contact Nexus',
   GHN_ORIGIN_UNAVAILABLE: 'Shipping is not set up yet, contact Nexus',
@@ -66,6 +70,7 @@ export class ApiError extends Error {
   errorCode: string
   errors: FieldError[]
   data: unknown
+  minNextBid?: number
   /** Câu lỗi gốc từ server, chỉ dùng để debug (console), không hiển thị cho người dùng */
   detail: string | null
 
@@ -75,27 +80,38 @@ export class ApiError extends Error {
     message = FRIENDLY_MESSAGES.unexpected,
     errors = [],
     data = null,
+    minNextBid,
   }: ApiErrorInit = {}) {
+    let resolvedMessage = CODE_MESSAGES[errorCode] ?? toUserMessage(statusCode, message) ?? FRIENDLY_MESSAGES.unexpected
+    if (errorCode === 'BID_TOO_LOW' && minNextBid != null && !Number.isNaN(Number(minNextBid))) {
+      resolvedMessage = `Your bid must be at least ${Number(minNextBid).toLocaleString('vi-VN')}₫.`
+    }
     // Mọi ApiError (từ server, mock hay code) đều qua bước lọc này trước khi tới giao diện
-    super(CODE_MESSAGES[errorCode] ?? toUserMessage(statusCode, message) ?? FRIENDLY_MESSAGES.unexpected)
+    super(resolvedMessage)
     this.detail = message
     this.name = 'ApiError'
     this.statusCode = statusCode
     this.errorCode = errorCode
     this.errors = errors
     this.data = data
+    this.minNextBid = minNextBid
     if (this.message === FRIENDLY_MESSAGES.comingSoon) this.errorCode = 'NOT_IMPLEMENTED'
   }
 
   static from(payload: ErrorPayload, fallbackStatus: number) {
     const statusCode = payload?.statusCode ?? fallbackStatus
     const raw = payload?.message
+    const rawObj = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null
+    const minNextRaw = rawObj?.minNextBid ?? (rawObj?.data as Record<string, unknown> | undefined)?.minNextBid
+    const minNextBid = minNextRaw != null && !Number.isNaN(Number(minNextRaw)) ? Number(minNextRaw) : undefined
+
     const error = new ApiError({
       statusCode,
       errorCode: payload?.errorCode,
       message: toUserMessage(statusCode, raw),
       errors: payload?.errors ?? [],
       data: payload?.data ?? null,
+      minNextBid,
     })
     error.detail = Array.isArray(raw) ? raw.join('; ') : (raw ?? null)
     if (import.meta.env.DEV && error.detail && error.detail !== error.message) {

@@ -73,6 +73,11 @@ const EXACT: Record<string, string> = {
   // Đơn của shop (BE ef5ae53, order.service.ts)
   'Không tìm thấy đơn hàng yêu cầu': 'This order could not be found.',
   'Không tìm thấy đơn hàng hoặc bạn không có quyền xử lý đơn này': 'This order could not be found in your shop.',
+  // Đấu giá (BE 2b2e3cb, auction.service.ts)
+  'Không thể đấu giá sản phẩm của chính mình': 'You cannot bid on your own auction.',
+  'Giá đặt thấp hơn mức tối thiểu': 'Your bid is too low.',
+  'Phiên đấu giá không trong thời gian hoạt động': 'This auction is not currently active.',
+  'Không tìm thấy phiên đấu giá': 'Auction not found.',
 }
 
 // Câu có số thay đổi (ví dụ số phút còn lại)

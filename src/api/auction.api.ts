@@ -34,6 +34,7 @@ export interface PlaceBidResult {
   amount: number
   bidderMaskedName: string
   bidTime: string
+  minNextBid?: number
 }
 
 type RawAuctionPage = Auction[] | { items: Auction[]; page: number; limit: number; total: number; totalPages: number }
@@ -95,11 +96,26 @@ export async function getAuction(id: string): Promise<AuctionDetail> {
   return data
 }
 
-// POST /auctions/:id/bids: đặt giá thầu (API §5.2.3)
+// POST /auctions/:id/bids: đặt giá thầu (API §5.2.3, BE 2b2e3cb)
 export async function placeBid(id: string, bidAmount: number): Promise<PlaceBidResult> {
-  const { data } = await http.post<PlaceBidResult>(ENDPOINTS.auction.bids(id), {
+  const { data } = await http.post<any>(ENDPOINTS.auction.bids(id), {
     bidAmount,
     amount: bidAmount,
   })
-  return data
+
+  // Chuẩn hóa dữ liệu trả về từ backend { bid: { amount, placedAt, ... }, minNextBid } hoặc mock
+  const rawAmount = data?.bid?.amount ?? data?.amount ?? bidAmount
+  const amount = Number(rawAmount)
+  const bidTime = data?.bid?.placedAt ?? data?.bidTime ?? new Date().toISOString()
+  const sessionId = data?.sessionId ?? data?.bid?.auctionId ?? id
+  const bidderMaskedName = data?.bidderMaskedName ?? 'You'
+  const minNextBid = data?.minNextBid != null ? Number(data.minNextBid) : undefined
+
+  return {
+    sessionId,
+    amount: Number.isFinite(amount) ? amount : bidAmount,
+    bidderMaskedName,
+    bidTime: typeof bidTime === 'string' ? bidTime : new Date(bidTime).toISOString(),
+    minNextBid,
+  }
 }

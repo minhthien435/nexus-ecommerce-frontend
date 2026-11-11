@@ -42,7 +42,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
   // Bid amount to display: if user entered amount >= minNextBid use it, otherwise default to minNextBid
   const activeBidAmount = enteredAmount != null && enteredAmount >= minNextBid ? enteredAmount : minNextBid
 
-  const isSeller = Boolean(user && user.id === auction.seller.id)
+  const isSeller = Boolean(user && (user.id === auction.seller?.id || (auction as unknown as { sellerId?: string }).sellerId === user.id))
   const isEnded = remainingSeconds <= 0 || auction.status === 'ENDED' || Boolean(winner)
   const isUpcoming = auction.status === 'SCHEDULED' && remainingSeconds > 0
 
@@ -63,11 +63,11 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
   const isInvalidAmount = activeBidAmount < minNextBid
 
   // Combined disable condition
-  const isBidDisabled = isLeading || isEnded || isLowRep || isInvalidAmount || isSubmitting
+  const isBidDisabled = isSeller || isLeading || isEnded || isLowRep || isInvalidAmount || isSubmitting
 
   // Quick increment
   const handleQuickAdd = (addAmount: number) => {
-    if (isLeading || isEnded || isLowRep) return
+    if (isSeller || isLeading || isEnded || isLowRep) return
     const base = activeBidAmount >= minNextBid ? activeBidAmount : minNextBid
     const nextAmount = base + addAmount
     setEnteredAmount(nextAmount)
@@ -76,14 +76,14 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
 
   // Reset to minimum
   const handleSetMinBid = () => {
-    if (isLeading || isEnded || isLowRep) return
+    if (isSeller || isLeading || isEnded || isLowRep) return
     setEnteredAmount(minNextBid)
     setInputError(null)
   }
 
   // Step change (+/- 1 step)
   const handleStepChange = (direction: 1 | -1) => {
-    if (isLeading || isEnded || isLowRep) return
+    if (isSeller || isLeading || isEnded || isLowRep) return
     const base = activeBidAmount >= minNextBid ? activeBidAmount : minNextBid
     const nextAmount = Math.max(minNextBid, base + direction * bidStep)
     setEnteredAmount(nextAmount)
@@ -94,7 +94,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
     const value = Number(e.target.value.replace(/\D/g, ''))
     setEnteredAmount(value)
     if (value < minNextBid) {
-      setInputError(`Minimum valid bid is ${formatVND(minNextBid)}`)
+      setInputError(`Your bid must be at least ${formatVND(minNextBid)}.`)
     } else {
       setInputError(null)
     }
@@ -102,6 +102,16 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
 
   const handleSubmitBid = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (isSeller) {
+      showToast({
+        title: 'Cannot place bid',
+        message: 'You cannot bid on your own auction.',
+        type: 'error',
+      })
+      setInputError('You cannot bid on your own auction.')
+      return
+    }
 
     if (isLeading) {
       showToast({
@@ -122,7 +132,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
     }
 
     if (activeBidAmount < minNextBid) {
-      setInputError(`Bid amount must be at least ${formatVND(minNextBid)}`)
+      setInputError(`Your bid must be at least ${formatVND(minNextBid)}.`)
       return
     }
 
@@ -150,6 +160,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
   // Button text
   const getButtonText = () => {
     if (isSubmitting) return 'Submitting bid...'
+    if (isSeller) return 'You cannot bid on your own auction'
     if (isLeading) return 'You are leading - Waiting for others'
     if (isEnded) return 'Auction ended'
     if (isLowRep) return 'Insufficient reputation score'
@@ -159,6 +170,13 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
 
   // Helper text when disabled
   const helperInfo = useMemo(() => {
+    if (isSeller) {
+      return {
+        color: 'text-amber-600 dark:text-amber-400',
+        icon: 'info',
+        text: 'You cannot bid on your own auction.',
+      }
+    }
     if (isLeading) {
       return {
         color: 'text-amber-600 dark:text-amber-400',
@@ -181,7 +199,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
       }
     }
     return null
-  }, [isLeading, isLowRep, isEnded, userRep])
+  }, [isSeller, isLeading, isLowRep, isEnded, userRep])
 
   const statusLabel = useMemo(() => {
     if (isEnded) return { text: 'ENDED', variant: 'soft' as const, className: 'bg-line text-muted' }

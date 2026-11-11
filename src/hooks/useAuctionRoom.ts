@@ -3,6 +3,7 @@ import { auctionSocket } from '@/api/socket'
 import { auctionApi } from '@/api'
 import { isApiError } from '@/api/client/errors'
 import { AUCTION_EVENTS } from '@/constants/socketEvents'
+import { formatVND } from '@/utils/format'
 
 export interface Bid {
   id?: string
@@ -367,7 +368,24 @@ export function useAuctionRoom(
         return { success: true }
       } catch (err: unknown) {
         if (isApiError(err)) {
-          if (err.statusCode === 409 || err.errorCode === 'AUCTION_OUTBID') {
+          if (err.errorCode === 'CANNOT_BID_OWN_AUCTION') {
+            return {
+              success: false,
+              message: 'You cannot bid on your own auction.',
+            }
+          }
+
+          if (err.errorCode === 'BID_TOO_LOW') {
+            const rawObj = err.data && typeof err.data === 'object' ? (err.data as Record<string, unknown>) : null
+            const minNext = err.minNextBid ?? (rawObj as Record<string, unknown> | null)?.minNextBid
+            const formatted = minNext != null && !Number.isNaN(Number(minNext)) ? formatVND(Number(minNext)) : ''
+            return {
+              success: false,
+              message: formatted ? `Your bid must be at least ${formatted}.` : (err.message || 'Your bid is too low.'),
+            }
+          }
+
+          if (err.errorCode === 'AUCTION_OUTBID' || err.statusCode === 409) {
             setUserBidStatus('outbid')
             return {
               success: false,
