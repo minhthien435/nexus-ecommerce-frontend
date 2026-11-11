@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import type { ConfirmRefundBody, OrderRefund } from '@/types'
 import { formatMoney } from '@/utils/format'
+import RefundPayee from './RefundPayee'
 
 interface RefundTransferDialogProps {
   refund: OrderRefund | null
@@ -58,6 +59,12 @@ function TransferForm({ refund, onSubmit, onClose }: { refund: OrderRefund; onSu
           through. The order then becomes Refunded.
         </DialogDescription>
       </DialogHeader>
+
+      {/* Tài khoản người mua nhập để nhận hoàn tiền (BE 9dfb9e3) */}
+      <div className="flex flex-col gap-1.5">
+        <p className="m-0 text-xs font-semibold text-ink">Transfer to</p>
+        <RefundPayee refund={refund} />
+      </div>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="refund-bank-code" className="text-xs font-semibold text-ink">

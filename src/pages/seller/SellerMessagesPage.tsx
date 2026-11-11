@@ -11,8 +11,13 @@ import { useChatImageUpload } from '@/hooks/useChatImageUpload'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { ChatConversation, ChatMessage, MyShop } from '@/types'
+import { chatRoleOf } from '@/utils/chat'
 import { chatErrorText } from '@/utils/chatErrors'
 import { formatMoney } from '@/utils/format'
+
+// BE (8f1c2d9) báo message:new cho cả người gửi: tin có thể tới qua socket trước response REST → không thêm trùng
+const appendUnique = (list: ChatMessage[], message: ChatMessage) =>
+  list.some((m) => m.id === message.id || m.clientMessageId === message.clientMessageId) ? list : [...list, message]
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/)
@@ -127,7 +132,7 @@ export default function SellerMessagesPage() {
   const loadConversations = useCallback(async () => {
     try {
       const data = await chatApi.listConversations()
-      const sorted = [...data].sort((a, b) => {
+      const sorted = data.filter((c) => chatRoleOf(c) === 'SELLER').sort((a, b) => {
         const timeA = new Date(a.lastMessageAt || a.createdAt).getTime()
         const timeB = new Date(b.lastMessageAt || b.createdAt).getTime()
         return timeB - timeA
@@ -147,7 +152,8 @@ export default function SellerMessagesPage() {
       .listConversations()
       .then((data) => {
         if (!active) return
-        const sorted = [...data].sort((a, b) => {
+        // Danh sách BE gồm cả hội thoại mình là người mua: trang này chỉ lấy hội thoại của shop mình
+        const sorted = data.filter((c) => chatRoleOf(c) === 'SELLER').sort((a, b) => {
           const timeA = new Date(a.lastMessageAt || a.createdAt).getTime()
           const timeB = new Date(b.lastMessageAt || b.createdAt).getTime()
           return timeB - timeA
@@ -182,7 +188,7 @@ export default function SellerMessagesPage() {
         // Đánh dấu đã đọc
         void markRead(activeId)
         setConversations((prev) =>
-          prev.map((c) => (c.id === activeId ? { ...c, sellerUnreadCount: 0 } : c)),
+          prev.map((c) => (c.id === activeId ? { ...c, myUnreadCount: 0 } : c)),
         )
       })
       .catch((err) => {
@@ -264,9 +270,9 @@ export default function SellerMessagesPage() {
                 : 'Order'
 
         if (msg.conversationId === activeId) {
-          target.sellerUnreadCount = 0
+          target.myUnreadCount = 0
         } else if (msg.senderRole === 'BUYER') {
-          target.sellerUnreadCount += 1
+          target.myUnreadCount += 1
         }
 
         const remaining = prev.filter((_, i) => i !== index)
@@ -275,7 +281,8 @@ export default function SellerMessagesPage() {
     })
 
     const unsubRead = subscribe('message:read', (evt) => {
-      if (activeId && evt.conversationId === activeId) {
+      // BE báo "đã đọc" cho cả chính mình (đồng bộ nhiều tab): chỉ khách đọc mới làm tin của shop thành Seen
+      if (activeId && evt.conversationId === activeId && evt.userId !== user?.id) {
         setMessages((prev) =>
           prev.map((m) => {
             if (m.senderRole === 'SELLER' && !m.readAt) {
@@ -326,7 +333,7 @@ export default function SellerMessagesPage() {
         clearImage()
         const res = await chatApi.sendMessage(activeId, payload)
         latestMessage = res.message
-        setMessages((prev) => [...prev, res.message])
+        setMessages((prev) => appendUnique(prev, res.message))
       }
 
       if (trimmed) {
@@ -338,7 +345,7 @@ export default function SellerMessagesPage() {
         setDraft('')
         const res = await chatApi.sendMessage(activeId, textPayload)
         latestMessage = res.message
-        setMessages((prev) => [...prev, res.message])
+        setMessages((prev) => appendUnique(prev, res.message))
       }
 
       // Thông báo dừng typing
@@ -354,7 +361,7 @@ export default function SellerMessagesPage() {
             ...prev[index],
             lastMessageAt: latestMessage.createdAt,
             lastMessagePreview: latestMessage.type === 'TEXT' ? latestMessage.text : 'Image',
-            sellerUnreadCount: 0,
+            myUnreadCount: 0,
           }
           return [target, ...prev.filter((_, i) => i !== index)]
         })
@@ -497,8 +504,8 @@ export default function SellerMessagesPage() {
             ) : (
               filteredConversations.map((c) => {
                 const isSelected = c.id === activeId
-                const unread = c.sellerUnreadCount
-                const buyerName = c.buyer?.fullName || `Customer #${c.buyerId.slice(0, 6)}`
+                const unread = c.myUnreadCount
+                const buyerName = c.buyer?.fullName || 'Customer'
                 const avatar = c.buyer?.avatarUrl
 
                 return (

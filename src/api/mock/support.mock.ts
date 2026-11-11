@@ -166,6 +166,10 @@ const refundOf = (order: SupportOrderDetail, status: OrderRefundStatus, n: numbe
   processedBy: status === 'REQUESTED' ? null : SUPPORT_ID,
   processedAt: status === 'REQUESTED' ? null : order.updatedAt,
   notes: status === 'COMPLETED' ? 'Đã chuyển khoản Vietcombank' : null,
+  // 2 yêu cầu mẫu đầu có sẵn tài khoản người mua; yêu cầu tạo khi huỷ đơn thì chờ người mua nhập (null)
+  buyerBankName: n <= 2 ? 'Vietcombank' : null,
+  buyerAccountNumber: n <= 2 ? `00710004${String(52_310 + n)}` : null,
+  buyerAccountHolderName: n <= 2 ? 'NGUYEN MINH' : null,
   createdAt: order.statusHistory.find((h) => h.toStatus === 'CANCELLED')?.createdAt ?? order.updatedAt,
   updatedAt: order.updatedAt,
 })

@@ -11,6 +11,7 @@ import { useChatImageUpload } from '@/hooks/useChatImageUpload'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { ChatConversation, ChatMessage } from '@/types'
+import { chatRoleOf } from '@/utils/chat'
 import { chatErrorText } from '@/utils/chatErrors'
 import { formatMoney } from '@/utils/format'
 import ImageLightbox from './ImageLightbox'
@@ -122,8 +123,9 @@ function ConversationsView() {
       .listConversations()
       .then((list) => {
         if (!active) return
-        // Widget là chỗ của người mua: chỉ hội thoại mình là người mua (seller xem ở /seller/messages)
-        setConversations(list.filter((c) => c.buyerId === userId).sort(byLatest))
+        // Widget là chỗ của người mua: chỉ hội thoại mình là người mua (seller xem ở /seller/messages).
+        // BE 8f1c2d9 bỏ buyerId khỏi danh sách: vai trò đọc qua chatRoleOf
+        setConversations(list.filter((c) => chatRoleOf(c) === 'BUYER').sort(byLatest))
         setLoadError(false)
         setLoaded(true)
       })
@@ -152,8 +154,7 @@ function ConversationsView() {
           ...prev[index],
           lastMessageAt: message.createdAt,
           lastMessagePreview: previewOf(message),
-          buyerUnreadCount:
-            isOpen || message.senderId === userId ? 0 : prev[index].buyerUnreadCount + 1,
+          myUnreadCount: isOpen || message.senderId === userId ? 0 : prev[index].myUnreadCount + 1,
         }
         return [target, ...prev.filter((_, i) => i !== index)]
       })
@@ -166,7 +167,7 @@ function ConversationsView() {
     setConversations((prev) => {
       const index = prev.findIndex((c) => c.id === message.conversationId)
       if (index === -1) return prev
-      const target = { ...prev[index], lastMessageAt: message.createdAt, lastMessagePreview: previewOf(message), buyerUnreadCount: 0 }
+      const target = { ...prev[index], lastMessageAt: message.createdAt, lastMessagePreview: previewOf(message), myUnreadCount: 0 }
       return [target, ...prev.filter((_, i) => i !== index)]
     })
   }, [])
@@ -232,7 +233,7 @@ function ConversationsView() {
   return (
     <ul className="m-0 flex min-h-0 flex-1 list-none flex-col overflow-y-auto p-1" aria-label="Shop conversations">
       {conversations.map((c) => {
-        const unread = c.buyerUnreadCount
+        const unread = c.myUnreadCount
         return (
           <li key={c.id}>
             <button
@@ -342,7 +343,8 @@ function ChatThread({ conversationId, conversation, onBack, onSent }: ChatThread
       }
     })
     const offRead = subscribe('message:read', (event) => {
-      if (event.conversationId !== conversationId) return
+      // BE báo "đã đọc" cho cả chính mình (đồng bộ nhiều tab): chỉ shop đọc mới làm tin của mình thành Seen
+      if (event.conversationId !== conversationId || event.userId === userId) return
       setMessages((prev) => prev.map((m) => (m.senderId === userId && !m.readAt ? { ...m, readAt: event.readAt } : m)))
     })
     const offTyping = subscribe('typing', (event) => {

@@ -6,6 +6,7 @@ import Icon from '@/components/common/Icon'
 import Pagination from '@/components/common/Pagination'
 import { SectionError } from '@/components/common/Section'
 import ReasonDialog from '@/components/support/ReasonDialog'
+import RefundPayee from '@/components/support/RefundPayee'
 import RefundTransferDialog from '@/components/support/RefundTransferDialog'
 import { Button } from '@/components/ui/button'
 import { formatOrderDate } from '@/constants/orders'
@@ -122,8 +123,8 @@ export default function SupportRefundsPage() {
         <p className="m-0 text-xs text-muted">Support desk</p>
         <h1 className="m-0 text-2xl font-semibold">Refunds</h1>
         <p className="m-0 mt-0.5 text-sm text-muted">
-          Refund requests are created when a paid order is cancelled. Transfer the money, then record the bank
-          reference.
+          Refund requests are created when a paid order is cancelled or a dispute is approved. Transfer the money to the
+          buyer&apos;s account shown on each request, then record the bank reference.
         </p>
       </header>
 
@@ -204,6 +205,8 @@ export default function SupportRefundsPage() {
                       Requested {formatOrderDate(refund.createdAt)} · Paid via {refund.paymentCarrier}
                       {refund.processedAt && ` · Updated ${formatOrderDate(refund.processedAt)}`}
                     </p>
+                    {/* Còn phải chuyển tiền: hiện tài khoản người mua (hoặc đang chờ người mua nhập) */}
+                    {open && <RefundPayee refund={refund} className="mt-1 max-w-md" />}
                     {refund.status === 'COMPLETED' && (
                       <p className="m-0 text-xs text-ink">
                         Bank reference <span className="font-mono font-semibold">{refund.bankReferenceCode}</span>

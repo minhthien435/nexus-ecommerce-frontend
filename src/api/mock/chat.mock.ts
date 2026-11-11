@@ -1,14 +1,17 @@
 // Chat 1-1, bản mock (cùng dạng chat.api.ts). Giữ trong bộ nhớ tới khi tải lại trang.
 // Mỗi tài khoản có sẵn vài hội thoại mẫu: vai người mua (3 shop) và vai người bán nếu có shop (2 khách).
 // Gửi tin thì vài giây sau người kia "trả lời" (kèm đang soạn tin) qua mockChatEvents, để thử realtime không cần BE.
-// Lỗi theo mã trong plan chatbox v2 (mục 3.7).
+// Lỗi theo mã CHAT_* của BE. Danh sách trả đúng dạng dòng của BE (shop / buyer / myUnreadCount), mở hội thoại trả bản ghi.
 import type {
   ChatConversation,
+  ChatConversationBuyer,
+  ChatConversationShop,
   ChatHistoryPage,
   ChatMessage,
   ChatReadResult,
   ChatRole,
   OpenConversationBody,
+  OpenedConversation,
   Product,
   SendChatMessageBody,
   SendChatMessageResult,
@@ -25,7 +28,10 @@ const products = seedProducts as Product[]
 const users = seedUsers as { id: string; fullName: string; roles: string[] }[]
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString()
 
-const conversations: ChatConversation[] = []
+/** Bản ghi trong mock: dạng BE lưu + shop / người mua để dựng dòng danh sách */
+type ConversationRecord = OpenedConversation & { shop: ChatConversationShop; buyer: ChatConversationBuyer }
+
+const conversations: ConversationRecord[] = []
 const messages = new Map<string, ChatMessage[]>()
 const seeded = new Set<string>()
 
@@ -51,8 +57,8 @@ function productCard(shop: ShopRecord) {
   return { productSlug: product.slug, name: product.name, imageUrl: product.imageUrl, minPrice: product.price }
 }
 
-function newConversation(buyerId: string, shop: ShopRecord, at: string): ChatConversation {
-  const conversation: ChatConversation = {
+function newConversation(buyerId: string, shop: ShopRecord, at: string): ConversationRecord {
+  const conversation: ConversationRecord = {
     id: crypto.randomUUID(),
     buyerId,
     sellerId: shop.sellerId,
@@ -79,7 +85,7 @@ type NewMessage =
 
 // Lưu 1 tin, cập nhật tin cuối + số chưa đọc của người nhận như ChatService.send của BE
 function addMessage(
-  conversation: ChatConversation,
+  conversation: ConversationRecord,
   role: ChatRole,
   body: NewMessage,
   at = new Date().toISOString(),
@@ -211,7 +217,7 @@ function memberOf(conversationId: string, userId: string) {
 }
 
 // Người kia "đang soạn tin" rồi trả lời, để thử realtime khi chạy mock
-function simulateReply(conversation: ChatConversation, to: ChatRole) {
+function simulateReply(conversation: ConversationRecord, to: ChatRole) {
   const from: ChatRole = to === 'BUYER' ? 'SELLER' : 'BUYER'
   const recipientId = to === 'BUYER' ? conversation.buyerId : conversation.sellerId
   const senderId = from === 'BUYER' ? conversation.buyerId : conversation.sellerId
@@ -225,7 +231,7 @@ function simulateReply(conversation: ChatConversation, to: ChatRole) {
   }, 2200)
 }
 
-export async function openConversation(body: OpenConversationBody): Promise<ChatConversation> {
+export async function openConversation(body: OpenConversationBody): Promise<OpenedConversation> {
   await mockDelay()
   const user = await me()
   if (body.productSlug && body.orderNumber) {
@@ -259,6 +265,7 @@ export async function openConversation(body: OpenConversationBody): Promise<Chat
       context: { productSlug: product.slug, name: product.name, imageUrl: product.imageUrl, minPrice: product.price },
     })
     mockChatEvents.emit(conversation.sellerId, 'message:new', message)
+    mockChatEvents.emit(user.id, 'message:new', message)
   }
   if (body.orderNumber && !recent('ORDER', 'orderNumber', body.orderNumber)) {
     const message = addMessage(conversation, 'BUYER', {
@@ -266,8 +273,11 @@ export async function openConversation(body: OpenConversationBody): Promise<Chat
       context: { orderNumber: body.orderNumber, status: 'PROCESSING', totalAmount: 0 },
     })
     mockChatEvents.emit(conversation.sellerId, 'message:new', message)
+    mockChatEvents.emit(user.id, 'message:new', message)
   }
-  return { ...conversation }
+  // BE trả bản ghi hội thoại, không kèm shop / buyer
+  const { shop: _shop, buyer: _buyer, ...record } = conversation
+  return record
 }
 
 export async function listConversations(): Promise<ChatConversation[]> {
@@ -276,7 +286,21 @@ export async function listConversations(): Promise<ChatConversation[]> {
   return conversations
     .filter((c) => c.buyerId === user.id || c.sellerId === user.id)
     .sort((a, b) => Date.parse(b.lastMessageAt ?? b.createdAt) - Date.parse(a.lastMessageAt ?? a.createdAt))
-    .map((c) => ({ ...c }))
+    .map((c): ChatConversation => {
+      const isBuyer = c.buyerId === user.id
+      return {
+        id: c.id,
+        shopId: c.shopId,
+        shop: { ...c.shop },
+        // Như BE: chỉ người bán mới thấy người mua
+        buyer: isBuyer ? null : { ...c.buyer },
+        lastMessagePreview: c.lastMessagePreview,
+        lastMessageAt: c.lastMessageAt,
+        myUnreadCount: isBuyer ? c.buyerUnreadCount : c.sellerUnreadCount,
+        createdAt: c.createdAt,
+        updatedAt: c.updatedAt,
+      }
+    })
 }
 
 export async function getMessages(conversationId: string, cursor?: string, limit = 30): Promise<ChatHistoryPage> {
@@ -310,6 +334,9 @@ export async function sendMessage(conversationId: string, body: SendChatMessageB
     undefined,
     body.clientMessageId,
   )
+  // Như BE: báo tin mới cho người kia và các tab khác của chính mình
+  mockChatEvents.emit(role === 'BUYER' ? conversation.sellerId : conversation.buyerId, 'message:new', message)
+  mockChatEvents.emit(user.id, 'message:new', message)
   simulateReply(conversation, role)
   return { message: { ...message } as ChatMessage, duplicate: false }
 }
@@ -328,6 +355,10 @@ export async function markRead(conversationId: string): Promise<ChatReadResult> 
   })
   if (role === 'BUYER') conversation.buyerUnreadCount = 0
   else conversation.sellerUnreadCount = 0
+  // Như BE: báo đã đọc cho người kia và cho chính mình (tab khác cập nhật badge)
+  const event = { conversationId: conversation.id, userId: user.id, readAt }
+  mockChatEvents.emit(role === 'BUYER' ? conversation.sellerId : conversation.buyerId, 'message:read', event)
+  mockChatEvents.emit(user.id, 'message:read', event)
   return { readAt, updated }
 }
 

@@ -14,7 +14,7 @@ import type {
   OrderStatusChange,
   Paginated,
   PaginationMeta,
-  PaymentMethod, CompleteOrderResult } from '@/types'
+  PaymentMethod, CompleteOrderResult, RefundAccountBody, RefundAccountResult } from '@/types'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
@@ -202,6 +202,17 @@ export async function getOrder(id: string): Promise<Order> {
 export async function completeOrder(id: string): Promise<CompleteOrderResult> {
   const { data } = await http.post<CompleteOrderResult>(ENDPOINTS.orders.complete(id))
   return data
+}
+
+// PATCH /commerce/orders/:id/refund-account (id UUID của đơn): người mua nhập / sửa tài khoản nhận hoàn tiền khi đơn
+// có yêu cầu hoàn tiền đang REQUESTED / PROCESSING. Lỗi: 404 ORDER_NOT_FOUND, 400 REFUND_NOT_FOUND,
+// 409 REFUND_ALREADY_COMPLETED / REFUND_REJECTED / REFUND_STATUS_INVALID
+export async function updateRefundAccount(id: string, body: RefundAccountBody): Promise<RefundAccountResult> {
+  const { data } = await http.patch<Omit<RefundAccountResult, 'amount'> & { amount: number | string }>(
+    ENDPOINTS.orders.refundAccount(id),
+    body,
+  )
+  return { ...data, amount: Number(data.amount) }
 }
 
 export async function cancelOrder(id: string): Promise<Order | null> {

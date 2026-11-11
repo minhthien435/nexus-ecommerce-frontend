@@ -930,7 +930,35 @@ export interface OrderRefund {
   processedAt: string | null
   /** Ghi chú khi chuyển khoản, hoặc lý do từ chối */
   notes: string | null
+  /** Tài khoản nhận hoàn tiền người mua nhập (BE 9dfb9e3); null khi người mua chưa nhập */
+  buyerBankName: string | null
+  buyerAccountNumber: string | null
+  /** BE lưu chữ in hoa */
+  buyerAccountHolderName: string | null
   createdAt: string
+  updatedAt: string
+}
+
+/** PATCH /commerce/orders/:id/refund-account: người mua nhập tài khoản nhận hoàn tiền (refund REQUESTED / PROCESSING) */
+export interface RefundAccountBody {
+  /** 2–100 ký tự */
+  bankName: string
+  /** 6–50 ký tự */
+  accountNumber: string
+  /** 2–150 ký tự, BE tự đổi sang chữ in hoa */
+  accountHolderName: string
+}
+
+export interface RefundAccountResult {
+  refundId: string
+  orderId: string
+  refundCode: string
+  status: OrderRefundStatus
+  amount: number
+  currency: string
+  buyerBankName: string
+  buyerAccountNumber: string
+  buyerAccountHolderName: string
   updatedAt: string
 }
 
@@ -1533,8 +1561,27 @@ export interface ChatConversationBuyer {
   avatarUrl: string | null
 }
 
-/** 1 hội thoại (ChatConversationEntity) */
+/**
+ * 1 dòng ở GET /chat/conversations (ChatConversationItemResponse, BE 8f1c2d9). Danh sách gồm cả hội thoại mình là
+ * người mua lẫn người bán. BE chưa gửi vai trò: `buyer` chỉ có khi mình là người bán (xem chatRoleOf ở utils/chat.ts)
+ */
 export interface ChatConversation {
+  id: string
+  shopId: string
+  /** null khi shop đã bị xoá */
+  shop: ChatConversationShop | null
+  /** Người mua: chỉ có khi mình là người bán của hội thoại */
+  buyer: ChatConversationBuyer | null
+  lastMessagePreview: string | null
+  lastMessageAt: string | null
+  /** Số tin chưa đọc của chính mình trong hội thoại */
+  myUnreadCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+/** POST /chat/conversations trả bản ghi hội thoại (ChatConversationEntity), khác dạng dòng trong danh sách */
+export interface OpenedConversation {
   id: string
   buyerId: string
   sellerId: string
@@ -1545,10 +1592,6 @@ export interface ChatConversation {
   lastMessageAt: string | null
   createdAt: string
   updatedAt: string
-  /** Chưa có trên BE (C1) */
-  shop?: ChatConversationShop
-  /** Chưa có trên BE (C1) */
-  buyer?: ChatConversationBuyer
 }
 
 /** POST /chat/conversations: chỉ người mua; tối đa 1 trong productSlug / orderNumber */
@@ -1609,13 +1652,14 @@ export interface AiChatBody {
   context?: { currentPath?: string }
 }
 
+/** Thẻ sản phẩm AI trả (BE AiProductCard). Trường BE có thể bỏ trống đã đổi về null ở ai.api.ts */
 export interface AiProductCard {
   slug: string
   name: string
   imageUrl: string | null
-  minPrice: number
+  minPrice: number | null
   originalPrice: number | null
-  unitsSold: number
+  unitsSold: number | null
   shop: { name: string; slug: string } | null
 }
 

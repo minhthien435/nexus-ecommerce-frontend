@@ -43,6 +43,8 @@ export const ENDPOINTS = {
     cancel: (id: string) => `/commerce/orders/${id}/cancel`,
     // Người mua xác nhận đã nhận hàng → COMPLETED (BE f54c8eb, :id là UUID)
     complete: (id: string) => `/commerce/orders/${id}/complete`,
+    // Người mua nhập tài khoản nhận hoàn tiền (BE 9dfb9e3, id UUID của đơn)
+    refundAccount: (id: string) => `/commerce/orders/${id}/refund-account`,
     // Báo giá ship GHN theo giỏ đang chọn + địa chỉ ghn_v3 đã lưu (BE ee83576)
     shippingQuote: '/commerce/orders/shipping-quote',
   },

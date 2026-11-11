@@ -1,4 +1,4 @@
-// Chat 1-1 người mua ↔ shop (BE main f31bfaf, module chat). Cần đăng nhập.
+// Chat 1-1 người mua ↔ shop (BE main f31bfaf, danh sách có shop / buyer / myUnreadCount từ 8f1c2d9). Cần đăng nhập.
 // Giữ đúng field BE trả; chỉ đổi tiền dạng chuỗi trong context (minPrice, totalAmount) sang number.
 // Gửi tin bằng REST, nhận tin của người kia qua socket /chat (ChatProvider).
 import type {
@@ -7,6 +7,7 @@ import type {
   ChatMessage,
   ChatReadResult,
   OpenConversationBody,
+  OpenedConversation,
   SendChatMessageBody,
   SendChatMessageResult,
 } from '@/types'
@@ -36,14 +37,15 @@ export function toChatMessage(raw: RawChatMessage): ChatMessage {
 
 // POST /chat/conversations: tìm hoặc mở hội thoại với shop (chỉ người mua). Kèm productSlug / orderNumber thì BE
 // tự thêm thẻ sản phẩm / đơn hàng (cùng thẻ trong 5 phút thì không thêm lại)
-export async function openConversation(body: OpenConversationBody): Promise<ChatConversation> {
-  const { data } = await http.post<ChatConversation>(ENDPOINTS.chat.conversations, body)
+export async function openConversation(body: OpenConversationBody): Promise<OpenedConversation> {
+  const { data } = await http.post<OpenedConversation>(ENDPOINTS.chat.conversations, body)
   return data
 }
 
-// GET /chat/conversations: hội thoại của người đang đăng nhập (cả vai người mua lẫn người bán), mới nhất trước
-export async function listConversations(): Promise<ChatConversation[]> {
-  const { data } = await http.get<ChatConversation[]>(ENDPOINTS.chat.conversations)
+// GET /chat/conversations?page&limit: hội thoại của người đang đăng nhập (cả vai người mua lẫn người bán), mới nhất
+// trước. BE phân trang (tối đa 100 / trang); widget và trang người bán lấy 1 trang 100 hội thoại gần nhất
+export async function listConversations(limit = 100): Promise<ChatConversation[]> {
+  const { data } = await http.get<ChatConversation[]>(ENDPOINTS.chat.conversations, { params: { page: 1, limit } })
   return data
 }
 

@@ -85,13 +85,20 @@ function ProductCard({ product, onOpen }: { product: AiProductCard; onOpen: () =
       )}
       <span className="flex flex-1 flex-col gap-0.5 p-2">
         <span className="line-clamp-2 text-xs font-semibold">{product.name}</span>
-        <span className="text-sm font-bold text-danger tabular-nums">{formatMoney(product.minPrice)}</span>
-        {product.originalPrice !== null && product.originalPrice > product.minPrice && (
+        {/* BE có thể không có giá (sản phẩm hết SKU đang bán): hiện câu thay vì 0₫ */}
+        {product.minPrice !== null ? (
+          <span className="text-sm font-bold text-danger tabular-nums">{formatMoney(product.minPrice)}</span>
+        ) : (
+          <span className="text-xs text-muted">See price on product page</span>
+        )}
+        {product.minPrice !== null && product.originalPrice !== null && product.originalPrice > product.minPrice && (
           <span className="text-[11px] text-muted line-through tabular-nums">{formatMoney(product.originalPrice)}</span>
         )}
-        <span className="mt-auto text-[11px] text-muted tabular-nums">
-          {product.unitsSold.toLocaleString('en-US')} sold
-        </span>
+        {product.unitsSold !== null && (
+          <span className="mt-auto text-[11px] text-muted tabular-nums">
+            {product.unitsSold.toLocaleString('en-US')} sold
+          </span>
+        )}
       </span>
     </Link>
   )

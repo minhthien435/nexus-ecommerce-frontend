@@ -1,7 +1,7 @@
 // Đơn hàng mẫu (cùng dạng orders.api.ts) để làm giao diện khi BE chưa xong NEX-301.
 // Giữ trong bộ nhớ: tải lại trang là về dữ liệu mẫu ban đầu. Không gắn với user (dùng được cả khi chạy real,
 // xem withSampleFallback trong api/index.ts).
-import type { CheckoutBody, CheckoutResult, Order, OrderQuery, OrderStatus, OrderStatusChange, Paginated, Product, CompleteOrderResult } from '@/types'
+import type { CheckoutBody, CheckoutResult, Order, OrderQuery, OrderStatus, OrderStatusChange, Paginated, Product, CompleteOrderResult, RefundAccountBody, RefundAccountResult } from '@/types'
 import { ApiError } from '../client/errors'
 import seedProducts from './seed/products.json'
 import { paginate } from './query'
@@ -148,6 +148,32 @@ export async function completeOrder(id: string): Promise<CompleteOrderResult> {
   const completed: Order = { ...order, status: 'COMPLETED', history: [...order.history, { status: 'COMPLETED', previousStatus: 'DELIVERED', reason: 'Buyer confirmed receipt', changedAt: at }] }
   orders = orders.map((o) => (o.id === id ? completed : o))
   return { orderId: id, orderNumber: order.orderCode, status: 'COMPLETED', updatedAt: at }
+}
+
+// Như BE: đơn phải có yêu cầu hoàn tiền (mock: đơn REFUND_REQUESTED, hoặc đã trả tiền rồi bị huỷ) chưa hoàn tất
+export async function updateRefundAccount(id: string, body: RefundAccountBody): Promise<RefundAccountResult> {
+  await mockDelay()
+  const order = orders.find((o) => o.id === id)
+  if (!order) throw notFound()
+  const paidThenCancelled = order.status === 'CANCELLED' && order.history.some((h) => h.status === 'PAID')
+  if (order.status === 'REFUNDED') {
+    throw new ApiError({ statusCode: 409, errorCode: 'REFUND_ALREADY_COMPLETED', message: 'Refund has already been completed and cannot be updated' })
+  }
+  if (order.status !== 'REFUND_REQUESTED' && !paidThenCancelled) {
+    throw new ApiError({ statusCode: 400, errorCode: 'REFUND_NOT_FOUND', message: 'No refund request for this order' })
+  }
+  return {
+    refundId: `ref-${order.id}`,
+    orderId: order.id,
+    refundCode: `REF-${order.orderCode}`,
+    status: 'REQUESTED',
+    amount: order.totalAmount,
+    currency: 'VND',
+    buyerBankName: body.bankName.trim(),
+    buyerAccountNumber: body.accountNumber.trim(),
+    buyerAccountHolderName: body.accountHolderName.trim().toUpperCase(),
+    updatedAt: new Date().toISOString(),
+  }
 }
 
 export async function cancelOrder(id: string): Promise<Order | null> {

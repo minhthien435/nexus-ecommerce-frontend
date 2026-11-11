@@ -62,7 +62,15 @@ function extractImageFile(dataTransfer: DataTransfer | null): File | null {
   return null
 }
 
-const INVALID_IMAGE_MESSAGE = 'Use a JPG, PNG, WebP or GIF up to 5 MB.'
+// Trợ lý AI (BE ai-assistant IMAGE_MIMES) không nhận GIF; chat 1-1 nhận đủ 4 loại như MediaService
+const TYPES_BY_FOLDER: Record<'chat' | 'ai', readonly string[]> = {
+  chat: IMAGE_UPLOAD_TYPES,
+  ai: IMAGE_UPLOAD_TYPES.filter((type) => type !== 'image/gif'),
+}
+const INVALID_IMAGE_MESSAGE: Record<'chat' | 'ai', string> = {
+  chat: 'Use a JPG, PNG, WebP or GIF up to 5 MB.',
+  ai: 'Use a JPG, PNG or WebP photo up to 5 MB.',
+}
 
 /**
  * Hook quản lý việc chọn, kéo thả, dán (paste) và tải ảnh lên server cho Chat / AI Assistant.
@@ -106,15 +114,15 @@ export function useChatImageUpload(folder: 'chat' | 'ai'): UseChatImageUploadRes
   const uploadFile = useCallback(
     async (file: File): Promise<ChatImagePreview | null> => {
       // 1. Kiểm tra định dạng và kích thước: JPG / PNG / WEBP / GIF, tối đa 5MB
-      const isValidType = (IMAGE_UPLOAD_TYPES as readonly string[]).includes(file.type)
+      const isValidType = TYPES_BY_FOLDER[folder].includes(file.type)
       const isValidSize = file.size <= IMAGE_UPLOAD_MAX_BYTES
 
       if (!isValidType || !isValidSize) {
-        setError(INVALID_IMAGE_MESSAGE)
+        setError(INVALID_IMAGE_MESSAGE[folder])
         showToast({
           type: 'error',
           title: 'Image not supported',
-          message: INVALID_IMAGE_MESSAGE,
+          message: INVALID_IMAGE_MESSAGE[folder],
         })
         return null
       }
@@ -165,7 +173,7 @@ export function useChatImageUpload(folder: 'chat' | 'ai'): UseChatImageUploadRes
 
     const input = document.createElement('input')
     input.type = 'file'
-    input.accept = IMAGE_UPLOAD_ACCEPT
+    input.accept = folder === 'ai' ? TYPES_BY_FOLDER.ai.join(',') : IMAGE_UPLOAD_ACCEPT
     input.style.display = 'none'
     input.onchange = () => {
       const file = input.files?.[0]
@@ -176,7 +184,7 @@ export function useChatImageUpload(folder: 'chat' | 'ai'): UseChatImageUploadRes
     }
     document.body.appendChild(input)
     input.click()
-  }, [uploadFile])
+  }, [folder, uploadFile])
 
   const handlePaste = useCallback(
     (e: React.ClipboardEvent | ClipboardEvent): boolean => {
