@@ -26,6 +26,9 @@ const searchPathOf = (url: string) => {
   return query ? `${ROUTES.search}?keyword=${encodeURIComponent(query)}` : ROUTES.search
 }
 
+// Cache shopSlug -> shopId (UUID) để tránh gọi lại GET /shops/:slug khi chuyển sang chat với cùng 1 shop
+const shopIdCache = new Map<string, string>()
+
 // In đậm **...** trong 1 dòng, không dùng HTML thô
 function inline(text: string): ReactNode[] {
   return text
@@ -175,8 +178,13 @@ export default function AiChatTab() {
         leaveForPage()
       } else if (action.type === 'HANDOFF_TO_SHOP') {
         try {
-          const shop = await shopsApi.getShop(action.shopSlug)
-          await openShopChat({ shopId: shop.id, productSlug: action.productSlug })
+          let shopId = shopIdCache.get(action.shopSlug)
+          if (!shopId) {
+            const shop = await shopsApi.getShop(action.shopSlug)
+            shopId = shop.id
+            shopIdCache.set(action.shopSlug, shopId)
+          }
+          await openShopChat({ shopId, productSlug: action.productSlug })
         } catch (error) {
           showToast({ type: 'error', title: 'Could not open the shop chat', message: chatErrorText(error) })
         }
