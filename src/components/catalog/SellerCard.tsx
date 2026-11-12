@@ -6,17 +6,20 @@ import { TRUST_LEVELS } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { SHOP_TRUST_LEVELS } from '@/constants/shop'
 import { useAsync } from '@/hooks/useAsync'
+import { useChat } from '@/hooks/useChat'
 import { cn } from '@/lib/utils'
 import type { SellerSummary, TrustLevelKey } from '@/types'
 
 interface SellerCardProps {
   seller: SellerSummary
   shopSlug?: string | null
+  productSlug?: string
 }
 
 // Thông tin và uy tín người bán ở trang chi tiết sản phẩm (BR-02: cấp uy tín theo điểm)
 // Tự động nạp thông tin shop (logoUrl, reputationScore, trustLevel) từ shopsApi.getShop(slug) khi có shopSlug
-export default function SellerCard({ seller, shopSlug }: SellerCardProps) {
+export default function SellerCard({ seller, shopSlug, productSlug }: SellerCardProps) {
+  const { openShopChat } = useChat()
   const slug = shopSlug ?? seller.shopSlug
   const shouldFetch = Boolean(slug)
   const shop = useAsync(() => (shouldFetch && slug ? shopsApi.getShop(slug) : Promise.resolve(null)), [shouldFetch, slug])
@@ -42,6 +45,13 @@ export default function SellerCard({ seller, shopSlug }: SellerCardProps) {
     .join('')
     .slice(0, 2)
     .toUpperCase()
+
+  // Xử lý mở khung chat với shop kèm sản phẩm đang xem
+  const handleChatWithSeller = () => {
+    if (shop.data?.id) {
+      void openShopChat({ shopId: shop.data.id, productSlug })
+    }
+  }
 
   return (
     <section aria-label="Seller" className="flex flex-wrap items-center gap-4 rounded border border-line bg-surface p-4">
@@ -70,14 +80,29 @@ export default function SellerCard({ seller, shopSlug }: SellerCardProps) {
           <span className="font-semibold text-ink tabular-nums">{reputationScore}/100</span>
         </p>
       </div>
-      {slug && (
-        <Button asChild variant="secondary" size="sm">
-          <Link to={ROUTES.shop(slug)}>
-            <Icon name="storefront" className="text-[16px]" />
-            Visit shop
-          </Link>
-        </Button>
-      )}
+      {/* Cụm nút hành động: Chat với người bán + Ghé thăm shop */}
+      <div className="flex items-center gap-2">
+        {shop.data?.id && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleChatWithSeller}
+            className="cursor-pointer gap-1.5"
+          >
+            <Icon name="chat" className="text-[16px]" />
+            Chat với người bán
+          </Button>
+        )}
+        {slug && (
+          <Button asChild variant="secondary" size="sm">
+            <Link to={ROUTES.shop(slug)}>
+              <Icon name="storefront" className="text-[16px]" />
+              Visit shop
+            </Link>
+          </Button>
+        )}
+      </div>
     </section>
   )
 }

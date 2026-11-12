@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Share2 } from 'lucide-react'
+import { useChat } from '@/hooks/useChat'
 import { useToast } from '@/hooks/useToast'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
@@ -33,6 +34,7 @@ function formatJoinedDate(isoString: string): string {
 }
 
 export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
+  const { openShopChat } = useChat()
   const { showToast } = useToast()
   const [logoError, setLogoError] = useState(false)
   const trustConfig = getTrustLevelConfig(shop.reputationScore)
@@ -158,10 +160,21 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
           <div className="flex items-center gap-2 shrink-0 pt-1 sm:pt-3 self-end sm:self-auto">
             <Button
               type="button"
+              variant="default"
+              size="sm"
+              onClick={() => void openShopChat({ shopId: shop.id })}
+              className="h-8 sm:h-9 text-xs font-semibold bg-action text-white hover:bg-action/90 cursor-pointer gap-1.5"
+            >
+              <Icon name="chat" className="size-3.5" />
+              Chat với shop
+            </Button>
+
+            <Button
+              type="button"
               variant="secondary"
               size="sm"
               onClick={handleShare}
-              className="h-8 sm:h-9 text-xs font-semibold"
+              className="h-8 sm:h-9 text-xs font-semibold gap-1.5"
               title="Share shop link"
             >
               <Share2 className="size-3.5" />

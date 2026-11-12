@@ -182,7 +182,13 @@ function ProductView({ product }: { product: ProductDetail }) {
         </div>
       </section>
 
-      {(product.seller.shopName || product.shopSlug) && <SellerCard seller={product.seller} shopSlug={product.shopSlug} />}
+      {(product.seller.shopName || product.shopSlug) && (
+        <SellerCard
+          seller={product.seller}
+          shopSlug={product.shopSlug}
+          productSlug={product.slug}
+        />
+      )}
 
       {(product.description || product.specs.length > 0) && (
         <section className="grid gap-6 rounded border border-line bg-surface p-4 sm:p-6 lg:grid-cols-2">
