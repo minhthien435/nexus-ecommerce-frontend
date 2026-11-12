@@ -230,12 +230,12 @@ export default function SellerMessagesPage() {
     }
   }
 
-  // Tự động cuộn xuống cuối khi có tin mới
+  // Tự động cuộn xuống cuối khi có tin mới / khách bắt đầu soạn (để thấy bong bóng 3 chấm)
   useEffect(() => {
     if (!loadingMessages && !loadingOlder) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
     }
-  }, [messages, loadingMessages, loadingOlder])
+  }, [messages, loadingMessages, loadingOlder, customerTyping])
 
   // 4. Lắng nghe sự kiện socket realtime
   useEffect(() => {
@@ -248,6 +248,8 @@ export default function SellerMessagesPage() {
           }
           return [...prev, msg]
         })
+        // Tin của khách tới thì khách đã gửi xong: tắt 3 chấm (không đợi typing:stop)
+        if (msg.senderRole === 'BUYER') setCustomerTyping(false)
         void markRead(activeId)
       }
 
@@ -767,6 +769,21 @@ export default function SellerMessagesPage() {
                       </div>
                     )
                   })
+                )}
+                {/* Khách đang soạn: bong bóng 3 chấm cuối khung, giống khung chat của người mua */}
+                {customerTyping && (
+                  <div
+                    className="mr-auto flex w-fit items-center gap-1 rounded border border-line bg-surface px-3 py-2"
+                    aria-label={`${activeConversation.buyer?.fullName || 'Customer'} is typing`}
+                  >
+                    {[0, 150, 300].map((delay) => (
+                      <span
+                        key={delay}
+                        className="size-1.5 animate-bounce rounded-full bg-muted"
+                        style={{ animationDelay: `${delay}ms` }}
+                      />
+                    ))}
+                  </div>
                 )}
                 <div ref={messagesEndRef} />
               </div>
