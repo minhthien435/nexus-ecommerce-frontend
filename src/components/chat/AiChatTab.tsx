@@ -143,7 +143,9 @@ export default function AiChatTab() {
     handleDragOver,
   } = useChatImageUpload('ai')
   const listRef = useRef<HTMLDivElement>(null)
-  const handled = useRef(new Set<string>())
+  // Action đã chạy rồi. Tab này mount lại mỗi lần mở widget / quay lại tab Assistant / F5 (lịch sử được khôi phục),
+  // nên coi mọi câu trả lời đã có lúc mount là đã xử lý: không tự chuyển trang hay nhảy sang tab Shop lần nữa
+  const handled = useRef(new Set(aiEntries.map((entry) => entry.id)))
 
   const last = aiEntries.at(-1)
 
