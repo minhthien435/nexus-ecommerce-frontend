@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import Icon from '@/components/common/Icon'
 import type { ChatTab } from '@/contexts/ChatContext'
@@ -14,6 +14,25 @@ const TABS: { id: ChatTab; label: string; icon: string }[] = [
   { id: 'shop', label: 'Shop messages', icon: 'storefront' },
 ]
 
+// Lời chào cạnh nút chat: hiện 1 lần mỗi tab trình duyệt, sau khi vào trang một lúc, tự ẩn sau một lúc
+const NUDGE_SEEN_KEY = 'nexus:chat-nudge-seen'
+const NUDGE_DELAY_MS = 2500
+const NUDGE_DURATION_MS = 12000
+const nudgeSeen = () => {
+  try {
+    return sessionStorage.getItem(NUDGE_SEEN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+const markNudgeSeen = () => {
+  try {
+    sessionStorage.setItem(NUDGE_SEEN_KEY, '1')
+  } catch {
+    // Bị chặn bộ nhớ: lần sau có thể hiện lại, không sao
+  }
+}
+
 // Widget chat góc phải (FE-C1, plan chatbox v2 mục 6.1): nút tròn có badge + cửa sổ 2 tab.
 // Desktop 380 × 560px; điện thoại mở toàn màn hình, nút tròn nằm trên thanh tab dưới.
 // Ẩn với tài khoản Staff / Admin và ở trang Checkout / Thanh toán. Trạng thái nằm trong ChatProvider nên đổi trang không mất.
@@ -24,6 +43,37 @@ export default function ChatWidget() {
   const panelRef = useRef<HTMLDivElement>(null)
   const launcherRef = useRef<HTMLButtonElement>(null)
   const hidden = !widgetEnabled || isCheckoutPath(pathname)
+  const [nudge, setNudge] = useState(false)
+
+  // Lời chào: chỉ khi widget đang đóng và chưa chào trong tab này. Mở widget / bấm X / hết giờ đều coi như đã thấy
+  const nudgeReady = !hidden && !isOpen
+  useEffect(() => {
+    if (!nudgeReady || nudgeSeen()) return
+    const show = window.setTimeout(() => setNudge(true), NUDGE_DELAY_MS)
+    const hide = window.setTimeout(() => {
+      setNudge(false)
+      markNudgeSeen()
+    }, NUDGE_DELAY_MS + NUDGE_DURATION_MS)
+    return () => {
+      window.clearTimeout(show)
+      window.clearTimeout(hide)
+    }
+  }, [nudgeReady])
+
+  // Mở widget bằng cách khác (nút Messages trên Header, nút Chat with shop…) cũng coi như đã thấy lời chào
+  if (isOpen && nudge) setNudge(false)
+  useEffect(() => {
+    if (isOpen) markNudgeSeen()
+  }, [isOpen])
+
+  const dismissNudge = () => {
+    setNudge(false)
+    markNudgeSeen()
+  }
+  const openFromNudge = () => {
+    dismissNudge()
+    openWidget(unreadTotal > 0 ? 'shop' : 'ai')
+  }
 
   // Mở: đưa focus vào cửa sổ; Esc đóng và trả focus về nút tròn
   useEffect(() => {
@@ -111,14 +161,59 @@ export default function ChatWidget() {
         </div>
       )}
 
+      {/* Lời chào: có tin chưa đọc thì mời xem tin của shop, không thì giới thiệu trợ lý AI */}
+      {nudge && !isOpen && (
+        <div
+          role="status"
+          className="fixed right-4 bottom-[88px] z-40 flex w-[260px] max-w-[calc(100vw-32px)] items-start gap-2 rounded border border-line bg-surface p-3 shadow-lg transition-[opacity,translate] duration-300 starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none max-sm:bottom-[148px]"
+        >
+          <button
+            type="button"
+            onClick={openFromNudge}
+            className="flex min-w-0 flex-1 cursor-pointer items-start gap-2 border-0 bg-transparent p-0 text-left"
+          >
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-tint text-action">
+              <Icon name={unreadTotal > 0 ? 'storefront' : 'smart_toy'} className="text-[18px]" />
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-sm font-semibold text-ink">
+                {unreadTotal > 0
+                  ? `You have ${unreadTotal} new ${unreadTotal === 1 ? 'message' : 'messages'}`
+                  : 'Hi! Need help finding something?'}
+              </span>
+              <span className="text-xs text-muted">
+                {unreadTotal > 0 ? 'Tap to read your shop messages.' : 'Chat with our AI shopping assistant.'}
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={dismissNudge}
+            aria-label="Dismiss"
+            className="-mt-1 -mr-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted hover:bg-canvas hover:text-ink"
+          >
+            <Icon name="close" className="text-[16px]" />
+          </button>
+          {/* Mũi nhọn chỉ xuống nút chat */}
+          <span
+            aria-hidden="true"
+            className="absolute right-6 -bottom-1.5 size-3 rotate-45 border-r border-b border-line bg-surface"
+          />
+        </div>
+      )}
+
       <button
         ref={launcherRef}
         type="button"
-        onClick={() => (isOpen ? toggleWidget() : openWidget())}
-        aria-label={unreadTotal > 0 ? `Chat, ${unreadTotal} unread` : 'Chat'}
+        onClick={() => {
+          dismissNudge()
+          if (isOpen) toggleWidget()
+          else openWidget()
+        }}
+        aria-label={unreadTotal > 0 ? `Chat, ${unreadTotal} unread` : 'Chat with AI assistant or shops'}
         aria-expanded={isOpen}
         className={cn(
-          'fixed right-4 bottom-4 z-40 inline-flex size-14 cursor-pointer items-center justify-center rounded-full border-0 bg-action text-white shadow-lg transition-transform hover:scale-105 max-sm:bottom-[76px]',
+          'group fixed right-4 bottom-4 z-40 inline-flex size-14 cursor-pointer items-center justify-center rounded-full border-0 bg-action text-white shadow-lg transition-transform hover:scale-105 max-sm:bottom-[76px]',
           isOpen && 'max-sm:hidden',
         )}
       >
@@ -126,6 +221,15 @@ export default function ChatWidget() {
         {!isOpen && unreadTotal > 0 && (
           <span className="absolute -top-1 -right-1 min-w-[20px] rounded-full bg-danger px-1.5 text-center text-[11px] leading-5 font-bold text-white tabular-nums">
             {badge}
+          </span>
+        )}
+        {/* Chú thích khi rê chuột (máy tính), ẩn khi đang có lời chào */}
+        {!isOpen && !nudge && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-[calc(100%+8px)] rounded bg-ink px-2 py-1 text-xs font-medium whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 max-sm:hidden"
+          >
+            Chat with AI &amp; shops
           </span>
         )}
       </button>
