@@ -6,6 +6,7 @@ import { TRUST_LEVELS } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { SHOP_TRUST_LEVELS } from '@/constants/shop'
 import { useAsync } from '@/hooks/useAsync'
+import { useAuth } from '@/hooks/useAuth'
 import { useChat } from '@/hooks/useChat'
 import { cn } from '@/lib/utils'
 import type { SellerSummary, TrustLevelKey } from '@/types'
@@ -20,10 +21,12 @@ interface SellerCardProps {
 // Thông tin và uy tín người bán ở trang chi tiết sản phẩm (BR-02: cấp uy tín theo điểm)
 // Tự động nạp thông tin shop (logoUrl, reputationScore, trustLevel) từ shopsApi.getShop(slug) khi có shopSlug
 export default function SellerCard({ seller, shopSlug, productSlug, isOwnProduct }: SellerCardProps) {
+  const { user } = useAuth()
   const { openShopChat, widgetEnabled } = useChat()
   const slug = shopSlug ?? seller.shopSlug
   const shouldFetch = Boolean(slug)
   const shop = useAsync(() => (shouldFetch && slug ? shopsApi.getShop(slug) : Promise.resolve(null)), [shouldFetch, slug])
+  const isOwn = isOwnProduct ?? Boolean(user && user.id === seller.id)
 
   const slugTitle = slug
     ? slug
@@ -49,6 +52,7 @@ export default function SellerCard({ seller, shopSlug, productSlug, isOwnProduct
 
   // Xử lý mở khung chat với shop kèm sản phẩm đang xem
   const handleChatWithSeller = () => {
+    if (isOwn) return
     if (shop.data?.id) {
       void openShopChat({ shopId: shop.data.id, productSlug })
     }
@@ -83,7 +87,7 @@ export default function SellerCard({ seller, shopSlug, productSlug, isOwnProduct
       </div>
       {/* Cụm nút hành động: Chat với người bán + Ghé thăm shop */}
       <div className="flex items-center gap-2">
-        {widgetEnabled && !isOwnProduct && shop.data?.id && (
+        {widgetEnabled && !isOwn && shop.data?.id && (
           <Button
             type="button"
             variant="secondary"

@@ -42,7 +42,13 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
   const { showToast } = useToast()
   const isSeller = Boolean(user?.roles.includes('SELLER'))
   const myShop = useAsync(() => (isSeller ? sellerShopApi.getMyShop() : Promise.resolve(null)), [isSeller, user?.id])
-  const isOwnShop = isSeller && (myShop.loading || myShop.data?.id === shop.id)
+  const isOwnShop = Boolean(
+    isSeller &&
+      (myShop.loading ||
+        myShop.data?.id === shop.id ||
+        (Boolean(myShop.data?.slug) && myShop.data?.slug === shop.slug) ||
+        (shop as unknown as { sellerId?: string }).sellerId === user?.id),
+  )
   const [logoError, setLogoError] = useState(false)
   const trustConfig = getTrustLevelConfig(shop.reputationScore)
   const isVerified = shop.reputationScore >= 75 || shop.trustLevel === 'VIP' || shop.trustLevel === 'GOLD'
