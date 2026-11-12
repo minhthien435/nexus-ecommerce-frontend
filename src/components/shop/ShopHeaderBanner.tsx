@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { Share2 } from 'lucide-react'
+import { sellerShopApi } from '@/api'
+import { useAsync } from '@/hooks/useAsync'
+import { useAuth } from '@/hooks/useAuth'
 import { useChat } from '@/hooks/useChat'
 import { useToast } from '@/hooks/useToast'
 import Icon from '@/components/common/Icon'
@@ -34,8 +37,12 @@ function formatJoinedDate(isoString: string): string {
 }
 
 export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
-  const { openShopChat } = useChat()
+  const { user } = useAuth()
+  const { openShopChat, widgetEnabled } = useChat()
   const { showToast } = useToast()
+  const isSeller = Boolean(user?.roles.includes('SELLER'))
+  const myShop = useAsync(() => (isSeller ? sellerShopApi.getMyShop() : Promise.resolve(null)), [isSeller, user?.id])
+  const isOwnShop = isSeller && (myShop.loading || myShop.data?.id === shop.id)
   const [logoError, setLogoError] = useState(false)
   const trustConfig = getTrustLevelConfig(shop.reputationScore)
   const isVerified = shop.reputationScore >= 75 || shop.trustLevel === 'VIP' || shop.trustLevel === 'GOLD'
@@ -158,16 +165,18 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
 
           {/* Right: Action Buttons (Share link per spec line 62) */}
           <div className="flex items-center gap-2 shrink-0 pt-1 sm:pt-3 self-end sm:self-auto">
-            <Button
-              type="button"
-              variant="default"
-              size="sm"
-              onClick={() => void openShopChat({ shopId: shop.id })}
-              className="h-8 sm:h-9 text-xs font-semibold bg-action text-white hover:bg-action/90 cursor-pointer gap-1.5"
-            >
-              <Icon name="chat" className="size-3.5" />
-              Chat với shop
-            </Button>
+            {widgetEnabled && !isOwnShop && (
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                onClick={() => void openShopChat({ shopId: shop.id })}
+                className="h-8 sm:h-9 text-xs font-semibold bg-action text-white hover:bg-action/90 cursor-pointer gap-1.5"
+              >
+                <Icon name="chat" className="size-3.5" />
+                Chat with shop
+              </Button>
+            )}
 
             <Button
               type="button"

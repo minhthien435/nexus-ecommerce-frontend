@@ -14,12 +14,13 @@ interface SellerCardProps {
   seller: SellerSummary
   shopSlug?: string | null
   productSlug?: string
+  isOwnProduct?: boolean
 }
 
 // Thông tin và uy tín người bán ở trang chi tiết sản phẩm (BR-02: cấp uy tín theo điểm)
 // Tự động nạp thông tin shop (logoUrl, reputationScore, trustLevel) từ shopsApi.getShop(slug) khi có shopSlug
-export default function SellerCard({ seller, shopSlug, productSlug }: SellerCardProps) {
-  const { openShopChat } = useChat()
+export default function SellerCard({ seller, shopSlug, productSlug, isOwnProduct }: SellerCardProps) {
+  const { openShopChat, widgetEnabled } = useChat()
   const slug = shopSlug ?? seller.shopSlug
   const shouldFetch = Boolean(slug)
   const shop = useAsync(() => (shouldFetch && slug ? shopsApi.getShop(slug) : Promise.resolve(null)), [shouldFetch, slug])
@@ -82,7 +83,7 @@ export default function SellerCard({ seller, shopSlug, productSlug }: SellerCard
       </div>
       {/* Cụm nút hành động: Chat với người bán + Ghé thăm shop */}
       <div className="flex items-center gap-2">
-        {shop.data?.id && (
+        {widgetEnabled && !isOwnProduct && shop.data?.id && (
           <Button
             type="button"
             variant="secondary"
@@ -91,7 +92,7 @@ export default function SellerCard({ seller, shopSlug, productSlug }: SellerCard
             className="border-action text-action gap-1.5"
           >
             <Icon name="chat" className="text-[16px]" />
-            Chat với người bán
+            Chat with seller
           </Button>
         )}
         {slug && (

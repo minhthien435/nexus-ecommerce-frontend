@@ -187,6 +187,7 @@ function ProductView({ product }: { product: ProductDetail }) {
           seller={product.seller}
           shopSlug={product.shopSlug}
           productSlug={product.slug}
+          isOwnProduct={isOwnProduct}
         />
       )}
 
