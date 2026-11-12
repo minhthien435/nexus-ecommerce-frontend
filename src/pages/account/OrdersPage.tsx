@@ -5,6 +5,7 @@ import AccountSidebar from '@/components/account/AccountSidebar'
 import Breadcrumb from '@/components/common/Breadcrumb'
 import ConfirmDialog from '@/components/common/ConfirmDialog'
 import EmptyState from '@/components/common/EmptyState'
+import Icon from '@/components/common/Icon'
 import Pagination from '@/components/common/Pagination'
 import SampleDataNote from '@/components/common/SampleDataNote'
 import { SectionError } from '@/components/common/Section'
@@ -16,8 +17,11 @@ import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import { useCart } from '@/hooks/useCart'
+import { useChat } from '@/hooks/useChat'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
+import { resolveOrderShopId } from '@/utils/chat'
+import { chatErrorText } from '@/utils/chatErrors'
 import { formatMoney } from '@/utils/format'
 import type { Order, Paginated } from '@/types'
 
@@ -159,10 +163,33 @@ export default function OrdersPage() {
 }
 
 function OrderCard({ order, onCancel }: { order: Order; onCancel: () => void }) {
+  const { user } = useAuth()
+  const { openShopChat, widgetEnabled } = useChat()
+  const { showToast } = useToast()
+  const [openingChat, setOpeningChat] = useState(false)
   const pending = order.status === 'PENDING_PAYMENT'
   const extra = order.items.length - PREVIEW_ITEMS
+  const isOwnOrder = Boolean(user && order.sellerId && order.sellerId === user.id)
   // URL theo mã đơn, không để lộ id (BE nhận cả id lẫn mã đơn)
   const detailHref = ROUTES.account.order(order.orderCode)
+
+  const handleChatWithShop = async () => {
+    if (openingChat) return
+    setOpeningChat(true)
+    try {
+      const shopId = await resolveOrderShopId(order)
+      if (!shopId) {
+        showToast({ type: 'error', title: 'Could not open the chat', message: 'This shop is not available for chat right now.' })
+        return
+      }
+      await openShopChat({ shopId, orderNumber: order.orderCode })
+    } catch (error) {
+      showToast({ type: 'error', title: 'Could not open the chat', message: chatErrorText(error) })
+    } finally {
+      setOpeningChat(false)
+    }
+  }
+
   return (
     <article className="overflow-hidden rounded border border-line bg-surface">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-canvas/60 px-4 py-2.5 text-[13px]">
@@ -212,6 +239,19 @@ function OrderCard({ order, onCancel }: { order: Order; onCancel: () => void }) 
           <strong className="text-lg font-bold text-price tabular-nums">{formatMoney(order.totalAmount)}</strong>
         </p>
         <div className="flex w-full flex-wrap justify-end gap-2">
+          {widgetEnabled && !isOwnOrder && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => void handleChatWithShop()}
+              disabled={openingChat}
+              className="border-action text-action gap-1.5"
+            >
+              <Icon name="chat" className="text-[16px]" />
+              Chat with shop
+            </Button>
+          )}
           <Button asChild variant="secondary" size="sm">
             <Link to={detailHref}>View details</Link>
           </Button>

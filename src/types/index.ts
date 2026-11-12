@@ -546,6 +546,8 @@ export interface Order {
   id: string
   orderCode: string
   sellerId: string
+  shopId?: string | null
+  shopSlug?: string | null
   /** BE chưa trả tên shop thì rỗng */
   shopName: string
   status: OrderStatus

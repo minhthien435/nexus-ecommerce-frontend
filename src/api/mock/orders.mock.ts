@@ -5,6 +5,7 @@ import type { CheckoutBody, CheckoutResult, Order, OrderQuery, OrderStatus, Orde
 import { ApiError } from '../client/errors'
 import seedProducts from './seed/products.json'
 import { paginate } from './query'
+import { allShops } from './shopData'
 import { mockDelay } from './store'
 
 const products = seedProducts as Product[]
@@ -54,11 +55,14 @@ function makeOrder(n: number, status: OrderStatus, productIndexes: number[], pla
   const subtotal = items.reduce((sum, i) => sum + i.lineTotal, 0)
   const shippingFee = subtotal >= 500_000 ? 0 : 30_000
   const first = products[productIndexes[0] % products.length]
+  const shop = allShops().find((s) => s.productSellerId === first.seller.id)
   return {
     id: `ord-${n}`,
     // Dạng mã đơn theo biên bản FE-BE 23/10: ORD-123456-ABCD
     orderCode: `ORD-${String(482100 + n)}-${['KQZT', 'MBXA', 'PLRV', 'HDUE', 'WSCN', 'TJGY', 'FAOB', 'NXEL'][n % 8]}`,
     sellerId: first.seller.id,
+    shopId: shop?.id ?? null,
+    shopSlug: shop?.slug ?? null,
     shopName: first.seller.shopName,
     status,
     paymentMethod: n % 3 === 0 ? 'COD' : 'PAYOS',

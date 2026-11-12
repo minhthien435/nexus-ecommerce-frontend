@@ -63,8 +63,10 @@ interface RawOrder {
   orderNumber?: string
   orderCode?: string
   sellerId?: string
+  shopId?: string | null
+  shopSlug?: string | null
   shopName?: string
-  seller?: { shopName?: string } | null
+  seller?: { shopId?: string | null; shopSlug?: string | null; shopName?: string } | null
   status: OrderStatus
   paymentMethod?: PaymentMethod | null
   items?: RawOrderItem[]
@@ -146,6 +148,8 @@ export function toOrder(raw: RawOrder): Order {
     id: raw.id,
     orderCode: raw.orderNumber ?? raw.orderCode ?? raw.id,
     sellerId: raw.sellerId ?? '',
+    shopId: raw.shopId ?? raw.seller?.shopId ?? null,
+    shopSlug: raw.shopSlug ?? raw.seller?.shopSlug ?? null,
     shopName: raw.shopName ?? raw.seller?.shopName ?? '',
     status: raw.status,
     paymentMethod: raw.paymentMethod ?? raw.checkoutSession?.paymentMethod ?? null,

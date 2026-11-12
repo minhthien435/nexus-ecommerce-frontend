@@ -1,19 +1,32 @@
 import { Link } from 'react-router'
+import { shopsApi } from '@/api'
 import type { SellerSummary } from '@/types'
 import { ROUTES } from '@/constants/routes'
 import Badge from '@/components/common/Badge'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
+import { useAsync } from '@/hooks/useAsync'
+import { useChat } from '@/hooks/useChat'
 
 interface AuctionSellerCardProps {
   seller: SellerSummary
   shopSlug?: string | null
+  productSlug?: string
+  isOwnAuction?: boolean
 }
 
-export default function AuctionSellerCard({ seller, shopSlug }: AuctionSellerCardProps) {
+export default function AuctionSellerCard({ seller, shopSlug, productSlug, isOwnAuction }: AuctionSellerCardProps) {
+  const { openShopChat, widgetEnabled } = useChat()
   const isVip = seller.trustLevel === 'VIP'
   const isTrusted = seller.trustLevel === 'TRUSTED'
   const slug = shopSlug ?? seller.shopSlug
+  const shop = useAsync(() => (slug ? shopsApi.getShop(slug) : Promise.resolve(null)), [slug])
+
+  const handleChatWithSeller = () => {
+    if (shop.data?.id) {
+      void openShopChat({ shopId: shop.data.id, productSlug })
+    }
+  }
 
   const getInitials = (name: string) => {
     return name
@@ -63,10 +76,18 @@ export default function AuctionSellerCard({ seller, shopSlug }: AuctionSellerCar
             </Link>
           </Button>
         )}
-        <Button variant="ghost" size="sm" className="text-xs" type="button">
-          <Icon name="chat" className="text-sm" />
-          Message
-        </Button>
+        {widgetEnabled && !isOwnAuction && shop.data?.id && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="border-action text-action text-xs gap-1.5"
+            type="button"
+            onClick={handleChatWithSeller}
+          >
+            <Icon name="chat" className="text-sm" />
+            Chat with seller
+          </Button>
+        )}
       </div>
     </div>
   )

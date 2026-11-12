@@ -25,7 +25,9 @@ import { formatOrderDate, ORDER_FLOW } from '@/constants/orders'
 import { ROUTES } from '@/constants/routes'
 import { DISPUTE_DESCRIPTION_MAX, DISPUTE_DESCRIPTION_MIN, DISPUTE_REASONS, DISPUTE_STATUS, disputeReasonLabel } from '@/constants/support'
 import { useAsync } from '@/hooks/useAsync'
+import { useAuth } from '@/hooks/useAuth'
 import { useCart } from '@/hooks/useCart'
+import { useChat } from '@/hooks/useChat'
 import { useShippingAddressText } from '@/hooks/useShippingAddressText'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
@@ -38,6 +40,8 @@ import type {
   OrderStatusChange,
   RefundAccountResult,
 } from '@/types'
+import { resolveOrderShopId } from '@/utils/chat'
+import { chatErrorText } from '@/utils/chatErrors'
 import { formatMoney } from '@/utils/format'
 import { shipmentOf } from '@/utils/shipment'
 
@@ -318,6 +322,29 @@ function OrderHeader({
   onOpenComplete: () => void
 }) {
   const pending = order.status === 'PENDING_PAYMENT'
+  const { user } = useAuth()
+  const { openShopChat, widgetEnabled } = useChat()
+  const { showToast } = useToast()
+  const [openingChat, setOpeningChat] = useState(false)
+  const isOwnOrder = Boolean(user && order.sellerId && order.sellerId === user.id)
+
+  const handleChatWithShop = async () => {
+    if (openingChat) return
+    setOpeningChat(true)
+    try {
+      const shopId = await resolveOrderShopId(order)
+      if (!shopId) {
+        showToast({ type: 'error', title: 'Could not open the chat', message: 'This shop is not available for chat right now.' })
+        return
+      }
+      await openShopChat({ shopId, orderNumber: order.orderCode })
+    } catch (error) {
+      showToast({ type: 'error', title: 'Could not open the chat', message: chatErrorText(error) })
+    } finally {
+      setOpeningChat(false)
+    }
+  }
+
   return (
     <header className={cn(CARD, 'overflow-hidden')}>
       <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:p-6">
@@ -335,36 +362,46 @@ function OrderHeader({
             )}
           </p>
         </div>
-        {pending && (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={onCancel}>
-              <Icon name="cancel" className="text-[18px]" />
-              Cancel order
+        <div className="flex flex-wrap items-center gap-2">
+          {canDispute && (
+            <span className="text-xs text-muted tabular-nums">
+              {DISPUTE_WINDOW_HOURS}h buyer protection · {hoursLeft}h left
+            </span>
+          )}
+          {widgetEnabled && !isOwnOrder && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void handleChatWithShop()}
+              disabled={openingChat}
+              className="border-action text-action gap-1.5"
+            >
+              <Icon name="chat" className="text-[18px]" />
+              Chat with shop
             </Button>
-            {order.paymentMethod !== 'COD' && <PayNowButton order={order} size="default" />}
-          </div>
-        )}
-        {(canComplete || canDispute) && (
-          <div className="flex flex-wrap items-center gap-2">
-            {canDispute && (
-              <span className="text-xs text-muted tabular-nums">
-                {DISPUTE_WINDOW_HOURS}h buyer protection · {hoursLeft}h left
-              </span>
-            )}
-            {canDispute && (
-              <Button variant="secondary" onClick={onOpenDispute} className="border-amber/50 text-ink hover:border-action hover:text-action">
-                <Icon name="gavel" className="text-[18px] text-action" />
-                Return / Dispute
+          )}
+          {pending && (
+            <>
+              <Button variant="secondary" onClick={onCancel}>
+                <Icon name="cancel" className="text-[18px]" />
+                Cancel order
               </Button>
-            )}
-            {canComplete && (
-              <Button onClick={onOpenComplete} className="bg-action text-white hover:bg-action-hover">
-                <Icon name="check_circle" className="text-[18px]" />
-                Confirm receipt
-              </Button>
-            )}
-          </div>
-        )}
+              {order.paymentMethod !== 'COD' && <PayNowButton order={order} size="default" />}
+            </>
+          )}
+          {canDispute && (
+            <Button variant="secondary" onClick={onOpenDispute} className="border-amber/50 text-ink hover:border-action hover:text-action">
+              <Icon name="gavel" className="text-[18px] text-action" />
+              Return / Dispute
+            </Button>
+          )}
+          {canComplete && (
+            <Button onClick={onOpenComplete} className="bg-action text-white hover:bg-action-hover">
+              <Icon name="check_circle" className="text-[18px]" />
+              Confirm receipt
+            </Button>
+          )}
+        </div>
       </div>
       {pending && <PaymentHoldBanner holdExpiresAt={order.holdExpiresAt} className="border-t border-line" />}
     </header>

@@ -298,7 +298,11 @@ export default function AuctionDetailPage() {
           {/* Seller Card */}
           <div className="space-y-2 pt-2">
             <h3 className="text-sm font-semibold text-foreground m-0">Seller information</h3>
-            <AuctionSellerCard seller={auction.seller} />
+            <AuctionSellerCard
+              seller={auction.seller}
+              productSlug={auction.product.slug}
+              isOwnAuction={Boolean(user && auction.seller.id === user.id)}
+            />
           </div>
         </div>
 
