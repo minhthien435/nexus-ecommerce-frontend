@@ -67,16 +67,23 @@ function runAcrossTabsOneAtATime<T>(task: () => Promise<T>): Promise<T> {
   return navigator.locks.request('nexus-auth-refresh', task) as Promise<T>
 }
 
-// Request dính 401: làm mới access token rồi thử lại. Hết phiên thì báo cho AuthProvider.
+// Request dính 401: làm mới access token rồi thử lại. CHỈ đăng xuất khi BE nói phiên hết hạn (401 / 403).
+// Refresh lỗi vì mất mạng, BE đang khởi động lại, DB quá tải (5xx): giữ phiên, request này báo lỗi,
+// lần sau tự refresh lại. Trước đây lỗi nào cũng đăng xuất nên thỉnh thoảng bị "out nick" vô cớ.
 function refreshAccessToken() {
   return refreshSession()
     .then(({ data }) => {
       tokenStore.set(data.accessToken)
       return true
     })
-    .catch(() => {
-      tokenStore.clear()
-      window.dispatchEvent(new CustomEvent('auth:expired'))
+    .catch((error: unknown) => {
+      const status = error instanceof ApiError ? error.statusCode : 0
+      if (status === 401 || status === 403) {
+        tokenStore.clear()
+        window.dispatchEvent(new CustomEvent('auth:expired'))
+      } else {
+        console.warn('[auth] Could not refresh the session right now, keeping it', error)
+      }
       return false
     })
 }

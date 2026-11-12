@@ -84,15 +84,33 @@ export async function getMe() {
 }
 
 // Gọi một lần khi mở app: lấy lại access token từ cookie refresh rồi tải user. Trả về user hoặc null.
+// Lỗi tạm thời (mất mạng, BE đang khởi động lại, DB quá tải 5xx): thử lại sau 1,5 giây rồi 3 giây
+// trước khi coi như chưa đăng nhập. Không thử lại 401 / 403 (phiên hết hạn thật).
+const RESTORE_RETRY_DELAYS_MS = [1500, 3000]
+const isTransient = (error: unknown) =>
+  !(error instanceof ApiError) || error.statusCode === 0 || error.statusCode >= 500
+
 export async function restoreSession(): Promise<User | null> {
-  try {
-    await refresh()
-    return await getMe()
-  } catch (error) {
-    // Cookie hết hạn / không còn: tắt cờ phiên để lần mở trang sau khỏi gọi refresh.
-    // Lỗi mạng, BE tắt (5xx): giữ cờ, lần sau thử lại.
-    if (error instanceof ApiError && (error.statusCode === 401 || error.statusCode === 403)) tokenStore.clear()
-    return null
+  // BE xoay vòng refresh token (mỗi token 1 lần): refresh xong rồi thì lần thử lại chỉ gọi lại getMe
+  let refreshed = false
+  for (let attempt = 0; ; attempt++) {
+    try {
+      if (!refreshed) {
+        await refresh()
+        refreshed = true
+      }
+      return await getMe()
+    } catch (error) {
+      const delay = RESTORE_RETRY_DELAYS_MS[attempt]
+      if (isTransient(error) && delay !== undefined) {
+        await new Promise((resolve) => setTimeout(resolve, delay))
+        continue
+      }
+      // Cookie hết hạn / không còn: tắt cờ phiên để lần mở trang sau khỏi gọi refresh.
+      // Vẫn lỗi mạng / 5xx sau khi thử lại: giữ cờ, lần sau thử lại.
+      if (error instanceof ApiError && (error.statusCode === 401 || error.statusCode === 403)) tokenStore.clear()
+      return null
+    }
   }
 }
 
