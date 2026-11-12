@@ -113,10 +113,10 @@ export default function SellerCard({ seller, shopSlug, productSlug }: SellerCard
         {shop.data?.id && (
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={handleChatWithSeller}
-            className="cursor-pointer gap-1.5"
+            className="border-action text-action gap-1.5"
           >
             <Icon name="chat" className="text-[16px]" />
             Chat với người bán
