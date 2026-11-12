@@ -3,6 +3,7 @@ import { aiApi, API_MODE, chatApi, tokenStore } from '@/api'
 import { toChatMessage, type RawChatMessage } from '@/api/chat.api'
 import { mockChatEvents } from '@/api/mock/chatEvents'
 import { chatSocket } from '@/api/socket'
+import { ROLES } from '@/constants/business'
 import { isStaffAccount } from '@/constants/staff'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
@@ -46,7 +47,12 @@ export default function ChatProvider({ children }: { children: ReactNode }) {
   const userId = user?.id ?? null
   // Đang tải tài khoản thì chưa hiện widget: Staff / Admin không bị chớp nút chat rồi mất
   const widgetEnabled = status !== 'loading' && !isStaffAccount(user?.roles)
+  // canChat: được chat với shop qua widget (người mua). Staff / Admin không có widget.
   const canChat = status === 'authenticated' && Boolean(userId) && widgetEnabled
+  // liveChat: mở socket /chat + đếm tin chưa đọc. Người bán luôn cần (trang /seller/messages, badge ở Seller Hub),
+  // kể cả tài khoản vừa SELLER vừa STAFF (vd seller.test@nexus.vn): trước đây không mở socket nên phải F5 mới thấy tin
+  const liveChat =
+    status === 'authenticated' && Boolean(userId) && (widgetEnabled || Boolean(user?.roles.includes(ROLES.SELLER)))
 
   const [isOpen, setIsOpen] = useState(false)
   const [tab, setTab] = useState<ChatTab>('ai')
@@ -54,7 +60,7 @@ export default function ChatProvider({ children }: { children: ReactNode }) {
   const [openingShopChat, setOpeningShopChat] = useState(false)
   const [socketConnected, setConnected] = useState(false)
   // Chạy mock: không có socket, sự kiện đi qua mockChatEvents nên coi như luôn kết nối
-  const connected = canChat && (API_MODE === 'mock' || socketConnected)
+  const connected = liveChat && (API_MODE === 'mock' || socketConnected)
   const [unreadTotal, setUnreadTotal] = useState(0)
   const [savedAi] = useState(loadAiChat)
   const [aiEntries, setAiEntries] = useState<AiChatEntry[]>(savedAi.entries)
@@ -82,13 +88,13 @@ export default function ChatProvider({ children }: { children: ReactNode }) {
   }, [isOpen, tab, activeConversationId])
 
   const refreshUnread = useCallback(async () => {
-    if (!canChat) return
+    if (!liveChat) return
     try {
       setUnreadTotal((await chatApi.getUnreadSummary()).total)
     } catch (error) {
       console.warn('[chat] Could not load unread summary', error)
     }
-  }, [canChat])
+  }, [liveChat])
 
   const markRead = useCallback(
     async (conversationId: string) => {
@@ -132,7 +138,7 @@ export default function ChatProvider({ children }: { children: ReactNode }) {
   }, [owner, aiSessionId, aiEntries])
 
   useEffect(() => {
-    if (!canChat) return
+    if (!liveChat) return
     let active = true
     chatApi
       .getUnreadSummary()
@@ -141,11 +147,11 @@ export default function ChatProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false
     }
-  }, [canChat, userId])
+  }, [liveChat, userId])
 
   // ---- Kết nối realtime ----
   useEffect(() => {
-    if (!canChat || !userId) return
+    if (!liveChat || !userId) return
 
     const onNew = (message: ChatMessage) => {
       if (message.senderId !== userId && viewing.current !== message.conversationId) setUnreadTotal((n) => n + 1)
@@ -204,7 +210,7 @@ export default function ChatProvider({ children }: { children: ReactNode }) {
       chatSocket.disconnect()
       setConnected(false)
     }
-  }, [canChat, userId, dispatch, refreshUnread])
+  }, [liveChat, userId, dispatch, refreshUnread])
 
   const sendTyping = useCallback((conversationId: string, isTyping: boolean) => {
     if (API_MODE === 'mock' || !chatSocket.connected) return
@@ -303,7 +309,7 @@ export default function ChatProvider({ children }: { children: ReactNode }) {
       openShopChat,
       openingShopChat,
       connected,
-      unreadTotal: canChat ? unreadTotal : 0,
+      unreadTotal: liveChat ? unreadTotal : 0,
       refreshUnread,
       markRead,
       subscribe,
@@ -316,6 +322,7 @@ export default function ChatProvider({ children }: { children: ReactNode }) {
     [
       widgetEnabled,
       canChat,
+      liveChat,
       isOpen,
       openWidget,
       closeWidget,
