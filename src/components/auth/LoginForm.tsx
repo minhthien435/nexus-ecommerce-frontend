@@ -1,8 +1,7 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Formik, Form, Field, ErrorMessage, type FormikHelpers } from 'formik'
 import * as Yup from 'yup'
-import ReCAPTCHA from 'react-google-recaptcha'
 import { GoogleLogin } from '@react-oauth/google'
 import { useAuth } from '@/hooks/useAuth'
 import { ROUTES } from '@/constants/routes'
@@ -10,9 +9,6 @@ import { getEmailDomainError } from '@/utils/validators'
 import EmailSuggestions from '@/components/common/EmailSuggestions'
 import { toApiError } from '@/api'
 import type { AccountLockedData } from '@/types'
-
-const RECAPTCHA_SITE_KEY =
-  import.meta.env.VITE_RECAPTCHA_SITE_KEY || '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI'
 
 interface LoginValues {
   email: string
@@ -31,11 +27,6 @@ export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false)
   const [alertError, setAlertError] = useState<string | null>(null)
   const [lockoutRemaining, setLockoutRemaining] = useState<number | null>(null)
-
-  // --- reCAPTCHA State & Ref ---
-  const recaptchaRef = useRef<ReCAPTCHA | null>(null)
-  const [captchaVerified, setCaptchaVerified] = useState(false)
-  const [captchaError, setCaptchaError] = useState<string | null>(null)
 
   // --- Google Login Handler ---
   const handleGoogleSuccess = async (credentialResponse: { credential?: string }) => {
@@ -73,20 +64,6 @@ export default function LoginForm() {
     return () => clearInterval(timer)
   }, [lockoutRemaining])
 
-  const handleCaptchaChange = (token: string | null) => {
-    if (token) {
-      setCaptchaVerified(true)
-      setCaptchaError(null)
-    } else {
-      setCaptchaVerified(false)
-    }
-  }
-
-  const handleCaptchaExpired = () => {
-    setCaptchaVerified(false)
-    setCaptchaError('reCAPTCHA verification has expired. Please verify again.')
-  }
-
   const validationSchema = Yup.object().shape({
     email: Yup.string()
       .trim()
@@ -108,31 +85,13 @@ export default function LoginForm() {
 
   const handleSubmit = async (values: LoginValues, { setSubmitting, setErrors }: FormikHelpers<LoginValues>) => {
     setAlertError(null)
-    setCaptchaError(null)
-
-    // Lấy captchaToken trực tiếp từ ref
-    const captchaToken = recaptchaRef.current?.getValue()
-    if (!captchaToken) {
-      setCaptchaError('Please confirm you are not a robot')
-      setSubmitting(false)
-      return
-    }
 
     try {
-      // Gửi payload tách biệt theo kiến trúc service { email, password, captchaToken }
       await login({
         email: values.email.trim(),
         password: values.password,
-        captchaToken,
       })
-      // Đăng nhập thành công -> reset captcha
-      recaptchaRef.current?.reset()
-      setCaptchaVerified(false)
     } catch (e) {
-      // Đăng nhập thất bại -> BẮT BUỘC reset captcha để bắt buộc người dùng tick lại
-      recaptchaRef.current?.reset()
-      setCaptchaVerified(false)
-
       const error = toApiError(e)
       if (error?.errorCode === 'ACCOUNT_TEMPORARILY_LOCKED') {
         let seconds = 15 * 60
@@ -306,24 +265,6 @@ export default function LoginForm() {
               <ErrorMessage name="password" component="div" className="mt-1 text-xs text-danger font-medium" />
             </div>
 
-            {/* reCAPTCHA v2 Component */}
-            <div className="flex flex-col gap-1.5 my-1">
-              <div className="flex justify-center">
-                <ReCAPTCHA
-                  ref={recaptchaRef}
-                  sitekey={RECAPTCHA_SITE_KEY}
-                  hl="en"
-                  onChange={handleCaptchaChange}
-                  onExpired={handleCaptchaExpired}
-                />
-              </div>
-              {captchaError && (
-                <div className="text-xs text-danger font-medium text-center" role="alert">
-                  {captchaError}
-                </div>
-              )}
-            </div>
-
             {/* Keep me signed in Checkbox */}
             <div className="flex items-center gap-2 pt-0.5">
               <input
@@ -342,7 +283,7 @@ export default function LoginForm() {
             <button
               type="submit"
               className="w-full h-11 sm:h-12 bg-action hover:bg-action-hover text-white font-bold text-sm tracking-wider uppercase rounded-xl shadow-xs cursor-pointer mt-3 transition-colors flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed"
-              disabled={!captchaVerified || isSubmitting || (lockoutRemaining ?? 0) > 0}
+              disabled={isSubmitting || (lockoutRemaining ?? 0) > 0}
             >
               {(lockoutRemaining ?? 0) > 0
                 ? `Try again in ${formatCountdown(lockoutRemaining ?? 0)}`

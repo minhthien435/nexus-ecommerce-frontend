@@ -1,7 +1,6 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { Formik, Form, Field, ErrorMessage, type FormikHelpers } from 'formik'
 import * as Yup from 'yup'
-import ReCAPTCHA from 'react-google-recaptcha'
 import { GoogleLogin } from '@react-oauth/google'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
@@ -9,9 +8,6 @@ import { toApiError } from '@/api'
 import type { AccountLockedData, User } from '@/types'
 import { getEmailDomainError } from '@/utils/validators'
 import EmailSuggestions from '@/components/common/EmailSuggestions'
-
-const RECAPTCHA_SITE_KEY =
-  import.meta.env.VITE_RECAPTCHA_SITE_KEY || '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI'
 
 interface ModalLoginFormProps {
   /** Nhận user vừa đăng nhập (useAuth().user lúc này chưa kịp cập nhật) để chọn trang mở tiếp theo role */
@@ -38,11 +34,6 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
   const [showPassword, setShowPassword] = useState(false)
   const [alertError, setAlertError] = useState<string | null>(null)
   const [lockoutRemaining, setLockoutRemaining] = useState<number | null>(null)
-
-  // ✅ Giữ lại reCAPTCHA State & Ref của bạn
-  const recaptchaRef = useRef<ReCAPTCHA | null>(null)
-  const [captchaVerified, setCaptchaVerified] = useState(false)
-  const [captchaError, setCaptchaError] = useState<string | null>(null)
 
   // ✅ Giữ lại Google Login Handler của đồng đội
   const handleGoogleSuccess = async (credentialResponse: { credential?: string }) => {
@@ -80,20 +71,6 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
     return () => clearInterval(timer)
   }, [lockoutRemaining])
 
-  const handleCaptchaChange = (token: string | null) => {
-    if (token) {
-      setCaptchaVerified(true)
-      setCaptchaError(null)
-    } else {
-      setCaptchaVerified(false)
-    }
-  }
-
-  const handleCaptchaExpired = () => {
-    setCaptchaVerified(false)
-    setCaptchaError('reCAPTCHA verification has expired. Please verify again.')
-  }
-
   const validationSchema = Yup.object().shape({
     email: Yup.string()
       .trim()
@@ -116,32 +93,15 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
 
   const handleSubmit = async (values: LoginValues, { setSubmitting, setErrors }: FormikHelpers<LoginValues>) => {
     setAlertError(null)
-    setCaptchaError(null)
-
-    // Lấy captchaToken trực tiếp từ ref
-    const captchaToken = recaptchaRef.current?.getValue()
-    if (!captchaToken) {
-      setCaptchaError('Please confirm you are not a robot')
-      setSubmitting(false)
-      return
-    }
 
     try {
       const user = await login({
         email: values.email.trim(),
         password: values.password,
         rememberMe: values.rememberMe,
-        captchaToken,
       })
-      // Đăng nhập thành công -> reset captcha
-      recaptchaRef.current?.reset()
-      setCaptchaVerified(false)
       if (onSuccess) onSuccess(user)
     } catch (e) {
-      // Đăng nhập thất bại -> BẮT BUỘC reset captcha để bắt buộc người dùng tick lại
-      recaptchaRef.current?.reset()
-      setCaptchaVerified(false)
-
       const error = toApiError(e)
       if (error?.errorCode === 'ACCOUNT_TEMPORARILY_LOCKED') {
         let seconds = 15 * 60
@@ -323,32 +283,14 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
               </label>
             </div>
 
-            {/* ✅ reCAPTCHA v2 Component của bạn */}
-            <div className="flex flex-col gap-1.5 my-1">
-              <div className="flex justify-center">
-                <ReCAPTCHA
-                  ref={recaptchaRef}
-                  sitekey={RECAPTCHA_SITE_KEY}
-                  hl="en"
-                  onChange={handleCaptchaChange}
-                  onExpired={handleCaptchaExpired}
-                />
-              </div>
-              {captchaError && (
-                <div className="text-xs text-danger font-medium text-center" role="alert">
-                  {captchaError}
-                </div>
-              )}
-            </div>
-
-            {/* ✅ Nút LOGIN: Gộp style của đồng đội + logic disabled !captchaVerified của bạn */}
+            {/* Nút LOGIN */}
             <button
               type="submit"
-              className={`w-full h-11 sm:h-12 bg-action hover:bg-action-hover text-white font-bold text-sm tracking-wider uppercase rounded-xl shadow-xs cursor-pointer mt-3 transition-colors flex items-center justify-center ${!captchaVerified || isSubmitting || (lockoutRemaining ?? 0) > 0
+              className={`w-full h-11 sm:h-12 bg-action hover:bg-action-hover text-white font-bold text-sm tracking-wider uppercase rounded-xl shadow-xs cursor-pointer mt-3 transition-colors flex items-center justify-center ${isSubmitting || (lockoutRemaining ?? 0) > 0
                 ? '!bg-gray-400 !cursor-not-allowed opacity-60'
                 : ''
                 }`}
-              disabled={!captchaVerified || isSubmitting || (lockoutRemaining ?? 0) > 0}
+              disabled={isSubmitting || (lockoutRemaining ?? 0) > 0}
             >
               {(lockoutRemaining ?? 0) > 0
                 ? `Try again in ${formatCountdown(lockoutRemaining ?? 0)}`
