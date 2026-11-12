@@ -3,10 +3,7 @@ import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { OrderRefund } from '@/types'
 import { formatMoney } from '@/utils/format'
-
-/** Người mua đã nhập tài khoản nhận hoàn tiền chưa (PATCH /commerce/orders/:id/refund-account, BE 9dfb9e3) */
-const hasRefundPayee = (refund: OrderRefund) =>
-  Boolean(refund.buyerBankName && refund.buyerAccountNumber && refund.buyerAccountHolderName)
+import { hasRefundPayee } from '@/utils/refund'
 
 // Tài khoản Support chuyển tiền hoàn: ngân hàng, số tài khoản, chủ tài khoản, số tiền, nội dung (= mã hoàn tiền để
 // đối soát). Nút copy để dán sang app ngân hàng. Người mua chưa nhập thì báo đang chờ.

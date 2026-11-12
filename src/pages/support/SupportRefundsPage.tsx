@@ -23,15 +23,16 @@ const LIMIT = 20
 const TABS: { status: OrderRefundStatus | null; label: string }[] = [
   { status: null, label: 'All' },
   { status: 'REQUESTED', label: 'Requested' },
-  { status: 'PROCESSING', label: 'Processing' },
   { status: 'COMPLETED', label: 'Refunded' },
   { status: 'REJECTED', label: 'Rejected' },
 ]
 const REJECT_REASONS = ['Buyer was already refunded', 'Payment never reached Nexus', 'Duplicate refund request']
 
 // /support/refunds (FE-03): quy trình hoàn tiền của BE (OrderRefundService, Khoa). Đơn đã trả tiền bị huỷ → yêu cầu REQUESTED.
-// Support bấm Start (→ PROCESSING), chuyển khoản xong thì Mark as transferred (mã giao dịch → COMPLETED, đơn REFUNDED),
-// hoặc Reject (lý do → REJECTED). Mỗi thao tác 1 request, dùng luôn bản ghi BE trả để sửa đúng dòng đó.
+// Chuyển khoản xong thì Mark as transferred (mã giao dịch → COMPLETED, đơn REFUNDED), hoặc Reject (lý do → REJECTED).
+// Bỏ nút Start (→ PROCESSING): BE chốt thẳng từ REQUESTED được và PROCESSING không khoá gì, nên chỉ thêm 1 lần bấm.
+// Yêu cầu cũ đang PROCESSING vẫn hiện ở tab All và vẫn chốt / reject được.
+// Mỗi thao tác 1 request, dùng luôn bản ghi BE trả để sửa đúng dòng đó.
 export default function SupportRefundsPage() {
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -78,10 +79,6 @@ export default function SupportRefundsPage() {
     }
   }
 
-  const start = (refund: OrderRefund) =>
-    run(refund, () => supportApi.processRefund(refund.id), 'Refund in progress', 'Could not start the refund').catch(
-      () => {},
-    )
   const confirm = (body: ConfirmRefundBody) =>
     transferring
       ? run(
@@ -221,15 +218,6 @@ export default function SupportRefundsPage() {
                     <Button variant="ghost" size="sm" onClick={() => openOrder(refund)} disabled={busy}>
                       View order
                     </Button>
-                    {refund.status === 'REQUESTED' && (
-                      <Button variant="secondary" size="sm" onClick={() => start(refund)} disabled={busy}>
-                        <Icon
-                          name={busy ? 'progress_activity' : 'play_arrow'}
-                          className={cn('text-[18px]', busy && 'animate-spin')}
-                        />
-                        Start
-                      </Button>
-                    )}
                     {open && (
                       <>
                         {/* Khiếu nại đã chấp thuận hoàn tiền: không reject được nữa, chỉ còn chuyển khoản */}

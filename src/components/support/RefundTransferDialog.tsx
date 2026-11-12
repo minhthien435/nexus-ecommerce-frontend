@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import type { ConfirmRefundBody, OrderRefund } from '@/types'
 import { formatMoney } from '@/utils/format'
+import { hasRefundPayee } from '@/utils/refund'
 import RefundPayee from './RefundPayee'
 
 interface RefundTransferDialogProps {
@@ -32,13 +33,15 @@ function TransferForm({ refund, onSubmit, onClose }: { refund: OrderRefund; onSu
   const [notes, setNotes] = useState('')
   const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
+  // Người mua chưa nhập tài khoản thì chưa biết chuyển vào đâu: không cho xác nhận (khung Transfer to đã báo đang chờ)
+  const payeeReady = hasRefundPayee(refund)
   const codeText = code.trim()
   const error = !codeText ? 'Enter the bank transaction reference.' : codeText.length > 100 ? 'Up to 100 characters.' : notes.trim().length > 2000 ? 'Notes are up to 2,000 characters.' : null
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setTouched(true)
-    if (error || busy) return
+    if (!payeeReady || error || busy) return
     setBusy(true)
     try {
       await onSubmit({ bankReferenceCode: codeText, notes: notes.trim() || undefined })
@@ -76,7 +79,7 @@ function TransferForm({ refund, onSubmit, onClose }: { refund: OrderRefund; onSu
           onChange={(e) => setCode(e.target.value)}
           onBlur={() => setTouched(true)}
           placeholder="e.g. FT26311458201"
-          disabled={busy}
+          disabled={busy || !payeeReady}
           autoFocus
           aria-invalid={Boolean(touched && error)}
           className="font-mono"
@@ -92,13 +95,13 @@ function TransferForm({ refund, onSubmit, onClose }: { refund: OrderRefund; onSu
           rows={3}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          disabled={busy}
+          disabled={busy || !payeeReady}
           placeholder="e.g. Transferred from the Vietcombank refund account"
           className="w-full rounded border border-input bg-surface p-2.5 font-sans text-sm text-ink outline-none placeholder:text-muted focus-visible:border-action focus-visible:ring-[3px] focus-visible:ring-ring/20 disabled:opacity-50"
         />
       </div>
 
-      {touched && error && (
+      {payeeReady && touched && error && (
         <p role="alert" className="m-0 flex items-center gap-1 text-xs font-medium text-danger">
           <Icon name="error" className="text-[16px]" />
           {error}
@@ -109,7 +112,7 @@ function TransferForm({ refund, onSubmit, onClose }: { refund: OrderRefund; onSu
         <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
           Back
         </Button>
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy || !payeeReady}>
           <Icon name={busy ? 'progress_activity' : 'check_circle'} className={cn('text-[18px]', busy && 'animate-spin')} />
           {busy ? 'Saving…' : 'Confirm transfer'}
         </Button>
