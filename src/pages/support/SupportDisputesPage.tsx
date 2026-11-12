@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { formatOrderDate } from '@/constants/orders'
+import { formatOrderDate, ORDER_STATUS } from '@/constants/orders'
 import { ROUTES } from '@/constants/routes'
 import {
   DISPUTE_STATUS,
@@ -29,6 +29,14 @@ import type { DisputeDecision, DisputeReason, DisputeStatus, OrderDispute, Resol
 import { supportErrorText } from '@/utils/supportErrors'
 
 const LIMIT = 15
+
+// Đơn không còn DELIVERED (đã hoàn tất, đã hoàn tiền…): không phân xử được nữa. Hiện tên trạng thái dễ đọc, không hiện mã thô
+const notDeliveredText = (status: string | null | undefined) => {
+  const label = status ? ORDER_STATUS[status as keyof typeof ORDER_STATUS]?.label : undefined
+  return label
+    ? `This order is now ${label.toLowerCase()}, so this dispute can no longer be resolved here.`
+    : 'This order is no longer delivered, so this dispute can no longer be resolved here.'
+}
 
 const TABS: { status: DisputeStatus | null; label: string }[] = [
   { status: null, label: 'All Cases' },
@@ -217,7 +225,7 @@ export default function SupportDisputesPage() {
 
     // Kiểm tra nếu đơn hàng không còn ở trạng thái DELIVERED
     if (inspectingDispute.order?.status && inspectingDispute.order.status !== 'DELIVERED') {
-      const msg = `This order is no longer delivered (đang ${inspectingDispute.order.status}), so the dispute cannot be resolved here`
+      const msg = notDeliveredText(inspectingDispute.order.status)
       setDecisionNoteError(msg)
       showToast({ type: 'error', title: 'Cannot resolve dispute', message: msg })
       return
@@ -355,7 +363,7 @@ export default function SupportDisputesPage() {
               const isOrderNoLongerDelivered =
                 dispute.status === 'PENDING_STAFF_REVIEW' &&
                 Boolean(orderStatus && orderStatus !== 'DELIVERED')
-              const notDeliveredMessage = `This order is no longer delivered (đang ${orderStatus}), so the dispute cannot be resolved here`
+              const notDeliveredMessage = notDeliveredText(orderStatus)
 
               return (
                 <article
@@ -634,10 +642,10 @@ export default function SupportDisputesPage() {
                     <Icon name="warning" className="text-base text-amber-600 shrink-0 mt-0.5" />
                     <div>
                       <p className="m-0 font-medium">
-                        This order is no longer delivered (đang {inspectingDispute.order.status}), so the dispute cannot be resolved here
+                        {notDeliveredText(inspectingDispute.order.status)}
                       </p>
                       <p className="m-0 mt-1 text-[11px] opacity-80">
-                        Dispute resolution actions are disabled because disputes can only be resolved for orders currently in DELIVERED status.
+                        Disputes can only be resolved while the order is still in Delivered status.
                       </p>
                     </div>
                   </div>
@@ -656,7 +664,7 @@ export default function SupportDisputesPage() {
                 {inspectingDispute.status === 'PENDING_STAFF_REVIEW' && (() => {
                   const ordStatus = inspectingDispute.order?.status
                   const isLocked = Boolean(ordStatus && ordStatus !== 'DELIVERED')
-                  const lockReason = `This order is no longer delivered (đang ${ordStatus}), so the dispute cannot be resolved here`
+                  const lockReason = notDeliveredText(ordStatus)
 
                   return (
                     <div className="flex gap-2">
