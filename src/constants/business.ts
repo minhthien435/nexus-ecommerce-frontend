@@ -115,6 +115,8 @@ export const AUCTION_STATUS = {
   ENDED: 'ENDED',
   SETTLED: 'SETTLED',
   FAILED: 'FAILED',
+  CANCELLED: 'CANCELLED',
+  DRAFT: 'DRAFT',
 } as const satisfies Record<AuctionStatus, AuctionStatus>
 
 // BR-07: thời hạn bảo vệ người mua (72 giờ kể từ lúc đơn chuyển sang DELIVERED được quyền gửi khiếu nại / trả hàng)

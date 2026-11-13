@@ -28,9 +28,22 @@ const FRIENDLY_MESSAGES = {
 const CODE_MESSAGES: Record<string, string> = {
   // BE 41b38e0: người bán thêm vào giỏ / đặt hàng sản phẩm của chính shop mình
   CANNOT_BUY_OWN_PRODUCT: 'This product is from your own shop, so you cannot buy it.',
-  // BE 2b2e3cb: đấu giá
+  // BE 2b2e3cb, 51ed6a3: đấu giá (Task A8, Sprint 3.2)
   CANNOT_BID_OWN_AUCTION: 'You cannot bid on your own auction.',
   BID_TOO_LOW: 'Your bid must be at least the minimum required amount.',
+  AUCTION_NOT_ACTIVE: 'This auction is not currently active.',
+  AUCTION_NOT_FOUND: 'The requested auction could not be found.',
+  AUCTION_ALREADY_CLOSED: 'This auction has already closed.',
+  AUCTION_NOT_OWNED: 'You do not own this auction.',
+  ALREADY_HIGHEST_BIDDER: 'You are already the highest bidder for this auction.',
+  REPUTATION_TOO_LOW: 'Your reputation score is too low to participate in this auction.',
+  AUCTION_CANCEL_HAS_BIDS: 'Cannot cancel an auction that already has bids.',
+  AUCTION_CANNOT_CANCEL: 'This auction cannot be cancelled.',
+  INVALID_RESERVE_PRICE: 'The reserve price cannot be lower than the starting price.',
+  INVALID_AUCTION_SCHEDULE: 'End time must be after start time and in the future.',
+  AUCTION_SKU_INELIGIBLE: 'The selected product variant is not eligible for auction.',
+  AUCTION_SKU_NOT_OWNED_OR_INELIGIBLE: 'You do not own an eligible product with this variant.',
+  AUCTION_ALREADY_OPEN: 'This variant already has an active or scheduled auction.',
   // GHN Shipping error codes (ee83576)
   GHN_CONFIG_MISSING: 'Shipping is not set up yet, contact Nexus',
   GHN_ORIGIN_UNAVAILABLE: 'Shipping is not set up yet, contact Nexus',

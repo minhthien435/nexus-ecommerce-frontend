@@ -110,10 +110,18 @@ export async function deleteCategory(id: string): Promise<null> {
   return null
 }
 
-// GET /admin/dashboard/stats: Thống kê tổng quan sàn cho Admin (STORY-ADM-01)
+// GET /admin/dashboard/stats: Thống kê tổng quan sàn cho Admin (STORY-ADM-01, S3)
 export async function getDashboardStats(): Promise<AdminDashboardStats> {
   const { data } = await http.get<AdminDashboardStats>(ENDPOINTS.admin.dashboardStats)
-  return data
+  return {
+    ...data,
+    overview: {
+      ...data.overview,
+      refundedAmount: Number(data.overview.refundedAmount || 0),
+      pendingRefundAmount: Number(data.overview.pendingRefundAmount || 0),
+      refundedOrders: Number(data.overview.refundedOrders || 0),
+    },
+  }
 }
 
 // ---- Quản lý Shop trên sàn (AdminShopController, BE 60bad56) ----

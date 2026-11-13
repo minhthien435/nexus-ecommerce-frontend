@@ -88,8 +88,8 @@ export default function AdminDashboardPage() {
         </header>
 
         {/* KPI Skeletons */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="skeleton h-32 rounded-xl" />
           ))}
         </div>
@@ -161,8 +161,8 @@ export default function AdminDashboardPage() {
         </div>
       </header>
 
-      {/* 4 Hero KPI Cards (STORY-ADM-01) */}
-      <section aria-label="Key Performance Indicators" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* 6 Hero KPI Cards (STORY-ADM-01, S3) */}
+      <section aria-label="Key Performance Indicators" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {/* KPI 1: Gross Revenue */}
         <div className="relative overflow-hidden rounded-xl border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between">
@@ -182,7 +182,45 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* KPI 2: Total Orders */}
+        {/* KPI 2: Refunded Amount (S3) */}
+        <div className="relative overflow-hidden rounded-xl border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted">Refunded</span>
+            <div className="flex size-9 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600">
+              <Icon name="assignment_return" className="text-[20px]" />
+            </div>
+          </div>
+          <div className="mt-3">
+            <p className="m-0 text-2xl font-bold tracking-tight text-ink">
+              {formatMoney(Number(overview.refundedAmount || 0))}
+            </p>
+            <p className="mt-1.5 text-xs text-muted flex items-center gap-1">
+              <Icon name="check_circle" className="text-[14px] text-rose-500" />
+              <span>{overview.refundedOrders ?? 0} refunded orders</span>
+            </p>
+          </div>
+        </div>
+
+        {/* KPI 3: Pending Refunds (S3) */}
+        <div className="relative overflow-hidden rounded-xl border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted">Pending Refunds</span>
+            <div className="flex size-9 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+              <Icon name="pending_actions" className="text-[20px]" />
+            </div>
+          </div>
+          <div className="mt-3">
+            <p className="m-0 text-2xl font-bold tracking-tight text-ink">
+              {formatMoney(Number(overview.pendingRefundAmount || 0))}
+            </p>
+            <p className="mt-1.5 text-xs text-muted flex items-center gap-1">
+              <Icon name="hourglass_top" className="text-[14px] text-amber-600" />
+              <span>Awaiting processing</span>
+            </p>
+          </div>
+        </div>
+
+        {/* KPI 4: Total Orders */}
         <div className="relative overflow-hidden rounded-xl border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">Orders Processed</span>
@@ -210,7 +248,7 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* KPI 3: Total & Active Users */}
+        {/* KPI 5: Total & Active Users */}
         <div className="relative overflow-hidden rounded-xl border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">Active Users</span>

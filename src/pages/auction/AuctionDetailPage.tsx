@@ -28,9 +28,10 @@ export default function AuctionDetailPage() {
     reload,
   } = useAsync<AuctionDetail>(() => auctionApi.getAuction(id), [id])
 
-  // Realtime Socket.IO hook
+  // Realtime Socket.IO hook (truyền auction.auctionId UUID theo hợp đồng BE 51ed6a3)
+  const roomSessionId = auction?.auctionId || id
   const roomState = useAuctionRoom(
-    id,
+    roomSessionId,
     {
       currentPrice: auction?.currentPrice,
       endTime: auction?.endTime,
@@ -52,6 +53,15 @@ export default function AuctionDetailPage() {
       })
     }
   }, [auction, syncAuctionData])
+
+  // Dự phòng polling mỗi 5s khi socket chưa kết nối được, kết nối thành công thì dừng (A2)
+  useEffect(() => {
+    if (roomState.isConnected || !auction) return
+    const interval = setInterval(() => {
+      reload()
+    }, 5000)
+    return () => clearInterval(interval)
+  }, [roomState.isConnected, auction, reload])
 
   const [activeTab, setActiveTab] = useState<InfoTab>('desc')
 

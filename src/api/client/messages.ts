@@ -73,11 +73,22 @@ const EXACT: Record<string, string> = {
   // Đơn của shop (BE ef5ae53, order.service.ts)
   'Không tìm thấy đơn hàng yêu cầu': 'This order could not be found.',
   'Không tìm thấy đơn hàng hoặc bạn không có quyền xử lý đơn này': 'This order could not be found in your shop.',
-  // Đấu giá (BE 2b2e3cb, auction.service.ts)
+  // Đấu giá (BE 2b2e3cb, 51ed6a3, auction.service.ts)
   'Không thể đấu giá sản phẩm của chính mình': 'You cannot bid on your own auction.',
   'Giá đặt thấp hơn mức tối thiểu': 'Your bid is too low.',
   'Phiên đấu giá không trong thời gian hoạt động': 'This auction is not currently active.',
   'Không tìm thấy phiên đấu giá': 'Auction not found.',
+  'Thời gian kết thúc phải sau thời gian bắt đầu và ở tương lai': 'End time must be after start time and in the future.',
+  'Giá bảo lưu không được thấp hơn giá khởi điểm': 'The reserve price cannot be lower than the starting price.',
+  'SKU không tồn tại hoặc không hoạt động': 'The selected product variant does not exist or is inactive.',
+  'Bạn không sở hữu sản phẩm đủ điều kiện đấu giá này': 'You do not own this auction-eligible product.',
+  'Biến thể SKU này đã có phiên đấu giá đang mở hoặc sắp diễn ra': 'This variant already has an active or scheduled auction.',
+  'Không thể hủy phiên đấu giá đã kết thúc hoặc đã hủy': 'Cannot cancel an auction that has already ended or been cancelled.',
+  'Không thể hủy phiên đấu giá đã có người đặt giá': 'Cannot cancel an auction that already has bids.',
+  'Phiên đấu giá đã được quyết toán hoặc đã hủy trước đó': 'This auction has already been settled or cancelled.',
+  'Bạn đã là người trả giá cao nhất hiện tại': 'You are already the highest bidder for this auction.',
+  'Điểm uy tín của bạn quá thấp để tham gia đấu giá': 'Your reputation score is too low to participate in this auction.',
+  'Phiên đấu giá chưa bắt đầu hoặc đã kết thúc': 'This auction is not currently active.',
 }
 
 // Câu có số thay đổi (ví dụ số phút còn lại)

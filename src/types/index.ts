@@ -11,7 +11,7 @@ export type TrustLevelKey = 'VIP' | 'TRUSTED' | 'STANDARD' | 'RESTRICTED' | 'UNT
 /** BR-03.1: trạng thái sản phẩm */
 export type ProductStatus = 'DRAFT' | 'ACTIVE' | 'OUT_OF_STOCK' | 'ARCHIVED'
 /** BR-05.1: trạng thái phiên đấu giá */
-export type AuctionStatus = 'SCHEDULED' | 'LIVE' | 'PAUSED' | 'ENDED' | 'SETTLED' | 'FAILED'
+export type AuctionStatus = 'SCHEDULED' | 'LIVE' | 'PAUSED' | 'ENDED' | 'SETTLED' | 'FAILED' | 'CANCELLED' | 'DRAFT'
 /** LOCKED: Admin khoá tay (mở lại được); SUSPENDED: bị đình chỉ theo uy tín (BR-02) */
 export type UserStatus = 'ACTIVE' | 'LOCKED' | 'SUSPENDED'
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER'
@@ -318,6 +318,9 @@ export interface AuctionProduct {
 
 export interface Auction {
   id: string
+  /** Canonical UUID của phiên đấu giá (BE 51ed6a3) dùng cho Socket.IO /auction room */
+  auctionId?: string
+  code?: string | null
   status: AuctionStatus
   product: AuctionProduct
   seller: SellerSummary
@@ -605,24 +608,30 @@ export interface CheckoutLocationState {
 
 // ---- Seller: tạo phiên đấu giá (Sprint 3.2: NEX-303.1, FE-307) ----
 
-/** POST /auctions. Tên trường theo bảng auction.auctions trong kế hoạch BE, chờ Swagger xác nhận */
+/** POST /auctions (Sprint 3.2, BE 51ed6a3) */
 export interface CreateAuctionBody {
-  productId: string
+  skuId: string
   startPrice: number
-  bidStep: number
+  reservePrice: number
+  bidIncrement: number
   /** ISO time */
-  startTime: string
-  endTime: string
+  startsAt: string
+  endsAt: string
 }
 
 export interface CreatedAuction {
   id: string
-  productId: string
+  skuId?: string
+  productId?: string
   status: AuctionStatus
   startPrice: number
-  bidStep: number
-  startTime: string
-  endTime: string
+  reservePrice?: number
+  bidIncrement?: number
+  bidStep?: number
+  startsAt?: string
+  endsAt?: string
+  startTime?: string
+  endTime?: string
 }
 
 /** 1 checkout session (tổng tiền, hạn giữ hàng 15 phút) gồm N đơn, mỗi shop 1 đơn */
@@ -1450,6 +1459,9 @@ export interface BulkImportResult {
 
 export interface AdminDashboardOverview {
   totalRevenue: string
+  refundedAmount?: string | number
+  pendingRefundAmount?: string | number
+  refundedOrders?: number
   totalOrders: number
   successfulOrders: number
   pendingOrders: number

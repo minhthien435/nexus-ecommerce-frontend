@@ -90,6 +90,14 @@ export default function SellerAuctionListPage() {
   const [endingAuction, setEndingAuction] = useState<Auction | null>(null)
   const [isEndingSubmitting, setIsEndingSubmitting] = useState(false)
 
+  // Cancel auction confirmation dialog (A5)
+  const [cancellingAuction, setCancellingAuction] = useState<Auction | null>(null)
+  const [cancelReason, setCancelReason] = useState('')
+  const [isCancelSubmitting, setIsCancelSubmitting] = useState(false)
+
+  // Local optimistic items state
+  const [itemsOverride, setItemsOverride] = useState<Auction[] | null>(null)
+
   // Fetch Seller auctions
   const auctions = useAsync(
     async () => {
@@ -105,6 +113,7 @@ export default function SellerAuctionListPage() {
   )
 
   const handleTabChange = (nextTab: TabKey) => {
+    setItemsOverride(null)
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
       next.set('tab', nextTab)
@@ -114,6 +123,7 @@ export default function SellerAuctionListPage() {
   }
 
   const handlePageChange = (nextPage: number) => {
+    setItemsOverride(null)
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
       next.set('page', String(nextPage))
@@ -131,8 +141,11 @@ export default function SellerAuctionListPage() {
         title: 'Success',
         message: `Ended ${endingAuction.product?.name ?? 'the auction'} early.`,
       })
+      setItemsOverride((prev) => {
+        const base = prev ?? auctions.data?.items ?? []
+        return base.map((a) => (a.id === endingAuction.id ? { ...a, status: 'ENDED' as const } : a))
+      })
       setEndingAuction(null)
-      auctions.reload()
     } catch (err) {
       showToast({
         type: 'error',
@@ -141,6 +154,33 @@ export default function SellerAuctionListPage() {
       })
     } finally {
       setIsEndingSubmitting(false)
+    }
+  }
+
+  const handleCancelConfirm = async () => {
+    if (!cancellingAuction) return
+    try {
+      setIsCancelSubmitting(true)
+      await sellerApi.cancelAuction(cancellingAuction.id, cancelReason)
+      showToast({
+        type: 'success',
+        title: 'Auction cancelled',
+        message: `Cancelled ${cancellingAuction.product?.name ?? 'the auction'} successfully.`,
+      })
+      setItemsOverride((prev) => {
+        const base = prev ?? auctions.data?.items ?? []
+        return base.filter((a) => a.id !== cancellingAuction.id)
+      })
+      setCancellingAuction(null)
+      setCancelReason('')
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Could not cancel auction',
+        message: toApiError(err).message,
+      })
+    } finally {
+      setIsCancelSubmitting(false)
     }
   }
 
@@ -231,7 +271,7 @@ export default function SellerAuctionListPage() {
               </div>
             ) : auctions.error ? (
               <SectionError error={auctions.error} onRetry={auctions.reload} />
-            ) : !auctions.data || auctions.data.items.length === 0 ? (
+            ) : (!auctions.data && !itemsOverride) || (itemsOverride ?? auctions.data?.items ?? []).length === 0 ? (
               <EmptyState
                 icon={activeTabConfig.icon}
                 title={activeTabConfig.emptyTitle}
@@ -261,11 +301,12 @@ export default function SellerAuctionListPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line">
-                      {auctions.data.items.map((auction) => {
+                      {(itemsOverride ?? auctions.data?.items ?? []).map((auction) => {
                         const product = auction.product
                         const image = product?.imageUrl || FALLBACK_PRODUCT_IMAGE
                         const isLive = auction.status === 'LIVE'
                         const isUpcoming = auction.status === 'SCHEDULED' || (auction.status as string) === 'UPCOMING'
+                        const isEnded = auction.status === 'ENDED' || auction.status === 'CANCELLED'
 
                         return (
                           <tr key={auction.id} className="transition-colors hover:bg-canvas/40">
@@ -342,6 +383,10 @@ export default function SellerAuctionListPage() {
                                 <span className="inline-flex items-center rounded-full bg-amber/20 px-2.5 py-0.5 text-xs font-semibold text-amber-ink">
                                   Upcoming
                                 </span>
+                              ) : auction.status === 'CANCELLED' ? (
+                                <span className="inline-flex items-center rounded-full bg-rose-500/10 px-2.5 py-0.5 text-xs font-medium text-danger">
+                                  Cancelled
+                                </span>
                               ) : (
                                 <span className="inline-flex items-center rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-muted">
                                   Ended
@@ -366,6 +411,21 @@ export default function SellerAuctionListPage() {
                                     End early
                                   </Button>
                                 )}
+
+                                {!isEnded && (!auction.bidCount || auction.bidCount === 0) && (
+                                  <Button
+                                    type="button"
+                                    variant="secondary"
+                                    size="sm"
+                                    className="text-danger hover:text-danger hover:border-danger/60"
+                                    onClick={() => {
+                                      setCancellingAuction(auction)
+                                      setCancelReason('')
+                                    }}
+                                  >
+                                    Cancel
+                                  </Button>
+                                )}
                               </div>
                             </td>
                           </tr>
@@ -376,7 +436,7 @@ export default function SellerAuctionListPage() {
                 </div>
 
                 {/* Pagination */}
-                {auctions.data.meta && (
+                {auctions.data?.meta && (
                   <div className="mt-2 flex justify-center">
                     <Pagination meta={auctions.data.meta} onPageChange={handlePageChange} />
                   </div>
@@ -422,6 +482,62 @@ export default function SellerAuctionListPage() {
               onClick={handleEndEarlyConfirm}
             >
               {isEndingSubmitting ? 'Processing...' : 'Confirm end'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirmation Dialog for Cancel Auction (A5) */}
+      <Dialog open={Boolean(cancellingAuction)} onOpenChange={(open) => !open && setCancellingAuction(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-danger">
+              <Icon name="cancel" className="text-[22px]" />
+              Cancel auction session
+            </DialogTitle>
+            <DialogDescription className="pt-2">
+              Are you sure you want to cancel the auction for{' '}
+              <strong className="text-foreground">
+                {cancellingAuction?.product?.name ?? 'this product'}
+              </strong>
+              ?
+              <br />
+              This auction has no bids and will be removed immediately.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="py-2">
+            <label htmlFor="cancel-reason" className="text-xs font-semibold text-ink block mb-1">
+              Cancellation reason (optional, max 500 characters):
+            </label>
+            <textarea
+              id="cancel-reason"
+              rows={3}
+              maxLength={500}
+              placeholder="e.g. Product out of stock, incorrect starting price..."
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              className="w-full rounded border border-line bg-surface p-2 text-sm text-foreground focus:border-action focus:outline-none"
+            />
+            <span className="text-[11px] text-muted text-right block mt-0.5">{cancelReason.length}/500</span>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={isCancelSubmitting}
+              onClick={() => setCancellingAuction(null)}
+            >
+              Keep auction
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={isCancelSubmitting}
+              onClick={handleCancelConfirm}
+            >
+              {isCancelSubmitting ? 'Cancelling...' : 'Confirm cancel'}
             </Button>
           </DialogFooter>
         </DialogContent>

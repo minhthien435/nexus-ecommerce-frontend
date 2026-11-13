@@ -18,11 +18,11 @@ export async function getMyProducts(_sellerId: string): Promise<Paginated<Produc
 export async function createAuction(body: CreateAuctionBody): Promise<CreatedAuction> {
   await mockDelay()
   const products = await resource('products').all()
-  const prod = products.find((p) => p.id === body.productId)
+  const prod = products.find((p) => p.id === body.skuId || p.slug?.includes(body.skuId)) ?? products[0]
 
   const now = Date.now()
-  const startMs = new Date(body.startTime).getTime()
-  const endMs = new Date(body.endTime).getTime()
+  const startMs = new Date(body.startsAt).getTime()
+  const endMs = new Date(body.endsAt).getTime()
   const startsInMinutes = Math.round((startMs - now) / 60000)
   const endsInMinutes = Math.round((endMs - now) / 60000)
   const status = startsInMinutes <= 0 ? 'LIVE' : 'SCHEDULED'
@@ -31,7 +31,7 @@ export async function createAuction(body: CreateAuctionBody): Promise<CreatedAuc
     status,
     product: {
       name: prod?.name ?? 'Sản phẩm đấu giá',
-      slug: prod?.slug ?? `product-${body.productId}`,
+      slug: prod?.slug ?? `sku-${body.skuId}`,
       imageUrl: prod?.imageUrl ?? '/mock-images/placeholder.jpg',
       categoryId: prod?.categoryId ?? 'cat-default',
     },
@@ -43,8 +43,8 @@ export async function createAuction(body: CreateAuctionBody): Promise<CreatedAuc
     },
     startPrice: body.startPrice,
     currentPrice: body.startPrice,
-    bidStep: body.bidStep,
-    minNextBid: body.startPrice + body.bidStep,
+    bidStep: body.bidIncrement,
+    minNextBid: body.startPrice + body.bidIncrement,
     bidCount: 0,
     bidderCount: 0,
     highestBidderMasked: null,
@@ -56,11 +56,16 @@ export async function createAuction(body: CreateAuctionBody): Promise<CreatedAuc
   return {
     id: record.id,
     status: record.status as AuctionStatus,
-    productId: body.productId,
+    skuId: body.skuId,
+    productId: prod?.id,
     startPrice: body.startPrice,
-    bidStep: body.bidStep,
-    startTime: body.startTime,
-    endTime: body.endTime,
+    reservePrice: body.reservePrice,
+    bidIncrement: body.bidIncrement,
+    bidStep: body.bidIncrement,
+    startsAt: body.startsAt,
+    endsAt: body.endsAt,
+    startTime: body.startsAt,
+    endTime: body.endsAt,
   }
 }
 
@@ -105,4 +110,18 @@ export async function endAuctionEarly(id: string): Promise<Auction> {
     return toAuction(target)
   }
   throw new Error('Không tìm thấy phiên đấu giá')
+}
+
+export async function cancelAuction(id: string, _reason?: string): Promise<{ success: boolean; message?: string }> {
+  await mockDelay()
+  const records = await resource('auctions').all()
+  const target = records.find((a) => a.id === id)
+  if (target) {
+    if ((target.bidCount ?? 0) > 0) {
+      throw new Error('AUCTION_CANCEL_HAS_BIDS')
+    }
+    target.status = 'CANCELLED'
+    return { success: true }
+  }
+  throw new Error('AUCTION_NOT_FOUND')
 }

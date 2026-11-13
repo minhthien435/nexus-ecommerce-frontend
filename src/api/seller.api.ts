@@ -11,25 +11,36 @@ export async function getMyProducts(sellerId: string): Promise<Paginated<Product
 
 interface RawAuction {
   id: string
+  code?: string
   productId?: string
+  skuId?: string
   status?: AuctionStatus
   startPrice?: number | string
+  reservePrice?: number | string
+  bidIncrement?: number | string
   bidStep?: number | string
+  startsAt?: string
+  endsAt?: string
   startTime?: string
   endTime?: string
 }
 
-// POST /auctions (Seller tạo phiên).
+// POST /auctions (Seller tạo phiên đúng DTO BE Sprint 3.2).
 export async function createAuction(body: CreateAuctionBody): Promise<CreatedAuction> {
   const { data } = await http.post<RawAuction>(ENDPOINTS.auction.create, body)
   return {
     id: data.id,
-    productId: data.productId ?? body.productId,
+    skuId: data.skuId ?? body.skuId,
+    productId: data.productId,
     status: data.status ?? 'SCHEDULED',
     startPrice: Number(data.startPrice ?? body.startPrice),
-    bidStep: Number(data.bidStep ?? body.bidStep),
-    startTime: data.startTime ?? body.startTime,
-    endTime: data.endTime ?? body.endTime,
+    reservePrice: Number(data.reservePrice ?? body.reservePrice),
+    bidIncrement: Number(data.bidIncrement ?? body.bidIncrement),
+    bidStep: Number(data.bidIncrement ?? body.bidIncrement),
+    startsAt: data.startsAt ?? body.startsAt,
+    endsAt: data.endsAt ?? body.endsAt,
+    startTime: data.startsAt ?? body.startsAt,
+    endTime: data.endsAt ?? body.endsAt,
   }
 }
 
@@ -88,8 +99,16 @@ export async function getMyAuctions(params: GetMyAuctionsParams = {}): Promise<P
   return toPage(envelope, page, limit)
 }
 
-// POST /auctions/:id/end hoặc PATCH /auctions/:id/end: Kết thúc sớm phiên đấu giá đang LIVE
+// POST /auctions/:id/end: Kết thúc sớm phiên đấu giá đang LIVE
 export async function endAuctionEarly(id: string): Promise<Auction> {
   const { data } = await http.post<Auction>(`${ENDPOINTS.auction.detail(id)}/end`)
+  return data
+}
+
+// POST /auctions/:idOrCode/cancel: Hủy phiên đấu giá (chỉ khi chưa có ai đặt giá)
+export async function cancelAuction(idOrCode: string, reason?: string): Promise<{ success: boolean; message?: string }> {
+  const { data } = await http.post<{ success: boolean; message?: string }>(`${ENDPOINTS.auction.detail(idOrCode)}/cancel`, {
+    reason: reason?.trim() || undefined,
+  })
   return data
 }

@@ -271,6 +271,9 @@ export async function getDashboardStats(): Promise<AdminDashboardStats> {
   return {
     overview: {
       totalRevenue: '1254800000',
+      refundedAmount: 18500000,
+      pendingRefundAmount: 4200000,
+      refundedOrders: 3,
       totalOrders: 158,
       successfulOrders: 142,
       pendingOrders: 11,

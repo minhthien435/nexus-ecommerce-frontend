@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { auctionSocket } from '@/api/socket'
-import { auctionApi } from '@/api'
+import { auctionApi, toApiError } from '@/api'
 import { isApiError } from '@/api/client/errors'
 import { AUCTION_EVENTS } from '@/constants/socketEvents'
 import { formatVND } from '@/utils/format'
@@ -17,6 +17,13 @@ export interface SnipedInfo {
   newEndTime?: string
   message?: string
   extensionCount?: number
+  remainingExtensions?: number
+}
+
+export interface AuctionEndedData {
+  winnerId: string | null
+  finalPrice: number | null
+  status: string
 }
 
 export interface AuctionRoomState {
@@ -24,7 +31,7 @@ export interface AuctionRoomState {
   currentPrice: number
   bidHistory: Bid[]
   remainingSeconds: number
-  winner: { winnerId: string; finalPrice: number } | null
+  winner: AuctionEndedData | null
   isSimulated: boolean
   isSniped: boolean
   snipedInfo: SnipedInfo | null
@@ -35,13 +42,28 @@ export interface AuctionRoomState {
   syncAuctionData: (data: { currentPrice?: number; endTime?: string; recentBids?: Bid[]; highestBidderId?: string | null }) => void
 }
 
+interface JoinAuctionAck {
+  ok?: boolean
+  sessionId?: string
+  auctionId?: string
+  auctionCode?: string | null
+  status?: string
+  currentPrice?: number
+  highestBidderId?: string | null
+  serverTime?: string
+  remainingSeconds?: number
+}
+
 interface BidPlacedPayload {
   sessionId: string
+  auctionCode?: string | null
   newPrice: number
+  minNextBid?: number
+  bidCount?: number
+  bidderId?: string
+  highestBidderId?: string
   bidderMaskedName: string
   bidTime: string
-  highestBidderId?: string
-  bidderId?: string
 }
 
 interface AuctionTickPayload {
@@ -51,21 +73,25 @@ interface AuctionTickPayload {
 
 interface AuctionSnipedPayload {
   sessionId?: string
-  newEndTime?: string
-  message?: string
-  extensionCount?: number
+  auctionCode?: string | null
+  newEndTime: string
+  extensionCount: number
+  remainingExtensions?: number
+  message: string
 }
 
 interface AuctionEndedPayload {
   sessionId?: string
-  winnerId: string
-  finalPrice: number
+  auctionCode?: string | null
+  winnerId: string | null
+  finalPrice: number | null
+  status: string
 }
 
 const MASKED_NAMES = ['T***o', 'M***n', 'K***a', 'D***n', 'H***g', 'L***m', 'A***h', 'P***g', 'V***t', 'N***n']
 const INITIAL_FALLBACK_PRICE = 1_500_000
 const MOCK_STEP = 50_000
-const INITIAL_FALLBACK_SECONDS = 300 // 5 phút
+const INITIAL_FALLBACK_SECONDS = 300
 
 const getDiffSeconds = (endTimeStr?: string) => {
   if (!endTimeStr) return INITIAL_FALLBACK_SECONDS
@@ -73,8 +99,8 @@ const getDiffSeconds = (endTimeStr?: string) => {
 }
 
 /**
- * Hook quản lý phòng đấu giá thời gian thực [FE-307, FE-308].
- * Kết nối namespace /auction theo Socket.IO và gọi API /auctions/:id/bids.
+ * Hook quản lý phòng đấu giá thời gian thực (FE-307, FE-308, A2, A8).
+ * Kết nối namespace /auction của Socket.IO theo UUID sessionId và gọi REST API /auctions/:id/bids.
  */
 export function useAuctionRoom(
   sessionId: string,
@@ -88,7 +114,7 @@ export function useAuctionRoom(
 
   const [currentPrice, setCurrentPrice] = useState<number>(() => initialData?.currentPrice ?? INITIAL_FALLBACK_PRICE)
   const [remainingSeconds, setRemainingSeconds] = useState<number>(() => getDiffSeconds(initialData?.endTime))
-  const [winner, setWinner] = useState<{ winnerId: string; finalPrice: number } | null>(null)
+  const [winner, setWinner] = useState<AuctionEndedData | null>(null)
   const [bidHistory, setBidHistory] = useState<Bid[]>(() => initialData?.recentBids ?? [])
   const [highestBidderId, setHighestBidderId] = useState<string | null>(() => initialData?.highestBidderId ?? null)
   const [isSniped, setIsSniped] = useState(false)
@@ -120,7 +146,7 @@ export function useAuctionRoom(
     currentUserIdRef.current = currentUserId
   }, [currentUserId])
 
-  // Cập nhật khi có dữ liệu từ initialData hoặc fetch API xong
+  // Cập nhật khi có dữ liệu từ initialData hoặc API detail
   const syncAuctionData = useCallback(
     (data: { currentPrice?: number; endTime?: string; recentBids?: Bid[]; highestBidderId?: string | null }) => {
       if (data.currentPrice != null) setCurrentPrice(data.currentPrice)
@@ -151,7 +177,7 @@ export function useAuctionRoom(
     return () => clearInterval(interval)
   }, [remainingSeconds])
 
-  // 1. MOCK MODE: Giả lập thời gian thực khi chưa có Backend
+  // 1. MOCK MODE: Giả lập thời gian thực khi chạy mock
   useEffect(() => {
     if (!isMockMode || !sessionId) return
 
@@ -202,7 +228,7 @@ export function useAuctionRoom(
     }
   }, [isMockMode, sessionId])
 
-  // 2. REAL MODE: Kết nối Socket.IO thật theo AUCTION_EVENTS
+  // 2. REAL MODE: Kết nối Socket.IO thật qua namespace /auction
   useEffect(() => {
     if (isMockMode || !sessionId) return
 
@@ -210,13 +236,30 @@ export function useAuctionRoom(
 
     const onConnect = () => {
       setSocketConnected(true)
-      auctionSocket.emit(AUCTION_EVENTS.JOIN, { sessionId })
+      // Gửi joinAuction kèm ack để nhận serverTime & remainingSeconds đồng bộ đồng hồ
+      auctionSocket.emit(AUCTION_EVENTS.JOIN, { sessionId }, (ack?: JoinAuctionAck) => {
+        if (ack && typeof ack === 'object' && ack.ok !== false) {
+          if (ack.remainingSeconds != null && !Number.isNaN(ack.remainingSeconds)) {
+            setRemainingSeconds(Math.max(0, ack.remainingSeconds))
+          }
+          if (ack.currentPrice != null && !Number.isNaN(ack.currentPrice)) {
+            setCurrentPrice(ack.currentPrice)
+          }
+          if (ack.highestBidderId !== undefined) {
+            setHighestBidderId(ack.highestBidderId)
+            if (currentUserIdRef.current && ack.highestBidderId === currentUserIdRef.current) {
+              setUserBidStatus('highest')
+            }
+          }
+        }
+      })
     }
 
     const onDisconnect = () => {
       setSocketConnected(false)
     }
 
+    // Sự kiện khi có ai đó đặt giá thành công
     const onBidPlaced = (data: BidPlacedPayload) => {
       if (data.sessionId && data.sessionId !== sessionId) return
 
@@ -252,15 +295,19 @@ export function useAuctionRoom(
 
     const onAuctionTick = (data: AuctionTickPayload) => {
       if (data.sessionId && data.sessionId !== sessionId) return
-      setRemainingSeconds(data.remainingSeconds)
+      if (data.remainingSeconds != null && !Number.isNaN(data.remainingSeconds)) {
+        setRemainingSeconds(Math.max(0, data.remainingSeconds))
+      }
     }
 
+    // Chống bắn tỉa: gia hạn giờ kết thúc phiên
     const onAuctionSniped = (data: AuctionSnipedPayload) => {
       if (data.sessionId && data.sessionId !== sessionId) return
       setIsSniped(true)
       setSnipedInfo({
-        message: data.message || 'Auction automatically extended!',
+        message: data.message || 'Auction extended due to anti-snipe protection!',
         extensionCount: data.extensionCount,
+        remainingExtensions: data.remainingExtensions,
         newEndTime: data.newEndTime,
       })
       if (data.newEndTime) {
@@ -271,11 +318,13 @@ export function useAuctionRoom(
       setTimeout(() => setIsSniped(false), 6000)
     }
 
+    // Phiên kết thúc
     const onAuctionEnded = (data: AuctionEndedPayload) => {
       if (data.sessionId && data.sessionId !== sessionId) return
       setWinner({
         winnerId: data.winnerId,
         finalPrice: data.finalPrice,
+        status: data.status,
       })
       setRemainingSeconds(0)
     }
@@ -299,18 +348,17 @@ export function useAuctionRoom(
       auctionSocket.off(AUCTION_EVENTS.SNIPED, onAuctionSniped)
       auctionSocket.off(AUCTION_EVENTS.ENDED, onAuctionEnded)
       auctionSocket.emit(AUCTION_EVENTS.LEAVE, { sessionId })
-      auctionSocket.disconnect()
     }
   }, [isMockMode, sessionId])
 
-  // Hàm đặt giá (placeBid)
+  // Hàm đặt giá: Đặt giá CHỈ qua REST API, không emit socket placeBid
   const placeBid = useCallback(
     async (amount: number, activeUserId?: string): Promise<{ success: boolean; message?: string }> => {
       if (amount <= currentPriceRef.current) {
-        return { success: false, message: 'Bid amount must be greater than current price' }
+        return { success: false, message: 'Your bid amount must be higher than the current price.' }
       }
       if (remainingSecondsRef.current <= 0) {
-        return { success: false, message: 'Auction has ended' }
+        return { success: false, message: 'This auction has already ended.' }
       }
 
       const uid = activeUserId || currentUserIdRef.current
@@ -335,7 +383,7 @@ export function useAuctionRoom(
             setRemainingSeconds((prev) => prev + 60)
             setIsSniped(true)
             setSnipedInfo({
-              message: 'You activated anti-sniping protection! Auction extended by 60 seconds.',
+              message: 'You triggered anti-snipe protection! Auction extended by 60 seconds.',
               extensionCount: 1,
             })
             setTimeout(() => setIsSniped(false), 5000)
@@ -344,7 +392,7 @@ export function useAuctionRoom(
           return { success: true }
         }
 
-        // Real Mode
+        // Real Mode: Gọi REST API duy nhất
         const result = await auctionApi.placeBid(sessionId, amount)
         setCurrentPrice(result.amount)
         setUserBidStatus('highest')
@@ -359,15 +407,23 @@ export function useAuctionRoom(
           ...prev,
         ])
 
-        try {
-          auctionSocket.emit(AUCTION_EVENTS.PLACE_BID, { sessionId, amount })
-        } catch {
-          // Socket emit ignore
-        }
-
         return { success: true }
       } catch (err: unknown) {
         if (isApiError(err)) {
+          if (err.errorCode === 'ALREADY_HIGHEST_BIDDER') {
+            return {
+              success: false,
+              message: 'You are already the highest bidder for this auction.',
+            }
+          }
+
+          if (err.errorCode === 'REPUTATION_TOO_LOW') {
+            return {
+              success: false,
+              message: 'Your reputation score is too low to participate in this auction.',
+            }
+          }
+
           if (err.errorCode === 'CANNOT_BID_OWN_AUCTION') {
             return {
               success: false,
@@ -381,20 +437,22 @@ export function useAuctionRoom(
             const formatted = minNext != null && !Number.isNaN(Number(minNext)) ? formatVND(Number(minNext)) : ''
             return {
               success: false,
-              message: formatted ? `Your bid must be at least ${formatted}.` : (err.message || 'Your bid is too low.'),
+              message: formatted ? `Your bid must be at least ${formatted}.` : err.message,
             }
           }
 
-          if (err.errorCode === 'AUCTION_OUTBID' || err.statusCode === 409) {
+          if (err.errorCode === 'AUCTION_OUTBID') {
             setUserBidStatus('outbid')
             return {
               success: false,
-              message: err.message || 'You have been outbid by someone else!',
+              message: 'You have been outbid by someone else!',
             }
           }
+
           return { success: false, message: err.message }
         }
-        return { success: false, message: 'Could not place bid, please try again.' }
+        const apiError = toApiError(err)
+        return { success: false, message: apiError.message || 'Could not place bid, please try again.' }
       } finally {
         setIsSubmitting(false)
       }
