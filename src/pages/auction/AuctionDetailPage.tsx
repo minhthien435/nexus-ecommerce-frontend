@@ -9,6 +9,7 @@ import { ROUTES } from '@/constants/routes'
 import BiddingConsole from '@/components/auction/BiddingConsole'
 import BidHistoryTable from '@/components/auction/BidHistoryTable'
 import AuctionSellerCard from '@/components/auction/AuctionSellerCard'
+import AuctionShowcase360 from '@/components/auction/AuctionShowcase360'
 import Icon from '@/components/common/Icon'
 import Badge from '@/components/common/Badge'
 import { Button } from '@/components/ui/button'
@@ -52,7 +53,6 @@ export default function AuctionDetailPage() {
     }
   }, [auction, syncAuctionData])
 
-  const [activeImageIndex, setActiveImageIndex] = useState(0)
   const [activeTab, setActiveTab] = useState<InfoTab>('desc')
 
   const error = rawError
@@ -142,42 +142,18 @@ export default function AuctionDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* LEFT COLUMN: Gallery & Product Details & Seller */}
         <div className="lg:col-span-7 space-y-6">
-          {/* Gallery */}
-          <div className="space-y-3">
-            <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-line bg-surface flex items-center justify-center">
-              <img
-                src={galleryImages[activeImageIndex] || auction.product.imageUrl}
-                alt={auction.product.name}
-                className="size-full object-contain p-4"
-              />
-              <div className="absolute top-3 left-3">
-                <Badge variant="live" className="text-xs">
-                  <span className="size-2 animate-live-pulse rounded-full bg-white mr-1.5" />
-                  NEXUS VERIFIED
-                </Badge>
-              </div>
-            </div>
-
-            {/* Thumbnail selector */}
-            {galleryImages.length > 1 && (
-              <div className="flex gap-2.5 overflow-x-auto pb-1">
-                {galleryImages.map((img, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setActiveImageIndex(idx)}
-                    className={`relative size-16 shrink-0 overflow-hidden rounded-lg border-2 bg-surface transition-all ${
-                      activeImageIndex === idx
-                        ? 'border-action ring-2 ring-action/20'
-                        : 'border-line opacity-70 hover:opacity-100'
-                    }`}
-                  >
-                    <img src={img} alt="" className="size-full object-cover" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          {/* Khung xem sản phẩm (A7): file 3D → ảnh xoay 360° → ảnh thường, tuỳ sản phẩm có gì */}
+          <AuctionShowcase360
+            name={auction.product.name}
+            images={galleryImages}
+            media360={auction.media360}
+            badge={
+              <Badge variant="live" className="text-xs">
+                <span className="size-2 animate-live-pulse rounded-full bg-white mr-1.5" />
+                NEXUS VERIFIED
+              </Badge>
+            }
+          />
 
           {/* Title & Basic Info */}
           <div className="space-y-2 border-b border-line pb-4">

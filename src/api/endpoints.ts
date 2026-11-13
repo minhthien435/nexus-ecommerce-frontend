@@ -68,6 +68,8 @@ export const ENDPOINTS = {
   // đã báo sửa thành api/v1/media
   media: {
     upload: '/media/upload',
+    // File 3D .glb (≤ 15MB, folder mặc định models-3d) cho trang đấu giá (BE 51ed6a3)
+    upload3d: '/media/upload-3d',
   },
 
   // Seller Hub: đơn của shop (NEX-FAST, demo 05/11). Danh sách / chi tiết: Khoa; confirm / ship: Hoàng (chưa có)

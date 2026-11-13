@@ -119,6 +119,12 @@ export async function getAuction(id: string): Promise<AuctionDetail> {
       { name: 'Phụ kiện kèm theo', value: 'Full Box, Thẻ kiểm định, Giấy bảo hành' },
       { name: 'Chính sách bảo chứng', value: 'Nexus Escrow 100% hoàn tiền nếu không chuẩn mô tả' },
     ],
+    // Mock để thử khung xem 360°: auc-001 có mô hình 3D mẫu của Google (model-viewer); auc-003 có 8 "ảnh xoay"
+    // (lặp ảnh chính vì mock không có ảnh chụp quanh sản phẩm, chỉ để thử giao diện kéo / tự xoay). Các phiên khác chỉ có ảnh
+    media360: {
+      model3dUrl: id === 'auc-001' ? 'https://modelviewer.dev/shared-assets/models/Astronaut.glb' : null,
+      spinImages: id === 'auc-003' ? Array.from({ length: 8 }, () => base.product.imageUrl) : [],
+    },
   }
 }
 

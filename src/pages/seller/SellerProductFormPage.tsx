@@ -7,6 +7,7 @@ import Icon from '@/components/common/Icon'
 import SampleDataNote from '@/components/common/SampleDataNote'
 import { SectionError } from '@/components/common/Section'
 import ProductImagesField from '@/components/seller/ProductImagesField'
+import ProductMedia360Section from '@/components/seller/ProductMedia360Section'
 import ProductStatusBadge from '@/components/seller/ProductStatusBadge'
 import SkuFields from '@/components/seller/SkuFields'
 import {
@@ -232,6 +233,13 @@ export default function SellerProductFormPage() {
           )
         }}
       </Formik>
+
+      {/* A7: file 3D / ảnh xoay 360° cho trang đấu giá. Chỉ khi sửa sản phẩm đã có, lưu riêng với form trên */}
+      {product && (
+        <div className="lg:max-w-[calc(100%-316px)]">
+          <ProductMedia360Section key={product.id} product={product} />
+        </div>
+      )}
     </div>
   )
 }

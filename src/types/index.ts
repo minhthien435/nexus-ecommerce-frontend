@@ -1149,6 +1149,11 @@ export interface SellerProduct {
   /** Theo sortOrder, ảnh chính ở đầu */
   images: SellerProductImage[]
   skus: SellerSku[]
+  /**
+   * Thông số tự do của sản phẩm (JSON). Trang đấu giá đọc `model3dUrl` (file .glb) và `spinImages` (ảnh xoay 360°)
+   * ở đây (BE 51ed6a3, media360). PATCH gửi attributes là BE THAY CẢ object: luôn gộp với giá trị cũ
+   */
+  attributes: Record<string, unknown> | null
   createdAt: string
 }
 
@@ -1175,7 +1180,10 @@ export interface SellerProductBody {
 }
 
 /** PATCH /catalog/seller/products/:id: không gồm SKU (SKU sửa riêng qua /catalog/skus/:id) */
-export type SellerProductUpdateBody = Partial<Omit<SellerProductBody, 'skus'>>
+export type SellerProductUpdateBody = Partial<Omit<SellerProductBody, 'skus'>> & {
+  /** Thay toàn bộ attributes của sản phẩm: gửi bản đã gộp với attributes cũ */
+  attributes?: Record<string, unknown> | null
+}
 
 // ---- Seller Hub: tồn kho (FE-303), BE /fulfillment/seller/inventory (Khoa) ----
 

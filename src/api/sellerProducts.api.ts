@@ -42,6 +42,7 @@ interface RawProduct {
   category?: { id: string; name: string } | null
   images?: { url: string; sortOrder: number; isPrimary: boolean }[]
   skus?: RawSku[]
+  attributes?: Record<string, unknown> | null
   createdAt: string
 }
 
@@ -73,6 +74,7 @@ const toProduct = (raw: RawProduct): SellerProduct => ({
     .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.sortOrder - b.sortOrder)
     .map(({ url, sortOrder, isPrimary }) => ({ url, sortOrder, isPrimary })),
   skus: (raw.skus ?? []).map(toSku),
+  attributes: raw.attributes ?? null,
   createdAt: raw.createdAt,
 })
 

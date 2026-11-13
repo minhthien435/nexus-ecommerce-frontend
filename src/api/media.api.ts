@@ -23,3 +23,14 @@ export async function uploadImage(file: File, folder: ImageFolder = 'products'):
   const { data } = await http.post<UploadedImage>(ENDPOINTS.media.upload, form)
   return data
 }
+
+/** File 3D cho trang đấu giá: chỉ .glb (glTF Binary), tối đa 15MB. BE lưu vào folder models-3d */
+export const MAX_MODEL_3D_BYTES = 15 * 1024 * 1024
+
+// POST /media/upload-3d, multipart trường "file" (BE 51ed6a3). Trả cùng dạng với ảnh
+export async function uploadModel3d(file: File): Promise<UploadedImage> {
+  const form = new FormData()
+  form.append('file', file)
+  const { data } = await http.post<UploadedImage>(ENDPOINTS.media.upload3d, form)
+  return data
+}

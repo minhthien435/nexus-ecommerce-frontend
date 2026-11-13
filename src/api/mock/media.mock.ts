@@ -16,3 +16,9 @@ export async function uploadImage(file: File, folder: ImageFolder = 'products'):
   await mockDelay()
   return { url: await readAsDataUrl(file), key: `${folder}/mock-${Date.now()}-${file.name}`, size: file.size, mimetype: file.type }
 }
+
+// File 3D có thể tới 15MB: dùng blob URL thay vì data URL (chỉ sống tới khi tải lại trang)
+export async function uploadModel3d(file: File): Promise<UploadedImage> {
+  await mockDelay()
+  return { url: URL.createObjectURL(file), key: `models-3d/mock-${Date.now()}-${file.name}`, size: file.size, mimetype: 'model/gltf-binary' }
+}

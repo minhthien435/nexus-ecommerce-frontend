@@ -12,6 +12,7 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@google/model-viewer": "^4.4.0",
     "@react-oauth/google": "^0.13.5",
     "axios": "^1.20.0",
     "class-variance-authority": "^0.7.1",

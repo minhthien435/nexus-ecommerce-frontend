@@ -11,11 +11,20 @@ export interface BidRecord {
   bidTime: string
 }
 
+/** Ảnh / mô hình 3D để xem sản phẩm 360° (BE 51ed6a3, đọc từ product.attributes.model3dUrl / spinImages) */
+export interface AuctionMedia360 {
+  /** File .glb, null khi chưa có */
+  model3dUrl: string | null
+  /** Bộ ảnh chụp quanh sản phẩm theo thứ tự (8 ảnh trở lên mới xoay được) */
+  spinImages: string[]
+}
+
 export interface AuctionDetail extends Auction {
   recentBids?: BidRecord[]
   description?: string
   images?: string[]
   specs?: Array<{ name: string; value: string }>
+  media360: AuctionMedia360
 }
 
 export interface ListAuctionsParams {

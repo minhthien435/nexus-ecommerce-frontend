@@ -66,6 +66,7 @@ let products: SellerProduct[] = (seedProducts as Product[]).map((p, i) => {
       heightCm: 10,
       isActive: true,
     })),
+    attributes: null,
     createdAt: p.createdAt,
   }
 })
@@ -118,6 +119,7 @@ export async function createProduct(body: SellerProductBody): Promise<SellerProd
     categoryName: categoryNames.get(body.categoryId) ?? '',
     images: body.images,
     skus: body.skus.map((sku) => ({ ...sku, id: newId('sku'), skuCode: skuCodeOf(body.name, sku.attributes), originalPrice: sku.originalPrice ?? null })),
+    attributes: null,
     createdAt: new Date().toISOString(),
   }
   products = [product, ...products]
