@@ -104,9 +104,9 @@ export const ENDPOINTS = {
     wardsV2: '/fulfillment/shipping/locations/v2/wards',
   },
 
-  // Khiếu nại 72 giờ (Duy, BE 86aa09a / GET /commerce/orders/:id/dispute)
+  // Khiếu nại 72 giờ (Duy, BE 86aa09a). Xem và gửi dùng chung /dispute (BE 78915e9; /disputes cũ chỉ giữ tạm)
   disputes: {
-    create: (orderId: string) => `/commerce/orders/${orderId}/disputes`,
+    create: (orderId: string) => `/commerce/orders/${orderId}/dispute`,
     getByOrder: (orderId: string) => `/commerce/orders/${orderId}/dispute`,
     list: '/commerce/support/disputes',
     resolve: (id: string) => `/commerce/support/disputes/${id}/resolve`,

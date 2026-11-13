@@ -291,6 +291,7 @@ export async function listConversations(): Promise<ChatConversation[]> {
       return {
         id: c.id,
         shopId: c.shopId,
+        myRole: isBuyer ? 'BUYER' : 'SELLER',
         shop: { ...c.shop },
         // Như BE: chỉ người bán mới thấy người mua
         buyer: isBuyer ? null : { ...c.buyer },

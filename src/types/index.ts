@@ -1565,11 +1565,13 @@ export interface ChatConversationBuyer {
 
 /**
  * 1 dòng ở GET /chat/conversations (ChatConversationItemResponse, BE 8f1c2d9). Danh sách gồm cả hội thoại mình là
- * người mua lẫn người bán. BE chưa gửi vai trò: `buyer` chỉ có khi mình là người bán (xem chatRoleOf ở utils/chat.ts)
+ * người mua lẫn người bán: lọc theo `myRole` (BE 78915e9), qua chatRoleOf ở utils/chat.ts
  */
 export interface ChatConversation {
   id: string
   shopId: string
+  /** Vai trò của chính mình trong hội thoại */
+  myRole: ChatRole
   /** null khi shop đã bị xoá */
   shop: ChatConversationShop | null
   /** Người mua: chỉ có khi mình là người bán của hội thoại */
