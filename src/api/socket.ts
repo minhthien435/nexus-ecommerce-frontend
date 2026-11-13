@@ -32,3 +32,16 @@ export const chatSocket: Socket = io(`${SOCKET_URL}/chat`, {
   withCredentials: true,
   auth: (cb) => cb({ token: tokenStore.get() ?? undefined }),
 })
+
+/**
+ * Socket thông báo, namespace /notification (BE d1223fe, NotificationGateway). Chỉ NotificationProvider mở / đóng.
+ * BE nhận token có hoặc không "Bearer ", thiếu / sai thì ngắt. Sự kiện: notification:new, notification:unread-count
+ * (BE gửi unread-count ngay khi kết nối xong). Mỗi lần kết nối lại lấy token mới nhất.
+ */
+export const notificationSocket: Socket = io(`${SOCKET_URL}/notification`, {
+  autoConnect: false,
+  path: '/socket.io',
+  transports: ['websocket', 'polling'],
+  withCredentials: true,
+  auth: (cb) => cb({ token: tokenStore.get() ?? undefined }),
+})

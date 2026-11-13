@@ -26,6 +26,7 @@ import * as shopsReal from './shops.api'
 import * as shippingReal from './shipping.api'
 import * as supportReal from './support.api'
 import * as disputesReal from './disputes.api'
+import * as notificationReal from './notification.api'
 import * as usersReal from './users.api'
 import { isApiError, isComingSoon } from './client/errors'
 import * as adminMock from './mock/admin.mock'
@@ -49,6 +50,7 @@ import * as shopsMock from './mock/shops.mock'
 import * as shippingMock from './mock/shipping.mock'
 import * as supportMock from './mock/support.mock'
 import * as disputesMock from './mock/disputes.mock'
+import * as notificationMock from './mock/notification.mock'
 import * as usersMock from './mock/users.mock'
 
 export const API_MODE = import.meta.env.VITE_API_MODE === 'real' ? 'real' : 'mock'
@@ -166,6 +168,8 @@ export const disputesApi = pick(disputesMock, disputesReal)
 // Chatbox (plan v2): chat 1-1 BE đã có (main f31bfaf) → gọi thẳng BE. Trợ lý AI BE chưa làm: dev dùng câu trả lời mẫu
 export const chatApi = pick(chatMock, chatReal)
 export const aiApi = withSampleFallback('ai', aiMock, aiReal)
+// Thông báo trong app (BE d1223fe): gọi thẳng BE
+export const notificationApi = pick(notificationMock, notificationReal)
 const adminImpl = pick(adminMock, adminReal)
 export const adminApi = {
   ...adminImpl,

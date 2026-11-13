@@ -3,6 +3,7 @@ import { GoogleOAuthProvider } from '@react-oauth/google'
 import AuthProvider from '@/contexts/AuthProvider'
 import CartProvider from '@/contexts/CartProvider'
 import ChatProvider from '@/contexts/ChatProvider'
+import NotificationProvider from '@/contexts/NotificationProvider'
 import ToastProvider from '@/contexts/ToastProvider'
 import { AuthModalProvider } from '@/contexts/AuthModalContext'
 import { router } from './router'
@@ -19,7 +20,10 @@ export default function App() {
             <AuthModalProvider>
               {/* Widget chat (Trợ lý AI + Tin nhắn Shop): cần đăng nhập, toast, popup đăng nhập */}
               <ChatProvider>
-                <RouterProvider router={router} />
+                {/* Thông báo trong app: chuông trên Header + trang /account/notifications */}
+                <NotificationProvider>
+                  <RouterProvider router={router} />
+                </NotificationProvider>
               </ChatProvider>
             </AuthModalProvider>
           </CartProvider>

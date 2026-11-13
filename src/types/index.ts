@@ -1680,3 +1680,72 @@ export interface AiChatReply {
   action: AiAction | null
   suggestions: string[]
 }
+
+// ---- Thông báo (BE d1223fe / 3fdc32d, NotificationModule): REST /notifications + socket /notification ----
+
+/** NOTIFICATION_TYPES của BE (notification.constants.ts) */
+export type NotificationType =
+  | 'AUCTION_OUTBID'
+  | 'AUCTION_SNIPED'
+  | 'AUCTION_WON'
+  | 'AUCTION_LOST'
+  | 'AUCTION_PAYMENT_REMINDER'
+  | 'AUCTION_PAYMENT_EXPIRED'
+  | 'ORDER_CREATED'
+  | 'ORDER_PAID'
+  | 'ORDER_SHIPPED'
+  | 'ORDER_DELIVERED'
+  | 'ORDER_CANCELLED'
+  | 'DISPUTE_OPENED'
+  | 'DISPUTE_RESOLVED'
+  | 'REFUND_COMPLETED'
+  | 'SHOP_APPROVED'
+  | 'SHOP_REJECTED'
+  | 'SHOP_SUSPENDED'
+  | 'PENALTY_APPLIED'
+  | 'SYSTEM_ANNOUNCEMENT'
+
+/** Kênh người dùng tự bật / tắt được (USER_CONFIGURABLE_NOTIFICATION_CHANNELS) */
+export type NotificationChannel = 'PUSH' | 'EMAIL'
+
+/** 1 thông báo trong app (toPayload của BE). Cũng là payload của sự kiện socket `notification:new` */
+export interface NotificationItem {
+  id: string
+  title: string
+  content: string
+  type: NotificationType
+  isRead: boolean
+  /** Link dạng BE (vd /orders/<uuid>, /seller/dashboard): đổi sang route FE bằng toAppPath (utils/notifications.ts) */
+  actionUrl: string | null
+  metadata: Record<string, unknown> | null
+  createdAt: string
+}
+
+/** meta của GET /notifications */
+export interface NotificationListMeta {
+  page: number
+  limit: number
+  totalItems: number
+  totalPages: number
+  unreadCount: number
+}
+
+export interface NotificationPage {
+  items: NotificationItem[]
+  meta: NotificationListMeta
+}
+
+/** GET /notifications: limit tối đa 50; type là 1 loại cụ thể */
+export interface NotificationQuery {
+  page?: number
+  limit?: number
+  unreadOnly?: boolean
+  type?: NotificationType
+}
+
+/** 1 dòng ở GET /notifications/preferences (mọi loại × 2 kênh). Body và kết quả của PATCH cũng dạng này */
+export interface NotificationPreference {
+  notificationType: NotificationType
+  channel: NotificationChannel
+  isEnabled: boolean
+}

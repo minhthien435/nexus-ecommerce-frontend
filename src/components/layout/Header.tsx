@@ -4,6 +4,7 @@ import { landingApi } from '@/api'
 import Logo from '@/components/common/Logo'
 import Icon from '@/components/common/Icon'
 import UserMenu from '@/components/layout/UserMenu'
+import NotificationBell from '@/components/notifications/NotificationBell'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
@@ -99,6 +100,9 @@ export default function Header() {
             <span className="live-dot" />
             Live Auctions
           </a>
+
+          {/* Thông báo (N2): mọi tài khoản đã đăng nhập */}
+          <NotificationBell />
 
           {/* Tin nhắn với shop (FE-C1): mở widget chat ở tab Shop messages, badge = tổng tin chưa đọc */}
           {chat.canChat && (

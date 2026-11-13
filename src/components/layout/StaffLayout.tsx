@@ -5,6 +5,7 @@ import AuthModal from '@/components/auth/modal/AuthModal'
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
 import Icon from '@/components/common/Icon'
 import Logo from '@/components/common/Logo'
+import NotificationBell from '@/components/notifications/NotificationBell'
 import { ROUTES } from '@/constants/routes'
 import { STAFF_AREAS, type StaffArea } from '@/constants/staff'
 import { useAuth } from '@/hooks/useAuth'
@@ -111,9 +112,17 @@ function StaffShell({ area }: { area: StaffArea }) {
           </ul>
         </nav>
 
-        <div className="border-t border-white/10 px-4 py-3 text-sm">
-          <p className="m-0 truncate font-semibold">{user?.fullName}</p>
-          <p className="m-0 truncate text-xs text-white/60">{user?.email}</p>
+        <div className="flex items-center gap-2 border-t border-white/10 px-4 py-3 text-sm">
+          <div className="min-w-0 flex-1">
+            <p className="m-0 truncate font-semibold">{user?.fullName}</p>
+            <p className="m-0 truncate text-xs text-white/60">{user?.email}</p>
+          </div>
+          {/* Thông báo (N2): máy tính đặt ở đây, danh sách mở sang phải. Điện thoại dùng chuông trên thanh trên */}
+          <NotificationBell
+            side="right"
+            align="end"
+            className="text-white/80 hover:bg-white/10 hover:text-white data-[state=open]:text-white max-lg:hidden"
+          />
         </div>
       </aside>
 
@@ -131,7 +140,8 @@ function StaffShell({ area }: { area: StaffArea }) {
             <Icon name="menu" className="text-[24px]" />
           </button>
           <span className="font-semibold">{config.label}</span>
-          <Link to={ROUTES.home} className="ml-auto inline-flex items-center gap-1 rounded border border-line px-2.5 py-1.5 text-xs font-semibold text-ink hover:border-action hover:text-action">
+          <NotificationBell className="ml-auto" />
+          <Link to={ROUTES.home} className="inline-flex items-center gap-1 rounded border border-line px-2.5 py-1.5 text-xs font-semibold text-ink hover:border-action hover:text-action">
             <Icon name="storefront" className="text-[16px]" />
             Marketplace
           </Link>

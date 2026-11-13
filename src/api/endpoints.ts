@@ -159,10 +159,14 @@ export const ENDPOINTS = {
     chat: '/ai/chat',
   },
 
+  // Thông báo trong app (BE d1223fe). Realtime qua socket namespace /notification (api/socket.ts)
   notifications: {
     list: '/notifications',
+    unreadCount: '/notifications/unread-count',
     read: (id: string) => `/notifications/${id}/read`,
     readAll: '/notifications/read-all',
+    // Chỉ BUYER / SELLER (quyền NOTIFICATION.MANAGE_PREFERENCE)
+    preferences: '/notifications/preferences',
   },
 
   admin: {
