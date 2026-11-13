@@ -98,10 +98,8 @@ export async function getAuction(id: string): Promise<AuctionDetail> {
 
 // POST /auctions/:id/bids: đặt giá thầu (API §5.2.3, BE 2b2e3cb)
 export async function placeBid(id: string, bidAmount: number): Promise<PlaceBidResult> {
-  const { data } = await http.post<any>(ENDPOINTS.auction.bids(id), {
-    bidAmount,
-    amount: bidAmount,
-  })
+  // BE PlaceBidDto chỉ nhận { amount } và bật forbidNonWhitelisted: gửi thêm field nào là 400
+  const { data } = await http.post<any>(ENDPOINTS.auction.bids(id), { amount: bidAmount })
 
   // Chuẩn hóa dữ liệu trả về từ backend { bid: { amount, placedAt, ... }, minNextBid } hoặc mock
   const rawAmount = data?.bid?.amount ?? data?.amount ?? bidAmount
