@@ -56,10 +56,38 @@ function makeOrder(n: number, status: OrderStatus, productIndexes: number[], pla
   const shippingFee = subtotal >= 500_000 ? 0 : 30_000
   const first = products[productIndexes[0] % products.length]
   const shop = allShops().find((s) => s.productSellerId === first.seller.id)
+  const orderCode = `ORD-${String(482100 + n)}-${['KQZT', 'MBXA', 'PLRV', 'HDUE', 'WSCN', 'TJGY', 'FAOB', 'NXEL'][n % 8]}`
+  const totalAmount = subtotal + shippingFee
+  const refund =
+    status === 'REFUND_REQUESTED'
+      ? {
+          refundCode: `RF-${orderCode.slice(4)}`,
+          status: 'REQUESTED' as const,
+          amount: totalAmount,
+          currency: 'VND',
+          buyerBankName: 'Vietcombank',
+          buyerAccountNumber: '******4567',
+          buyerAccountHolderName: 'NGUYEN VAN AN',
+          bankReferenceCode: null,
+          processedAt: null,
+        }
+      : status === 'REFUNDED'
+        ? {
+            refundCode: `RF-${orderCode.slice(4)}`,
+            status: 'COMPLETED' as const,
+            amount: totalAmount,
+            currency: 'VND',
+            buyerBankName: 'MB Bank',
+            buyerAccountNumber: '******8899',
+            buyerAccountHolderName: 'NGUYEN VAN AN',
+            bankReferenceCode: `FT26314890${String(1000 + n)}`,
+            processedAt: minutesAgo(Math.max(30, placedMinutesAgo - 180)),
+          }
+        : null
   return {
     id: `ord-${n}`,
     // Dạng mã đơn theo biên bản FE-BE 23/10: ORD-123456-ABCD
-    orderCode: `ORD-${String(482100 + n)}-${['KQZT', 'MBXA', 'PLRV', 'HDUE', 'WSCN', 'TJGY', 'FAOB', 'NXEL'][n % 8]}`,
+    orderCode,
     sellerId: first.seller.id,
     shopId: shop?.id ?? null,
     shopSlug: shop?.slug ?? null,
@@ -70,7 +98,7 @@ function makeOrder(n: number, status: OrderStatus, productIndexes: number[], pla
     itemsCount: items.reduce((sum, i) => sum + i.quantity, 0),
     subtotal,
     shippingFee,
-    totalAmount: subtotal + shippingFee,
+    totalAmount,
     currency: 'VND',
     shippingAddress: ADDRESS,
     ...(status === 'SHIPPED' || status === 'DELIVERED' || status === 'REFUND_REQUESTED' || status === 'REFUNDED'
@@ -80,6 +108,7 @@ function makeOrder(n: number, status: OrderStatus, productIndexes: number[], pla
     createdAt: minutesAgo(placedMinutesAgo),
     updatedAt: minutesAgo(Math.max(0, placedMinutesAgo - (FLOW.indexOf(status) >= 0 ? FLOW.indexOf(status) : 1) * stepMinutes)),
     history: historyUntil(status, placedMinutesAgo, stepMinutes),
+    refund,
   }
 }
 
@@ -160,22 +189,53 @@ export async function updateRefundAccount(id: string, body: RefundAccountBody): 
   const order = orders.find((o) => o.id === id)
   if (!order) throw notFound()
   const paidThenCancelled = order.status === 'CANCELLED' && order.history.some((h) => h.status === 'PAID')
-  if (order.status === 'REFUNDED') {
+  if (order.status === 'REFUNDED' || order.refund?.status === 'COMPLETED') {
     throw new ApiError({ statusCode: 409, errorCode: 'REFUND_ALREADY_COMPLETED', message: 'Refund has already been completed and cannot be updated' })
   }
-  if (order.status !== 'REFUND_REQUESTED' && !paidThenCancelled) {
+  if (order.refund?.status === 'REJECTED') {
+    throw new ApiError({ statusCode: 409, errorCode: 'REFUND_REJECTED', message: 'Refund request has been rejected' })
+  }
+  if (order.status !== 'REFUND_REQUESTED' && !paidThenCancelled && !order.refund) {
     throw new ApiError({ statusCode: 400, errorCode: 'REFUND_NOT_FOUND', message: 'No refund request for this order' })
   }
+  const cleanBank = body.bankName.trim()
+  const cleanAccount = body.accountNumber.trim()
+  const cleanHolder = body.accountHolderName.trim().toUpperCase()
+  const maskedAccount = `${'*'.repeat(Math.max(4, cleanAccount.length - 4))}${cleanAccount.slice(-4)}`
+  const refundCode = order.refund?.refundCode ?? `RF-${order.orderCode.slice(4)}`
+  const refundStatus = order.refund?.status ?? 'REQUESTED'
+  const amount = order.refund?.amount ?? order.totalAmount
+  const currency = order.refund?.currency ?? 'VND'
+
+  orders = orders.map((o) =>
+    o.id === id
+      ? {
+          ...o,
+          refund: {
+            refundCode,
+            status: refundStatus,
+            amount,
+            currency,
+            buyerBankName: cleanBank,
+            buyerAccountNumber: maskedAccount,
+            buyerAccountHolderName: cleanHolder,
+            bankReferenceCode: o.refund?.bankReferenceCode ?? null,
+            processedAt: o.refund?.processedAt ?? null,
+          },
+        }
+      : o,
+  )
+
   return {
     refundId: `ref-${order.id}`,
     orderId: order.id,
-    refundCode: `REF-${order.orderCode}`,
-    status: 'REQUESTED',
-    amount: order.totalAmount,
-    currency: 'VND',
-    buyerBankName: body.bankName.trim(),
-    buyerAccountNumber: body.accountNumber.trim(),
-    buyerAccountHolderName: body.accountHolderName.trim().toUpperCase(),
+    refundCode,
+    status: refundStatus,
+    amount,
+    currency,
+    buyerBankName: cleanBank,
+    buyerAccountNumber: cleanAccount,
+    buyerAccountHolderName: cleanHolder,
     updatedAt: new Date().toISOString(),
   }
 }

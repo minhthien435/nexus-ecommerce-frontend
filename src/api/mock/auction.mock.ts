@@ -27,18 +27,36 @@ function toAuction({ startsInMinutes, endsInMinutes, ...auction }: AuctionRecord
   }
 }
 
-const DEFAULT_MOCK_BIDS: Record<string, BidRecord[]> = {
-  'auc-001': [
-    { bidderMaskedName: 'T***n', amount: 285_000_000, bidTime: new Date(Date.now() - 60_000).toISOString() },
-    { bidderMaskedName: 'M***h', amount: 284_000_000, bidTime: new Date(Date.now() - 150_000).toISOString() },
-    { bidderMaskedName: 'K***a', amount: 283_000_000, bidTime: new Date(Date.now() - 320_000).toISOString() },
-    { bidderMaskedName: 'H***g', amount: 280_000_000, bidTime: new Date(Date.now() - 600_000).toISOString() },
-  ],
-  'auc-002': [
-    { bidderMaskedName: 'H***g', amount: 34_500_000, bidTime: new Date(Date.now() - 120_000).toISOString() },
-    { bidderMaskedName: 'L***m', amount: 34_000_000, bidTime: new Date(Date.now() - 400_000).toISOString() },
-    { bidderMaskedName: 'D***n', amount: 33_500_000, bidTime: new Date(Date.now() - 800_000).toISOString() },
-  ],
+const MOCK_BIDDERS = ['T***n', 'M***h', 'K***a', 'H***g', 'L***m', 'D***n', 'P***c', 'Q***y']
+const DEFAULT_MOCK_BIDS: Record<string, BidRecord[]> = {}
+
+function getMockBidsForAuction(raw: AuctionRecord): BidRecord[] {
+  if (DEFAULT_MOCK_BIDS[raw.id]) return DEFAULT_MOCK_BIDS[raw.id]
+
+  const count = Math.max(0, raw.bidCount ?? 0)
+  if (count === 0) {
+    DEFAULT_MOCK_BIDS[raw.id] = []
+    return DEFAULT_MOCK_BIDS[raw.id]
+  }
+
+  const step = Math.max(1, raw.bidStep || 100_000)
+  const list: BidRecord[] = []
+  for (let i = 0; i < count; i += 1) {
+    const amount = Math.max(raw.startPrice, raw.currentPrice - i * step)
+    const bidderMaskedName =
+      i === 0 && raw.highestBidderMasked
+        ? raw.highestBidderMasked
+        : MOCK_BIDDERS[i % MOCK_BIDDERS.length]
+    list.push({
+      id: `${raw.id}-bid-${count - i}`,
+      bidderMaskedName,
+      amount,
+      status: i === 0 ? 'WINNING' : 'OUTBID',
+      bidTime: new Date(DEMO_START - (i + 1) * 90_000).toISOString(),
+    })
+  }
+  DEFAULT_MOCK_BIDS[raw.id] = list
+  return list
 }
 
 // GET /auctions
@@ -99,9 +117,7 @@ export async function getAuction(id: string): Promise<AuctionDetail> {
   }
 
   const base = toAuction(raw)
-  const bids = DEFAULT_MOCK_BIDS[id] || [
-    { bidderMaskedName: base.highestBidderMasked ?? 'T***o', amount: base.currentPrice, bidTime: new Date().toISOString() },
-  ]
+  const bids = getMockBidsForAuction(raw).slice(0, 10)
 
   return {
     ...base,
@@ -128,6 +144,17 @@ export async function getAuction(id: string): Promise<AuctionDetail> {
   }
 }
 
+// GET /auctions/:idOrCode/bids?page&limit
+export async function getBidHistory(idOrCode: string, page = 1, limit = 20): Promise<Paginated<BidRecord>> {
+  await mockDelay()
+  const records = await resource('auctions').all()
+  const raw = records.find((a) => a.id === idOrCode || a.product.slug === idOrCode)
+  if (!raw) {
+    throw new ApiError({ statusCode: 404, errorCode: 'AUCTION_NOT_FOUND', message: 'Auction was not found' })
+  }
+  return paginate(getMockBidsForAuction(raw), { page, limit })
+}
+
 // POST /auctions/:id/bids
 export async function placeBid(id: string, bidAmount: number): Promise<PlaceBidResult> {
   await mockDelay()
@@ -152,12 +179,15 @@ export async function placeBid(id: string, bidAmount: number): Promise<PlaceBidR
   raw.bidCount = (raw.bidCount ?? 0) + 1
   raw.highestBidderMasked = 'You (B***r)'
 
-  if (!DEFAULT_MOCK_BIDS[id]) {
-    DEFAULT_MOCK_BIDS[id] = []
+  const bids = getMockBidsForAuction(raw)
+  for (const prev of bids) {
+    if (prev.status === 'WINNING') prev.status = 'OUTBID'
   }
-  DEFAULT_MOCK_BIDS[id].unshift({
+  bids.unshift({
+    id: `${raw.id}-bid-${Date.now()}`,
     bidderMaskedName: 'You (B***r)',
     amount: bidAmount,
+    status: 'WINNING',
     bidTime: new Date().toISOString(),
   })
 

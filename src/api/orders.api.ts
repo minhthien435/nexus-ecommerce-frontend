@@ -4,11 +4,13 @@
 // có Swagger (/api/docs) thì đối chiếu lại. Mọi chỗ đổi dữ liệu BE → FE nằm ở toOrder / toPage.
 import type {
   ApiEnvelope,
+  BuyerOrderRefund,
   CheckoutBody,
   CheckoutResult,
   Order,
   OrderItem,
   OrderQuery,
+  OrderRefundStatus,
   OrderShippingAddress,
   OrderStatus,
   OrderStatusChange,
@@ -57,6 +59,18 @@ interface RawAddress {
   wardName?: string | null
 }
 
+interface RawBuyerOrderRefund {
+  refundCode?: string
+  status: OrderRefundStatus
+  amount?: Money
+  currency?: string
+  buyerBankName?: string | null
+  buyerAccountNumber?: string | null
+  buyerAccountHolderName?: string | null
+  bankReferenceCode?: string | null
+  processedAt?: string | null
+}
+
 interface RawOrder {
   id: string
   /** Biên bản 23/10: "ORD-123456-ABCD" */
@@ -92,6 +106,7 @@ interface RawOrder {
   updatedAt?: string
   statusHistory?: RawStatusChange[]
   history?: RawStatusChange[]
+  refund?: RawBuyerOrderRefund | null
 }
 
 const toNumber = (value: Money) => Number(value ?? 0)
@@ -139,6 +154,18 @@ const toAddress = (raw: RawAddress | null | undefined): OrderShippingAddress | n
       }
     : null
 
+const toBuyerRefund = (raw: RawBuyerOrderRefund): BuyerOrderRefund => ({
+  refundCode: raw.refundCode ?? '',
+  status: raw.status,
+  amount: toNumber(raw.amount),
+  currency: raw.currency ?? 'VND',
+  buyerBankName: raw.buyerBankName ?? null,
+  buyerAccountNumber: raw.buyerAccountNumber ?? null,
+  buyerAccountHolderName: raw.buyerAccountHolderName ?? null,
+  bankReferenceCode: raw.bankReferenceCode ?? null,
+  processedAt: raw.processedAt ?? null,
+})
+
 export function toOrder(raw: RawOrder): Order {
   const items = (raw.items ?? []).map(toOrderItem)
   const subtotal = raw.subtotal != null ? toNumber(raw.subtotal) : items.reduce((sum, i) => sum + i.lineTotal, 0)
@@ -166,6 +193,7 @@ export function toOrder(raw: RawOrder): Order {
     createdAt: raw.createdAt ?? '',
     updatedAt: raw.updatedAt ?? raw.createdAt ?? '',
     history: (raw.statusHistory ?? raw.history ?? []).map(toStatusChange),
+    refund: raw.refund ? toBuyerRefund(raw.refund) : null,
   }
 }
 

@@ -542,6 +542,19 @@ export interface OrderShippingAddress {
   wardCode?: string | null
 }
 
+/** Thông tin hoàn tiền của đơn hàng trả về trong GET /commerce/orders/:id (null nếu đơn chưa có yêu cầu hoàn tiền) */
+export interface BuyerOrderRefund {
+  refundCode: string
+  status: OrderRefundStatus
+  amount: number
+  currency: string
+  buyerBankName: string | null
+  buyerAccountNumber: string | null
+  buyerAccountHolderName: string | null
+  bankReferenceCode: string | null
+  processedAt: string | null
+}
+
 export interface Order {
   id: string
   orderCode: string
@@ -569,6 +582,8 @@ export interface Order {
   updatedAt?: string
   /** Lịch sử trạng thái, cũ trước mới sau. Danh sách đơn có thể không kèm (mảng rỗng) */
   history: OrderStatusChange[]
+  /** Yêu cầu hoàn tiền của đơn (chỉ kèm trong GET /commerce/orders/:id; null nếu chưa có) */
+  refund?: BuyerOrderRefund | null
 }
 
 export interface OrderQuery extends PageParams {

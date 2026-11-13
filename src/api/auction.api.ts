@@ -8,6 +8,7 @@ export interface BidRecord {
   id?: string
   bidderMaskedName: string
   amount: number
+  status?: 'WINNING' | 'OUTBID' | 'ACCEPTED' | 'REJECTED' | string
   bidTime: string
 }
 
@@ -103,6 +104,64 @@ export async function listAuctions(params: ListAuctionsParams = {}): Promise<Pag
 export async function getAuction(id: string): Promise<AuctionDetail> {
   const { data } = await http.get<AuctionDetail>(ENDPOINTS.auction.detail(id), { auth: false })
   return data
+}
+
+interface RawBidRecord {
+  id?: string
+  bidderMaskedName?: string
+  amount: number | string
+  status?: string
+  bidTime?: string
+  placedAt?: string
+}
+
+type RawBidPage =
+  | RawBidRecord[]
+  | { auctionId?: string; items: RawBidRecord[]; page: number; limit: number; total: number; totalPages: number }
+
+const toBidRecord = (raw: RawBidRecord): BidRecord => ({
+  id: raw.id,
+  bidderMaskedName: raw.bidderMaskedName ?? 'Bidder',
+  amount: Number(raw.amount),
+  status: raw.status,
+  bidTime: raw.bidTime ?? raw.placedAt ?? '',
+})
+
+// GET /auctions/:idOrCode/bids?page&limit: lịch sử đặt giá phân trang (mặc định 20 / trang)
+export async function getBidHistory(idOrCode: string, page = 1, limit = 20): Promise<Paginated<BidRecord>> {
+  const { data, meta } = await http.get<RawBidPage>(ENDPOINTS.auction.bids(idOrCode), {
+    params: { page, limit },
+    auth: false,
+  })
+  if (Array.isArray(data)) {
+    const m = (meta ?? {}) as Partial<PaginationMeta>
+    const totalPages = m.totalPages ?? 1
+    const current = m.page ?? page
+    return {
+      items: data.map(toBidRecord),
+      meta: {
+        page: current,
+        limit: m.limit ?? limit,
+        totalItems: m.totalItems ?? data.length,
+        totalPages,
+        hasNextPage: current < totalPages,
+        hasPrevPage: current > 1,
+      },
+    }
+  }
+  const totalPages = data.totalPages || 1
+  const current = data.page ?? page
+  return {
+    items: (data.items ?? []).map(toBidRecord),
+    meta: {
+      page: current,
+      limit: data.limit ?? limit,
+      totalItems: data.total ?? (data.items ?? []).length,
+      totalPages,
+      hasNextPage: current < totalPages,
+      hasPrevPage: current > 1,
+    },
+  }
 }
 
 // POST /auctions/:id/bids: đặt giá thầu (API §5.2.3, BE 2b2e3cb)

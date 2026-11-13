@@ -23,7 +23,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { DISPUTE_WINDOW_HOURS, PAYMENT_METHOD_LABELS } from '@/constants/business'
 import { formatOrderDate, ORDER_FLOW } from '@/constants/orders'
 import { ROUTES } from '@/constants/routes'
-import { DISPUTE_DESCRIPTION_MAX, DISPUTE_DESCRIPTION_MIN, DISPUTE_REASONS, DISPUTE_STATUS, disputeReasonLabel } from '@/constants/support'
+import { DISPUTE_DESCRIPTION_MAX, DISPUTE_DESCRIPTION_MIN, DISPUTE_REASONS, DISPUTE_STATUS, REFUND_STATUS, disputeReasonLabel } from '@/constants/support'
 import { useAsync } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import { useCart } from '@/hooks/useCart'
@@ -33,6 +33,7 @@ import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type {
   BuyerOrderDispute,
+  BuyerOrderRefund,
   CreatedDispute,
   DisputeReason,
   Order,
@@ -178,9 +179,10 @@ export default function OrderDetailPage() {
   const isExpired = Boolean(data && (windowExpiredOrders[data.id] || !windowState.withinWindow))
   const canDispute = Boolean(data && data.status === 'DELIVERED' && disputeLoaded && !activeDispute && !isExpired)
   const canComplete = Boolean(data && data.status === 'DELIVERED' && disputeLoaded && !activeDispute)
-  const showRefundAccount = Boolean(
+  const showRefundSection = Boolean(
     data &&
-      (data.status === 'REFUND_REQUESTED' ||
+      (data.refund != null ||
+        data.status === 'REFUND_REQUESTED' ||
         (data.status === 'CANCELLED' && data.history.some((h) => h.status === 'PAID'))),
   )
 
@@ -255,7 +257,15 @@ export default function OrderDetailPage() {
             onOpenComplete={() => setConfirmComplete(true)}
           />
           {activeDispute && <DisputeStatusCard dispute={activeDispute} />}
-          {showRefundAccount && <RefundAccountCard key={data.id} order={data} />}
+          {showRefundSection && (
+            <RefundAccountCard
+              key={`${data.id}-${data.refund?.status ?? 'none'}`}
+              order={data}
+              onRefundUpdated={(nextRefund) =>
+                order.setData((prev) => (prev ? { ...prev, refund: nextRefund } : prev))
+              }
+            />
+          )}
           <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
             <StatusTimeline order={data} />
             <div className="flex min-w-0 flex-col gap-4">
@@ -502,17 +512,181 @@ const REFUND_ERROR_MESSAGES: Record<string, string> = {
   REFUND_STATUS_INVALID: 'This refund cannot be updated in its current status.',
 }
 
-// Form nhập tài khoản ngân hàng nhận hoàn tiền khi đơn đang REFUND_REQUESTED hoặc CANCELLED sau khi đã PAID.
-// BE chưa có API GET lại thông tin đã lưu nên form khởi tạo trống; sau khi lưu hiện lại kết quả trả về.
-function RefundAccountCard({ order }: { order: Order }) {
+// Thông tin hoàn tiền của đơn: COMPLETED (khung xanh + mã giao dịch có nút Copy), REJECTED (dòng đỏ + liên hệ Support),
+// hoặc REQUESTED / PROCESSING (hiện lại tài khoản đã nhập đọc từ order.refund kèm nút Edit, hoặc form nhập mới).
+function RefundAccountCard({
+  order,
+  onRefundUpdated,
+}: {
+  order: Order
+  onRefundUpdated: (refund: BuyerOrderRefund) => void
+}) {
   const { showToast } = useToast()
-  const [bankName, setBankName] = useState('')
+  const refund = order.refund ?? null
+  const hasSavedFromOrder = Boolean(
+    refund?.buyerBankName && refund?.buyerAccountNumber && refund?.buyerAccountHolderName,
+  )
+
+  const [bankName, setBankName] = useState(refund?.buyerBankName ?? '')
   const [accountNumber, setAccountNumber] = useState('')
-  const [accountHolderName, setAccountHolderName] = useState('')
+  const [accountHolderName, setAccountHolderName] = useState(refund?.buyerAccountHolderName ?? '')
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [savedAccount, setSavedAccount] = useState<RefundAccountResult | null>(null)
-  const [editing, setEditing] = useState(true)
+  const [editing, setEditing] = useState(!hasSavedFromOrder)
+  const [copiedRef, setCopiedRef] = useState(false)
+
+  useEffect(() => {
+    if (!copiedRef) return
+    const timer = window.setTimeout(() => setCopiedRef(false), 2000)
+    return () => window.clearTimeout(timer)
+  }, [copiedRef])
+
+  if (refund?.status === 'COMPLETED') {
+    const accountSummary = [refund.buyerBankName, refund.buyerAccountNumber].filter(Boolean).join(' · ')
+    const handleCopyReference = async () => {
+      if (!refund.bankReferenceCode) return
+      try {
+        await navigator.clipboard.writeText(refund.bankReferenceCode)
+        setCopiedRef(true)
+        showToast({
+          type: 'success',
+          title: 'Copied',
+          message: 'Bank reference code copied to clipboard.',
+        })
+      } catch {
+        showToast({
+          type: 'error',
+          title: 'Copy failed',
+          message: 'Please select and copy the bank reference code manually.',
+        })
+      }
+    }
+
+    return (
+      <section aria-labelledby="refund-completed-title" className={cn(CARD, 'border-success/40 bg-success/5 p-4 sm:p-6')}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Icon name="check_circle" className="text-[20px] text-success" />
+              <h2 id="refund-completed-title" className="m-0 text-base font-semibold text-ink">
+                Refund completed
+              </h2>
+              <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold', REFUND_STATUS.COMPLETED.pill)}>
+                {REFUND_STATUS.COMPLETED.label}
+              </span>
+            </div>
+            <p className="m-0 text-xs text-muted">
+              Refund #{refund.refundCode}. Use the bank reference code below to verify this transfer on your bank statement.
+            </p>
+          </div>
+        </div>
+
+        <dl className="m-0 mt-4 grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded border border-success/25 bg-surface px-3 py-2">
+            <dt className="text-muted">Refund amount</dt>
+            <dd className="m-0 mt-0.5 font-semibold text-success tabular-nums">
+              {formatMoney(refund.amount, refund.currency)}
+            </dd>
+          </div>
+          <div className="rounded border border-success/25 bg-surface px-3 py-2">
+            <dt className="text-muted">Transferred on</dt>
+            <dd className="m-0 mt-0.5 font-semibold text-ink tabular-nums">
+              {refund.processedAt ? formatOrderDate(refund.processedAt) : '—'}
+            </dd>
+          </div>
+          <div className="rounded border border-success/25 bg-surface px-3 py-2">
+            <dt className="text-muted">Receiving account</dt>
+            <dd className="m-0 mt-0.5 font-semibold text-ink">
+              {accountSummary || '—'}
+            </dd>
+            {refund.buyerAccountHolderName && (
+              <dd className="m-0 mt-0.5 text-[11px] text-muted">{refund.buyerAccountHolderName}</dd>
+            )}
+          </div>
+          <div className="rounded border border-success/25 bg-surface px-3 py-2">
+            <dt className="text-muted">Bank reference code</dt>
+            <dd className="m-0 mt-1 flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono font-semibold break-all text-ink">
+                {refund.bankReferenceCode ?? '—'}
+              </span>
+              {refund.bankReferenceCode && (
+                <Button type="button" variant="secondary" size="sm" onClick={() => void handleCopyReference()} className="h-7 px-2 text-xs">
+                  <Icon name={copiedRef ? 'check' : 'content_copy'} className="text-[14px]" />
+                  {copiedRef ? 'Copied' : 'Copy'}
+                </Button>
+              )}
+            </dd>
+          </div>
+        </dl>
+      </section>
+    )
+  }
+
+  if (refund?.status === 'REJECTED') {
+    return (
+      <section aria-labelledby="refund-rejected-title" className={cn(CARD, 'border-danger/40 bg-danger/5 p-4 sm:p-6')}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Icon name="cancel" className="text-[20px] text-danger" />
+            <h2 id="refund-rejected-title" className="m-0 text-base font-semibold text-danger">
+              Refund was rejected
+            </h2>
+            <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold', REFUND_STATUS.REJECTED.pill)}>
+              {REFUND_STATUS.REJECTED.label}
+            </span>
+          </div>
+          <span className="text-xs font-mono text-muted">#{refund.refundCode}</span>
+        </div>
+        <p className="m-0 mt-2 text-sm text-ink">
+          Your refund request for{' '}
+          <strong className="font-semibold tabular-nums">{formatMoney(refund.amount, refund.currency)}</strong> was rejected.
+          Please contact{' '}
+          <Link to={ROUTES.help} className="font-semibold text-action hover:underline">
+            Support
+          </Link>{' '}
+          if you need further assistance.
+        </p>
+      </section>
+    )
+  }
+
+  const displayAccount = savedAccount
+    ? {
+        refundCode: savedAccount.refundCode,
+        amount: savedAccount.amount,
+        currency: savedAccount.currency,
+        buyerBankName: savedAccount.buyerBankName,
+        buyerAccountNumber: savedAccount.buyerAccountNumber,
+        buyerAccountHolderName: savedAccount.buyerAccountHolderName,
+        updatedAt: savedAccount.updatedAt,
+      }
+    : hasSavedFromOrder && refund
+      ? {
+          refundCode: refund.refundCode,
+          amount: refund.amount,
+          currency: refund.currency,
+          buyerBankName: refund.buyerBankName!,
+          buyerAccountNumber: refund.buyerAccountNumber!,
+          buyerAccountHolderName: refund.buyerAccountHolderName!,
+          updatedAt: null,
+        }
+      : null
+
+  const refundAmount = displayAccount?.amount ?? refund?.amount ?? order.totalAmount
+  const refundCurrency = displayAccount?.currency ?? refund?.currency ?? order.currency
+  const refundStatusBadge = refund ? REFUND_STATUS[refund.status] : null
+  const maskedAccountHint =
+    !savedAccount && displayAccount?.buyerAccountNumber.includes('*') ? displayAccount.buyerAccountNumber : null
+
+  const startEditing = () => {
+    setFormError(null)
+    setBankName(displayAccount?.buyerBankName ?? '')
+    setAccountHolderName(displayAccount?.buyerAccountHolderName ?? '')
+    // BE masks buyerAccountNumber (****1234) on GET; avoid prefilling asterisks so saved digits are never overwritten.
+    setAccountNumber(savedAccount?.buyerAccountNumber ?? '')
+    setEditing(true)
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -528,6 +702,10 @@ function RefundAccountCard({ order }: { order: Order }) {
     }
     if (cleanAccount.length < 6 || cleanAccount.length > 50) {
       setFormError('Account number must be between 6 and 50 characters.')
+      return
+    }
+    if (cleanAccount.includes('*')) {
+      setFormError('Please enter your full account number without asterisks (*).')
       return
     }
     if (cleanHolder.length < 2 || cleanHolder.length > 150) {
@@ -548,6 +726,17 @@ function RefundAccountCard({ order }: { order: Order }) {
       setAccountNumber(res.buyerAccountNumber)
       setAccountHolderName(res.buyerAccountHolderName)
       setEditing(false)
+      onRefundUpdated({
+        refundCode: res.refundCode,
+        status: res.status,
+        amount: res.amount,
+        currency: res.currency,
+        buyerBankName: res.buyerBankName,
+        buyerAccountNumber: res.buyerAccountNumber,
+        buyerAccountHolderName: res.buyerAccountHolderName,
+        bankReferenceCode: refund?.bankReferenceCode ?? null,
+        processedAt: refund?.processedAt ?? null,
+      })
       showToast({
         type: 'success',
         title: 'Refund bank account saved',
@@ -571,60 +760,65 @@ function RefundAccountCard({ order }: { order: Order }) {
     <section aria-labelledby="refund-account-title" className={cn(CARD, 'p-4 sm:p-6')}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Icon name="payments" className="text-[20px] text-action" />
             <h2 id="refund-account-title" className="m-0 text-base font-semibold text-ink">
               Refund bank account
             </h2>
+            {refundStatusBadge && (
+              <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold', refundStatusBadge.pill)}>
+                {refundStatusBadge.label}
+              </span>
+            )}
           </div>
           <p className="m-0 text-xs text-muted">
             Provide the bank account where Nexus Support should transfer your refund of{' '}
             <strong className="font-semibold text-ink tabular-nums">
-              {formatMoney(order.totalAmount, order.currency)}
+              {formatMoney(refundAmount, refundCurrency)}
             </strong>
             .
           </p>
         </div>
-        {savedAccount && !editing && (
-          <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(true)}>
+        {displayAccount && !editing && (
+          <Button type="button" variant="secondary" size="sm" onClick={startEditing}>
             <Icon name="edit" className="text-[16px]" />
-            Update account
+            Edit
           </Button>
         )}
       </div>
 
-      {savedAccount && !editing ? (
+      {displayAccount && !editing ? (
         <div className="mt-4 rounded border border-success/30 bg-success/5 p-3.5 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 font-semibold text-ink">
               <Icon name="check_circle" className="text-[18px] text-success" />
-              Bank account saved for refund #{savedAccount.refundCode}
+              Bank account saved for refund #{displayAccount.refundCode}
             </span>
-            {savedAccount.updatedAt && (
+            {displayAccount.updatedAt && (
               <span className="text-xs text-muted tabular-nums">
-                Updated {formatOrderDate(savedAccount.updatedAt)}
+                Updated {formatOrderDate(displayAccount.updatedAt)}
               </span>
             )}
           </div>
           <dl className="m-0 mt-3 grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded border border-line bg-surface px-3 py-2">
               <dt className="text-muted">Bank name</dt>
-              <dd className="m-0 mt-0.5 font-semibold text-ink">{savedAccount.buyerBankName}</dd>
+              <dd className="m-0 mt-0.5 font-semibold text-ink">{displayAccount.buyerBankName}</dd>
             </div>
             <div className="rounded border border-line bg-surface px-3 py-2">
               <dt className="text-muted">Account number</dt>
               <dd className="m-0 mt-0.5 font-mono font-semibold text-ink tabular-nums">
-                {savedAccount.buyerAccountNumber}
+                {displayAccount.buyerAccountNumber}
               </dd>
             </div>
             <div className="rounded border border-line bg-surface px-3 py-2">
               <dt className="text-muted">Account holder</dt>
-              <dd className="m-0 mt-0.5 font-semibold text-ink">{savedAccount.buyerAccountHolderName}</dd>
+              <dd className="m-0 mt-0.5 font-semibold text-ink">{displayAccount.buyerAccountHolderName}</dd>
             </div>
             <div className="rounded border border-line bg-surface px-3 py-2">
               <dt className="text-muted">Refund amount</dt>
               <dd className="m-0 mt-0.5 font-semibold text-price tabular-nums">
-                {formatMoney(savedAccount.amount, savedAccount.currency)}
+                {formatMoney(displayAccount.amount, displayAccount.currency)}
               </dd>
             </div>
           </dl>
@@ -664,9 +858,14 @@ function RefundAccountCard({ order }: { order: Order }) {
                 disabled={saving}
                 value={accountNumber}
                 onChange={(e) => setAccountNumber(e.target.value)}
-                placeholder="6–50 characters"
+                placeholder={maskedAccountHint ? `Re-enter full number (${maskedAccountHint})` : '6–50 characters'}
                 className="h-9 rounded border border-line bg-surface px-3 font-mono text-sm text-ink tabular-nums focus:border-action focus:outline-none disabled:opacity-60"
               />
+              {maskedAccountHint && (
+                <span className="text-[11px] text-muted">
+                  Saved as {maskedAccountHint}. Re-enter full account number to update.
+                </span>
+              )}
             </div>
 
             <div className="flex flex-col gap-1">
@@ -695,7 +894,7 @@ function RefundAccountCard({ order }: { order: Order }) {
           )}
 
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {savedAccount && (
+            {displayAccount && (
               <Button
                 type="button"
                 variant="secondary"

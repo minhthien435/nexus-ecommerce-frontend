@@ -288,7 +288,11 @@ export default function AuctionDetailPage() {
           <BiddingConsole auction={auction} roomState={roomState} />
 
           {/* Realtime Bid History */}
-          <BidHistoryTable bids={roomState.bidHistory} />
+          <BidHistoryTable
+            bids={roomState.bidHistory}
+            auctionId={auction.id}
+            totalBids={Math.max(auction.bidCount ?? 0, roomState.bidHistory.length)}
+          />
         </div>
       </div>
     </div>
