@@ -158,6 +158,9 @@ export function useAuctionRoom(
           setUserBidStatus('highest')
         }
       }
+      if (data.endTime && new Date(data.endTime) <= new Date()) {
+        setRemainingSeconds(0)
+      }
     },
     []
   )
