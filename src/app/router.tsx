@@ -20,6 +20,7 @@ import CartPage from '@/pages/cart/CartPage'
 import CheckoutPage from '@/pages/checkout/CheckoutPage'
 import PaymentPage from '@/pages/checkout/PaymentPage'
 import PaymentResultPage from '@/pages/checkout/PaymentResultPage'
+import MyAuctionsPage from '@/pages/account/MyAuctionsPage'
 import OrderDetailPage from '@/pages/account/OrderDetailPage'
 import OrdersPage from '@/pages/account/OrdersPage'
 import NotificationsPage from '@/pages/account/NotificationsPage'
@@ -92,6 +93,7 @@ export const router = createBrowserRouter([
           { path: ROUTES.account.profile, element: <ProfilePage /> },
           { path: ROUTES.account.orders, element: <OrdersPage /> },
           { path: ROUTES.account.order(':id'), element: <OrderDetailPage /> },
+          { path: ROUTES.account.auctions, element: <MyAuctionsPage /> },
           { path: ROUTES.account.notifications, element: <NotificationsPage /> },
         ],
       },

@@ -47,35 +47,68 @@ export interface PlaceBidResult {
   minNextBid?: number
 }
 
-type RawAuctionPage = Auction[] | { items: Auction[]; page: number; limit: number; total: number; totalPages: number }
+export type ParticipationTab = 'ALL' | 'BIDDING' | 'WON'
 
-function toPage({ data, meta }: ApiEnvelope<RawAuctionPage>, page: number, limit: number): Paginated<Auction> {
+export type AuctionSettlementStatus =
+  | 'PENDING_PAYMENT'
+  | 'PAID'
+  | 'PAYMENT_TIMEOUT'
+  | 'COMPLETED'
+  | (string & {})
+
+export interface BuyerParticipationItem {
+  auction: Auction
+  myHighestBid: number | null
+  isLeading: boolean
+  isWinner: boolean
+  settlementStatus: AuctionSettlementStatus | null
+  orderId: string | null
+  paymentDeadlineAt: string | null
+  finalPrice: number | null
+}
+
+export interface QueryParticipationsParams {
+  tab?: ParticipationTab
+  page?: number
+  limit?: number
+}
+
+type RawPage<T> = T[] | { items: T[]; page: number; limit: number; total: number; totalPages: number }
+
+function toPaginated<Raw, Out = Raw>(
+  { data, meta }: ApiEnvelope<RawPage<Raw>>,
+  page: number,
+  limit: number,
+  mapItem: (item: Raw) => Out,
+): Paginated<Out> {
   if (Array.isArray(data)) {
     const m = (meta ?? {}) as Partial<PaginationMeta>
     const totalPages = m.totalPages ?? 1
     const current = m.page ?? page
     return {
-      items: data,
+      items: data.map(mapItem),
       meta: {
         page: current,
         limit: m.limit ?? limit,
         totalItems: m.totalItems ?? data.length,
         totalPages,
-        hasNextPage: current < totalPages,
-        hasPrevPage: current > 1,
+        hasNextPage: m.hasNextPage ?? current < totalPages,
+        hasPrevPage: m.hasPrevPage ?? current > 1,
       },
     }
   }
+  const items = data.items ?? []
   const totalPages = data.totalPages || 1
+  const current = data.page ?? page
   return {
-    items: data.items,
+    items: items.map(mapItem),
     meta: {
-      page: data.page,
-      limit: data.limit,
-      totalItems: data.total,
+      page: current,
+      limit: data.limit ?? limit,
+      totalItems: data.total ?? items.length,
       totalPages,
-      hasNextPage: data.page < totalPages,
-      hasPrevPage: data.page > 1,
+      hasNextPage: current < totalPages,
+      hasPrevPage: current > 1,
     },
   }
 }
@@ -84,7 +117,7 @@ function toPage({ data, meta }: ApiEnvelope<RawAuctionPage>, page: number, limit
 export async function listAuctions(params: ListAuctionsParams = {}): Promise<Paginated<Auction>> {
   const page = params.page ?? 1
   const limit = params.limit ?? 12
-  const envelope = await http.get<RawAuctionPage>(ENDPOINTS.auction.list, {
+  const envelope = await http.get<RawPage<Auction>>(ENDPOINTS.auction.list, {
     params: {
       status: params.status,
       page,
@@ -97,7 +130,7 @@ export async function listAuctions(params: ListAuctionsParams = {}): Promise<Pag
     },
     auth: false,
   })
-  return toPage(envelope, page, limit)
+  return toPaginated(envelope, page, limit, (item) => item)
 }
 
 // GET /auctions/:id: lấy chi tiết phiên đấu giá và lịch sử bids gần nhất
@@ -115,10 +148,6 @@ interface RawBidRecord {
   placedAt?: string
 }
 
-type RawBidPage =
-  | RawBidRecord[]
-  | { auctionId?: string; items: RawBidRecord[]; page: number; limit: number; total: number; totalPages: number }
-
 const toBidRecord = (raw: RawBidRecord): BidRecord => ({
   id: raw.id,
   bidderMaskedName: raw.bidderMaskedName ?? 'Bidder',
@@ -129,39 +158,52 @@ const toBidRecord = (raw: RawBidRecord): BidRecord => ({
 
 // GET /auctions/:idOrCode/bids?page&limit: lịch sử đặt giá phân trang (mặc định 20 / trang)
 export async function getBidHistory(idOrCode: string, page = 1, limit = 20): Promise<Paginated<BidRecord>> {
-  const { data, meta } = await http.get<RawBidPage>(ENDPOINTS.auction.bids(idOrCode), {
+  const envelope = await http.get<RawPage<RawBidRecord>>(ENDPOINTS.auction.bids(idOrCode), {
     params: { page, limit },
     auth: false,
   })
-  if (Array.isArray(data)) {
-    const m = (meta ?? {}) as Partial<PaginationMeta>
-    const totalPages = m.totalPages ?? 1
-    const current = m.page ?? page
-    return {
-      items: data.map(toBidRecord),
-      meta: {
-        page: current,
-        limit: m.limit ?? limit,
-        totalItems: m.totalItems ?? data.length,
-        totalPages,
-        hasNextPage: current < totalPages,
-        hasPrevPage: current > 1,
-      },
-    }
-  }
-  const totalPages = data.totalPages || 1
-  const current = data.page ?? page
-  return {
-    items: (data.items ?? []).map(toBidRecord),
-    meta: {
-      page: current,
-      limit: data.limit ?? limit,
-      totalItems: data.total ?? (data.items ?? []).length,
-      totalPages,
-      hasNextPage: current < totalPages,
-      hasPrevPage: current > 1,
-    },
-  }
+  return toPaginated(envelope, page, limit, toBidRecord)
+}
+
+interface RawParticipationItem {
+  auction: Auction
+  myHighestBid?: number | string | null
+  isLeading?: boolean
+  isWinner?: boolean
+  settlementStatus?: AuctionSettlementStatus | null
+  orderId?: string | null
+  paymentDeadlineAt?: string | null
+  finalPrice?: number | string | null
+}
+
+const toNullableNumber = (value: number | string | null | undefined): number | null => {
+  if (value == null || value === '') return null
+  const num = Number(value)
+  return Number.isFinite(num) ? num : null
+}
+
+const toParticipationItem = (raw: RawParticipationItem): BuyerParticipationItem => ({
+  auction: raw.auction,
+  myHighestBid: toNullableNumber(raw.myHighestBid),
+  isLeading: Boolean(raw.isLeading),
+  isWinner: Boolean(raw.isWinner),
+  settlementStatus: raw.settlementStatus ?? null,
+  orderId: raw.orderId ?? null,
+  paymentDeadlineAt: raw.paymentDeadlineAt ?? null,
+  finalPrice: toNullableNumber(raw.finalPrice),
+})
+
+// GET /auctions/me/participations?tab=ALL|BIDDING|WON&page&limit: danh sách phiên đấu giá người mua tham gia / thắng (A4)
+export async function getMyParticipations(
+  params: QueryParticipationsParams = {},
+): Promise<Paginated<BuyerParticipationItem>> {
+  const page = params.page ?? 1
+  const limit = params.limit ?? 12
+  const tab = params.tab ?? 'BIDDING'
+  const envelope = await http.get<RawPage<RawParticipationItem>>(ENDPOINTS.auction.myParticipations, {
+    params: { tab, page, limit },
+  })
+  return toPaginated(envelope, page, limit, toParticipationItem)
 }
 
 // POST /auctions/:id/bids: đặt giá thầu (API §5.2.3, BE 2b2e3cb)

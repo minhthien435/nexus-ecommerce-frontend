@@ -1,7 +1,14 @@
 // Dữ liệu giả lập cho phòng đấu giá và danh sách (FE-307)
 import type { Auction, Paginated } from '@/types'
 import { ApiError } from '../client/errors'
-import type { AuctionDetail, BidRecord, ListAuctionsParams, PlaceBidResult } from '../auction.api'
+import type {
+  AuctionDetail,
+  BidRecord,
+  BuyerParticipationItem,
+  ListAuctionsParams,
+  PlaceBidResult,
+  QueryParticipationsParams,
+} from '../auction.api'
 import { mockDelay, resource, type AuctionRecord } from './store'
 import { paginate, sortItems } from './query'
 import { categoryIdsOf } from './catalogData'
@@ -197,4 +204,98 @@ export async function placeBid(id: string, bidAmount: number): Promise<PlaceBidR
     bidderMaskedName: 'You (B***r)',
     bidTime: new Date().toISOString(),
   }
+}
+
+// GET /auctions/me/participations?tab=ALL|BIDDING|WON&page&limit
+export async function getMyParticipations({
+  tab = 'BIDDING',
+  page = 1,
+  limit = 12,
+}: QueryParticipationsParams = {}): Promise<Paginated<BuyerParticipationItem>> {
+  await mockDelay()
+  const records = await resource('auctions').all()
+  const auctions = records.map(toAuction)
+  const byId = new Map(auctions.map((auction) => [auction.id, auction]))
+
+  const pickAuction = (id: string, fallbackIndex: number) => byId.get(id) ?? auctions[fallbackIndex]
+  const items: BuyerParticipationItem[] = []
+
+  const firstLive = pickAuction('auc-001', 0)
+  if (firstLive) {
+    items.push({
+      auction: firstLive,
+      myHighestBid: firstLive.currentPrice,
+      isLeading: true,
+      isWinner: false,
+      settlementStatus: null,
+      orderId: null,
+      paymentDeadlineAt: null,
+      finalPrice: null,
+    })
+  }
+
+  const secondLive = pickAuction('auc-002', 1)
+  if (secondLive) {
+    items.push({
+      auction: secondLive,
+      myHighestBid: Math.max(secondLive.startPrice, secondLive.currentPrice - secondLive.bidStep * 2),
+      isLeading: false,
+      isWinner: false,
+      settlementStatus: null,
+      orderId: null,
+      paymentDeadlineAt: null,
+      finalPrice: null,
+    })
+  }
+
+  const thirdLive = pickAuction('auc-003', 2)
+  if (thirdLive) {
+    items.push({
+      auction: thirdLive,
+      myHighestBid: thirdLive.currentPrice,
+      isLeading: true,
+      isWinner: false,
+      settlementStatus: null,
+      orderId: null,
+      paymentDeadlineAt: null,
+      finalPrice: null,
+    })
+  }
+
+  const wonReady = pickAuction('auc-015', 3)
+  if (wonReady) {
+    items.push({
+      auction: { ...wonReady, status: 'ENDED' },
+      myHighestBid: wonReady.currentPrice,
+      isLeading: true,
+      isWinner: true,
+      settlementStatus: 'PENDING_PAYMENT',
+      orderId: 'ord-1',
+      paymentDeadlineAt: minutesFromStart(23 * 60 + 45),
+      finalPrice: wonReady.currentPrice,
+    })
+  }
+
+  const wonPreparing = pickAuction('auc-005', 4)
+  if (wonPreparing) {
+    items.push({
+      auction: { ...wonPreparing, status: 'ENDED' },
+      myHighestBid: wonPreparing.currentPrice,
+      isLeading: true,
+      isWinner: true,
+      settlementStatus: 'PENDING_PAYMENT',
+      orderId: null,
+      paymentDeadlineAt: minutesFromStart(24 * 60),
+      finalPrice: wonPreparing.currentPrice,
+    })
+  }
+
+  const filtered =
+    tab === 'BIDDING'
+      ? items.filter((item) => !item.isWinner)
+      : tab === 'WON'
+        ? items.filter((item) => item.isWinner)
+        : items
+
+  return paginate(filtered, { page, limit })
 }

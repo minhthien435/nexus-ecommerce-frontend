@@ -14,6 +14,7 @@ const MENU: { path: string; hash?: string; icon: string; label: string }[] = [
   { path: ROUTES.account.profile, icon: 'person', label: 'Profile & settings' },
   { path: ROUTES.account.profile, hash: '#addresses', icon: 'location_on', label: 'Delivery addresses' },
   { path: ROUTES.account.orders, icon: 'inventory_2', label: 'My orders' },
+  { path: ROUTES.account.auctions, icon: 'gavel', label: 'My auctions' },
   { path: ROUTES.account.notifications, icon: 'notifications_active', label: 'Notifications' },
 ]
 

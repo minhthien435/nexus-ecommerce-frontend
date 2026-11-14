@@ -141,6 +141,7 @@ export const ENDPOINTS = {
     detail: (id: string) => `/auctions/${id}`,
     create: '/auctions',
     bids: (id: string) => `/auctions/${id}/bids`,
+    myParticipations: '/auctions/me/participations',
   },
 
   fulfillment: {

@@ -186,4 +186,13 @@ export { tokenStore } from './client/tokenStore'
 export { ENDPOINTS } from './endpoints'
 export { clearGuestCart, getGuestCartItems, takeCartMerge } from './guestCart'
 
-export type { AuctionDetail, BidRecord, ListAuctionsParams, PlaceBidResult } from './auction.api'
+export type {
+  AuctionDetail,
+  AuctionSettlementStatus,
+  BidRecord,
+  BuyerParticipationItem,
+  ListAuctionsParams,
+  ParticipationTab,
+  PlaceBidResult,
+  QueryParticipationsParams,
+} from './auction.api'

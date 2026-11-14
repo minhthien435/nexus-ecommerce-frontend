@@ -25,6 +25,7 @@ export const ROUTES = {
   account: {
     orders: '/account/orders',
     order: (id: string) => `/account/orders/${id}`,
+    auctions: '/account/auctions',
     profile: '/account/profile',
     notifications: '/account/notifications',
   },
