@@ -619,6 +619,12 @@ export interface CreateAuctionBody {
   endsAt: string
 }
 
+/**
+ * PATCH /auctions/:idOrCode (UpdateAuctionDto, Seller chủ phiên): chỉ khi phiên chưa bắt đầu. Field nào không gửi thì
+ * BE giữ nguyên. Giá sàn phải ≥ giá khởi điểm; thời lượng 60 phút – 168 giờ; giờ bắt đầu phải ở tương lai
+ */
+export type UpdateAuctionBody = Partial<Omit<CreateAuctionBody, 'skuId'>>
+
 export interface CreatedAuction {
   id: string
   skuId?: string

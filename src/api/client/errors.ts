@@ -41,6 +41,7 @@ const CODE_MESSAGES: Record<string, string> = {
   AUCTION_CANNOT_CANCEL: 'This auction cannot be cancelled.',
   INVALID_RESERVE_PRICE: 'The reserve price cannot be lower than the starting price.',
   INVALID_AUCTION_SCHEDULE: 'End time must be after start time and in the future.',
+  AUCTION_ALREADY_STARTED: 'This auction has already started and can no longer be edited.',
   AUCTION_SKU_INELIGIBLE: 'The selected product variant is not eligible for auction.',
   AUCTION_SKU_NOT_OWNED_OR_INELIGIBLE: 'You do not own an eligible product with this variant.',
   AUCTION_ALREADY_OPEN: 'This variant already has an active or scheduled auction.',

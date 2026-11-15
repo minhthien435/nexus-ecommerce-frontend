@@ -1,5 +1,16 @@
 // Khu Seller gọi BE thật (FE-307, FE-309: quản lý và tạo phiên đấu giá, NEX-303.1). Cần role SELLER (BE kiểm tra).
-import type { ApiEnvelope, Auction, AuctionStatus, CreateAuctionBody, CreatedAuction, Paginated, PaginationMeta, Product } from '@/types'
+import type {
+  ApiEnvelope,
+  Auction,
+  AuctionStatus,
+  CreateAuctionBody,
+  CreatedAuction,
+  Paginated,
+  PaginationMeta,
+  Product,
+  UpdateAuctionBody,
+} from '@/types'
+import { toAuction } from './auction.api'
 import { searchProducts } from './catalog.api'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
@@ -111,4 +122,11 @@ export async function cancelAuction(idOrCode: string, reason?: string): Promise<
     reason: reason?.trim() || undefined,
   })
   return data
+}
+
+// PATCH /auctions/:idOrCode (B1): Seller sửa phiên chưa bắt đầu. Chỉ gửi field đổi; BE trả lại phiên (dạng như danh sách).
+// Lỗi: AUCTION_ALREADY_STARTED (đã tới giờ bắt đầu), INVALID_AUCTION_SCHEDULE, INVALID_RESERVE_PRICE, AUCTION_NOT_OWNED
+export async function updateAuction(idOrCode: string, body: UpdateAuctionBody): Promise<Auction> {
+  const { data } = await http.patch<Parameters<typeof toAuction>[0]>(ENDPOINTS.auction.detail(idOrCode), body)
+  return toAuction(data)
 }

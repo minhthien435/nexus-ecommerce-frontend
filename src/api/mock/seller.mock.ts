@@ -1,5 +1,6 @@
 // Sản phẩm của Seller và quản lý phiên đấu giá mẫu (cùng dạng seller.api.ts), dùng khi BE chưa xong.
-import type { Auction, AuctionStatus, CreateAuctionBody, CreatedAuction, Paginated, Product } from '@/types'
+import type { Auction, AuctionStatus, CreateAuctionBody, CreatedAuction, Paginated, Product, UpdateAuctionBody } from '@/types'
+import { ApiError } from '../client/errors'
 import seedProducts from './seed/products.json'
 import { paginate, sortItems } from './query'
 import { mockDelay, resource, type AuctionRecord } from './store'
@@ -127,4 +128,34 @@ export async function cancelAuction(id: string, _reason?: string): Promise<{ suc
     return { success: true }
   }
   throw new Error('AUCTION_NOT_FOUND')
+}
+
+// Như BE AuctionService.update: chỉ phiên chưa bắt đầu; thời lượng 60 phút – 168 giờ, kết thúc ở tương lai;
+// giá sàn ≥ giá khởi điểm (mock không lưu giá sàn nên chỉ kiểm tra khi có gửi giá sàn)
+export async function updateAuction(id: string, body: UpdateAuctionBody): Promise<Auction> {
+  await mockDelay()
+  const fail = (statusCode: number, errorCode: string, message: string) => new ApiError({ statusCode, errorCode, message })
+  const target = (await resource('auctions').all()).find((a) => a.id === id || a.code === id)
+  if (!target) throw fail(404, 'AUCTION_NOT_FOUND', 'Auction not found')
+  const current = toAuction(target)
+  if (current.status !== 'SCHEDULED' || (current.startTime && new Date(current.startTime) <= new Date()))
+    throw fail(409, 'AUCTION_ALREADY_STARTED', 'Auction has already started')
+  const startsAt = body.startsAt ? new Date(body.startsAt) : new Date(current.startTime ?? Date.now())
+  const endsAt = body.endsAt ? new Date(body.endsAt) : new Date(current.endTime)
+  const duration = endsAt.getTime() - startsAt.getTime()
+  if (startsAt <= new Date() || endsAt <= new Date() || duration < 60 * 60_000 || duration > 168 * 3_600_000)
+    throw fail(400, 'INVALID_AUCTION_SCHEDULE', 'Invalid auction schedule')
+  if (body.reservePrice != null && body.reservePrice < (body.startPrice ?? target.startPrice))
+    throw fail(400, 'INVALID_RESERVE_PRICE', 'Reserve price must be at least the start price')
+  const startPrice = body.startPrice ?? target.startPrice
+  const bidStep = body.bidIncrement ?? target.bidStep
+  Object.assign(target, {
+    startPrice,
+    currentPrice: startPrice,
+    bidStep,
+    minNextBid: startPrice + bidStep,
+    startsInMinutes: Math.round((startsAt.getTime() - DEMO_START) / 60000),
+    endsInMinutes: Math.round((endsAt.getTime() - DEMO_START) / 60000),
+  })
+  return toAuction(target)
 }

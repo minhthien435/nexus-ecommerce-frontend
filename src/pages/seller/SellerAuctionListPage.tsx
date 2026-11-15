@@ -9,6 +9,7 @@ import SampleDataNote from '@/components/common/SampleDataNote'
 import { SectionError } from '@/components/common/Section'
 import CountdownChip from '@/components/auction/CountdownChip'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
+import EditAuctionDialog from '@/components/seller/EditAuctionDialog'
 import SellerReputationGate from '@/components/seller/SellerReputationGate'
 import { Button } from '@/components/ui/button'
 import {
@@ -103,6 +104,9 @@ export default function SellerAuctionListPage() {
   const [cancelReason, setCancelReason] = useState('')
   const [isCancelSubmitting, setIsCancelSubmitting] = useState(false)
 
+  // Sửa phiên chưa bắt đầu (B1)
+  const [editingAuction, setEditingAuction] = useState<Auction | null>(null)
+
   // Local optimistic items state
   const [itemsOverride, setItemsOverride] = useState<Auction[] | null>(null)
 
@@ -190,6 +194,17 @@ export default function SellerAuctionListPage() {
     } finally {
       setIsCancelSubmitting(false)
     }
+  }
+
+  // Lưu xong: thay đúng dòng đó bằng phiên BE trả về (giữ ảnh / tên sản phẩm nếu BE thiếu), không tải lại danh sách
+  const handleAuctionSaved = (updated: Auction) => {
+    setItemsOverride((prev) => {
+      const base = prev ?? auctions.data?.items ?? []
+      return base.map((a) =>
+        a.id === updated.id || a.id === editingAuction?.id ? { ...a, ...updated, product: updated.product ?? a.product } : a,
+      )
+    })
+    showToast({ type: 'success', title: 'Auction updated', message: updated.product?.name ?? editingAuction?.product?.name })
   }
 
   const activeTabConfig = TABS.find((t) => t.key === currentTab) ?? TABS[0]
@@ -428,6 +443,19 @@ export default function SellerAuctionListPage() {
                                   </Button>
                                 )}
 
+                                {/* B1: chỉ sửa được khi phiên chưa tới giờ bắt đầu (BE trả AUCTION_ALREADY_STARTED) */}
+                                {isUpcoming && (
+                                  <Button
+                                    type="button"
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={() => setEditingAuction(auction)}
+                                  >
+                                    <Icon name="edit" className="text-[16px]" />
+                                    Edit
+                                  </Button>
+                                )}
+
                                 {!isEnded && (!auction.bidCount || auction.bidCount === 0) && (
                                   <Button
                                     type="button"
@@ -462,6 +490,12 @@ export default function SellerAuctionListPage() {
           </SellerReputationGate>
         </div>
       </div>
+
+      <EditAuctionDialog
+        auction={editingAuction}
+        onOpenChange={(open) => !open && setEditingAuction(null)}
+        onSaved={handleAuctionSaved}
+      />
 
       {/* Confirmation Dialog for Early End */}
       <Dialog open={Boolean(endingAuction)} onOpenChange={(open) => !open && setEndingAuction(null)}>
