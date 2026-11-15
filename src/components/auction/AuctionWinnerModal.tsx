@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { auctionApi, type BuyerParticipationItem } from '@/api'
 import CountdownChip from '@/components/auction/CountdownChip'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
@@ -16,6 +14,7 @@ import { ROUTES } from '@/constants/routes'
 import { formatMoney } from '@/utils/format'
 import type { Auction } from '@/types'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
+import type { BuyerParticipationItem } from '@/api'
 
 interface AuctionWinnerModalProps {
   open: boolean
@@ -24,6 +23,8 @@ interface AuctionWinnerModalProps {
   finalPrice: number
   winnerId: string
   isCurrentUserWinner: boolean
+  participation: BuyerParticipationItem | null
+  loading: boolean
 }
 
 export default function AuctionWinnerModal({
@@ -33,48 +34,10 @@ export default function AuctionWinnerModal({
   finalPrice,
   winnerId,
   isCurrentUserWinner,
+  participation,
+  loading,
 }: AuctionWinnerModalProps) {
-  const [participation, setParticipation] = useState<BuyerParticipationItem | null>(null)
-  const [loading, setLoading] = useState(false)
-
-  const auctionCanonicalId = auction.auctionId || auction.id
   const auctionDisplayCode = auction.code ? `#${auction.code}` : ''
-
-  useEffect(() => {
-    if (!open || !isCurrentUserWinner) {
-      return
-    }
-
-    let isMounted = true
-
-    // Call getMyParticipations (A4) to fetch orderId & paymentDeadlineAt for the won auction
-    auctionApi
-      .getMyParticipations({ tab: 'WON', page: 1, limit: 20 })
-      .then((res) => {
-        if (!isMounted) return
-        const match = res.items.find(
-          (item) =>
-            item.auction.id === auctionCanonicalId ||
-            item.auction.auctionId === auctionCanonicalId ||
-            (auction.code && item.auction.code === auction.code)
-        )
-        if (match) {
-          setParticipation(match)
-        }
-      })
-      .catch(() => {
-        // Fallback: silence error, user can still navigate to my auctions or order page
-      })
-      .finally(() => {
-        if (isMounted) {
-          setLoading(false)
-        }
-      })
-
-    return () => {
-      isMounted = false
-    }
-  }, [open, isCurrentUserWinner, auctionCanonicalId, auction.code])
 
   const orderId = participation?.orderId ?? null
   const paymentDeadlineAt = participation?.paymentDeadlineAt ?? null

@@ -41,6 +41,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
   const [enteredAmount, setEnteredAmount] = useState<number | null>(null)
   const [inputError, setInputError] = useState<string | null>(null)
   const [wonParticipation, setWonParticipation] = useState<BuyerParticipationItem | null>(null)
+  const [wonLoading, setWonLoading] = useState(false)
 
   // Bid amount to display: if user entered amount >= minNextBid use it, otherwise default to minNextBid
   const activeBidAmount = enteredAmount != null && enteredAmount >= minNextBid ? enteredAmount : minNextBid
@@ -50,8 +51,14 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
   const isEnded = remainingSeconds <= 0 || isClosedStatus || Boolean(winner)
   const isUpcoming = auction.status === 'SCHEDULED' && remainingSeconds > 0
 
-  // Effective winnerId & finalPrice from socket event, or fallback from auction detail
-  const effectiveWinnerId = winner?.winnerId || auction.highestBidderId || null
+  // Final settlement status: check winner socket payload first, fallback to auction.status
+  const finalStatus = winner?.status ?? auction.status
+
+  // Effective winnerId & finalPrice:
+  // ONLY recognize winner when auction is SETTLED.
+  // FAILED or CANCELLED auctions have no winner (BE sends winnerId: null).
+  const effectiveWinnerId =
+    finalStatus === 'SETTLED' ? (winner?.winnerId ?? auction.highestBidderId ?? null) : null
   const effectiveFinalPrice = winner?.finalPrice ?? currentPrice
 
   // Determine if current user is the winner
@@ -63,27 +70,46 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
   const [isDismissed, setIsDismissed] = useState(false)
   const showWinnerModal = isEnded && isCurrentUserWinner && !isDismissed
 
-  // If user is winner, fetch participation details to get orderId & payment link
+  // Fetch participation details (A4/A6) when user won the auction
   useEffect(() => {
     if (!isEnded || !isCurrentUserWinner) {
       return
     }
 
+    let mounted = true
     const canonicalId = auction.auctionId || auction.id
-    auctionApi
-      .getMyParticipations({ tab: 'WON', page: 1, limit: 20 })
-      .then((res) => {
-        const match = res.items.find(
-          (item) =>
-            item.auction.id === canonicalId ||
-            item.auction.auctionId === canonicalId ||
-            (auction.code && item.auction.code === auction.code)
-        )
-        if (match) {
-          setWonParticipation(match)
-        }
-      })
-      .catch(() => {})
+
+    const timer = setTimeout(() => {
+      if (!mounted) return
+      setWonLoading(true)
+      auctionApi
+        .getMyParticipations({ tab: 'WON', page: 1, limit: 20 })
+        .then((res) => {
+          if (!mounted) return
+          const match = res.items.find(
+            (item) =>
+              item.auction.id === canonicalId ||
+              item.auction.auctionId === canonicalId ||
+              (auction.code && item.auction.code === auction.code)
+          )
+          if (match) {
+            setWonParticipation(match)
+          }
+        })
+        .catch(() => {
+          // Ignore error
+        })
+        .finally(() => {
+          if (mounted) {
+            setWonLoading(false)
+          }
+        })
+    }, 0)
+
+    return () => {
+      mounted = false
+      clearTimeout(timer)
+    }
   }, [isEnded, isCurrentUserWinner, auction.auctionId, auction.id, auction.code])
 
   // 1. BR-5.2.2: Self-Outbid Prohibition
@@ -312,35 +338,50 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
       {isEnded && (
         <div className="rounded border border-line bg-canvas p-4 text-center space-y-3">
           <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-amber-500/10 text-amber-500">
-            <Icon name="emoji_events" className="text-3xl text-amber-500" />
+            <Icon name={finalStatus === 'CANCELLED' || finalStatus === 'FAILED' ? 'event_busy' : 'emoji_events'} className="text-3xl text-amber-500" />
           </div>
           <div>
             <h4 className="text-base font-bold text-foreground m-0">
-              {isCurrentUserWinner
-                ? '🎉 Congratulations! You won this auction!'
-                : 'Auction has ended'}
+              {finalStatus === 'SETTLED'
+                ? isCurrentUserWinner
+                  ? '🎉 Congratulations! You won this auction!'
+                  : 'Auction has ended'
+                : finalStatus === 'FAILED'
+                  ? 'Auction ended without a winner (reserve not met)'
+                  : finalStatus === 'CANCELLED'
+                    ? 'Auction was cancelled'
+                    : 'Finalising the result...'}
             </h4>
             <p className="text-sm text-muted mt-1 m-0">
-              {isCurrentUserWinner ? (
+              {finalStatus === 'SETTLED' ? (
+                isCurrentUserWinner ? (
+                  <>
+                    Your winning bid was <strong className="text-price font-bold">{formatMoney(effectiveFinalPrice)}</strong>.
+                  </>
+                ) : effectiveWinnerId ? (
+                  <>
+                    Winner: <strong className="text-foreground">{auction.highestBidderMasked || 'Winning bidder'}</strong> with winning bid of{' '}
+                    <strong className="text-price font-bold">{formatMoney(effectiveFinalPrice)}</strong>
+                  </>
+                ) : (
+                  <>
+                    Final price: <strong className="text-price font-bold">{formatMoney(currentPrice)}</strong>
+                  </>
+                )
+              ) : finalStatus === 'FAILED' ? (
                 <>
-                  Your winning bid was <strong className="text-price font-bold">{formatMoney(effectiveFinalPrice)}</strong>.
+                  No bids reached the reserve price. Final bid was <strong className="text-foreground font-semibold">{formatMoney(currentPrice)}</strong>.
                 </>
-              ) : effectiveWinnerId ? (
-                <>
-                  Winner: <strong className="text-foreground">{auction.highestBidderMasked || 'Winning bidder'}</strong> with winning bid of{' '}
-                  <strong className="text-price font-bold">{formatMoney(effectiveFinalPrice)}</strong>
-                </>
+              ) : finalStatus === 'CANCELLED' ? (
+                <>This auction was cancelled by the administrator or seller.</>
               ) : (
-                <>
-                  Final price: <strong className="text-price font-bold">{formatMoney(currentPrice)}</strong>
-                  {auction.status === 'FAILED' && ' (Reserve price not met)'}
-                </>
+                <>The bidding window has ended. The final settlement is being processed.</>
               )}
             </p>
           </div>
 
           {/* Action buttons for winner or participant */}
-          {isCurrentUserWinner ? (
+          {finalStatus === 'SETTLED' && isCurrentUserWinner ? (
             <div className="pt-2 flex flex-col gap-2">
               {wonParticipation?.orderId ? (
                 wonParticipation.settlementStatus === 'PAID' || wonParticipation.settlementStatus === 'COMPLETED' ? (
@@ -359,10 +400,10 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                   </Button>
                 )
               ) : (
-                <Button asChild size="sm" className="w-full bg-orange-600 hover:bg-orange-700">
+                <Button asChild size="sm" className="w-full bg-orange-600 hover:bg-orange-700" disabled={wonLoading}>
                   <Link to={`${ROUTES.account.auctions}?tab=WON`}>
-                    <Icon name="payments" className="text-base mr-1.5" />
-                    Complete payment in My Auctions
+                    <Icon name={wonLoading ? 'sync' : 'payments'} className={`text-base mr-1.5 ${wonLoading ? 'animate-spin' : ''}`} />
+                    {wonLoading ? 'Preparing your order…' : 'Complete payment in My Auctions'}
                   </Link>
                 </Button>
               )}
@@ -613,6 +654,8 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
           finalPrice={effectiveFinalPrice}
           winnerId={auction.highestBidderMasked || effectiveWinnerId || ''}
           isCurrentUserWinner={isCurrentUserWinner}
+          participation={wonParticipation}
+          loading={wonLoading}
         />
       )}
     </div>
