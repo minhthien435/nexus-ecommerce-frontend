@@ -93,6 +93,9 @@ export async function getMyAuctions({
       if (norm === 'UPCOMING' || norm === 'SCHEDULED') {
         return a.status === 'SCHEDULED' || (a.status as string) === 'UPCOMING';
       }
+      if (norm === 'ENDED') {
+        return a.status === 'ENDED' || a.status === 'SETTLED' || a.status === 'FAILED';
+      }
       return a.status === norm;
     });
   }

@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils'
 import { formatMoney } from '@/utils/format'
 import type { Auction } from '@/types'
 
-type TabKey = 'LIVE' | 'UPCOMING' | 'ENDED'
+type TabKey = 'LIVE' | 'UPCOMING' | 'ENDED' | 'CANCELLED'
 
 interface TabOption {
   key: TabKey
@@ -59,6 +59,13 @@ const TABS: TabOption[] = [
     emptyTitle: 'No ended auctions yet',
     emptyDesc: 'Closed or completed auctions will be listed here.',
   },
+  {
+    key: 'CANCELLED',
+    label: 'Cancelled',
+    icon: 'cancel',
+    emptyTitle: 'No cancelled auctions',
+    emptyDesc: 'Auctions cancelled before completion will appear here.',
+  },
 ]
 
 function formatDateTime(iso: string | null | undefined): string {
@@ -80,7 +87,8 @@ export default function SellerAuctionListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
 
   const rawTab = searchParams.get('tab')?.toUpperCase()
-  const currentTab: TabKey = rawTab === 'UPCOMING' || rawTab === 'ENDED' ? rawTab : 'LIVE'
+  const currentTab: TabKey =
+    rawTab === 'UPCOMING' || rawTab === 'ENDED' || rawTab === 'CANCELLED' ? rawTab : 'LIVE'
   const page = Math.max(1, Number(searchParams.get('page')) || 1)
 
   const score = typeof user?.reputationScore === 'number' ? user.reputationScore : 100
@@ -277,7 +285,7 @@ export default function SellerAuctionListPage() {
                 title={activeTabConfig.emptyTitle}
                 description={activeTabConfig.emptyDesc}
                 action={
-                  currentTab !== 'ENDED' ? (
+                  currentTab !== 'ENDED' && currentTab !== 'CANCELLED' ? (
                     <Button asChild>
                       <Link to={ROUTES.sellerAuctionNew}>Schedule an auction now</Link>
                     </Button>
@@ -306,7 +314,7 @@ export default function SellerAuctionListPage() {
                         const image = product?.imageUrl || FALLBACK_PRODUCT_IMAGE
                         const isLive = auction.status === 'LIVE'
                         const isUpcoming = auction.status === 'SCHEDULED' || (auction.status as string) === 'UPCOMING'
-                        const isEnded = auction.status === 'ENDED' || auction.status === 'CANCELLED'
+                        const isEnded = ['ENDED', 'SETTLED', 'FAILED', 'CANCELLED'].includes(auction.status)
 
                         return (
                           <tr key={auction.id} className="transition-colors hover:bg-canvas/40">
@@ -382,6 +390,14 @@ export default function SellerAuctionListPage() {
                               ) : isUpcoming ? (
                                 <span className="inline-flex items-center rounded-full bg-amber/20 px-2.5 py-0.5 text-xs font-semibold text-amber-ink">
                                   Upcoming
+                                </span>
+                              ) : auction.status === 'SETTLED' ? (
+                                <span className="inline-flex items-center rounded-full bg-success/10 px-2.5 py-0.5 text-xs font-semibold text-success">
+                                  Settled
+                                </span>
+                              ) : auction.status === 'FAILED' ? (
+                                <span className="inline-flex items-center rounded-full bg-amber/10 px-2.5 py-0.5 text-xs font-medium text-amber-on-white">
+                                  Failed
                                 </span>
                               ) : auction.status === 'CANCELLED' ? (
                                 <span className="inline-flex items-center rounded-full bg-rose-500/10 px-2.5 py-0.5 text-xs font-medium text-danger">
