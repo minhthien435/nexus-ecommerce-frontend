@@ -1,8 +1,34 @@
 // API module cho phòng và danh sách đấu giá (FE-307, NEX-303, NEX-304)
 // Endpoint chuẩn: /auctions (GET list, GET detail, POST bids) theo biên bản FE-BE 23/10 và đặc tả §5.2
-import type { ApiEnvelope, Auction, Paginated, PaginationMeta } from '@/types'
+import type { ApiEnvelope, Auction, Paginated, PaginationMeta, TrustLevelKey } from '@/types'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
+
+/**
+ * Cấp uy tín người bán: BE (AuctionService.computeTrustLevel) trả TOP_SELLER / TRUSTED / STANDARD / NEW, FE dùng
+ * TrustLevelKey (VIP / TRUSTED / STANDARD …). Đổi THEO TÊN, không tính lại từ reputationScore: ngưỡng TRUSTED của FE
+ * (80) khác BE (70), tính lại sẽ hạ nhầm shop 70–79 điểm. NEW (< 50 điểm, hiếm vì không tạo được phiên) coi như STANDARD.
+ * Key đã là của FE (mock) thì giữ nguyên.
+ */
+const BE_TRUST_LEVEL: Record<string, TrustLevelKey> = {
+  TOP_SELLER: 'VIP',
+  TRUSTED: 'TRUSTED',
+  STANDARD: 'STANDARD',
+  NEW: 'STANDARD',
+  VIP: 'VIP',
+  RESTRICTED: 'RESTRICTED',
+  UNTRUSTED: 'UNTRUSTED',
+}
+
+/** Phiên BE trả về: chỉ khác Auction ở trustLevel của người bán */
+type RawAuctionLike<T extends Auction> = Omit<T, 'seller'> & {
+  seller: Omit<Auction['seller'], 'trustLevel'> & { trustLevel?: string | null }
+}
+
+export function toAuction<T extends Auction>(raw: RawAuctionLike<T>): T {
+  if (!raw.seller) return raw as T
+  return { ...raw, seller: { ...raw.seller, trustLevel: BE_TRUST_LEVEL[raw.seller.trustLevel ?? ''] ?? 'STANDARD' } } as T
+}
 
 export interface BidRecord {
   id?: string
@@ -117,7 +143,7 @@ function toPaginated<Raw, Out = Raw>(
 export async function listAuctions(params: ListAuctionsParams = {}): Promise<Paginated<Auction>> {
   const page = params.page ?? 1
   const limit = params.limit ?? 12
-  const envelope = await http.get<RawPage<Auction>>(ENDPOINTS.auction.list, {
+  const envelope = await http.get<RawPage<RawAuctionLike<Auction>>>(ENDPOINTS.auction.list, {
     params: {
       status: params.status,
       page,
@@ -130,13 +156,13 @@ export async function listAuctions(params: ListAuctionsParams = {}): Promise<Pag
     },
     auth: false,
   })
-  return toPaginated(envelope, page, limit, (item) => item)
+  return toPaginated(envelope, page, limit, (item) => toAuction(item))
 }
 
 // GET /auctions/:id: lấy chi tiết phiên đấu giá và lịch sử bids gần nhất
 export async function getAuction(id: string): Promise<AuctionDetail> {
-  const { data } = await http.get<AuctionDetail>(ENDPOINTS.auction.detail(id), { auth: false })
-  return data
+  const { data } = await http.get<RawAuctionLike<AuctionDetail>>(ENDPOINTS.auction.detail(id), { auth: false })
+  return toAuction(data)
 }
 
 interface RawBidRecord {
@@ -166,7 +192,7 @@ export async function getBidHistory(idOrCode: string, page = 1, limit = 20): Pro
 }
 
 interface RawParticipationItem {
-  auction: Auction
+  auction: RawAuctionLike<Auction>
   myHighestBid?: number | string | null
   isLeading?: boolean
   isWinner?: boolean
@@ -183,7 +209,7 @@ const toNullableNumber = (value: number | string | null | undefined): number | n
 }
 
 const toParticipationItem = (raw: RawParticipationItem): BuyerParticipationItem => ({
-  auction: raw.auction,
+  auction: toAuction(raw.auction),
   myHighestBid: toNullableNumber(raw.myHighestBid),
   isLeading: Boolean(raw.isLeading),
   isWinner: Boolean(raw.isWinner),
