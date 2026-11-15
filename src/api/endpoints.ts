@@ -188,6 +188,8 @@ export const ENDPOINTS = {
     shop: (id: string) => `/admin/shops/${id}`,
     shopStatus: (id: string) => `/admin/shops/${id}/status`,
     analyticsOverview: '/admin/analytics/overview',
+    // Admin huỷ phiên đấu giá bất kỳ trừ phiên đã chốt / đã huỷ (BE 51ed6a3, quyền AUCTION.ADMIN_CANCEL)
+    cancelAuction: (idOrCode: string) => `/admin/auctions/${idOrCode}/cancel`,
     penalize: (userId: string) => `/admin/users/${userId}/penalize`,
     auditLogs: '/admin/audit-logs',
   },

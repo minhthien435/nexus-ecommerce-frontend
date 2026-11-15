@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import StaffLayout from '@/components/layout/StaffLayout'
 import AdminDashboardPage from '@/pages/admin/AdminDashboardPage'
+import AdminAuctionsPage from '@/pages/admin/AdminAuctionsPage'
 import AdminCategoriesPage from '@/pages/admin/AdminCategoriesPage'
 import AdminShopsPage from '@/pages/admin/AdminShopsPage'
 import AdminUsersPage from '@/pages/admin/AdminUsersPage'
@@ -143,6 +144,7 @@ export const router = createBrowserRouter([
       { path: ROUTES.adminUsers, element: <AdminUsersPage /> },
       { path: ROUTES.adminShops, element: <AdminShopsPage /> },
       { path: ROUTES.adminCategories, element: <AdminCategoriesPage /> },
+      { path: ROUTES.adminAuctions, element: <AdminAuctionsPage /> },
       { path: `${ROUTES.admin}/*`, element: <ComingSoonPage /> },
     ],
   },

@@ -1,6 +1,7 @@
 // Màn Admin gọi BE thật (FE-215, FE-216). Mọi API cần role ADMIN và quyền tương ứng (BE kiểm tra).
 import type {
   AdminDashboardStats,
+  Auction,
   AdminShopDetail,
   AdminShopQuery,
   AdminUser,
@@ -12,6 +13,7 @@ import type {
   SavedCategory,
   UpdateShopStatusBody,
 } from '@/types'
+import { toAuction } from './auction.api'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
@@ -169,4 +171,13 @@ export async function getShop(id: string): Promise<AdminShopDetail> {
 export async function updateShopStatus(id: string, body: UpdateShopStatusBody): Promise<AdminShopDetail> {
   const { data } = await http.patch<AdminShopDetail>(ENDPOINTS.admin.shopStatus(id), body)
   return toShop(data)
+}
+
+// POST /admin/auctions/:idOrCode/cancel { reason? } (quyền AUCTION.ADMIN_CANCEL): huỷ mọi phiên trừ đã chốt (SETTLED)
+// hoặc đã huỷ. BE trả lại phiên sau khi huỷ (dạng như GET /auctions/:id), báo auction:ended cho người đang xem phòng
+export async function cancelAuction(idOrCode: string, reason?: string): Promise<Auction> {
+  const { data } = await http.post<Parameters<typeof toAuction>[0]>(ENDPOINTS.admin.cancelAuction(idOrCode), {
+    reason: reason?.trim() || undefined,
+  })
+  return toAuction(data)
 }

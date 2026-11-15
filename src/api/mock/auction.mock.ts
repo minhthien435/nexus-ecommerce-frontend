@@ -80,12 +80,14 @@ export async function listAuctions({
   await mockDelay()
   let list = (await resource('auctions').all()).map(toAuction)
 
-  if (status) {
+  // Như BE: ALL = mọi trạng thái; ENDED = mọi phiên đã hết giờ (kể cả đã chốt SETTLED / thất bại FAILED)
+  if (status && status.toUpperCase() !== 'ALL') {
     const norm = status.toUpperCase()
     list = list.filter((a) => {
       if (norm === 'UPCOMING' || norm === 'SCHEDULED') {
         return a.status === 'SCHEDULED' || (a.status as string) === 'UPCOMING'
       }
+      if (norm === 'ENDED') return a.status === 'ENDED' || a.status === 'SETTLED' || a.status === 'FAILED'
       return a.status === norm
     })
   }

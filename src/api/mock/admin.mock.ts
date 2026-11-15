@@ -3,6 +3,7 @@
 // không khoá / mở khoá tài khoản SUSPENDED; danh mục tối đa 3 cấp; không xoá danh mục còn con hoặc còn sản phẩm.
 import type {
   AdminDashboardStats,
+  Auction,
   AdminShopDetail,
   AdminShopQuery,
   AdminUser,
@@ -16,6 +17,7 @@ import type {
   UpdateShopStatusBody,
 } from '@/types'
 import { ApiError } from '../client/errors'
+import { getAuction } from './auction.mock'
 import { allCategories, normalizeText } from './catalogData'
 import { paginate } from './query'
 import { currentUser } from './session'
@@ -452,4 +454,20 @@ export async function updateShopStatus(id: string, body: UpdateShopStatusBody): 
     updatedAt: at,
   })
   return toAdminShopDetail(saved)
+}
+
+// Như BE AdminAuctionController: huỷ mọi phiên trừ đã chốt (SETTLED) hoặc đã huỷ; lý do tuỳ chọn, tối đa 500 ký tự
+export async function cancelAuction(idOrCode: string, reason?: string): Promise<Auction> {
+  await mockDelay()
+  await requireAdmin()
+  if (reason && reason.trim().length > 500) throw fail(400, 'VALIDATION_ERROR', 'Reason must be at most 500 characters')
+  const auctions = resource('auctions')
+  const record = (await auctions.all()).find((a) => a.id === idOrCode || a.code === idOrCode)
+  if (!record) throw fail(404, 'AUCTION_NOT_FOUND', 'Auction not found')
+  if (record.status === 'SETTLED' || record.status === 'CANCELLED')
+    throw fail(409, 'AUCTION_CANNOT_CANCEL', 'This auction can no longer be cancelled')
+  await auctions.update(record.id, { status: 'CANCELLED' })
+  const { recentBids: _bids, description: _description, images: _images, specs: _specs, media360: _media, ...auction } =
+    await getAuction(record.id)
+  return auction
 }
