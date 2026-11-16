@@ -135,6 +135,15 @@ const toMs = (iso?: string | null) => {
 const secondsBetween = (fromMs: number, toMsValue: number | null) =>
   toMsValue == null ? 0 : Math.max(0, Math.floor((toMsValue - fromMs) / 1000))
 
+// Rời phòng trễ 1 giây. Effect chạy lại cho CÙNG phòng (đổi deps, StrictMode) thì huỷ lệnh rời.
+// BE xử lý joinAuction / leaveAuction song song (mỗi lệnh đều tra DB trước), nên leave gửi ngay rồi join lại
+// có thể tới đích SAU join: socket bị đá khỏi phòng, badge vẫn Connected mà không nhận giá mới nữa.
+const LEAVE_DELAY_MS = 1000
+const pendingLeaves = new Map<string, ReturnType<typeof setTimeout>>()
+
+/** Lượt đặt giá có cùng số tiền đã nằm trong lịch sử (giá luôn tăng nên số tiền xác định 1 lượt) */
+const hasBidAmount = (list: Bid[], amount: number) => list.some((bid) => bid.amount === amount)
+
 /**
  * Hook quản lý phòng đấu giá thời gian thực (FE-307, FE-308, A2, A8).
  * Kết nối namespace /auction của Socket.IO theo UUID sessionId và gọi REST API /auctions/:id/bids.
@@ -306,13 +315,25 @@ export function useAuctionRoom(
   useEffect(() => {
     if (isMockMode || !sessionId) return
 
+    const pendingLeave = pendingLeaves.get(sessionId)
+    if (pendingLeave) {
+      clearTimeout(pendingLeave)
+      pendingLeaves.delete(sessionId)
+    }
+
     auctionSocket.connect()
+
+    // UUID phòng BE trả trong ack: sự kiện mang sessionId = UUID, auctionCode = mã phiên. Nhận cả 3 cách gọi
+    let roomUuid: string | null = null
+    const isThisRoom = (data: { sessionId?: string; auctionCode?: string | null }) =>
+      !data.sessionId || data.sessionId === sessionId || data.sessionId === roomUuid || data.auctionCode === sessionId
 
     const onConnect = () => {
       setSocketConnected(true)
       // Gửi joinAuction kèm ack để nhận serverTime & remainingSeconds đồng bộ đồng hồ
       auctionSocket.emit(AUCTION_EVENTS.JOIN, { sessionId }, (ack?: JoinAuctionAck) => {
         if (ack && typeof ack === 'object' && ack.ok !== false) {
+          roomUuid = ack.sessionId ?? ack.auctionId ?? roomUuid
           // Chỉ lấy giờ server để bù lệch đồng hồ máy. Không lấy ack.remainingSeconds: BE luôn tính tới endsAt,
           // kể cả lúc phiên chưa mở (khi đó cần đếm tới startTime); mốc giờ đã có từ GET /auctions/:id
           const serverMs = toMs(ack.serverTime)
@@ -340,7 +361,7 @@ export function useAuctionRoom(
 
     // Sự kiện khi có ai đó đặt giá thành công
     const onBidPlaced = (data: BidPlacedPayload) => {
-      if (data.sessionId && data.sessionId !== sessionId) return
+      if (!isThisRoom(data)) return
 
       setCurrentPrice(data.newPrice)
       const leadingId = data.highestBidderId || data.bidderId || null
@@ -348,15 +369,20 @@ export function useAuctionRoom(
         setHighestBidderId(leadingId)
       }
 
-      setBidHistory((prev) => [
-        {
-          bidderMaskedName: data.bidderMaskedName,
-          amount: data.newPrice,
-          bidTime: data.bidTime,
-          bidderId: leadingId || undefined,
-        },
-        ...prev,
-      ])
+      // Lượt của chính mình đã được thêm từ kết quả REST (hiện "You"): không thêm trùng
+      setBidHistory((prev) =>
+        hasBidAmount(prev, data.newPrice)
+          ? prev
+          : [
+              {
+                bidderMaskedName: data.bidderMaskedName,
+                amount: data.newPrice,
+                bidTime: data.bidTime,
+                bidderId: leadingId || undefined,
+              },
+              ...prev,
+            ],
+      )
 
       const myId = currentUserIdRef.current
       if (leadingId && myId) {
@@ -373,7 +399,7 @@ export function useAuctionRoom(
     }
 
     const onAuctionTick = (data: AuctionTickPayload) => {
-      if (data.sessionId && data.sessionId !== sessionId) return
+      if (!isThisRoom(data)) return
       // Tick chỉ có khi phiên đang diễn ra: số giây tới giờ kết thúc theo đồng hồ server
       if (data.remainingSeconds != null && !Number.isNaN(data.remainingSeconds) && phaseRef.current === 'LIVE') {
         setEndOverrideMs(Date.now() + skewMsRef.current + Math.max(0, data.remainingSeconds) * 1000)
@@ -382,7 +408,7 @@ export function useAuctionRoom(
 
     // Chống bắn tỉa: gia hạn giờ kết thúc phiên
     const onAuctionSniped = (data: AuctionSnipedPayload) => {
-      if (data.sessionId && data.sessionId !== sessionId) return
+      if (!isThisRoom(data)) return
       setIsSniped(true)
       setSnipedInfo({
         message: data.message || 'Auction extended due to anti-snipe protection!',
@@ -398,7 +424,7 @@ export function useAuctionRoom(
 
     // Phiên kết thúc
     const onAuctionEnded = (data: AuctionEndedPayload) => {
-      if (data.sessionId && data.sessionId !== sessionId) return
+      if (!isThisRoom(data)) return
       setWinner({
         winnerId: data.winnerId,
         finalPrice: data.finalPrice,
@@ -408,7 +434,7 @@ export function useAuctionRoom(
 
     // Seller sửa giờ / giá trước khi mở phiên: cập nhật đồng hồ ngay, trang tải lại phần còn lại
     const onAuctionUpdated = (data: AuctionUpdatedPayload) => {
-      if (data.sessionId && data.sessionId !== sessionId) return
+      if (!isThisRoom(data)) return
       setStartOverrideMs(toMs(data.startsAt))
       const newEndMs = toMs(data.endsAt)
       if (newEndMs != null) setEndOverrideMs(newEndMs)
@@ -436,7 +462,13 @@ export function useAuctionRoom(
       auctionSocket.off(AUCTION_EVENTS.TICK, onAuctionTick)
       auctionSocket.off(AUCTION_EVENTS.SNIPED, onAuctionSniped)
       auctionSocket.off(AUCTION_EVENTS.ENDED, onAuctionEnded)
-      auctionSocket.emit(AUCTION_EVENTS.LEAVE, { sessionId })
+      pendingLeaves.set(
+        sessionId,
+        setTimeout(() => {
+          pendingLeaves.delete(sessionId)
+          auctionSocket.emit(AUCTION_EVENTS.LEAVE, { sessionId })
+        }, LEAVE_DELAY_MS),
+      )
     }
   }, [isMockMode, sessionId, extendEnd])
 
@@ -489,6 +521,7 @@ export function useAuctionRoom(
         setCurrentPrice(result.amount)
         setUserBidStatus('highest')
         if (uid) setHighestBidderId(uid)
+        // Socket bid:placed có thể tới trước: thay dòng đó bằng dòng "You"
         setBidHistory((prev) => [
           {
             bidderMaskedName: 'You',
@@ -496,7 +529,7 @@ export function useAuctionRoom(
             bidTime: result.bidTime,
             bidderId: uid,
           },
-          ...prev,
+          ...prev.filter((bid) => bid.amount !== result.amount),
         ])
 
         return { success: true }

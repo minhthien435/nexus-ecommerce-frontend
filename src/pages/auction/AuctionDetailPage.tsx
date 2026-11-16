@@ -30,8 +30,10 @@ export default function AuctionDetailPage() {
     reload,
   } = useAsync<AuctionDetail>(() => auctionApi.getAuction(id), [id])
 
-  // Realtime Socket.IO hook (truyền auction.auctionId UUID theo hợp đồng BE 51ed6a3)
-  const roomSessionId = auction?.auctionId || id
+  // Realtime Socket.IO hook (truyền auction.auctionId UUID theo hợp đồng BE 51ed6a3).
+  // Chỉ vào phòng khi đã tải xong phiên: trước đây vào bằng mã trên URL rồi đổi sang UUID, lệnh rời phòng cũ
+  // (cùng 1 phòng ở BE) có thể tới sau lệnh vào phòng mới nên bị đá khỏi phòng, phải F5 mới thấy giá mới.
+  const roomSessionId = auction ? auction.auctionId || auction.id : ''
   const roomState = useAuctionRoom(
     roomSessionId,
     {
