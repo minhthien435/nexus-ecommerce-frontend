@@ -81,7 +81,13 @@ export default function AuctionDetailPage() {
     return () => clearTimeout(timer)
   }, [hasAuction, phase, reload])
 
-  // Quay lại tab (vd. vừa sửa giờ phiên ở tab Seller): tải lại để lấy giờ mới, vì BE không báo qua socket khi sửa phiên.
+  // Seller vừa sửa phiên (socket auction:updated): đồng hồ đã cập nhật, tải lại để lấy giá khởi điểm / bước giá mới
+  const { updateVersion } = roomState
+  useEffect(() => {
+    if (updateVersion > 0) reload()
+  }, [updateVersion, reload])
+
+  // Quay lại tab (vd. vừa sửa giờ phiên ở tab Seller): tải lại cho chắc (máy khác / socket mất kết nối thì không nhận auction:updated).
   // Phiên đã đóng hẳn thì thôi. focus và visibilitychange hay bắn cùng lúc nên cách nhau tối thiểu 3 giây
   const isClosed = auction ? CLOSED_STATUSES.includes(auction.status) : true
   const lastFocusReload = useRef(0)

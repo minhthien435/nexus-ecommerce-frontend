@@ -53,6 +53,8 @@ export interface AuctionRoomState {
   userBidStatus: 'highest' | 'outbid' | null
   highestBidderId: string | null
   isSubmitting: boolean
+  /** Tăng 1 mỗi lần BE báo seller vừa sửa phiên (auction:updated): trang tải lại để lấy giá khởi điểm / bước giá mới */
+  updateVersion: number
   placeBid: (amount: number, currentUserId?: string) => Promise<{ success: boolean; message?: string }>
   syncAuctionData: (data: AuctionRoomSyncData) => void
 }
@@ -67,6 +69,21 @@ interface JoinAuctionAck {
   highestBidderId?: string | null
   serverTime?: string
   remainingSeconds?: number
+  /** BE c928e97 */
+  startsAt?: string | null
+  endsAt?: string | null
+}
+
+/** auction:updated (BE c928e97): seller sửa phiên trước giờ mở */
+interface AuctionUpdatedPayload {
+  sessionId?: string
+  auctionCode?: string | null
+  status: string
+  startPrice: number
+  bidStep: number
+  minNextBid: number
+  startsAt: string | null
+  endsAt: string | null
 }
 
 interface BidPlacedPayload {
@@ -166,6 +183,7 @@ export function useAuctionRoom(
     return null
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [updateVersion, setUpdateVersion] = useState(0)
 
   const currentPriceRef = useRef(currentPrice)
   const remainingSecondsRef = useRef(remainingSeconds)
@@ -299,6 +317,10 @@ export function useAuctionRoom(
           // kể cả lúc phiên chưa mở (khi đó cần đếm tới startTime); mốc giờ đã có từ GET /auctions/:id
           const serverMs = toMs(ack.serverTime)
           if (serverMs != null) setSkewMs(serverMs - Date.now())
+          // BE mới trả kèm mốc giờ (c928e97): mới nhất, lấy luôn
+          if (ack.startsAt !== undefined) setStartOverrideMs(toMs(ack.startsAt))
+          const ackEndMs = toMs(ack.endsAt)
+          if (ackEndMs != null) setEndOverrideMs(ackEndMs)
           if (ack.currentPrice != null && !Number.isNaN(ack.currentPrice)) {
             setCurrentPrice(ack.currentPrice)
           }
@@ -384,7 +406,18 @@ export function useAuctionRoom(
       })
     }
 
+    // Seller sửa giờ / giá trước khi mở phiên: cập nhật đồng hồ ngay, trang tải lại phần còn lại
+    const onAuctionUpdated = (data: AuctionUpdatedPayload) => {
+      if (data.sessionId && data.sessionId !== sessionId) return
+      setStartOverrideMs(toMs(data.startsAt))
+      const newEndMs = toMs(data.endsAt)
+      if (newEndMs != null) setEndOverrideMs(newEndMs)
+      setClockMs(Date.now())
+      setUpdateVersion((v) => v + 1)
+    }
+
     auctionSocket.on('connect', onConnect)
+    auctionSocket.on(AUCTION_EVENTS.UPDATED, onAuctionUpdated)
     auctionSocket.on('disconnect', onDisconnect)
     auctionSocket.on(AUCTION_EVENTS.BID_PLACED, onBidPlaced)
     auctionSocket.on(AUCTION_EVENTS.TICK, onAuctionTick)
@@ -397,6 +430,7 @@ export function useAuctionRoom(
 
     return () => {
       auctionSocket.off('connect', onConnect)
+      auctionSocket.off(AUCTION_EVENTS.UPDATED, onAuctionUpdated)
       auctionSocket.off('disconnect', onDisconnect)
       auctionSocket.off(AUCTION_EVENTS.BID_PLACED, onBidPlaced)
       auctionSocket.off(AUCTION_EVENTS.TICK, onAuctionTick)
@@ -532,6 +566,7 @@ export function useAuctionRoom(
     userBidStatus,
     highestBidderId,
     isSubmitting,
+    updateVersion,
     placeBid,
     syncAuctionData,
   }

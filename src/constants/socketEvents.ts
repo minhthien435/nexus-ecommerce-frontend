@@ -15,4 +15,6 @@ export const AUCTION_EVENTS = {
   SNIPED: 'auction:sniped',
   /** Server → Client: { sessionId, winnerId, finalPrice } */
   ENDED: 'auction:ended',
+  /** Server → Client khi seller sửa phiên (PATCH, BE c928e97): { sessionId, status, startPrice, bidStep, minNextBid, startsAt, endsAt } */
+  UPDATED: 'auction:updated',
 } as const

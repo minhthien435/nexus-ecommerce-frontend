@@ -51,8 +51,8 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
   const isSeller = Boolean(user && (user.id === auction.seller?.id || (auction as unknown as { sellerId?: string }).sellerId === user.id))
   const isClosedStatus = ['ENDED', 'SETTLED', 'FAILED', 'CANCELLED'].includes(auction.status)
   const isEnded = phase === 'ENDED' || isClosedStatus || Boolean(winner)
-  // Chưa mở / đang diễn ra tính theo GIỜ THẬT (startTime, endTime), không theo status: BE có thể vẫn trả SCHEDULED
-  // sau giờ mở phiên (chưa có job kích hoạt) nhưng vẫn nhận lượt đặt giá đầu tiên và tự kích hoạt phiên
+  // Chưa mở / đang diễn ra tính theo GIỜ THẬT (startTime, endTime), không theo status: trang mở sẵn từ trước giờ mở phiên
+  // thì status vẫn là SCHEDULED tới lần tải lại kế tiếp (BE c928e97 đã trả LIVE khi tới giờ)
   const isUpcoming = !isEnded && phase === 'UPCOMING'
 
   // Final settlement status: check winner socket payload first, fallback to auction.status
