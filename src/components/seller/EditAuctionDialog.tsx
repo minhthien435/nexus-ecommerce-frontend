@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import type { Auction, UpdateAuctionBody } from '@/types'
-import { formatMoney } from '@/utils/format'
+import { formatDuration, formatMoney } from '@/utils/format'
 
 // Cùng giới hạn với form tạo phiên (CreateAuctionPage) và BE (auction-lifecycle.constants.ts)
 const MIN_START_PRICE = 50_000
@@ -77,6 +77,16 @@ function EditForm({ auction, onClose, onSaved }: { auction: Auction; onClose: ()
     else if (minutes > MAX_DURATION_H * 60) errors.endsAt = `The auction can run for up to ${MAX_DURATION_H} hours (7 days).`
   }
   const invalid = Object.keys(errors).length > 0
+
+  // Dời giờ bắt đầu thì dời giờ kết thúc theo, giữ nguyên thời lượng (trước đây phiên bị ngắn lại / dài ra ngoài ý muốn).
+  // Seller vẫn sửa riêng "Ends at" được sau đó
+  const changeStartsAt = (value: string) => {
+    const nextStartMs = value ? new Date(value).getTime() : NaN
+    if (!Number.isNaN(startMs) && !Number.isNaN(endMs) && !Number.isNaN(nextStartMs) && endMs > startMs) {
+      setEndsAt(toLocalInput(new Date(nextStartMs + (endMs - startMs)).toISOString()))
+    }
+    setStartsAt(value)
+  }
 
   // Chỉ gửi field có đổi
   const body: UpdateAuctionBody = {}
@@ -182,7 +192,7 @@ function EditForm({ auction, onClose, onSaved }: { auction: Auction; onClose: ()
             id="edit-starts-at"
             type="datetime-local"
             value={startsAt}
-            onChange={(e) => setStartsAt(e.target.value)}
+            onChange={(e) => changeStartsAt(e.target.value)}
             disabled={busy}
             aria-invalid={Boolean(touched && errors.startsAt)}
           />
@@ -202,6 +212,14 @@ function EditForm({ auction, onClose, onSaved }: { auction: Auction; onClose: ()
           />
           {fieldError('endsAt')}
         </div>
+        {/* Thời lượng phiên để seller kiểm tra nhanh sau khi dời giờ */}
+        {!Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs > startMs && (
+          <p className="m-0 flex items-center gap-1 text-xs text-muted sm:col-span-2">
+            <Icon name="schedule" className="text-[16px]" />
+            Duration: <strong className="font-semibold text-ink">{formatDuration((endMs - startMs) / 60_000)}</strong>
+            <span>· changing the start time moves the end time with it.</span>
+          </p>
+        )}
       </div>
 
       {serverError && (

@@ -17,9 +17,11 @@ interface CountdownChipProps {
   short?: boolean
   size?: keyof typeof SIZES
   className?: string
+  /** Chữ khi đếm về 0 (mặc định "Ended"; đếm tới giờ mở phiên thì dùng chữ khác) */
+  endedLabel?: string
 }
 
-export default function CountdownChip({ endTime, short = false, size = 'md', className }: CountdownChipProps) {
+export default function CountdownChip({ endTime, short = false, size = 'md', className, endedLabel = 'Ended' }: CountdownChipProps) {
   const remaining = useCountdown(endTime)
   const ended = remaining === 0
   return (
@@ -31,7 +33,7 @@ export default function CountdownChip({ endTime, short = false, size = 'md', cla
         className,
       )}
     >
-      {ended ? 'Ended' : short ? formatCountdownShort(remaining) : formatCountdown(remaining)}
+      {ended ? endedLabel : short ? formatCountdownShort(remaining) : formatCountdown(remaining)}
     </span>
   )
 }

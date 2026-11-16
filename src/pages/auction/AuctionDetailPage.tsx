@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useParams, Link } from 'react-router'
 import { auctionApi } from '@/api'
 import { useAsync } from '@/hooks/useAsync'
@@ -15,6 +15,8 @@ import Badge from '@/components/common/Badge'
 import { Button } from '@/components/ui/button'
 
 type InfoTab = 'desc' | 'specs' | 'escrow'
+
+const CLOSED_STATUSES: readonly string[] = ['SETTLED', 'FAILED', 'CANCELLED']
 
 export default function AuctionDetailPage() {
   const { user } = useAuth()
@@ -34,6 +36,7 @@ export default function AuctionDetailPage() {
     roomSessionId,
     {
       currentPrice: auction?.currentPrice,
+      startTime: auction?.startTime,
       endTime: auction?.endTime,
       recentBids: auction?.recentBids,
       highestBidderId: auction?.highestBidderId,
@@ -42,11 +45,12 @@ export default function AuctionDetailPage() {
   )
 
   // Sync data when API detail returns
-  const { syncAuctionData } = roomState
+  const { syncAuctionData, phase } = roomState
   useEffect(() => {
     if (auction) {
       syncAuctionData({
         currentPrice: auction.currentPrice,
+        startTime: auction.startTime,
         endTime: auction.endTime,
         recentBids: auction.recentBids,
         highestBidderId: auction.highestBidderId,
@@ -62,6 +66,41 @@ export default function AuctionDetailPage() {
     }, 5000)
     return () => clearInterval(interval)
   }, [roomState.isConnected, auction, reload])
+
+  // Đồng hồ chuyển giai đoạn (tới giờ mở phiên / hết giờ): tải lại để lấy trạng thái, giá, người dẫn đầu mới.
+  // Chờ một chút cho BE kịp chuyển trạng thái
+  // (Bỏ qua lần đầu có dữ liệu: lúc chưa tải xong, đồng hồ chưa có mốc giờ nên giai đoạn chưa đúng)
+  const hasAuction = Boolean(auction)
+  const previousPhase = useRef<typeof phase | null>(null)
+  useEffect(() => {
+    if (!hasAuction) return
+    const before = previousPhase.current
+    previousPhase.current = phase
+    if (before === null || before === phase) return
+    const timer = setTimeout(reload, 1500)
+    return () => clearTimeout(timer)
+  }, [hasAuction, phase, reload])
+
+  // Quay lại tab (vd. vừa sửa giờ phiên ở tab Seller): tải lại để lấy giờ mới, vì BE không báo qua socket khi sửa phiên.
+  // Phiên đã đóng hẳn thì thôi. focus và visibilitychange hay bắn cùng lúc nên cách nhau tối thiểu 3 giây
+  const isClosed = auction ? CLOSED_STATUSES.includes(auction.status) : true
+  const lastFocusReload = useRef(0)
+  useEffect(() => {
+    if (isClosed) return
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return
+      const now = Date.now()
+      if (now - lastFocusReload.current < 3000) return
+      lastFocusReload.current = now
+      reload()
+    }
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [isClosed, reload])
 
   const [activeTab, setActiveTab] = useState<InfoTab>('desc')
 

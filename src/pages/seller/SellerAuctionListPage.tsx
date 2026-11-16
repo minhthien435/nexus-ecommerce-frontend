@@ -25,7 +25,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
-import { formatMoney } from '@/utils/format'
+import { formatDateTime, formatMoney } from '@/utils/format'
 import type { Auction } from '@/types'
 
 type TabKey = 'LIVE' | 'UPCOMING' | 'ENDED' | 'CANCELLED'
@@ -68,19 +68,6 @@ const TABS: TabOption[] = [
     emptyDesc: 'Auctions cancelled before completion will appear here.',
   },
 ]
-
-function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleString('en-US', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
 
 export default function SellerAuctionListPage() {
   const { user } = useAuth()
@@ -383,9 +370,12 @@ export default function SellerAuctionListPage() {
                                   </span>
                                 </div>
                               ) : isUpcoming ? (
-                                <div className="text-xs">
-                                  <span className="text-muted block">Starts:</span>
-                                  <span className="font-medium">{formatDateTime(auction.startTime)}</span>
+                                <div className="flex flex-col gap-1 items-start">
+                                  {/* Đếm tới giờ mở phiên, giống tab Live đếm tới giờ kết thúc */}
+                                  <CountdownChip endTime={auction.startTime} size="sm" endedLabel="Starting…" />
+                                  <span className="text-xs text-muted">
+                                    Starts {formatDateTime(auction.startTime)}
+                                  </span>
                                 </div>
                               ) : (
                                 <div className="text-xs">

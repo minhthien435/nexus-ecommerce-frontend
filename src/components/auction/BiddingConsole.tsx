@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
-import { formatVND, formatCountdown, formatMoney } from '@/utils/format'
+import { formatVND, formatCountdown, formatDateTime, formatMoney } from '@/utils/format'
 import type { Auction } from '@/types'
 import type { AuctionRoomState } from '@/hooks/useAuctionRoom'
 import { ROUTES } from '@/constants/routes'
@@ -25,6 +25,8 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
 
   const {
     currentPrice,
+    phase,
+    startsInSeconds,
     remainingSeconds,
     winner,
     isSniped,
@@ -48,8 +50,10 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
 
   const isSeller = Boolean(user && (user.id === auction.seller?.id || (auction as unknown as { sellerId?: string }).sellerId === user.id))
   const isClosedStatus = ['ENDED', 'SETTLED', 'FAILED', 'CANCELLED'].includes(auction.status)
-  const isEnded = remainingSeconds <= 0 || isClosedStatus || Boolean(winner)
-  const isUpcoming = auction.status === 'SCHEDULED' && remainingSeconds > 0
+  const isEnded = phase === 'ENDED' || isClosedStatus || Boolean(winner)
+  // Chưa mở / đang diễn ra tính theo GIỜ THẬT (startTime, endTime), không theo status: BE có thể vẫn trả SCHEDULED
+  // sau giờ mở phiên (chưa có job kích hoạt) nhưng vẫn nhận lượt đặt giá đầu tiên và tự kích hoạt phiên
+  const isUpcoming = !isEnded && phase === 'UPCOMING'
 
   // Final settlement status: check winner socket payload first, fallback to auction.status
   const finalStatus = winner?.status ?? auction.status
@@ -287,9 +291,11 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
         <div className="flex items-center gap-2 text-right">
           <Icon name="timer" className="text-xl text-amber-500 animate-pulse" />
           <div>
-            <div className="text-[11px] uppercase tracking-wider text-muted font-medium">Time remaining</div>
+            <div className="text-[11px] uppercase tracking-wider text-muted font-medium">
+              {isUpcoming ? 'Starts in' : 'Time remaining'}
+            </div>
             <div className="text-2xl font-black text-amber-on-white font-mono tabular-nums leading-none">
-              {isEnded ? '00:00:00' : formatCountdown(remainingSeconds)}
+              {isEnded ? '00:00:00' : formatCountdown(isUpcoming ? startsInSeconds : remainingSeconds)}
             </div>
           </div>
         </div>
@@ -456,6 +462,17 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
           </span>
         </div>
       </div>
+
+      {/* Phiên chưa mở: báo giờ mở, chưa cho đặt giá */}
+      {isUpcoming && auction.startTime && (
+        <div className="rounded border border-line bg-canvas p-4 text-xs text-muted flex items-start gap-2.5">
+          <Icon name="schedule" className="text-base text-amber-on-white shrink-0 mt-0.5" />
+          <div>
+            <strong className="font-semibold block mb-0.5 text-foreground">Bidding has not started yet</strong>
+            Bidding opens on {formatDateTime(auction.startTime)} and closes on {formatDateTime(auction.endTime)}.
+          </div>
+        </div>
+      )}
 
       {/* Bidding Form or Restriction Notice / Login Prompt */}
       {!isEnded && !isUpcoming && (

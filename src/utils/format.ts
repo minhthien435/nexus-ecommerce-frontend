@@ -16,12 +16,38 @@ export const formatCompact = (value: number) =>
 export const secondsUntil = (isoTime: string | number, now = Date.now()) =>
   Math.max(0, Math.floor((new Date(isoTime).getTime() - now) / 1000))
 
-// 3725 -> "01:02:05"
+// 3725 -> "01:02:05"; từ 1 ngày trở lên thêm số ngày: 93725 -> "1d 02:02:05"
 export function formatCountdown(totalSeconds: number) {
-  const h = Math.floor(totalSeconds / 3600)
+  const d = Math.floor(totalSeconds / 86400)
+  const h = Math.floor((totalSeconds % 86400) / 3600)
   const m = Math.floor((totalSeconds % 3600) / 60)
   const s = totalSeconds % 60
-  return [h, m, s].map((n) => String(n).padStart(2, '0')).join(':')
+  const clock = [h, m, s].map((n) => String(n).padStart(2, '0')).join(':')
+  return d > 0 ? `${d}d ${clock}` : clock
+}
+
+// Thời lượng: 150 phút -> "2h 30m", 1 ngày 3 giờ -> "1d 3h"
+export function formatDuration(totalMinutes: number) {
+  const minutes = Math.max(0, Math.round(totalMinutes))
+  const d = Math.floor(minutes / 1440)
+  const h = Math.floor((minutes % 1440) / 60)
+  const m = minutes % 60
+  const parts = [d && `${d}d`, h && `${h}h`, m && `${m}m`].filter(Boolean)
+  return parts.length ? parts.join(' ') : '0m'
+}
+
+// ISO -> "16 Nov 2026, 09:30 AM"; trống / sai -> "—"
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  return d.toLocaleString('en-US', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 }
 
 // Dạng ngắn cho thẻ đấu giá: 3725 -> "01h 02m", 522 -> "08m 42s"
