@@ -88,7 +88,7 @@ export default function AdminDashboardPage() {
         </header>
 
         {/* KPI Skeletons */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="skeleton h-32 rounded-xl" />
           ))}
@@ -162,7 +162,7 @@ export default function AdminDashboardPage() {
       </header>
 
       {/* 6 Hero KPI Cards (STORY-ADM-01, S3) */}
-      <section aria-label="Key Performance Indicators" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <section aria-label="Key Performance Indicators" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {/* KPI 1: Gross Revenue */}
         <div className="relative overflow-hidden rounded-xl border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between">
