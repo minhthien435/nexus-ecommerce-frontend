@@ -31,7 +31,8 @@ export default function ForgotPasswordPage() {
       setEmail(res.email)
       setStep(2)
       showToast({
-        type: 'info',
+        type: 'success',
+        icon: 'mail',
         title: 'OTP code sent',
         message: 'Please check your email for the verification code (or check console if in mock mode).',
       })

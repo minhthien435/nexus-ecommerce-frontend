@@ -1,11 +1,14 @@
 import { createContext } from 'react'
 
-export type ToastType = 'success' | 'error' | 'info'
+/** success: việc tích cực (đã lưu, đã gửi mã...), warning: cần chú ý (bị vượt giá...), error: thất bại, info: tin trung tính */
+export type ToastType = 'success' | 'warning' | 'error' | 'info'
 
 export interface ToastOptions {
   type?: ToastType
   title?: string
   message?: string
+  /** Icon Material Symbols thay cho icon mặc định của loại (vd. "mail", "local_shipping"); tên phải có trong index.html */
+  icon?: string
 }
 
 export interface ToastContextValue {

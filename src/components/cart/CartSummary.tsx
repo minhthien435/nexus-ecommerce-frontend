@@ -22,7 +22,7 @@ export default function CartSummary({
   const handleCheckout = () => {
     if (selectedCount === 0) {
       showToast({
-        type: 'info',
+        type: 'warning',
         title: 'No items selected',
         message: 'Please select at least one item to proceed to checkout.',
       })

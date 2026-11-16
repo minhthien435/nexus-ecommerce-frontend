@@ -48,7 +48,8 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     const handleExpired = () => {
       if (statusRef.current === 'authenticated') {
         showToast({
-          type: 'info',
+          type: 'warning',
+          icon: 'lock_clock',
           title: 'Session expired',
           message: 'Please log in again to continue.',
         })

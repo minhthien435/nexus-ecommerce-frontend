@@ -279,6 +279,7 @@ export default function SellerRegisterPage() {
           await refreshUser().catch(() => {})
           showToast({
             type: 'info',
+            icon: 'storefront',
             title: 'Your shop is already registered',
             message: 'Redirecting you to Seller Hub…',
           })

@@ -177,7 +177,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
       showToast({
         title: 'Cannot place bid',
         message: 'You cannot bid on your own auction.',
-        type: 'error',
+        type: 'warning',
       })
       setInputError('You cannot bid on your own auction.')
       return
@@ -185,9 +185,10 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
 
     if (isLeading) {
       showToast({
-        title: 'Cannot place bid',
-        message: 'You are currently the highest bidder. Please wait for counter-bids before bidding again.',
-        type: 'error',
+        title: 'You are already the highest bidder',
+        message: 'Please wait for counter-bids before bidding again.',
+        type: 'success',
+        icon: 'emoji_events',
       })
       return
     }
@@ -196,7 +197,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
       showToast({
         title: 'Insufficient reputation score',
         message: 'A minimum reputation score of 50 is required to participate in bidding.',
-        type: 'error',
+        type: 'warning',
       })
       return
     }
@@ -209,7 +210,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
     const res = await placeBid(activeBidAmount, user?.id)
     if (res.success) {
       showToast({
-        title: 'Bid placed successfully!',
+        title: 'Bid placed',
         message: `You placed a leading bid of ${formatVND(activeBidAmount)}.`,
         type: 'success',
       })
@@ -249,8 +250,8 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
     }
     if (isLeading) {
       return {
-        color: 'text-amber-on-white',
-        icon: 'info',
+        color: 'text-success',
+        icon: 'emoji_events',
         text: 'You are currently the highest bidder. Please wait for counter-bids before bidding again.',
       }
     }

@@ -3,6 +3,7 @@ import { API_MODE, notificationApi, tokenStore } from '@/api'
 import { mockNotificationEvents } from '@/api/mock/notificationEvents'
 import { notificationSocket } from '@/api/socket'
 import { useAuth } from '@/hooks/useAuth'
+import { notificationInfo } from '@/constants/notifications'
 import { useToast } from '@/hooks/useToast'
 import type { NotificationItem } from '@/types'
 import { NotificationContext, type NotificationContextValue } from './NotificationContext'
@@ -76,7 +77,9 @@ export default function NotificationProvider({ children }: { children: ReactNode
     const onNew = (item: NotificationItem) => {
       setRecent((list) => [item, ...list.filter((n) => n.id !== item.id)].slice(0, RECENT_LIMIT))
       listeners.current.forEach((fn) => fn(item))
-      showToast({ type: 'info', title: item.title, message: item.content })
+      // Màu và icon theo loại thông báo: tin vui (hoàn tiền xong, thắng đấu giá...) hiện xanh, không dùng chung icon "info"
+      const info = notificationInfo(item.type)
+      showToast({ type: info.tone, icon: info.icon, title: item.title, message: item.content })
     }
     const onCount = (payload: { unreadCount: number }) => setUnreadCount(payload.unreadCount)
 

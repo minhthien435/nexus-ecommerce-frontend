@@ -68,7 +68,8 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
       }
       showToast({
         type: 'success',
-        title: 'Link copied to clipboard!',
+        icon: 'content_copy',
+        title: 'Link copied',
         message: 'You can now share this shop URL with others.',
       })
     } catch {

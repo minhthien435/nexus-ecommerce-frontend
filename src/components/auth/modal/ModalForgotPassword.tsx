@@ -51,7 +51,8 @@ export default function ModalForgotPassword() {
       updateAuthData({ email: res?.email || trimmedEmail })
       setView('verify-otp')
       showToast({
-        type: 'info',
+        type: 'success',
+        icon: 'mail',
         title: 'Verification Code Sent',
         message: 'A verification code has been sent to your email.',
       })
@@ -77,7 +78,8 @@ export default function ModalForgotPassword() {
       const now = Date.now()
       setResendEndTime(now + RESEND_COOLDOWN_SECONDS * 1000)
       showToast({
-        type: 'info',
+        type: 'success',
+        icon: 'mail',
         title: 'New Code Sent',
         message: 'A new verification code has been sent to your email.',
       })

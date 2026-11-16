@@ -80,7 +80,9 @@ export default {
       animation: {
         'live-pulse': 'live-pulse 1.6s ease-in-out infinite',
         skeleton: 'live-pulse 1.4s ease-in-out infinite',
-        'toast-in': 'toast-in 180ms ease-out',
+        'toast-in': 'toast-in 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+        // Thanh thời gian dưới toast: thời lượng lấy từ biến --toast-duration
+        'toast-progress': 'toast-progress var(--toast-duration, 4000ms) linear forwards',
         'fade-in': 'fade-in 180ms ease-out',
         float: 'float 6s ease-in-out infinite',
         'path-pulse': 'path-pulse 7s linear infinite',
@@ -89,7 +91,8 @@ export default {
       },
       keyframes: {
         'live-pulse': { '50%': { opacity: '0.35' } },
-        'toast-in': { from: { opacity: '0', transform: 'translateY(-6px)' } },
+        'toast-in': { from: { opacity: '0', transform: 'translateX(16px) scale(0.98)' } },
+        'toast-progress': { from: { transform: 'scaleX(1)' }, to: { transform: 'scaleX(0)' } },
         'fade-in': { from: { opacity: '0' } },
         float: { '50%': { transform: 'translateY(-8px)' } },
         'path-pulse': { to: { strokeDashoffset: '-1000' } },

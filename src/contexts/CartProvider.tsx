@@ -50,7 +50,7 @@ export default function CartProvider({ children }: { children: ReactNode }) {
             merge.status === 'merged'
               ? { type: 'success', title: 'Your cart was updated', message: 'Items you added before logging in are now in your cart.' }
               : {
-                  type: 'info',
+                  type: 'warning',
                   title: 'Your cart was updated',
                   message: `${merge.skipped.length} item(s) could not be added because they are sold out or no longer available.`,
                 },

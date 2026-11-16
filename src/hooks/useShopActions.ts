@@ -65,7 +65,7 @@ export function useShopActions() {
   const placeBid = useCallback(
     (auction: Auction) => {
       if (status !== 'authenticated') {
-        showToast({ type: 'info', title: 'Log in to place a bid', message: auction.product.name })
+        showToast({ type: 'info', icon: 'login', title: 'Log in to place a bid', message: auction.product.name })
         navigate(ROUTES.login, { state: { from: location } })
         return
       }
