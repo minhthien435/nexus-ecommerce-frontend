@@ -4,6 +4,10 @@
 @import 'tailwindcss/utilities.css' layer(utilities);
 @config '../../tailwind.config.ts';
 
+/* Web chỉ có giao diện sáng: dark:* chỉ bật khi có class .dark (FE không gắn), KHÔNG theo Dark Mode của hệ điều hành.
+   Trước đây Tailwind v4 bật dark:* theo prefers-color-scheme nên nền vẫn trắng mà chữ / khung đổi sang màu tối, khó đọc */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @keyframes nexus-spin-y {
   0% {
     transform: perspective(400px) rotateY(0deg);

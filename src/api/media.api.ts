@@ -1,7 +1,6 @@
 // Tải ảnh lên BE (kéo thả ảnh sản phẩm, logo, bìa shop): MediaController của BE (main 983e5e4).
-// POST /media/upload, multipart trường "file" (+ "folder"), lưu Supabase Storage, trả link công khai.
-// BE đang khai báo @Controller('media') (thiếu api/v1) nên FE chưa gọi tới; đã báo BE sửa. Chưa gọi được thì ô kéo thả
-// báo "chưa hỗ trợ, dán link". Không dùng dữ liệu mẫu khi chạy real: link mẫu không lưu được lên BE.
+// POST /api/v1/media/upload (và /upload-3d cho file .glb), multipart trường "file" (+ "folder"), lưu Supabase Storage,
+// trả link công khai. Không dùng dữ liệu mẫu khi chạy real: link mẫu không lưu được lên BE.
 import type { ImageFolder } from '@/constants/media'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'

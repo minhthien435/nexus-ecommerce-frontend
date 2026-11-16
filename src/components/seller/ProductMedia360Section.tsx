@@ -1,8 +1,12 @@
-import { useRef, useState, type ChangeEvent } from 'react'
+import { lazy, Suspense, useRef, useState, type ChangeEvent } from 'react'
 import { mediaApi, sellerProductsApi, toApiError } from '@/api'
 import { MAX_MODEL_3D_BYTES } from '@/api/media.api'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+
+// Thư viện 3D (model-viewer + three.js) chỉ tải khi có file để xem trước
+const ModelViewer3D = lazy(() => import('@/components/auction/ModelViewer3D'))
 import { IMAGE_UPLOAD_MAX_BYTES, IMAGE_UPLOAD_TYPES } from '@/constants/media'
 import { useToast } from '@/hooks/useToast'
 import type { SellerProduct } from '@/types'
@@ -32,6 +36,9 @@ export default function ProductMedia360Section({ product }: { product: SellerPro
   const [spin, setSpin] = useState(saved.spin)
   const [busy, setBusy] = useState<'model' | 'spin' | 'save' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [linkDraft, setLinkDraft] = useState('')
+  // Link .glb xem trước bị lỗi (nhớ theo link: đổi file khác thì thử lại)
+  const [previewFailed, setPreviewFailed] = useState<string | null>(null)
   const modelInput = useRef<HTMLInputElement>(null)
   const spinInput = useRef<HTMLInputElement>(null)
   const dirty = model !== saved.model || JSON.stringify(spin) !== JSON.stringify(saved.spin)
@@ -135,6 +142,49 @@ export default function ProductMedia360Section({ product }: { product: SellerPro
           {model ? fileName(model) : `No 3D model yet. One .glb file, up to ${mb(MAX_MODEL_3D_BYTES)}.`}
         </p>
         <input ref={modelInput} type="file" accept=".glb,model/gltf-binary" className="sr-only" tabIndex={-1} onChange={(e) => void pickModel(e)} />
+
+        {/* Hoặc dán link .glb có sẵn (https) */}
+        {!model && (
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const url = linkDraft.trim()
+              if (!/^https:\/\/\S+\.glb(\?\S*)?$/i.test(url)) return setError('Paste an https link that ends with .glb.')
+              setError(null)
+              setModel(url)
+              setLinkDraft('')
+            }}
+          >
+            <Input
+              value={linkDraft}
+              onChange={(e) => setLinkDraft(e.target.value)}
+              placeholder="…or paste a link to a .glb file (https://…)"
+              aria-label="Link to a .glb file"
+              disabled={busy !== null}
+              className="h-9 text-xs"
+            />
+            <Button type="submit" variant="secondary" size="sm" disabled={busy !== null || !linkDraft.trim()}>
+              Use link
+            </Button>
+          </form>
+        )}
+
+        {/* Xem trước: xoay thử trước khi lưu (thư viện 3D chỉ tải khi có file) */}
+        {model && (
+          <div className="relative aspect-video w-full overflow-hidden rounded border border-line bg-canvas">
+            {previewFailed === model ? (
+              <p role="alert" className="m-0 flex size-full items-center justify-center gap-1 p-4 text-center text-xs text-danger">
+                <Icon name="error" className="text-[16px]" />
+                This 3D file could not be opened. Check that it is a valid .glb file.
+              </p>
+            ) : (
+              <Suspense fallback={<div className="skeleton size-full" />}>
+                <ModelViewer3D key={model} src={model} alt={`${product.name} 3D preview`} onError={() => setPreviewFailed(model)} />
+              </Suspense>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Bộ ảnh xoay */}

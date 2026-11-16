@@ -51,7 +51,7 @@ export default function ShopAuctionsTab({ shop }: ShopAuctionsTabProps) {
       {/* Tab Header Banner / Info */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-line bg-surface p-4 shadow-xs">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600 dark:bg-rose-500/20">
+          <div className="flex size-10 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600">
             <Icon name="gavel" className="text-xl" />
           </div>
           <div>
@@ -63,7 +63,7 @@ export default function ShopAuctionsTab({ shop }: ShopAuctionsTabProps) {
         </div>
 
         {list.length > 0 && (
-          <div className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800">
+          <div className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 border border-rose-200">
             <span className="size-2 rounded-full bg-rose-500 animate-pulse" />
             <span>{list.length} Live Session{list.length > 1 ? 's' : ''}</span>
           </div>

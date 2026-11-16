@@ -225,7 +225,7 @@ export default function AuctionListPage() {
           ))}
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-rose-200 bg-rose-50/50 dark:bg-rose-950/20 p-8 text-center space-y-3">
+        <div className="rounded-lg border border-rose-200 bg-rose-50/50 p-8 text-center space-y-3">
           <Icon name="error" className="mx-auto text-3xl text-rose-500" />
           <h3 className="text-base font-bold text-foreground m-0">Unable to load auction data</h3>
           <p className="text-xs text-muted max-w-md mx-auto m-0">{error}</p>

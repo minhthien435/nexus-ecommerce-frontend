@@ -135,12 +135,12 @@ export default function AuctionDetailPage() {
 
         <div className="flex items-center gap-2">
           {roomState.isConnected ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
               <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
               Realtime Socket: Connected
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-on-white">
               <span className="size-1.5 rounded-full bg-amber-500" />
               Connecting Realtime...
             </span>
@@ -170,12 +170,9 @@ export default function AuctionDetailPage() {
             <h1 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight m-0 leading-snug">
               {auction.product.name}
             </h1>
+            {/* Bỏ "Product Code: <slug>": slug là đường dẫn dài, không phải mã sản phẩm */}
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-              <span>
-                Product Code: <strong className="font-mono text-foreground">{auction.product.slug}</strong>
-              </span>
-              <span>•</span>
-              <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
+              <span className="flex items-center gap-1 text-emerald-700 font-medium">
                 <Icon name="verified" className="text-sm" />
                 100% Verified Authentic
               </span>
@@ -259,7 +256,7 @@ export default function AuctionDetailPage() {
 
               {activeTab === 'escrow' && (
                 <div className="space-y-3 text-xs text-muted">
-                  <div className="flex items-start gap-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 p-3 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200">
+                  <div className="flex items-start gap-2.5 rounded-lg bg-emerald-50 p-3 border border-emerald-200 text-emerald-900">
                     <Icon name="security" className="text-lg text-emerald-600 shrink-0 mt-0.5" />
                     <div>
                       <strong className="block font-semibold mb-0.5">Escrow Payment Protection</strong>

@@ -1,6 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '@/components/common/Icon'
 
+/**
+ * Bộ giải nén cho file .glb nén EXT_meshopt_compression (file 3D tối ưu dung lượng hay dùng). model-viewer 4.4 có sẵn
+ * Draco / KTX2 nhưng meshopt CHỈ bật khi khai báo meshoptDecoderLocation; thiếu thì file nén meshopt báo lỗi và
+ * khung xem tự về ảnh 2D. model-viewer nạp file này bằng thẻ <script> thường nên phải là bản build không phải ES module.
+ */
+const MESHOPT_DECODER_URL = 'https://cdn.jsdelivr.net/npm/meshoptimizer@0.21.0/meshopt_decoder.js'
+
+type DecoderConfig = { meshoptDecoderLocation?: string }
+
+// Khai báo trước khi tải thư viện (model-viewer đọc self.ModelViewerElement) và sau khi tải (setter tĩnh của element)
+function configureModelViewerDecoders() {
+  const win = globalThis as typeof globalThis & { ModelViewerElement?: DecoderConfig }
+  win.ModelViewerElement = win.ModelViewerElement ?? {}
+  if (!win.ModelViewerElement.meshoptDecoderLocation) win.ModelViewerElement.meshoptDecoderLocation = MESHOPT_DECODER_URL
+  const element = customElements.get('model-viewer') as (CustomElementConstructor & DecoderConfig) | undefined
+  if (element && !element.meshoptDecoderLocation) element.meshoptDecoderLocation = MESHOPT_DECODER_URL
+}
+
 interface ModelViewer3DProps {
   src: string
   alt: string
@@ -23,8 +41,12 @@ export default function ModelViewer3D({ src, alt, poster, onError }: ModelViewer
 
   useEffect(() => {
     let active = true
+    configureModelViewerDecoders()
     import('@google/model-viewer')
-      .then(() => active && setLibraryReady(true))
+      .then(() => {
+        configureModelViewerDecoders()
+        if (active) setLibraryReady(true)
+      })
       .catch((error: unknown) => {
         console.warn('[auction] Could not load the 3D viewer', error)
         if (active) onErrorRef.current()

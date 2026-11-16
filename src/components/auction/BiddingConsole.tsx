@@ -238,21 +238,21 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
   const helperInfo = useMemo(() => {
     if (isSeller) {
       return {
-        color: 'text-amber-600 dark:text-amber-400',
+        color: 'text-amber-on-white',
         icon: 'info',
         text: 'You cannot bid on your own auction.',
       }
     }
     if (isLeading) {
       return {
-        color: 'text-amber-600 dark:text-amber-400',
+        color: 'text-amber-on-white',
         icon: 'info',
         text: 'You are currently the highest bidder. Please wait for counter-bids before bidding again.',
       }
     }
     if (isLowRep) {
       return {
-        color: 'text-rose-500',
+        color: 'text-danger',
         icon: 'error',
         text: `Your reputation score is ${userRep}/100. A minimum of 50 is required to participate in bidding.`,
       }
@@ -269,7 +269,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
 
   const statusLabel = useMemo(() => {
     if (isEnded) return { text: 'ENDED', variant: 'soft' as const, className: 'bg-line text-muted' }
-    if (isUpcoming) return { text: 'UPCOMING', variant: 'soft' as const, className: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200' }
+    if (isUpcoming) return { text: 'UPCOMING', variant: 'soft' as const, className: 'bg-amber-100 text-amber-800' }
     return { text: 'LIVE AUCTION', variant: 'live' as const, className: '' }
   }, [isEnded, isUpcoming])
 
@@ -288,7 +288,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
           <Icon name="timer" className="text-xl text-amber-500 animate-pulse" />
           <div>
             <div className="text-[11px] uppercase tracking-wider text-muted font-medium">Time remaining</div>
-            <div className="text-2xl font-black text-amber-600 dark:text-amber-400 font-mono tabular-nums leading-none">
+            <div className="text-2xl font-black text-amber-on-white font-mono tabular-nums leading-none">
               {isEnded ? '00:00:00' : formatCountdown(remainingSeconds)}
             </div>
           </div>
@@ -297,7 +297,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
 
       {/* Anti-sniping notification banner */}
       {isSniped && (
-        <div className="rounded border border-amber-300 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2.5 animate-fadeIn">
+        <div className="rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 flex items-start gap-2.5 animate-fadeIn">
           <Icon name="alarm" className="text-base text-amber-600 mt-0.5 shrink-0" />
           <div>
             <strong className="font-semibold block">⏱️ Anti-sniping protection activated!</strong>
@@ -308,7 +308,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
 
       {/* State Banner: Leading / Outbid / Ended */}
       {isLeading && !isEnded && (
-        <div className="rounded border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 p-3 text-xs text-emerald-800 dark:text-emerald-200 flex items-center gap-2 animate-fadeIn">
+        <div className="rounded border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-800 flex items-center gap-2 animate-fadeIn">
           <Icon name="check_circle" className="text-base text-emerald-600 shrink-0" />
           <span>
             <strong>Great!</strong> You are currently the highest bidder for this item.
@@ -317,7 +317,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
       )}
 
       {!isLeading && userBidStatus === 'outbid' && !isEnded && (
-        <div className="rounded border border-rose-300 bg-rose-50 dark:bg-rose-950/30 p-3 text-xs text-rose-800 dark:text-rose-200 flex items-center justify-between gap-2 animate-fadeIn">
+        <div className="rounded border border-rose-300 bg-rose-50 p-3 text-xs text-rose-800 flex items-center justify-between gap-2 animate-fadeIn">
           <div className="flex items-center gap-2">
             <Icon name="warning" className="text-base text-rose-600 shrink-0" />
             <span>
@@ -327,7 +327,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
           <Button
             size="sm"
             variant="secondary"
-            className="h-7 text-xs border-rose-300 text-rose-700 hover:bg-rose-100 dark:border-rose-700 dark:text-rose-300"
+            className="h-7 text-xs border-rose-300 text-rose-700 hover:bg-rose-100"
             onClick={() => handleQuickAdd(bidStep)}
           >
             Bid now
@@ -462,7 +462,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
         <div className="space-y-3 pt-1">
           {/* Seller restriction notice */}
           {isSeller ? (
-            <div className="rounded border border-amber-200 bg-amber-50/60 dark:bg-amber-950/20 p-4 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2.5">
+            <div className="rounded border border-amber-200 bg-amber-50/60 p-4 text-xs text-amber-800 flex items-start gap-2.5">
               <Icon name="info" className="text-base text-amber-600 shrink-0 mt-0.5" />
               <div>
                 <strong className="font-semibold block mb-0.5">Notice for Sellers</strong>
@@ -592,7 +592,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                   </Button>
                 </div>
                 {inputError && !isLeading && (
-                  <p className="text-xs text-rose-500 font-medium m-0 flex items-center gap-1 mt-1">
+                  <p className="text-xs text-danger font-medium m-0 flex items-center gap-1 mt-1">
                     <Icon name="error" className="text-sm" />
                     {inputError}
                   </p>
@@ -607,9 +607,12 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                   disabled={isBidDisabled}
                   className={cn(
                     'w-full text-base font-bold py-3 transition-colors duration-200 select-none',
+                    // Khoá thì bỏ độ mờ mặc định của Button (opacity-40) để chữ vẫn đọc rõ trên nền trắng
                     isBidDisabled
-                      ? 'bg-gray-300 text-gray-500 cursor-not-allowed hover:bg-gray-300 dark:bg-gray-800 dark:text-gray-400'
-                      : 'bg-orange-600 hover:bg-orange-700 text-white shadow-md cursor-pointer'
+                      ? isLeading && !isSubmitting
+                        ? 'border border-emerald-300 bg-emerald-50 text-emerald-800 cursor-not-allowed hover:bg-emerald-50 disabled:opacity-100'
+                        : 'border border-line bg-canvas text-ink/70 cursor-not-allowed hover:bg-canvas disabled:opacity-100'
+                      : 'bg-action hover:bg-action-hover text-white shadow-md cursor-pointer'
                   )}
                 >
                   {isSubmitting ? (

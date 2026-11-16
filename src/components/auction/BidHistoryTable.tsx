@@ -179,9 +179,9 @@ export default function BidHistoryTable({ bids, auctionId, totalBids }: BidHisto
                     key={bid.id ?? `${bid.amount}-${bid.bidTime}-${index}`}
                     className={
                       isHighest
-                        ? 'bg-amber-50/50 font-medium dark:bg-amber-950/20'
+                        ? 'bg-amber-50/50 font-medium'
                         : isYou
-                          ? 'bg-emerald-50/40 dark:bg-emerald-950/20'
+                          ? 'bg-emerald-50/40'
                           : 'hover:bg-canvas/50'
                     }
                   >
@@ -191,7 +191,7 @@ export default function BidHistoryTable({ bids, auctionId, totalBids }: BidHisto
                         {isHighest && (
                           <Badge
                             variant="soft"
-                            className="bg-amber-100 px-1.5 py-0 text-[10px] text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                            className="bg-amber-100 px-1.5 py-0 text-[10px] text-amber-800"
                           >
                             Leading
                           </Badge>
@@ -199,7 +199,7 @@ export default function BidHistoryTable({ bids, auctionId, totalBids }: BidHisto
                         {isYou && !isHighest && (
                           <Badge
                             variant="soft"
-                            className="bg-emerald-100 px-1.5 py-0 text-[10px] text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                            className="bg-emerald-100 px-1.5 py-0 text-[10px] text-emerald-800"
                           >
                             You
                           </Badge>
@@ -334,7 +334,7 @@ function AllBidsDialog({
                   return (
                     <tr
                       key={bid.id ?? `${bid.amount}-${bid.bidTime}-${idx}`}
-                      className={isLeading ? 'bg-amber-50/50 font-medium dark:bg-amber-950/20' : 'hover:bg-canvas/50'}
+                      className={isLeading ? 'bg-amber-50/50 font-medium' : 'hover:bg-canvas/50'}
                     >
                       <td className="px-4 py-2.5 text-xs text-muted tabular-nums">{rowNumber}</td>
                       <td className="px-4 py-2.5">
@@ -343,7 +343,7 @@ function AllBidsDialog({
                           {isYou && (
                             <Badge
                               variant="soft"
-                              className="bg-emerald-100 px-1.5 py-0 text-[10px] text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                              className="bg-emerald-100 px-1.5 py-0 text-[10px] text-emerald-800"
                             >
                               You
                             </Badge>
@@ -354,7 +354,7 @@ function AllBidsDialog({
                         {isLeading ? (
                           <Badge
                             variant="soft"
-                            className="bg-amber-100 px-1.5 py-0 text-[10px] text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                            className="bg-amber-100 px-1.5 py-0 text-[10px] text-amber-800"
                           >
                             Leading
                           </Badge>

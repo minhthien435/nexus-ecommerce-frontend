@@ -64,8 +64,7 @@ export const ENDPOINTS = {
     bulk: '/catalog/seller/products/bulk',
   },
 
-  // Tải ảnh lên (BE 983e5e4), trả { url, key, size, mimetype }. BE đang để route ngoài /api/v1 (@Controller('media')):
-  // đã báo sửa thành api/v1/media
+  // Tải ảnh / file 3D lên (BE @Controller('api/v1/media')), trả { url, key, size, mimetype }
   media: {
     upload: '/media/upload',
     // File 3D .glb (≤ 15MB, folder mặc định models-3d) cho trang đấu giá (BE 51ed6a3)

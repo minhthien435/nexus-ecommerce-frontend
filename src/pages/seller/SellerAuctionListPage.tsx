@@ -398,7 +398,7 @@ export default function SellerAuctionListPage() {
                             {/* Column 5: Status */}
                             <td className="py-3 px-4 text-center whitespace-nowrap">
                               {isLive ? (
-                                <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-400">
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
                                   <span className="size-1.5 rounded-full bg-rose-500 animate-pulse" />
                                   LIVE
                                 </span>

@@ -147,7 +147,8 @@ export async function getAuction(id: string): Promise<AuctionDetail> {
     // Mock để thử khung xem 360°: auc-001 có mô hình 3D mẫu của Google (model-viewer); auc-003 có 8 "ảnh xoay"
     // (lặp ảnh chính vì mock không có ảnh chụp quanh sản phẩm, chỉ để thử giao diện kéo / tự xoay). Các phiên khác chỉ có ảnh
     media360: {
-      model3dUrl: id === 'auc-001' ? 'https://modelviewer.dev/shared-assets/models/Astronaut.glb' : null,
+      // coffeemat.glb nén EXT_meshopt_compression: thử luôn bộ giải nén meshopt (ModelViewer3D)
+      model3dUrl: id === 'auc-001' ? 'https://modelviewer.dev/shared-assets/models/coffeemat.glb' : null,
       spinImages: id === 'auc-003' ? Array.from({ length: 8 }, () => base.product.imageUrl) : [],
     },
   }

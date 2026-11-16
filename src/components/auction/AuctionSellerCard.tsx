@@ -49,7 +49,7 @@ export default function AuctionSellerCard({ seller, shopSlug, productSlug, isOwn
               {seller.shopName}
             </h4>
             {isVip && (
-              <Badge variant="soft" className="text-[10px] px-1.5 py-0 bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+              <Badge variant="soft" className="text-[10px] px-1.5 py-0 bg-amber-100 text-amber-800">
                 VIP
               </Badge>
             )}
