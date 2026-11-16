@@ -42,6 +42,12 @@ import type {
   RefundAccountResult,
 } from '@/types'
 import { resolveOrderShopId } from '@/utils/chat'
+import {
+  describeRefundAccount,
+  forgetRefundAccount,
+  loadRefundAccount,
+  saveRefundAccount,
+} from '@/utils/refundAccountMemory'
 import { chatErrorText } from '@/utils/chatErrors'
 import { formatMoney } from '@/utils/format'
 import { shipmentOf } from '@/utils/shipment'
@@ -522,14 +528,22 @@ function RefundAccountCard({
   onRefundUpdated: (refund: BuyerOrderRefund) => void
 }) {
   const { showToast } = useToast()
+  const { user } = useAuth()
+  const userId = user?.id
   const refund = order.refund ?? null
   const hasSavedFromOrder = Boolean(
     refund?.buyerBankName && refund?.buyerAccountNumber && refund?.buyerAccountHolderName,
   )
 
-  const [bankName, setBankName] = useState(refund?.buyerBankName ?? '')
-  const [accountNumber, setAccountNumber] = useState('')
-  const [accountHolderName, setAccountHolderName] = useState(refund?.buyerAccountHolderName ?? '')
+  // Tài khoản đã nhớ trên máy này (lần hoàn tiền trước): điền sẵn khi đơn chưa có tài khoản
+  const [remembered, setRemembered] = useState(() => loadRefundAccount(userId))
+  const prefill = hasSavedFromOrder ? null : remembered
+  const [bankName, setBankName] = useState(refund?.buyerBankName ?? prefill?.bankName ?? '')
+  const [accountNumber, setAccountNumber] = useState(prefill?.accountNumber ?? '')
+  const [accountHolderName, setAccountHolderName] = useState(
+    refund?.buyerAccountHolderName ?? prefill?.accountHolderName ?? '',
+  )
+  const [rememberAccount, setRememberAccount] = useState(true)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [savedAccount, setSavedAccount] = useState<RefundAccountResult | null>(null)
@@ -684,8 +698,18 @@ function RefundAccountCard({
     setBankName(displayAccount?.buyerBankName ?? '')
     setAccountHolderName(displayAccount?.buyerAccountHolderName ?? '')
     // BE masks buyerAccountNumber (****1234) on GET; avoid prefilling asterisks so saved digits are never overwritten.
-    setAccountNumber(savedAccount?.buyerAccountNumber ?? '')
+    // Số đã nhớ trên máy khớp 4 số cuối với số BE che thì điền lại luôn
+    const maskedTail = maskedAccountHint?.replace(/\*/g, '') ?? ''
+    const rememberedNumber =
+      remembered && maskedTail && remembered.accountNumber.endsWith(maskedTail) ? remembered.accountNumber : ''
+    setAccountNumber(savedAccount?.buyerAccountNumber ?? rememberedNumber)
     setEditing(true)
+  }
+
+  const forgetSavedAccount = () => {
+    forgetRefundAccount(userId)
+    setRemembered(null)
+    setRememberAccount(false)
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -722,6 +746,15 @@ function RefundAccountCard({
         accountHolderName: cleanHolder,
       })
       setSavedAccount(res)
+      // Nhớ (hoặc quên) tài khoản trên máy này cho lần hoàn tiền sau
+      if (rememberAccount) {
+        const next = { bankName: cleanBank, accountNumber: cleanAccount, accountHolderName: cleanHolder }
+        saveRefundAccount(userId, next)
+        setRemembered(next)
+      } else {
+        forgetRefundAccount(userId)
+        setRemembered(null)
+      }
       setBankName(res.buyerBankName)
       setAccountNumber(res.buyerAccountNumber)
       setAccountHolderName(res.buyerAccountHolderName)
@@ -887,13 +920,55 @@ function RefundAccountCard({
             </div>
           </div>
 
+          {/* Đã điền sẵn từ tài khoản nhớ trên máy */}
+          {remembered && (
+            <p className="m-0 flex flex-wrap items-center gap-1 text-xs text-muted">
+              <Icon name="devices" className="text-[16px] text-action" />
+              Saved on this device: <strong className="font-semibold text-ink">{describeRefundAccount(remembered)}</strong>
+              <span aria-hidden>·</span>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  setBankName(remembered.bankName)
+                  setAccountNumber(remembered.accountNumber)
+                  setAccountHolderName(remembered.accountHolderName)
+                  setFormError(null)
+                }}
+                className="font-semibold text-action hover:underline disabled:opacity-60"
+              >
+                Use it
+              </button>
+              <span aria-hidden>·</span>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={forgetSavedAccount}
+                className="font-semibold text-muted hover:text-danger hover:underline disabled:opacity-60"
+              >
+                Forget
+              </button>
+            </p>
+          )}
+
           {formError && (
             <p role="alert" className="m-0 text-xs font-medium text-danger">
               {formError}
             </p>
           )}
 
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-ink">
+              <input
+                type="checkbox"
+                checked={rememberAccount}
+                disabled={saving}
+                onChange={(e) => setRememberAccount(e.target.checked)}
+                className="size-4 accent-[var(--color-action)]"
+              />
+              Remember this account on this device for future refunds
+            </label>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
             {displayAccount && (
               <Button
                 type="button"
@@ -912,6 +987,7 @@ function RefundAccountCard({
               <Icon name={saving ? 'progress_activity' : 'check'} className={cn('text-[16px]', saving && 'animate-spin')} />
               {saving ? 'Saving…' : 'Save bank account'}
             </Button>
+            </div>
           </div>
         </form>
       )}
