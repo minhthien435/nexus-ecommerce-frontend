@@ -4,7 +4,8 @@ import type { NotificationType } from '@/types'
 export type NotificationGroup = 'orders' | 'auctions' | 'account'
 
 /** Nhãn (trang cài đặt), icon Material Symbols, nhóm và màu toast (tone) của từng loại thông báo BE gửi.
- *  tone: success = tin vui (thắng, đã thanh toán, đã hoàn tiền...), warning = cần chú ý, error = tin xấu, info = trung tính */
+ *  tone: success = tin vui (thắng, đã thanh toán, đã hoàn tiền...), warning = cần chú ý, error = tin xấu,
+ *  info = tin thường, neutral = đã kết thúc, không cần làm gì (thua phiên đấu giá) */
 export const NOTIFICATION_TYPE_INFO: Record<
   NotificationType,
   { label: string; icon: string; group: NotificationGroup; tone: ToastType }
@@ -12,7 +13,7 @@ export const NOTIFICATION_TYPE_INFO: Record<
   AUCTION_OUTBID: { label: 'Someone outbids you', icon: 'gavel', group: 'auctions', tone: 'warning' },
   AUCTION_SNIPED: { label: 'Auction extended at the last minute', icon: 'timer', group: 'auctions', tone: 'warning' },
   AUCTION_WON: { label: 'You win an auction', icon: 'emoji_events', group: 'auctions', tone: 'success' },
-  AUCTION_LOST: { label: 'An auction you joined ends', icon: 'gavel', group: 'auctions', tone: 'info' },
+  AUCTION_LOST: { label: 'An auction you joined ends', icon: 'gavel', group: 'auctions', tone: 'neutral' },
   AUCTION_PAYMENT_REMINDER: { label: 'Payment reminder for a won auction', icon: 'schedule', group: 'auctions', tone: 'warning' },
   AUCTION_PAYMENT_EXPIRED: { label: 'Payment window for a won auction expires', icon: 'event_busy', group: 'auctions', tone: 'error' },
   ORDER_CREATED: { label: 'Order placed', icon: 'receipt_long', group: 'orders', tone: 'success' },

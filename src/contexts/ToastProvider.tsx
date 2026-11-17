@@ -21,6 +21,7 @@ const TYPE_STYLES: Record<ToastType, { icon: string; bubble: string; bar: string
   warning: { icon: 'warning', bubble: 'bg-amber/15 text-amber-on-white', bar: 'bg-amber' },
   error: { icon: 'error', bubble: 'bg-danger/10 text-danger', bar: 'bg-danger' },
   info: { icon: 'notifications', bubble: 'bg-brand-tint text-action', bar: 'bg-brand' },
+  neutral: { icon: 'notifications', bubble: 'bg-canvas text-muted', bar: 'bg-muted' },
 }
 
 // Thông báo nhỏ ở góc màn hình (thêm vào giỏ, đăng ký thành công, lỗi...).

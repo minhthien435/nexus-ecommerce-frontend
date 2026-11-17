@@ -171,6 +171,12 @@ export const ENDPOINTS = {
     preferences: '/notifications/preferences',
   },
 
+  // Ví Coin (BE-COIN-01/02): 1 Coin = 1₫, dùng giảm giá khi thanh toán
+  coins: {
+    me: '/coins/me',
+    transactions: '/coins/me/transactions',
+  },
+
   admin: {
     dashboardStats: '/admin/dashboard/stats',
     users: '/admin/users',

@@ -27,6 +27,7 @@ import * as shippingReal from './shipping.api'
 import * as supportReal from './support.api'
 import * as disputesReal from './disputes.api'
 import * as notificationReal from './notification.api'
+import * as coinReal from './coin.api'
 import * as usersReal from './users.api'
 import { isApiError, isComingSoon } from './client/errors'
 import * as adminMock from './mock/admin.mock'
@@ -51,6 +52,7 @@ import * as shippingMock from './mock/shipping.mock'
 import * as supportMock from './mock/support.mock'
 import * as disputesMock from './mock/disputes.mock'
 import * as notificationMock from './mock/notification.mock'
+import * as coinMock from './mock/coin.mock'
 import * as usersMock from './mock/users.mock'
 
 export const API_MODE = import.meta.env.VITE_API_MODE === 'real' ? 'real' : 'mock'
@@ -170,6 +172,8 @@ export const chatApi = pick(chatMock, chatReal)
 export const aiApi = withSampleFallback('ai', aiMock, aiReal)
 // Thông báo trong app (BE d1223fe): gọi thẳng BE
 export const notificationApi = pick(notificationMock, notificationReal)
+// Ví Coin (FE-COIN-01a): dùng chung cho trang /account/coins, thanh bên tài khoản và ô "Use coins" khi thanh toán
+export const coinApi = pick(coinMock, coinReal)
 const adminImpl = pick(adminMock, adminReal)
 export const adminApi = {
   ...adminImpl,

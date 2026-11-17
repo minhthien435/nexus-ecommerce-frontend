@@ -28,6 +28,8 @@ export const ROUTES = {
     auctions: '/account/auctions',
     profile: '/account/profile',
     notifications: '/account/notifications',
+    // Ví Coin: số dư và lịch sử (FE-COIN-01a)
+    coins: '/account/coins',
   },
 
   // Khu Seller (StaffLayout, FE-301). Trang chưa làm hiện Coming soon: sản phẩm FE-302, tồn kho FE-303,

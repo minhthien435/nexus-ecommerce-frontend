@@ -1790,3 +1790,51 @@ export interface NotificationPreference {
   channel: NotificationChannel
   isEnabled: boolean
 }
+
+// ---- Coin (FE-COIN-01a; BE-COIN-01/02 Hoàng 2d5237f, 52fe8b7) ----
+
+/** Loại biến động Coin (CHECK constraint của identity.coin_transactions) */
+export type CoinSourceType =
+  | 'REGISTER_BONUS'
+  | 'ORDER_PAYMENT_REWARD'
+  | 'AUCTION_PAYMENT_REWARD'
+  | 'CHECKOUT_REDEEM'
+  | 'CHECKOUT_REFUND'
+  | 'REWARD_REVOKE'
+
+/**
+ * GET /coins/me. availableBalance = balance trừ Coin chào mừng còn khóa (mở khi đơn đầu tiên được thanh toán).
+ * vndPerCoin / maxDiscountPercent / minCashPayableVnd là luật dùng Coin của BE (COIN_POLICY)
+ */
+export interface CoinWallet {
+  balance: number
+  availableBalance: number
+  vndPerCoin: number
+  maxDiscountPercent: number
+  minCashPayableVnd: number
+}
+
+/** 1 dòng ở GET /coins/me/transactions. referenceId: id đơn hàng, riêng REGISTER_BONUS là id người dùng */
+export interface CoinTransaction {
+  id: string
+  amountDelta: number
+  balanceAfter: number
+  sourceType: CoinSourceType
+  referenceId: string
+  /** Chỉ có khi thu hồi thưởng không đủ (số dư không được âm) */
+  description: string | null
+  createdAt: string
+}
+
+/** GET /coins/me/transactions?page&limit (limit tối đa 100): mới nhất trước */
+export interface CoinTransactionPage {
+  items: CoinTransaction[]
+  page: number
+  limit: number
+  total: number
+}
+
+export interface CoinTransactionQuery {
+  page?: number
+  limit?: number
+}

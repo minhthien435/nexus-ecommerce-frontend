@@ -25,6 +25,7 @@ import MyAuctionsPage from '@/pages/account/MyAuctionsPage'
 import OrderDetailPage from '@/pages/account/OrderDetailPage'
 import OrdersPage from '@/pages/account/OrdersPage'
 import NotificationsPage from '@/pages/account/NotificationsPage'
+import CoinsPage from '@/pages/account/CoinsPage'
 import ProfilePage from '@/pages/account/ProfilePage'
 import AuctionListPage from '@/pages/auction/AuctionListPage'
 import AuctionDetailPage from '@/pages/auction/AuctionDetailPage'
@@ -96,6 +97,7 @@ export const router = createBrowserRouter([
           { path: ROUTES.account.order(':id'), element: <OrderDetailPage /> },
           { path: ROUTES.account.auctions, element: <MyAuctionsPage /> },
           { path: ROUTES.account.notifications, element: <NotificationsPage /> },
+          { path: ROUTES.account.coins, element: <CoinsPage /> },
         ],
       },
       // Trang Checkout (FE-304, FE-305): chỉ BUYER

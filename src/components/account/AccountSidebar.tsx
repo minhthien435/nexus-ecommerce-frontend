@@ -1,10 +1,13 @@
 import { Link, useLocation } from 'react-router'
+import { coinApi } from '@/api'
 import Icon from '@/components/common/Icon'
 import AvatarChanger from '@/components/account/AvatarChanger'
 import { ROUTES } from '@/constants/routes'
 import { STAFF_AREAS, staffAreasOf } from '@/constants/staff'
+import { useAsync } from '@/hooks/useAsync'
 import { cn } from '@/lib/utils'
 import type { User } from '@/types'
+import { formatCoins } from '@/utils/coin'
 import { scrollToSection, scrollToTop } from '@/utils/scroll'
 
 // Thanh bên trái của khu "My account" (hồ sơ, đơn hàng...). Stitch: nexus_buyer_profile_account_settings,
@@ -16,12 +19,15 @@ const MENU: { path: string; hash?: string; icon: string; label: string }[] = [
   { path: ROUTES.account.orders, icon: 'inventory_2', label: 'My orders' },
   { path: ROUTES.account.auctions, icon: 'gavel', label: 'My auctions' },
   { path: ROUTES.account.notifications, icon: 'notifications_active', label: 'Notifications' },
+  { path: ROUTES.account.coins, icon: 'toll', label: 'Nexus Coins' },
 ]
 
 export default function AccountSidebar({ user }: { user: User }) {
   const { pathname, hash } = useLocation()
   // Trên điện thoại Header ẩn link khu nhân viên: hiện ở đây để Seller / Staff / Admin vẫn vào được
   const staffAreas = staffAreasOf(user.roles)
+  // Số Coin dùng được, hiện cạnh mục Nexus Coins. Lỗi thì thôi không hiện (trang Coins tự báo lỗi)
+  const wallet = useAsync(() => coinApi.getWallet(), [user.id])
   // Mục có #: sáng khi đúng # đó. Mục không có #: sáng khi đúng trang hoặc trang con (/account/orders/:id)
   // và không đứng ở mục # nào trong menu
   const menuHashes = MENU.filter((m) => m.path === pathname && m.hash).map((m) => m.hash)
@@ -61,6 +67,11 @@ export default function AccountSidebar({ user }: { user: User }) {
                 >
                   <Icon name={item.icon} className="text-[20px]" />
                   {item.label}
+                  {item.path === ROUTES.account.coins && wallet.data && (
+                    <span className="ml-auto rounded-full bg-canvas px-2 py-0.5 text-xs font-semibold text-ink tabular-nums" aria-label={`${formatCoins(wallet.data.availableBalance)} coins available`}>
+                      {formatCoins(wallet.data.availableBalance)}
+                    </span>
+                  )}
                 </Link>
               </li>
             )

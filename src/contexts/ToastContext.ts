@@ -1,7 +1,10 @@
 import { createContext } from 'react'
 
-/** success: việc tích cực (đã lưu, đã gửi mã...), warning: cần chú ý (bị vượt giá...), error: thất bại, info: tin trung tính */
-export type ToastType = 'success' | 'warning' | 'error' | 'info'
+/**
+ * success: việc tích cực (đã lưu, đã gửi mã...), warning: cần chú ý (bị vượt giá...), error: thất bại,
+ * info: tin thường (màu thương hiệu), neutral: tin kết thúc / không cần làm gì (xám, vd. phiên đấu giá mình thua)
+ */
+export type ToastType = 'success' | 'warning' | 'error' | 'info' | 'neutral'
 
 export interface ToastOptions {
   type?: ToastType

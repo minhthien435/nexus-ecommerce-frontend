@@ -33,8 +33,14 @@ const ALL_TYPES: NotificationType[] = [
 
 type Seed = Omit<NotificationItem, 'id' | 'createdAt' | 'metadata'> & { minutesAgo: number }
 
+// Thông báo đấu giá theo đúng link BE gửi (BE-NOTI-01/02): thắng / nhắc / quá hạn mở trang đơn, còn lại mở phiên
 const BUYER_SEED: Seed[] = [
   { type: 'AUCTION_OUTBID', title: 'You have been outbid', content: 'Someone placed a higher bid on Rolex Submariner Date 126610LN.', actionUrl: '/auctions/auc-001', isRead: false, minutesAgo: 4 },
+  { type: 'AUCTION_SNIPED', title: 'Auction extended', content: 'A last-minute bid added 60 seconds to Leica M6 Classic 35mm.', actionUrl: '/auctions/auc-002', isRead: false, minutesAgo: 9 },
+  { type: 'AUCTION_WON', title: 'You won the auction', content: 'You won Omega Speedmaster Moonwatch. Pay within 24 hours to confirm your order.', actionUrl: '/orders/ord-1', isRead: false, minutesAgo: 40 },
+  { type: 'AUCTION_PAYMENT_REMINDER', title: 'Payment due soon', content: 'Your winning bid on Omega Speedmaster Moonwatch must be paid within 4 hours.', actionUrl: '/orders/ord-1', isRead: true, minutesAgo: 60 * 3 },
+  { type: 'AUCTION_LOST', title: 'Auction ended', content: 'Another bidder won Hasselblad 500C/M. Thanks for taking part.', actionUrl: '/auctions/auc-003', isRead: true, minutesAgo: 60 * 8 },
+  { type: 'AUCTION_PAYMENT_EXPIRED', title: 'Payment window expired', content: 'The order for Seiko Presage SPB167 was cancelled and 30 reputation points were deducted.', actionUrl: '/orders/ord-5', isRead: true, minutesAgo: 60 * 30 },
   { type: 'ORDER_SHIPPED', title: 'Your order is on the way', content: 'Order ORD-482102-PLRV has been handed to GHN.', actionUrl: '/orders/ord-2', isRead: false, minutesAgo: 95 },
   { type: 'ORDER_PAID', title: 'Payment received', content: 'We received your payment for order ORD-482103-HDUE.', actionUrl: '/orders/ord-3', isRead: true, minutesAgo: 60 * 5 },
   { type: 'REFUND_COMPLETED', title: 'Refund completed', content: 'Your refund for order ORD-482109-NXEL has been transferred.', actionUrl: '/orders/ord-9', isRead: true, minutesAgo: 60 * 26 },
