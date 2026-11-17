@@ -1,0 +1,104 @@
+// Lỗi từ BE → câu thân thiện cho người dùng. Câu kỹ thuật chỉ nằm trong error.detail, không bao giờ hiện ra giao diện.
+import { describe, expect, it, vi } from 'vitest'
+import { ApiError, isApiError, isComingSoon, toApiError } from './errors'
+
+describe('ApiError', () => {
+  it('mã lỗi nghiệp vụ có câu cố định, đè câu BE gửi', () => {
+    const error = new ApiError({ statusCode: 403, errorCode: 'CANNOT_BID_OWN_AUCTION', message: 'Không được đặt giá' })
+    expect(error.message).toBe('You cannot bid on your own auction.')
+    expect(error.detail).toBe('Không được đặt giá')
+  })
+
+  it('BID_TOO_LOW kèm giá tối thiểu thì ghi rõ số tiền', () => {
+    const error = new ApiError({ statusCode: 400, errorCode: 'BID_TOO_LOW', minNextBid: 1500000 })
+    expect(error.message).toBe('Your bid must be at least 1.500.000₫.')
+  })
+
+  it('lỗi 5xx luôn là câu chung', () => {
+    expect(new ApiError({ statusCode: 500, message: 'QueryFailedError: duplicate key' }).message).toBe(
+      'Something went wrong on our side. Please try again in a moment.',
+    )
+  })
+
+  it('câu kỹ thuật của class-validator thành câu chung về dữ liệu', () => {
+    const error = new ApiError({ statusCode: 400, errorCode: 'VALIDATION_ERROR', message: 'property phoneNumber should not exist' })
+    expect(error.message).toBe('Some information is not valid. Please check the form and try again.')
+  })
+
+  it('câu mặc định của HTTP đổi theo mã', () => {
+    expect(new ApiError({ statusCode: 401, errorCode: 'X', message: 'Unauthorized' }).message).toBe('Please sign in to continue.')
+    expect(new ApiError({ statusCode: 403, errorCode: 'X', message: 'Forbidden' }).message).toBe('You do not have permission to do this.')
+  })
+
+  it('route BE chưa có thì là "Coming soon"', () => {
+    const error = new ApiError({ statusCode: 404, errorCode: 'NOT_FOUND', message: 'Cannot GET /api/v1/reports' })
+    expect(error.message).toContain('Coming soon')
+    expect(error.errorCode).toBe('NOT_IMPLEMENTED')
+    expect(isComingSoon(error)).toBe(true)
+  })
+
+  it('câu tiếng Việt có trong bảng dịch thì dịch sang tiếng Anh', () => {
+    const error = new ApiError({ statusCode: 401, errorCode: 'AUTH', message: 'Email hoặc mật khẩu không chính xác' })
+    expect(error.message).toBe('Invalid email or password.')
+  })
+
+  it('không truyền gì thì là lỗi chung', () => {
+    const error = new ApiError()
+    expect(error.statusCode).toBe(500)
+    expect(error.errorCode).toBe('INTERNAL_SERVER_ERROR')
+    expect(isApiError(error)).toBe(true)
+  })
+})
+
+describe('ApiError.from (envelope lỗi của BE)', () => {
+  it('NestJS trả mảng câu validate: hiện câu chung, detail gộp các câu gốc', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const error = ApiError.from({ statusCode: 400, message: ['email must be an email', 'name should not be empty'] }, 400)
+    expect(error.message).toBe('Some information is not valid. Please check the form and try again.')
+    expect(error.detail).toBe('email must be an email; name should not be empty')
+  })
+
+  it('đọc minNextBid nằm trong data', () => {
+    const error = ApiError.from({ statusCode: 400, errorCode: 'BID_TOO_LOW', data: { minNextBid: '200000' } }, 400)
+    expect(error.minNextBid).toBe(200000)
+    expect(error.message).toBe('Your bid must be at least 200.000₫.')
+  })
+
+  it('thiếu statusCode thì dùng mã HTTP của response', () => {
+    expect(ApiError.from(null, 503).statusCode).toBe(503)
+  })
+
+  it('lỗi theo từng ô: câu kỹ thuật bị thay bằng câu chung', () => {
+    const error = ApiError.from(
+      {
+        statusCode: 400,
+        errors: [
+          { field: 'email', rule: 'isEmail', message: 'Email không đúng định dạng' },
+          { field: 'age', rule: 'isInt', message: 'age must be an integer number' },
+        ],
+      },
+      400,
+    )
+    expect(error.fieldErrors).toEqual({
+      email: 'Please enter a valid email address.',
+      age: 'This value is not valid.',
+    })
+  })
+})
+
+describe('toApiError', () => {
+  it('đã là ApiError thì giữ nguyên', () => {
+    const error = new ApiError({ statusCode: 404, errorCode: 'X', message: 'Not Found' })
+    expect(toApiError(error)).toBe(error)
+  })
+
+  it('lỗi JavaScript thường: câu chung, câu gốc nằm trong detail', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const error = toApiError(new TypeError('Cannot read properties of undefined'))
+    expect(error.statusCode).toBe(0)
+    expect(error.errorCode).toBe('CLIENT_ERROR')
+    expect(error.message).toBe('Something went wrong. Please try again.')
+    expect(error.detail).toBe('Cannot read properties of undefined')
+    expect(toApiError('boom').detail).toBe('boom')
+  })
+})

@@ -26,3 +26,6 @@ dist-ssr
 
 # Stitch design tool
 .stitch/
+
+# Báo cáo độ bao phủ test (npm run test:cov)
+coverage
