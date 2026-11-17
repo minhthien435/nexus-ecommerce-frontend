@@ -1,5 +1,6 @@
 // Mock tài khoản người dùng (FE-209). Cùng tên hàm, tham số và kiểu trả về với users.api.ts.
 // Luật kiểm tra giống BE: UpdateProfileDto, ChangePasswordDto, CreateAddressDto (identity/users/dtos).
+import { PROFILE_COMPLETION_REWARD_POINTS, trustLevelOf } from '@/constants/business'
 import type { Address, AddressBody, ChangePasswordBody, FieldError, UpdateProfileBody, User } from '@/types'
 import { PATTERNS } from '@/utils/validators'
 import { ApiError } from '../client/errors'
@@ -17,7 +18,10 @@ const PHONE_10_DIGITS = /^\d{10}$/
 
 function toUser(record: Awaited<ReturnType<typeof currentUser>>): User {
   const { password: _password, failedLoginAttempts: _attempts, lockedUntil: _lockedUntil, ...user } = record
-  return user
+  return {
+    ...user,
+    profileCompletionRewarded: user.profileCompletionRewarded ?? false,
+  }
 }
 
 const toAddress = ({ userId: _userId, ...address }: AddressRecord): Address => address
@@ -37,10 +41,26 @@ export async function updateProfile(body: UpdateProfileBody): Promise<User> {
   if (body.phone && (await users.all()).some((u) => u.id !== user.id && u.phoneNumber === body.phone)) {
     throw new ApiError({ statusCode: 409, errorCode: 'RESOURCE_ALREADY_EXISTS', message: 'Phone already exists' })
   }
+  const nextFullName = body.fullName !== undefined ? body.fullName.trim() : user.fullName
+  const nextPhone = body.phone !== undefined ? (body.phone ?? '') : user.phoneNumber
+  const nextAvatar = body.avatarUrl !== undefined ? body.avatarUrl : user.avatarUrl
+  // Chỉ cộng thưởng 1 lần duy nhất khi profileCompletionRewarded chưa phải true và đủ 3 trường
+  const shouldReward =
+    user.profileCompletionRewarded !== true &&
+    Boolean(nextFullName?.trim() && nextPhone?.trim() && nextAvatar?.trim())
+  const nextScore = shouldReward
+    ? Math.min(100, (user.reputationScore ?? 50) + PROFILE_COMPLETION_REWARD_POINTS)
+    : user.reputationScore
+
   const updated = await users.update(user.id, {
-    ...(body.fullName !== undefined && { fullName: body.fullName.trim() }),
-    ...(body.phone !== undefined && { phoneNumber: body.phone ?? '' }),
-    ...(body.avatarUrl !== undefined && { avatarUrl: body.avatarUrl }),
+    ...(body.fullName !== undefined && { fullName: nextFullName }),
+    ...(body.phone !== undefined && { phoneNumber: nextPhone }),
+    ...(body.avatarUrl !== undefined && { avatarUrl: nextAvatar }),
+    ...(shouldReward && {
+      profileCompletionRewarded: true,
+      reputationScore: nextScore,
+      trustLevel: trustLevelOf(nextScore),
+    }),
   })
   return toUser(updated ?? user)
 }

@@ -5,6 +5,7 @@ import FormField from '@/components/common/FormField'
 import ImageField from '@/components/common/ImageField'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { PROFILE_COMPLETION_REWARD_POINTS } from '@/constants/business'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import type { UpdateProfileBody, User } from '@/types'
@@ -48,9 +49,25 @@ export default function ProfileForm({ user }: { user: User }) {
     if (Object.keys(body).length === 0) return
     try {
       const fresh = await usersApi.updateProfile(body)
-      updateUser(fresh)
+      const justRewarded = user.profileCompletionRewarded === false && fresh.profileCompletionRewarded === true
+      // Lọc bỏ field undefined (vd BE PublicProfile không trả reputationScore) để không ghi đè mất điểm hiện có
+      const definedChanges = Object.fromEntries(
+        Object.entries(fresh).filter(([, value]) => value !== undefined),
+      ) as Partial<User>
+      if (justRewarded && definedChanges.reputationScore === undefined && typeof user.reputationScore === 'number') {
+        definedChanges.reputationScore = Math.min(100, user.reputationScore + PROFILE_COMPLETION_REWARD_POINTS)
+      }
+      updateUser(definedChanges)
       resetForm({ values: { fullName: fresh.fullName, phone: fresh.phoneNumber ?? '', avatarUrl: fresh.avatarUrl ?? '' } })
-      showToast({ type: 'success', title: 'Profile updated' })
+      showToast(
+        justRewarded
+          ? {
+              type: 'success',
+              title: 'Profile completed!',
+              message: `You earned +${PROFILE_COMPLETION_REWARD_POINTS} reputation points.`,
+            }
+          : { type: 'success', title: 'Profile updated' },
+      )
     } catch (e) {
       const error = toApiError(e)
       if (Object.keys(error.fieldErrors).length) setErrors(error.fieldErrors)

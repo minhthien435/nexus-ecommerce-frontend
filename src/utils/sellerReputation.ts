@@ -1,0 +1,17 @@
+import { MIN_SELLER_REPUTATION } from '@/constants/business'
+import type { MyShop } from '@/types'
+
+/**
+ * Kiểm tra shop có đủ điều kiện tạo phiên đấu giá mới không (BE isSellerEligible).
+ * Trả về lý do tiếng Anh nếu bị chặn, hoặc null nếu hợp lệ.
+ */
+export function getShopAuctionBlockReason(shop: Pick<MyShop, 'status' | 'reputationScore'> | null | undefined): string | null {
+  if (!shop) return 'Open an active shop to create new auctions.'
+  if (shop.status !== 'ACTIVE') {
+    return `Your shop is currently ${shop.status.toLowerCase()} and must be active to create auctions.`
+  }
+  if (shop.reputationScore < MIN_SELLER_REPUTATION) {
+    return `Requires shop reputation ${MIN_SELLER_REPUTATION}/100 (current: ${shop.reputationScore}/100).`
+  }
+  return null
+}

@@ -65,7 +65,10 @@ async function findUserByEmail(email: string) {
 
 function toPublicUser(user: UserRecord): User {
   const { password: _password, failedLoginAttempts: _attempts, lockedUntil: _lockedUntil, ...rest } = user
-  return rest
+  return {
+    ...rest,
+    profileCompletionRewarded: rest.profileCompletionRewarded ?? false,
+  }
 }
 
 function issueAccessToken(user: UserRecord) {
@@ -160,6 +163,7 @@ export async function register(body: RegisterBody): Promise<RegisterResult> {
     status: 'ACTIVE',
     reputationScore: 50, // BMAD AC-4: STANDARD, 50 điểm
     trustLevel: 'STANDARD',
+    profileCompletionRewarded: false,
     failedLoginAttempts: 0,
     lockedUntil: null,
     createdAt: new Date().toISOString(),
@@ -280,6 +284,7 @@ export async function loginWithGoogle(credential: string): Promise<LoginResult> 
       status: 'ACTIVE',
       trustLevel: 'STANDARD',
       reputationScore: 50,
+      profileCompletionRewarded: false,
       failedLoginAttempts: 0,
       lockedUntil: null,
       createdAt: new Date().toISOString(),

@@ -45,6 +45,7 @@ const CODE_MESSAGES: Record<string, string> = {
   AUCTION_SKU_INELIGIBLE: 'The selected product variant is not eligible for auction.',
   AUCTION_SKU_NOT_OWNED_OR_INELIGIBLE: 'You do not own an eligible product with this variant.',
   AUCTION_ALREADY_OPEN: 'This variant already has an active or scheduled auction.',
+  SELLER_AUCTION_INELIGIBLE: 'Your shop must be active and meet the minimum reputation requirement to create auctions.',
   // GHN Shipping error codes (ee83576)
   GHN_CONFIG_MISSING: 'Shipping is not set up yet, contact Nexus',
   GHN_ORIGIN_UNAVAILABLE: 'Shipping is not set up yet, contact Nexus',

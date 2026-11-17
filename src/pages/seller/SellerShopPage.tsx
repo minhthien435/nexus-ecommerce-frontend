@@ -10,6 +10,11 @@ import FormField from '@/components/common/FormField'
 import ImageMenu from '@/components/common/ImageMenu'
 import { SectionError } from '@/components/common/Section'
 import { Button } from '@/components/ui/button'
+import {
+  MIN_SELLER_REPUTATION,
+  ORDER_COMPLETION_REWARD_POINTS,
+  SHOP_PROFILE_COMPLETION_REWARD_POINTS,
+} from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { DEFAULT_SHOP_BANNER } from '@/constants/shop'
 import { useAsync } from '@/hooks/useAsync'
@@ -375,6 +380,18 @@ function ShopSummary({ shop, onSaved }: { shop: MyShop; onSaved: (saved: MyShop)
             <dd className="m-0 text-sm font-semibold">{opened}</dd>
           </div>
         </dl>
+
+        {shop.reputationScore < 100 && (
+          <div className="mt-3 rounded border border-line bg-canvas p-3 text-xs text-muted">
+            <p className="m-0 font-semibold text-ink">
+              How to grow shop reputation (needs {MIN_SELLER_REPUTATION}/100 to host auctions)
+            </p>
+            <ul className="m-0 mt-1 list-disc pl-4 space-y-0.5">
+              <li>Complete your shop profile (slogan, description, logo, banner): +{SHOP_PROFILE_COMPLETION_REWARD_POINTS} points.</li>
+              <li>Fulfill each order with no disputes: +{ORDER_COMPLETION_REWARD_POINTS} points (max 100).</li>
+            </ul>
+          </div>
+        )}
 
         <p className="m-0 mt-3 text-xs text-muted">Contact the Nexus team to change the shop name, link or ID number.</p>
       </div>

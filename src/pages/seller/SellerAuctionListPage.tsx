@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { isSampleData, sellerApi, toApiError } from '@/api'
+import { isSampleData, sellerApi, sellerShopApi, toApiError } from '@/api'
 import Breadcrumb from '@/components/common/Breadcrumb'
 import EmptyState from '@/components/common/EmptyState'
 import Icon from '@/components/common/Icon'
@@ -10,7 +10,6 @@ import { SectionError } from '@/components/common/Section'
 import CountdownChip from '@/components/auction/CountdownChip'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
 import EditAuctionDialog from '@/components/seller/EditAuctionDialog'
-import SellerReputationGate from '@/components/seller/SellerReputationGate'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -20,12 +19,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import {
+  MIN_SELLER_REPUTATION,
+  ORDER_COMPLETION_REWARD_POINTS,
+  SHOP_PROFILE_COMPLETION_REWARD_POINTS,
+} from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import { formatDateTime, formatMoney } from '@/utils/format'
+import { getShopAuctionBlockReason } from '@/utils/sellerReputation'
 import type { Auction } from '@/types'
 
 type TabKey = 'LIVE' | 'UPCOMING' | 'ENDED' | 'CANCELLED'
@@ -79,8 +84,11 @@ export default function SellerAuctionListPage() {
     rawTab === 'UPCOMING' || rawTab === 'ENDED' || rawTab === 'CANCELLED' ? rawTab : 'LIVE'
   const page = Math.max(1, Number(searchParams.get('page')) || 1)
 
-  const score = typeof user?.reputationScore === 'number' ? user.reputationScore : 100
-  const isBlocked = Boolean(user && score < 50)
+  // Kiểm tra điểm uy tín thật của shop 1 lần để khóa nút tạo phiên mới (vẫn cho xem & End early / Cancel phiên cũ)
+  const myShop = useAsync(() => sellerShopApi.getMyShop(), [])
+  const shopLoaded = myShop.data !== undefined
+  const shopBlockReason = shopLoaded ? getShopAuctionBlockReason(myShop.data) : null
+  const isCreateBlocked = (myShop.loading && !shopLoaded) || Boolean(shopBlockReason)
 
   // Early end confirmation dialog
   const [endingAuction, setEndingAuction] = useState<Auction | null>(null)
@@ -97,18 +105,16 @@ export default function SellerAuctionListPage() {
   // Local optimistic items state
   const [itemsOverride, setItemsOverride] = useState<Auction[] | null>(null)
 
-  // Fetch Seller auctions
+  // Fetch Seller auctions (luôn tải để seller điểm thấp vẫn quản lý được phiên đang chạy / sắp mở)
   const auctions = useAsync(
-    async () => {
-      if (isBlocked) return null
-      return sellerApi.getMyAuctions({
+    async () =>
+      sellerApi.getMyAuctions({
         sellerId: user?.id,
         status: currentTab === 'UPCOMING' ? 'SCHEDULED' : currentTab,
         page,
         limit: 10,
-      })
-    },
-    [user?.id, currentTab, page, isBlocked],
+      }),
+    [user?.id, currentTab, page],
   )
 
   const handleTabChange = (nextTab: TabKey) => {
@@ -217,12 +223,22 @@ export default function SellerAuctionListPage() {
               </p>
             </div>
 
-            <div>
-              {isBlocked ? (
-                <Button disabled variant="secondary" className="cursor-not-allowed opacity-60">
-                  <Icon name="add" className="text-[18px]" />
-                  Create auction
-                </Button>
+            <div className="flex flex-col items-start gap-1 sm:items-end">
+              {isCreateBlocked ? (
+                <>
+                  <Button
+                    disabled
+                    variant="secondary"
+                    className="cursor-not-allowed opacity-60"
+                    title={shopBlockReason ?? 'Checking shop reputation…'}
+                  >
+                    <Icon name="add" className="text-[18px]" />
+                    Create auction
+                  </Button>
+                  <span className="text-xs text-muted sm:text-right">
+                    {shopBlockReason ?? 'Checking shop eligibility…'}
+                  </span>
+                </>
               ) : (
                 <Button asChild>
                   <Link to={ROUTES.sellerAuctionNew}>
@@ -234,10 +250,30 @@ export default function SellerAuctionListPage() {
             </div>
           </header>
 
+          {shopBlockReason && (
+            <aside
+              role="status"
+              className="flex flex-col gap-2 rounded border border-amber/50 bg-amber/10 p-4 text-sm text-ink sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex items-start gap-3">
+                <Icon name="warning" className="mt-0.5 shrink-0 text-[20px] text-amber-on-white" />
+                <div className="space-y-1">
+                  <p className="m-0 font-semibold">Creating new auctions is locked ({shopBlockReason})</p>
+                  <p className="m-0 text-xs text-muted">
+                    Scheduled auctions may not start while your shop is below {MIN_SELLER_REPUTATION}/100 or inactive. You can still monitor, end active auctions early, or cancel scheduled ones below. Complete your shop profile (+{SHOP_PROFILE_COMPLETION_REWARD_POINTS}) and fulfill orders without disputes (+{ORDER_COMPLETION_REWARD_POINTS} each, max 100) to raise your score.
+                  </p>
+                </div>
+              </div>
+              <Button asChild size="sm" variant="secondary" className="shrink-0 self-start sm:self-center">
+                <Link to={myShop.data ? ROUTES.sellerShop : ROUTES.sellerRegister}>
+                  {myShop.data ? 'Go to shop profile' : 'Open your shop'}
+                </Link>
+              </Button>
+            </aside>
+          )}
+
           {isSampleData('seller') && <SampleDataNote subject="seller" />}
 
-          {/* Reputation Gate */}
-          <SellerReputationGate>
             {/* Tabs */}
             <div className="flex border-b border-line bg-surface px-4 pt-2">
               <div className="flex gap-2">
@@ -477,7 +513,6 @@ export default function SellerAuctionListPage() {
                 )}
               </div>
             )}
-          </SellerReputationGate>
         </div>
       </div>
 

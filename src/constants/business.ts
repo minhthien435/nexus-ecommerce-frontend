@@ -121,3 +121,9 @@ export const AUCTION_STATUS = {
 
 // BR-07: thời hạn bảo vệ người mua (72 giờ kể từ lúc đơn chuyển sang DELIVERED được quyền gửi khiếu nại / trả hàng)
 export const DISPUTE_WINDOW_HOURS = 72
+
+// FE-REP-01: ngưỡng điểm uy tín shop tối thiểu để tạo phiên đấu giá (đổi 50 -> 70 khi BE-REP-02 merge)
+export const MIN_SELLER_REPUTATION = 50
+export const PROFILE_COMPLETION_REWARD_POINTS = 15
+export const SHOP_PROFILE_COMPLETION_REWARD_POINTS = 10
+export const ORDER_COMPLETION_REWARD_POINTS = 5

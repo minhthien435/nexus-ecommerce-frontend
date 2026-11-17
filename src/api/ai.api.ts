@@ -2,7 +2,7 @@
 // Không bắt buộc đăng nhập; gửi ảnh thì cần đăng nhập (ảnh JPG / PNG / WebP đã upload vào folder ai).
 // Thẻ sản phẩm: BE gửi giá dạng chuỗi decimal (có thể null) và có thể bỏ trống imageUrl / originalPrice / unitsSold /
 // shop → đổi giá sang number, trường thiếu về null. Khi chạy dev mà BE chưa có route thì api/index.ts dùng câu trả lời mẫu.
-import type { AiAction, AiChatBody, AiChatReply, AiProductCard } from '@/types'
+import type { AiAction, AiAuctionCard, AiChatBody, AiChatReply, AiProductCard } from '@/types'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
@@ -18,9 +18,26 @@ interface RawProduct {
   shop?: { name: string; slug: string } | null
 }
 
+interface RawAuction {
+  id: string
+  auctionId?: string
+  code?: string | null
+  title: string
+  imageUrl?: string | null
+  status: string
+  currentPrice: number | string
+  bidStep: number | string
+  minNextBid: number | string
+  bidCount: number
+  startTime?: string | null
+  endTime: string
+  has3dModel?: boolean
+}
+
 interface RawReply {
   reply: string
   products?: RawProduct[]
+  auctions?: RawAuction[]
   action?: AiAction | null
   suggestions?: string[]
 }
@@ -37,11 +54,28 @@ const toCard = (p: RawProduct): AiProductCard => ({
   shop: p.shop ?? null,
 })
 
+const toAuctionCard = (a: RawAuction): AiAuctionCard => ({
+  id: a.id,
+  auctionId: a.auctionId ?? a.id,
+  code: a.code ?? null,
+  title: a.title,
+  imageUrl: a.imageUrl ?? null,
+  status: a.status,
+  currentPrice: Number(a.currentPrice),
+  bidStep: Number(a.bidStep),
+  minNextBid: Number(a.minNextBid),
+  bidCount: Number(a.bidCount ?? 0),
+  startTime: a.startTime ?? null,
+  endTime: a.endTime,
+  has3dModel: Boolean(a.has3dModel),
+})
+
 export async function sendAiMessage(body: AiChatBody): Promise<AiChatReply> {
   const { data } = await http.post<RawReply>(ENDPOINTS.ai.chat, body)
   return {
     reply: data.reply,
     products: (data.products ?? []).map(toCard),
+    auctions: (data.auctions ?? []).map(toAuctionCard),
     action: data.action ?? null,
     suggestions: data.suggestions ?? [],
   }

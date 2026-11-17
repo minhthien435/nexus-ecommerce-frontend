@@ -85,6 +85,8 @@ export interface User {
   status: UserStatus
   reputationScore: number
   trustLevel: TrustLevelKey
+  /** FE-REP-01: cờ đã nhận thưởng +15 uy tín khi hoàn tất hồ sơ cá nhân (BE /auth/me & /users/profile) */
+  profileCompletionRewarded?: boolean
   createdAt: string
 }
 
@@ -1721,7 +1723,8 @@ export interface AiProductCard {
 
 export type AiAction =
   | { type: 'SHOW_PRODUCTS' }
-  | { type: 'NAVIGATE'; url: string }
+  | { type: 'SHOW_AUCTIONS' }
+  | { type: 'NAVIGATE'; url: string; auctionIdOrCode?: string }
   | { type: 'OPEN_SEARCH'; url: string }
   | { type: 'HANDOFF_TO_SHOP'; shopSlug: string; productSlug?: string }
 
@@ -1729,6 +1732,7 @@ export interface AiChatReply {
   /** Markdown đơn giản (in đậm, gạch đầu dòng), không có link */
   reply: string
   products: AiProductCard[]
+  auctions?: AiAuctionCard[]
   action: AiAction | null
   suggestions: string[]
 }
@@ -1848,4 +1852,22 @@ export interface CoinTransactionPage {
 export interface CoinTransactionQuery {
   page?: number
   limit?: number
+}
+
+// ---- FE-AI-01: AI chat hỗ trợ đấu giá (BE ai-assistant.types.ts) ----
+
+export interface AiAuctionCard {
+  id: string
+  auctionId: string
+  code: string | null
+  title: string
+  imageUrl?: string | null
+  status: AuctionStatus | string
+  currentPrice: number
+  bidStep: number
+  minNextBid: number
+  bidCount: number
+  startTime: string | null
+  endTime: string
+  has3dModel: boolean
 }

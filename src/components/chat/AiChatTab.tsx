@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { shopsApi } from '@/api'
+import CountdownChip from '@/components/auction/CountdownChip'
 import Icon from '@/components/common/Icon'
 import { ROUTES } from '@/constants/routes'
 import type { AiChatEntry } from '@/contexts/ChatContext'
@@ -11,20 +12,19 @@ import { useChatImageUpload } from '@/hooks/useChatImageUpload'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
-import type { AiAction, AiProductCard } from '@/types'
+import type { AiAction, AiAuctionCard, AiProductCard } from '@/types'
+import { isAuctionPagePath, resolveAiNavigateTarget, searchPathOf } from '@/utils/aiLinks'
 import { formatMoney } from '@/utils/format'
 import { chatErrorText } from '@/utils/chatErrors'
 import { isCheckoutPath } from './paths'
 
 const STARTERS = ['Best sellers this month', 'Lipstick under 300k', 'Wireless earphones']
+const AUCTION_STARTERS = [
+  'Which auctions are live right now?',
+  'How much time is left on this auction?',
+  'What is the minimum next bid?',
+]
 const MAX_LENGTH = 1000
-
-// BE trả link theo plan (/products/:slug, /search?q=...), FE dùng /product/:slug và /search?keyword=...
-const productSlugOf = (url: string) => /^\/products?\/([^/?#]+)/.exec(url)?.[1] ?? null
-const searchPathOf = (url: string) => {
-  const query = new URLSearchParams(url.split('?')[1] ?? '').get('q') ?? ''
-  return query ? `${ROUTES.search}?keyword=${encodeURIComponent(query)}` : ROUTES.search
-}
 
 // Cache shopSlug -> shopId (UUID) để tránh gọi lại GET /shops/:slug khi chuyển sang chat với cùng 1 shop
 const shopIdCache = new Map<string, string>()
@@ -121,6 +121,97 @@ function ProductCard({
   )
 }
 
+function AuctionStatusBadge({ status }: { status: string }) {
+  const norm = status.toUpperCase()
+  if (norm === 'LIVE') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded bg-danger/10 px-1.5 py-0.5 text-[10px] font-bold text-danger">
+        <span className="size-1.5 rounded-full bg-danger animate-pulse" />
+        LIVE
+      </span>
+    )
+  }
+  if (norm === 'SCHEDULED' || norm === 'UPCOMING') {
+    return (
+      <span className="inline-flex items-center rounded bg-amber/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-ink">
+        UPCOMING
+      </span>
+    )
+  }
+  return (
+    <span className="inline-flex items-center rounded bg-line px-1.5 py-0.5 text-[10px] font-semibold text-muted">
+      {norm === 'SETTLED' ? 'Settled' : norm === 'CANCELLED' ? 'Cancelled' : 'Ended'}
+    </span>
+  )
+}
+
+function AuctionCard({
+  auction,
+  onOpen,
+  onImageLoad,
+}: {
+  auction: AiAuctionCard
+  onOpen: () => void
+  onImageLoad?: () => void
+}) {
+  const norm = auction.status.toUpperCase()
+  const isLive = norm === 'LIVE'
+  const isUpcoming = norm === 'SCHEDULED' || norm === 'UPCOMING'
+  const target = ROUTES.auction(auction.code || auction.id)
+
+  return (
+    <Link
+      to={target}
+      onClick={onOpen}
+      className="flex w-[168px] shrink-0 flex-col overflow-hidden rounded border border-line bg-surface text-ink no-underline hover:border-action"
+    >
+      <span className="relative block aspect-square w-full bg-canvas">
+        {auction.imageUrl ? (
+          <img
+            src={auction.imageUrl}
+            alt=""
+            className="size-full object-cover"
+            loading="lazy"
+            onLoad={onImageLoad}
+          />
+        ) : (
+          <span className="flex size-full items-center justify-center">
+            <Icon name="gavel" className="text-[28px] text-muted" />
+          </span>
+        )}
+        <span className="absolute top-1.5 left-1.5">
+          <AuctionStatusBadge status={auction.status} />
+        </span>
+        {auction.has3dModel && (
+          <span
+            title="3D view available"
+            className="absolute top-1.5 right-1.5 inline-flex items-center rounded bg-surface/90 px-1 py-0.5 text-[10px] font-semibold text-action shadow-2xs"
+          >
+            3D
+          </span>
+        )}
+      </span>
+      <span className="flex flex-1 flex-col gap-1 p-2">
+        <span className="line-clamp-2 text-xs font-semibold">{auction.title}</span>
+        <span className="text-sm font-bold text-danger tabular-nums">{formatMoney(auction.currentPrice)}</span>
+        {isUpcoming && auction.startTime && (
+          <span className="flex items-center gap-1 text-[11px] text-muted">
+            <span>Starts in</span>
+            <CountdownChip endTime={auction.startTime} short size="sm" endedLabel="Starting" />
+          </span>
+        )}
+        {isLive && (
+          <span className="flex items-center gap-1 text-[11px] text-muted">
+            <span>Ends in</span>
+            <CountdownChip endTime={auction.endTime} short size="sm" />
+          </span>
+        )}
+        <span className="mt-auto pt-1 text-xs font-semibold text-action">View auction →</span>
+      </span>
+    </Link>
+  )
+}
+
 // Tab "Assistant" (FE-C2, plan chatbox v2 mục 4.5–4.6): hỏi bằng chữ hoặc ảnh (ảnh cần đăng nhập), thẻ sản phẩm,
 // chip gợi ý, action của AI. NAVIGATE chỉ tự chuyển trang khi KHÔNG ở Checkout / Thanh toán; điện thoại thì đóng widget
 // để thấy trang vừa mở. Lịch sử nằm trong ChatProvider nên đổi trang không mất.
@@ -171,9 +262,9 @@ export default function AiChatTab() {
   const runAction = useCallback(
     async (action: AiAction) => {
       if (action.type === 'NAVIGATE') {
-        const slug = productSlugOf(action.url)
-        if (!slug) return
-        navigate(ROUTES.product(slug))
+        const target = resolveAiNavigateTarget(action)
+        if (!target) return
+        navigate(target.path)
         leaveForPage()
       } else if (action.type === 'OPEN_SEARCH') {
         navigate(searchPathOf(action.url))
@@ -196,7 +287,7 @@ export default function AiChatTab() {
   )
 
   // AI yêu cầu điều hướng / chuyển tab: thực hiện 1 lần cho câu trả lời mới nhất (dùng chung handled)
-  // - NAVIGATE: chuyển trang 1 lần (trừ khi đang Checkout)
+  // - NAVIGATE: chuyển trang 1 lần (trừ khi đang Checkout; hỗ trợ cả /products/:slug và /auctions/:idOrCode)
   // - HANDOFF_TO_SHOP: tự mở tab Shop messages 1 lần khi đã đăng nhập (khách chưa đăng nhập thì giữ nút Ask the shop)
   useEffect(() => {
     const action = last?.reply?.action
@@ -205,9 +296,9 @@ export default function AiChatTab() {
     if (action.type === 'NAVIGATE') {
       handled.current.add(last.id)
       if (isCheckoutPath(pathname)) return
-      const slug = productSlugOf(action.url)
-      if (!slug) return
-      navigate(ROUTES.product(slug))
+      const target = resolveAiNavigateTarget(action)
+      if (!target) return
+      navigate(target.path)
       if (isPhone) closeWidget()
     } else if (action.type === 'HANDOFF_TO_SHOP') {
       if (!user) return
@@ -280,6 +371,7 @@ export default function AiChatTab() {
     }
     const reply = entry.reply
     const action = reply?.action
+    const navTarget = action?.type === 'NAVIGATE' ? resolveAiNavigateTarget(action) : null
     const isLast = entry.id === last?.id
     return (
       <div key={entry.id} className="flex flex-col gap-2">
@@ -303,8 +395,24 @@ export default function AiChatTab() {
             ))}
           </div>
         )}
-        {action?.type === 'NAVIGATE' && isCheckoutPath(pathname) && (
-          <ActionButton icon="open_in_new" label="Open product" onClick={() => void runAction(action)} />
+        {reply && reply.auctions && reply.auctions.length > 0 && (
+          <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1">
+            {reply.auctions.map((auction) => (
+              <AuctionCard
+                key={auction.id}
+                auction={auction}
+                onOpen={leaveForPage}
+                onImageLoad={scrollIfNearBottom}
+              />
+            ))}
+          </div>
+        )}
+        {action?.type === 'NAVIGATE' && navTarget && isCheckoutPath(pathname) && (
+          <ActionButton
+            icon="open_in_new"
+            label={navTarget.kind === 'auction' ? 'Open auction' : 'Open product'}
+            onClick={() => void runAction(action)}
+          />
         )}
         {action?.type === 'OPEN_SEARCH' && (
           <ActionButton icon="search" label="See all results" onClick={() => void runAction(action)} />
@@ -323,6 +431,8 @@ export default function AiChatTab() {
     )
   }
 
+  const starters = isAuctionPagePath(pathname) ? AUCTION_STARTERS : STARTERS
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3" aria-live="polite">
@@ -333,10 +443,12 @@ export default function AiChatTab() {
             </span>
             <p className="m-0 text-sm font-semibold text-ink">Hi! I am the Nexus shopping assistant.</p>
             <p className="m-0 text-xs text-muted">
-              Ask about products, prices or best sellers. Log in to search with a photo.
+              {isAuctionPagePath(pathname)
+                ? 'Ask about live auctions, remaining time, or minimum next bids.'
+                : 'Ask about products, prices or best sellers. Log in to search with a photo.'}
             </p>
             <div className="flex flex-wrap justify-center gap-1.5">
-              {STARTERS.map((s) => (
+              {starters.map((s) => (
                 <Chip key={s} label={s} onClick={() => send(s)} />
               ))}
             </div>

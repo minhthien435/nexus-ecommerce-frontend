@@ -7,7 +7,7 @@ import ProfileForm from '@/components/account/ProfileForm'
 import Breadcrumb from '@/components/common/Breadcrumb'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
-import { TRUST_LEVELS } from '@/constants/business'
+import { PROFILE_COMPLETION_REWARD_POINTS, TRUST_LEVELS } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { canOpenShop } from '@/constants/staff'
 import { useAuth } from '@/hooks/useAuth'
@@ -131,6 +131,36 @@ function ReputationCard({ user }: { user: User }) {
           </p>
         </div>
       </div>
+      {user.profileCompletionRewarded === false && (
+        <div
+          role="status"
+          className="mt-4 flex flex-col gap-2 rounded border border-brand/40 bg-brand-tint/40 p-3.5 text-sm sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-2.5">
+            <Icon name="verified" className="mt-0.5 shrink-0 text-[20px] text-action" />
+            <div>
+              <p className="m-0 font-semibold text-ink">
+                Complete your name, phone and avatar to earn +{PROFILE_COMPLETION_REWARD_POINTS} reputation
+              </p>
+              <p className="m-0 mt-0.5 text-xs text-muted">
+                {(() => {
+                  const missing = [
+                    !user.fullName?.trim() && 'full name',
+                    !user.phoneNumber?.trim() && 'phone number',
+                    !user.avatarUrl?.trim() && 'avatar',
+                  ].filter(Boolean)
+                  return missing.length > 0
+                    ? `Missing: ${missing.join(', ')}.`
+                    : 'Save your personal information below to claim your bonus.'
+                })()}
+              </p>
+            </div>
+          </div>
+          <Button asChild size="sm" variant="secondary" className="shrink-0 self-start sm:self-center">
+            <a href="#personal">Update profile</a>
+          </Button>
+        </div>
+      )}
     </section>
   )
 }
