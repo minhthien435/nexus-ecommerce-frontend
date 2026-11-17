@@ -15,7 +15,7 @@ import { useCart } from '@/hooks/useCart'
 import { useToast } from '@/hooks/useToast'
 import type { CheckoutLocationState } from '@/types'
 import { formatCountdown, formatVND } from '@/utils/format'
-import { rememberPayosOrder } from '@/utils/payosReturn'
+import { hasPayosOrderLink, rememberPayosOrder } from '@/utils/payosReturn'
 
 const PAY_STEPS = [
   'Open your banking app and choose Scan QR.',
@@ -70,16 +70,47 @@ export default function PaymentPage() {
   const totalAmount = order?.totalAmount ?? 0
   const isPending = order?.status === 'PENDING_PAYMENT'
   const expired = Boolean(order?.holdExpiresAt) && remainingSeconds <= 0
+  const orderSource = order?.source ?? null
+  const hasExistingDiscount = (order?.discountAmount ?? 0) > 0
+  const rawUseCoinsParam = searchParams.get('useCoins')
+  const requestedUseCoins =
+    rawUseCoinsParam != null && Number(rawUseCoinsParam) > 0 ? Math.floor(Number(rawUseCoinsParam)) : undefined
 
   // Mở trang là xin link PayOS 1 lần để có mã VietQR. Đơn đang có link còn hiệu lực thì BE trả lại link cũ (F5 không tạo
   // thêm giao dịch); link hết hạn cùng lúc đơn hết giữ hàng (BE 50a78c1), nên đồng hồ dưới mã đếm theo holdExpiresAt
   const linkQuery = useAsync(async () => {
     if (!orderId || !isPending) return null
-    const link = await paymentsApi.createPayosLink({ orderId })
-    rememberPayosOrder(link.orderCode, orderId)
-    return link
-  }, [orderId, isPending])
+    const shouldApplyCoins =
+      orderSource === 'AUCTION' &&
+      !hasExistingDiscount &&
+      !hasPayosOrderLink(orderId) &&
+      requestedUseCoins != null &&
+      requestedUseCoins > 0
+    try {
+      const nextLink = await paymentsApi.createPayosLink({
+        orderId,
+        useCoins: shouldApplyCoins ? requestedUseCoins : undefined,
+      })
+      rememberPayosOrder(nextLink.orderCode, orderId)
+      return nextLink
+    } catch (err) {
+      const apiErr = toApiError(err)
+      if (shouldApplyCoins && apiErr.errorCode === 'COIN_SELECTION_LOCKED') {
+        showToast({
+          type: 'warning',
+          title: 'Coin selection locked',
+          message: apiErr.message,
+        })
+        const existingLink = await paymentsApi.createPayosLink({ orderId })
+        rememberPayosOrder(existingLink.orderCode, orderId)
+        return existingLink
+      }
+      throw err
+    }
+  }, [orderId, isPending, orderSource, hasExistingDiscount, requestedUseCoins])
   const link = linkQuery.data ?? null
+  const coinDiscountAmount = link?.coinDiscountAmount ?? order?.discountAmount ?? order?.coinDiscountAmount ?? 0
+  const payableAmount = link?.payableAmount ?? link?.amount ?? order?.payableAmount ?? totalAmount
 
   // Trong lúc hiện mã: hỏi lại đơn đều đặn (giữ dữ liệu cũ khi hỏi, trang không nháy)
   const { reload: reloadOrder } = orderQuery
@@ -299,6 +330,20 @@ export default function PaymentPage() {
               Price and stock are held for you until the timer under the QR code ends.
             </p>
 
+            {order?.source === 'AUCTION' && (
+              <p className="m-0 flex items-center gap-1.5 text-xs text-text-secondary">
+                <Icon name="lock" className="text-[16px] text-amber-600 shrink-0" />
+                Coin selection is locked once the PayOS payment link is created.
+              </p>
+            )}
+
+            {coinDiscountAmount > 0 && (
+              <div className="flex justify-between items-center text-xs text-success pt-1">
+                <span>Coin discount</span>
+                <span className="font-semibold tabular-nums">−{formatVND(coinDiscountAmount)}</span>
+              </div>
+            )}
+
             {/* Total Display */}
             <div className="py-2 border-b border-line flex justify-between items-baseline">
               <div>
@@ -306,7 +351,7 @@ export default function PaymentPage() {
                 <span className="text-[11px] text-text-secondary">Including all taxes & fees</span>
               </div>
               <span className="text-2xl font-bold text-price-red tabular-nums">
-                {formatVND(totalAmount)}
+                {formatVND(payableAmount)}
               </span>
             </div>
 

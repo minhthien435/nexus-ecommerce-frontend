@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { ordersApi, shippingApi, toApiError, usersApi } from '@/api'
+import { coinApi, ordersApi, shippingApi, toApiError, usersApi } from '@/api'
 import CheckoutAddressSection from '@/components/checkout/CheckoutAddressSection'
 import CheckoutItemsSection from '@/components/checkout/CheckoutItemsSection'
 import CheckoutPaymentMethod from '@/components/checkout/CheckoutPaymentMethod'
@@ -13,7 +13,9 @@ import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useCart } from '@/hooks/useCart'
 import { useToast } from '@/hooks/useToast'
-import type { Address, CartItem, CheckoutLocationState, PaymentMethod, ShippingQuote } from '@/types'
+import type { Address, CartItem, CheckoutLocationState, CoinWallet, PaymentMethod, ShippingQuote } from '@/types'
+import { applyCoinDiscount, maxRedeemableCoins } from '@/utils/coin'
+import { formatVND } from '@/utils/format'
 import { isGhnAddress } from '@/utils/shipment'
 
 
@@ -26,12 +28,15 @@ export default function CheckoutPage() {
   // Giỏ hàng truyền id các dòng đã tick. Không có (vào thẳng /checkout) thì đặt mọi món đặt được
   const selectedItemIds = (location.state as CheckoutLocationState | null)?.selectedItemIds
 
-  // Fetch delivery addresses
+  // Fetch delivery addresses & Nexus Coin wallet
   const addressesQuery = useAsync<Address[]>(() => usersApi.getAddresses(), [])
   const addresses = useMemo(() => addressesQuery.data ?? [], [addressesQuery.data])
+  const walletQuery = useAsync<CoinWallet>(() => coinApi.getWallet(), [])
 
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null)
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('PAYOS')
+  const [useCoinsEnabled, setUseCoinsEnabled] = useState(false)
+  const [requestedCoins, setRequestedCoins] = useState<number | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   // Khoá đồng bộ: 2 cú bấm sát nhau vẫn chạy trước khi React kịp render nút disabled
   const submittingRef = useRef(false)
@@ -101,6 +106,36 @@ export default function CheckoutPage() {
   const shippingFee = shippingQuote?.totalFee ?? 0
   const totalAmount = subtotal + shippingFee
 
+  // Tính giảm giá bằng Nexus Coins (chỉ áp dụng khi thanh toán PayOS, dùng availableBalance)
+  const wallet = walletQuery.data ?? null
+  const availableBalance = wallet?.availableBalance ?? 0
+  const maxCoins = useMemo(
+    () => maxRedeemableCoins({ subtotal, total: totalAmount, availableBalance, policy: wallet ?? undefined }),
+    [subtotal, totalAmount, availableBalance, wallet],
+  )
+  const coinSummary = useMemo(
+    () =>
+      applyCoinDiscount({
+        subtotal,
+        shippingFee,
+        total: totalAmount,
+        requestedCoins: paymentMethod === 'PAYOS' && useCoinsEnabled ? (requestedCoins ?? maxCoins) : 0,
+        availableBalance,
+        policy: wallet ?? undefined,
+      }),
+    [subtotal, shippingFee, totalAmount, paymentMethod, useCoinsEnabled, requestedCoins, maxCoins, availableBalance, wallet],
+  )
+
+  const handleToggleUseCoins = (enabled: boolean) => {
+    setUseCoinsEnabled(enabled)
+    setRequestedCoins(enabled ? maxCoins : 0)
+  }
+
+  const handleChangeCoins = (coins: number) => {
+    setRequestedCoins(coins)
+    if (!useCoinsEnabled && coins > 0) setUseCoinsEnabled(true)
+  }
+
   const handleAddressCreated = (newAddress: Address) => {
     addressesQuery.setData((prev = []) => [newAddress, ...prev])
     setSelectedAddressId(newAddress.id)
@@ -157,10 +192,18 @@ export default function CheckoutPage() {
         selectedCartItemIds: checkoutItems.map((item) => item.id ?? item.skuId),
         addressId: currentAddressId,
         paymentMethod,
+        useCoins: paymentMethod === 'PAYOS' && coinSummary.useCoins > 0 ? coinSummary.useCoins : undefined,
       })
 
       // Rời trang ngay (replace: bấm Back không quay lại form vừa đặt). Nút giữ trạng thái khoá tới lúc đó
       const [firstOrder] = result.orders
+      if (result.coinDiscountAmount && result.coinDiscountAmount > 0 && result.orders.length === 1) {
+        showToast({
+          type: 'success',
+          title: 'Nexus Coins applied',
+          message: `Saved ${formatVND(result.coinDiscountAmount)}. Total payable: ${formatVND(result.payableAmount ?? result.totalAmount)}.`,
+        })
+      }
       if (result.orders.length > 1) {
         // Giỏ có hàng của nhiều shop → BE tách mỗi shop 1 đơn, mỗi đơn thanh toán riêng
         showToast({
@@ -191,6 +234,13 @@ export default function CheckoutPage() {
           message: 'Some items are held for an order waiting for payment. Pay or cancel that order in My orders.',
         })
         await refreshCart()
+      } else if (apiError.errorCode === 'COIN_INSUFFICIENT_BALANCE' || apiError.errorCode === 'COIN_DISCOUNT_LIMIT_EXCEEDED') {
+        showToast({
+          type: 'error',
+          title: 'Cannot apply Nexus Coins',
+          message: apiError.message,
+        })
+        void walletQuery.reload()
       } else if (apiError.statusCode === 409) {
         showToast({
           type: 'error',
@@ -293,6 +343,15 @@ export default function CheckoutPage() {
             isSubmitting={isSubmitting}
             disabled={!currentAddressId || isSubmitting || isCalculatingFee || isLegacyAddress || Boolean(shippingFeeError)}
             onSubmit={handleSubmitCheckout}
+            wallet={wallet}
+            walletLoading={walletQuery.loading}
+            useCoinsEnabled={useCoinsEnabled}
+            onToggleUseCoins={handleToggleUseCoins}
+            selectedCoins={coinSummary.useCoins}
+            maxCoins={coinSummary.maxCoins}
+            onChangeCoins={handleChangeCoins}
+            coinDiscountAmount={coinSummary.coinDiscountAmount}
+            payableAmount={coinSummary.payableAmount}
           />
         </div>
       </div>

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  applyCoinDiscount,
+  clampRedeemCoins,
   COIN_SOURCE_LABEL,
   coinSourceLabel,
   coinTotalPages,
@@ -7,6 +9,8 @@ import {
   formatCoinDelta,
   formatCoins,
   lockedCoins,
+  maxRedeemableCoins,
+  orderCoinLimit,
 } from './coin'
 
 describe('coinSourceLabel', () => {
@@ -68,5 +72,92 @@ describe('coinTotalPages', () => {
     expect(coinTotalPages(40, 20)).toBe(2)
     expect(coinTotalPages(0, 20)).toBe(0)
     expect(coinTotalPages(5, 0)).toBe(0)
+  })
+})
+
+describe('orderCoinLimit & maxRedeemableCoins', () => {
+  it('chặn trần 30% tiền hàng khi đơn giá trị lớn', () => {
+    expect(orderCoinLimit(100_000, 130_000)).toBe(30_000)
+    expect(orderCoinLimit(100_000, 100_000)).toBe(30_000)
+  })
+
+  it('giữ phần trả qua PayOS >= 10.000₫ khi đơn nhỏ', () => {
+    // subtotal 12.000 -> 30% là 3.600, nhưng 12.000 - 10.000 = 2.000
+    expect(orderCoinLimit(12_000, 12_000)).toBe(2_000)
+    // subtotal 20.000 -> 30% là 6.000, 20.000 - 10.000 = 10.000 -> lấy min = 6.000
+    expect(orderCoinLimit(20_000, 20_000)).toBe(6_000)
+  })
+
+  it('trả 0 khi tổng đơn <= 10.000₫ hoặc số liệu không hợp lệ', () => {
+    expect(orderCoinLimit(10_000, 10_000)).toBe(0)
+    expect(orderCoinLimit(8_000, 8_000)).toBe(0)
+    expect(orderCoinLimit(Number.NaN, Number.NaN)).toBe(0)
+  })
+
+  it('chỉ dùng availableBalance, không dùng vượt quá số khả dụng', () => {
+    expect(maxRedeemableCoins({ subtotal: 200_000, total: 230_000, availableBalance: 38_080 })).toBe(38_080)
+    expect(maxRedeemableCoins({ subtotal: 200_000, total: 230_000, availableBalance: 0 })).toBe(0)
+    expect(maxRedeemableCoins({ subtotal: 200_000, total: 230_000, availableBalance: -50 })).toBe(0)
+    expect(maxRedeemableCoins({ subtotal: 200_000, total: 230_000, availableBalance: Number.NaN })).toBe(0)
+  })
+
+  it('hỗ trợ policy tuỳ chỉnh và fallback giá trị không hợp lệ', () => {
+    expect(orderCoinLimit(100_000, 100_000, { vndPerCoin: 10, maxDiscountPercent: 50, minCashPayableVnd: 10_000 })).toBe(5_000)
+    expect(orderCoinLimit(100_000, 100_000, { vndPerCoin: 0, maxDiscountPercent: -1, minCashPayableVnd: -5 })).toBe(30_000)
+  })
+})
+
+describe('clampRedeemCoins & applyCoinDiscount', () => {
+  it('ép số coin vào [0, maxCoins] và bỏ phần thập phân', () => {
+    expect(clampRedeemCoins(-10, 5_000)).toBe(0)
+    expect(clampRedeemCoins(Number.NaN, 5_000)).toBe(0)
+    expect(clampRedeemCoins(1_500.9, 5_000)).toBe(1_500)
+    expect(clampRedeemCoins(99_999, 5_000)).toBe(5_000)
+    expect(clampRedeemCoins(1_000, 0)).toBe(0)
+  })
+
+  it('tính discountAmount và payableAmount chuẩn khi có phí ship', () => {
+    const res = applyCoinDiscount({
+      subtotal: 100_000,
+      shippingFee: 30_000,
+      requestedCoins: 50_000,
+      availableBalance: 38_080,
+    })
+    expect(res).toEqual({
+      maxCoins: 30_000,
+      useCoins: 30_000,
+      coinDiscountAmount: 30_000,
+      payableAmount: 100_000,
+    })
+  })
+
+  it('tính đúng khi truyền total trực tiếp và giá trị NaN', () => {
+    expect(
+      applyCoinDiscount({
+        subtotal: 50_000,
+        total: 50_000,
+        requestedCoins: 10_000,
+        availableBalance: 20_000,
+      }),
+    ).toEqual({
+      maxCoins: 15_000,
+      useCoins: 10_000,
+      coinDiscountAmount: 10_000,
+      payableAmount: 40_000,
+    })
+
+    expect(
+      applyCoinDiscount({
+        subtotal: Number.NaN,
+        shippingFee: Number.NaN,
+        requestedCoins: 1_000,
+        availableBalance: 1_000,
+      }),
+    ).toEqual({
+      maxCoins: 0,
+      useCoins: 0,
+      coinDiscountAmount: 0,
+      payableAmount: 0,
+    })
   })
 })

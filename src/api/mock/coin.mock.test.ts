@@ -5,7 +5,7 @@ const user = { id: 'usr-001' }
 vi.mock('./session', () => ({ currentUser: async () => user }))
 vi.mock('./store', () => ({ mockDelay: async () => {} }))
 
-const { getTransactions, getWallet } = await import('./coin.mock')
+const { getTransactions, getWallet, redeemCoinsForOrder } = await import('./coin.mock')
 
 describe('coin.mock', () => {
   it('người mua đã có đơn thanh toán: Coin chào mừng đã mở, số dư khớp dòng lịch sử mới nhất', async () => {
@@ -41,5 +41,18 @@ describe('coin.mock', () => {
     expect(page2.items).toHaveLength(3)
     expect((await getTransactions({ page: 0, limit: 500 })).limit).toBe(100)
     expect((await getTransactions({ page: -1 })).page).toBe(1)
+  })
+
+  it('trừ Coin theo availableBalance, vượt số khả dụng báo COIN_INSUFFICIENT_BALANCE', async () => {
+    user.id = 'usr-new'
+    await expect(redeemCoinsForOrder('ord-test', 100)).rejects.toMatchObject({
+      errorCode: 'COIN_INSUFFICIENT_BALANCE',
+    })
+
+    user.id = 'usr-001'
+    const before = await getWallet()
+    await redeemCoinsForOrder('ord-test', 1_000)
+    const after = await getWallet()
+    expect(after.availableBalance).toBe(before.availableBalance - 1_000)
   })
 })

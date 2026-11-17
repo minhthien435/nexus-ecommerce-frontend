@@ -27,3 +27,8 @@ export function rememberPayosOrder(orderCode: number, orderId: string) {
 export function orderIdOfPayosCode(orderCode: string | null): string | null {
   return orderCode ? (read()[orderCode] ?? null) : null
 }
+
+/** Đã từng tạo link PayOS cho đơn này trên thiết bị hiện tại hay chưa (BE khoá đổi Coin khi đã có link) */
+export function hasPayosOrderLink(orderId: string | null | undefined): boolean {
+  return Boolean(orderId && Object.values(read()).includes(orderId))
+}

@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
-import { disputesApi, isApiError, isSampleData, ordersApi, toApiError } from '@/api'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { coinApi, disputesApi, isApiError, isSampleData, ordersApi, paymentsApi, toApiError } from '@/api'
 import Breadcrumb from '@/components/common/Breadcrumb'
 import ConfirmDialog from '@/components/common/ConfirmDialog'
 import EmptyState from '@/components/common/EmptyState'
@@ -34,6 +34,7 @@ import { cn } from '@/lib/utils'
 import type {
   BuyerOrderDispute,
   BuyerOrderRefund,
+  CoinWallet,
   CreatedDispute,
   DisputeReason,
   Order,
@@ -42,6 +43,8 @@ import type {
   RefundAccountResult,
 } from '@/types'
 import { resolveOrderShopId } from '@/utils/chat'
+import { applyCoinDiscount, formatCoins, lockedCoins, maxRedeemableCoins } from '@/utils/coin'
+import { hasPayosOrderLink, rememberPayosOrder } from '@/utils/payosReturn'
 import {
   describeRefundAccount,
   forgetRefundAccount,
@@ -80,6 +83,8 @@ function getDisputeWindowState(order: Order): {
 export default function OrderDetailPage() {
   // :id là mã đơn (ORD-…) hoặc id cũ: BE nhận cả hai
   const { id = '' } = useParams()
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
   const { showToast } = useToast()
   const { refresh: refreshCart } = useCart()
   const order = useAsync(() => ordersApi.getOrder(id), [id])
@@ -88,6 +93,13 @@ export default function OrderDetailPage() {
   const [disputeOpen, setDisputeOpen] = useState(false)
   const [fetchedDispute, setFetchedDispute] = useState<{ orderId: string; dispute: BuyerOrderDispute | null } | null>(null)
   const [windowExpiredOrders, setWindowExpiredOrders] = useState<Record<string, boolean>>({})
+
+  const rawUseCoinsParam = searchParams.get('useCoins')
+  const initialUseCoins = rawUseCoinsParam != null && Number(rawUseCoinsParam) > 0 ? Math.floor(Number(rawUseCoinsParam)) : null
+  const [coinToggleOverride, setCoinToggleOverride] = useState<boolean | null>(null)
+  const [requestedCoins, setRequestedCoins] = useState<number | null>(initialUseCoins)
+  const [lockedByServer, setLockedByServer] = useState(false)
+  const [creatingPayosLink, setCreatingPayosLink] = useState(false)
 
   const cancel = async () => {
     const current = order.data
@@ -150,6 +162,95 @@ export default function OrderDetailPage() {
   const data = order.data
   const orderId = data?.id
   const orderStatus = data?.status
+  const isPendingAuction = Boolean(
+    data &&
+      data.status === 'PENDING_PAYMENT' &&
+      data.paymentMethod !== 'COD' &&
+      (data.source === 'AUCTION' || Boolean(data.auctionId)),
+  )
+  const walletQuery = useAsync<CoinWallet | null>(
+    () => (isPendingAuction ? coinApi.getWallet() : Promise.resolve(null)),
+    [isPendingAuction],
+  )
+  const wallet = walletQuery.data ?? null
+  const existingDiscount = data?.discountAmount ?? data?.coinDiscountAmount ?? 0
+  const isCoinLocked = Boolean(data && (lockedByServer || existingDiscount > 0 || hasPayosOrderLink(data.id)))
+  const useCoinsEnabled = !isCoinLocked && (coinToggleOverride ?? (initialUseCoins != null && initialUseCoins > 0))
+  const availableBalance = wallet?.availableBalance ?? 0
+  const maxAuctionCoins = useMemo(() => {
+    if (!data || !isPendingAuction || isCoinLocked) return 0
+    return maxRedeemableCoins({
+      subtotal: data.subtotal,
+      total: data.totalAmount,
+      availableBalance,
+      policy: wallet ?? undefined,
+    })
+  }, [data, isPendingAuction, isCoinLocked, availableBalance, wallet])
+  const coinSummary = useMemo(() => {
+    if (!data || !isPendingAuction || isCoinLocked) {
+      const amount = data?.payableAmount ?? data?.totalAmount ?? 0
+      return { maxCoins: 0, useCoins: 0, coinDiscountAmount: existingDiscount, payableAmount: amount }
+    }
+    return applyCoinDiscount({
+      subtotal: data.subtotal,
+      shippingFee: data.shippingFee,
+      total: data.totalAmount,
+      requestedCoins: useCoinsEnabled ? (requestedCoins ?? maxAuctionCoins) : 0,
+      availableBalance,
+      policy: wallet ?? undefined,
+    })
+  }, [data, isPendingAuction, isCoinLocked, existingDiscount, useCoinsEnabled, requestedCoins, maxAuctionCoins, availableBalance, wallet])
+
+  const handleToggleAuctionCoins = (enabled: boolean) => {
+    setCoinToggleOverride(enabled)
+    setRequestedCoins(enabled ? maxAuctionCoins : 0)
+  }
+
+  const handleChangeAuctionCoins = (coins: number) => {
+    setRequestedCoins(coins)
+    if (!useCoinsEnabled && coins > 0) setCoinToggleOverride(true)
+  }
+
+  const handleAuctionPayNow = async () => {
+    if (!data || creatingPayosLink) return
+    setCreatingPayosLink(true)
+    try {
+      const link = await paymentsApi.createPayosLink({
+        orderId: data.id,
+        useCoins: !isCoinLocked && coinSummary.useCoins > 0 ? coinSummary.useCoins : undefined,
+      })
+      rememberPayosOrder(link.orderCode, data.id)
+      const appliedDiscount = link.coinDiscountAmount ?? 0
+      const nextPayable = link.payableAmount ?? link.amount
+      order.setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              discountAmount: appliedDiscount,
+              coinDiscountAmount: appliedDiscount,
+              totalAmount: nextPayable,
+              payableAmount: nextPayable,
+            }
+          : prev,
+      )
+      navigate(`${ROUTES.checkoutPayment}?orderId=${encodeURIComponent(data.id)}`)
+    } catch (err) {
+      const apiErr = toApiError(err)
+      if (apiErr.errorCode === 'COIN_SELECTION_LOCKED') {
+        setLockedByServer(true)
+        void order.reload()
+      } else if (apiErr.errorCode === 'COIN_INSUFFICIENT_BALANCE' || apiErr.errorCode === 'COIN_DISCOUNT_LIMIT_EXCEEDED') {
+        void walletQuery.reload()
+      }
+      showToast({
+        type: 'error',
+        title: 'Could not start PayOS payment',
+        message: apiErr.message,
+      })
+    } finally {
+      setCreatingPayosLink(false)
+    }
+  }
   const isDeliveredOrPast = Boolean(
     orderStatus === 'DELIVERED' ||
     orderStatus === 'COMPLETED' ||
@@ -258,6 +359,10 @@ export default function OrderDetailPage() {
             canDispute={canDispute}
             canComplete={canComplete}
             hoursLeft={windowState.hoursLeft}
+            isPendingAuction={isPendingAuction}
+            auctionPayableAmount={coinSummary.payableAmount}
+            creatingPayosLink={creatingPayosLink}
+            onAuctionPayNow={() => void handleAuctionPayNow()}
             onCancel={() => setConfirmCancel(true)}
             onOpenDispute={() => setDisputeOpen(true)}
             onOpenComplete={() => setConfirmComplete(true)}
@@ -277,7 +382,22 @@ export default function OrderDetailPage() {
             <div className="flex min-w-0 flex-col gap-4">
               <ShippingCard order={data} />
               <ItemsCard order={data} />
-              <PriceCard order={data} />
+              <PriceCard
+                order={data}
+                isPendingAuction={isPendingAuction}
+                wallet={wallet}
+                walletLoading={walletQuery.loading}
+                isCoinLocked={isCoinLocked}
+                useCoinsEnabled={useCoinsEnabled}
+                onToggleUseCoins={handleToggleAuctionCoins}
+                selectedCoins={coinSummary.useCoins}
+                maxCoins={coinSummary.maxCoins}
+                onChangeCoins={handleChangeAuctionCoins}
+                coinDiscountAmount={coinSummary.coinDiscountAmount}
+                payableAmount={coinSummary.payableAmount}
+                creatingPayosLink={creatingPayosLink}
+                onAuctionPayNow={() => void handleAuctionPayNow()}
+              />
               <DeliveryCard order={data} />
             </div>
           </div>
@@ -325,6 +445,10 @@ function OrderHeader({
   canDispute,
   canComplete,
   hoursLeft,
+  isPendingAuction,
+  auctionPayableAmount,
+  creatingPayosLink,
+  onAuctionPayNow,
   onCancel,
   onOpenDispute,
   onOpenComplete,
@@ -333,6 +457,10 @@ function OrderHeader({
   canDispute: boolean
   canComplete: boolean
   hoursLeft: number
+  isPendingAuction: boolean
+  auctionPayableAmount: number
+  creatingPayosLink: boolean
+  onAuctionPayNow: () => void
   onCancel: () => void
   onOpenDispute: () => void
   onOpenComplete: () => void
@@ -402,7 +530,18 @@ function OrderHeader({
                 <Icon name="cancel" className="text-[18px]" />
                 Cancel order
               </Button>
-              {order.paymentMethod !== 'COD' && <PayNowButton order={order} size="default" />}
+              {order.paymentMethod !== 'COD' &&
+                (isPendingAuction ? (
+                  <Button size="default" disabled={creatingPayosLink} onClick={onAuctionPayNow}>
+                    <Icon
+                      name={creatingPayosLink ? 'progress_activity' : 'qr_code_2'}
+                      className={cn('text-[18px]', creatingPayosLink && 'animate-spin')}
+                    />
+                    {creatingPayosLink ? 'Preparing payment…' : `Pay now · ${formatMoney(auctionPayableAmount)}`}
+                  </Button>
+                ) : (
+                  <PayNowButton order={order} size="default" />
+                ))}
             </>
           )}
           {canDispute && (
@@ -1403,8 +1542,39 @@ function ItemsCard({ order }: { order: Order }) {
   )
 }
 
-function PriceCard({ order }: { order: Order }) {
+function PriceCard({
+  order,
+  isPendingAuction,
+  wallet,
+  walletLoading,
+  isCoinLocked,
+  useCoinsEnabled,
+  onToggleUseCoins,
+  selectedCoins,
+  maxCoins,
+  onChangeCoins,
+  coinDiscountAmount,
+  payableAmount,
+  creatingPayosLink,
+  onAuctionPayNow,
+}: {
+  order: Order
+  isPendingAuction: boolean
+  wallet: CoinWallet | null
+  walletLoading: boolean
+  isCoinLocked: boolean
+  useCoinsEnabled: boolean
+  onToggleUseCoins: (enabled: boolean) => void
+  selectedCoins: number
+  maxCoins: number
+  onChangeCoins: (coins: number) => void
+  coinDiscountAmount: number
+  payableAmount: number
+  creatingPayosLink: boolean
+  onAuctionPayNow: () => void
+}) {
   const count = order.items.reduce((sum, i) => sum + i.quantity, 0)
+  const locked = wallet ? lockedCoins(wallet) : 0
   return (
     <section aria-labelledby="price-title" className={cn(CARD, 'p-4 sm:p-6')}>
       <h2 id="price-title" className="m-0 flex items-center gap-2 text-base font-semibold">
@@ -1417,9 +1587,107 @@ function PriceCard({ order }: { order: Order }) {
         <dd className="m-0 pl-4 text-right tabular-nums">{formatMoney(order.subtotal)}</dd>
         <dt className="text-muted">Shipping fee</dt>
         <dd className="m-0 pl-4 text-right tabular-nums">{order.shippingFee > 0 ? formatMoney(order.shippingFee) : <span className="text-success">Free</span>}</dd>
+        {coinDiscountAmount > 0 && (
+          <>
+            <dt className="text-success">Coin discount</dt>
+            <dd className="m-0 pl-4 text-right font-semibold text-success tabular-nums">−{formatMoney(coinDiscountAmount)}</dd>
+          </>
+        )}
         <dt className="border-t border-line pt-3 text-base font-semibold">Total</dt>
-        <dd className="m-0 border-t border-line pt-3 pl-4 text-right text-xl font-bold text-price tabular-nums">{formatMoney(order.totalAmount)}</dd>
+        <dd className="m-0 border-t border-line pt-3 pl-4 text-right text-xl font-bold text-price tabular-nums">{formatMoney(payableAmount)}</dd>
       </dl>
+
+      {isPendingAuction && (
+        <div className="mt-4 rounded border border-line bg-canvas/60 p-3.5 space-y-2.5 text-xs">
+          {isCoinLocked ? (
+            <p className="m-0 flex items-center gap-1.5 text-muted">
+              <Icon name="lock" className="text-[16px] text-amber-600 shrink-0" />
+              <span>Coin selection is locked because a PayOS payment link has already been created for this order.</span>
+            </p>
+          ) : walletLoading || wallet ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="inline-flex items-center gap-2 font-semibold text-ink cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={useCoinsEnabled && maxCoins > 0}
+                    disabled={creatingPayosLink || maxCoins <= 0}
+                    onChange={(e) => onToggleUseCoins(e.target.checked)}
+                    className="size-4 accent-[var(--color-action)] disabled:cursor-not-allowed"
+                  />
+                  <span className="inline-flex items-center gap-1">
+                    <Icon name="monetization_on" className="text-[16px] text-amber-500" />
+                    Use Nexus Coins
+                  </span>
+                </label>
+                {walletLoading ? (
+                  <span className="inline-block h-3.5 w-24 animate-pulse rounded bg-line" />
+                ) : wallet ? (
+                  <span className="text-muted tabular-nums">
+                    Available: <strong className="text-ink">{formatCoins(wallet.availableBalance)} coins</strong>
+                  </span>
+                ) : null}
+              </div>
+
+              {wallet && locked > 0 && (
+                <p className="m-0 text-[11px] text-amber-800 dark:text-amber-300">
+                  {formatCoins(locked)} welcome coins unlock after your first paid order.
+                </p>
+              )}
+
+              {wallet && maxCoins === 0 && wallet.availableBalance > 0 && (
+                <p className="m-0 text-[11px] text-muted">
+                  Minimum PayOS payment is {formatMoney(wallet.minCashPayableVnd)}, so Coins cannot be applied to this order.
+                </p>
+              )}
+
+              {useCoinsEnabled && wallet && maxCoins > 0 && (
+                <div className="space-y-1.5 pt-1 border-t border-line/80">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={0}
+                      max={maxCoins}
+                      step={1}
+                      aria-label="Coins to use"
+                      disabled={creatingPayosLink}
+                      value={selectedCoins}
+                      onChange={(e) => {
+                        const parsed = Number(e.target.value)
+                        onChangeCoins(Number.isFinite(parsed) ? parsed : 0)
+                      }}
+                      className="h-8 min-w-0 flex-1 rounded border border-line bg-surface px-2.5 text-xs font-semibold text-ink tabular-nums focus:border-action focus:outline-none"
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      disabled={creatingPayosLink || selectedCoins === maxCoins}
+                      onClick={() => onChangeCoins(maxCoins)}
+                      className="h-8 px-2.5 text-xs shrink-0"
+                    >
+                      Max ({formatCoins(maxCoins)})
+                    </Button>
+                  </div>
+                  <p className="m-0 text-[11px] text-muted">
+                    Select Coins before generating your PayOS link (up to {wallet.maxDiscountPercent}% of item price; min {formatMoney(wallet.minCashPayableVnd)} via PayOS).
+                  </p>
+                </div>
+              )}
+            </>
+          ) : null}
+
+          <div className="pt-1 flex justify-end">
+            <Button size="sm" disabled={creatingPayosLink} onClick={onAuctionPayNow}>
+              <Icon
+                name={creatingPayosLink ? 'progress_activity' : 'qr_code_2'}
+                className={cn('text-[16px]', creatingPayosLink && 'animate-spin')}
+              />
+              {creatingPayosLink ? 'Preparing payment…' : `Pay now · ${formatMoney(payableAmount)}`}
+            </Button>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

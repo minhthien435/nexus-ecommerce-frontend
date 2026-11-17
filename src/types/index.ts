@@ -575,6 +575,12 @@ export interface Order {
   shippingFee: number
   totalAmount: number
   currency?: string
+  /** FE-COIN-01b: nguồn đơn (CART / AUCTION), giảm giá Coin và số tiền cần thanh toán */
+  source?: 'CART' | 'AUCTION'
+  auctionId?: string | null
+  discountAmount?: number
+  coinDiscountAmount?: number
+  payableAmount?: number
   shippingAddress: OrderShippingAddress | null
   /** Đơn vị vận chuyển và mã vận đơn seller nhập khi giao (BE 8a53c4a); null khi chưa giao */
   carrierName: string | null
@@ -599,6 +605,8 @@ export interface CheckoutBody {
   selectedCartItemIds: string[]
   addressId: string
   paymentMethod: PaymentMethod
+  /** FE-COIN-01b: số Nexus Coin dùng để giảm giá đơn hàng PayOS */
+  useCoins?: number
 }
 
 /** State mà trang Giỏ hàng truyền sang /checkout: id các dòng đã tick (cart items[].id) */
@@ -648,6 +656,9 @@ export interface CheckoutResult {
   expiresAt: string | null
   paymentMethod: PaymentMethod | null
   totalAmount: number
+  /** FE-COIN-01b: tiền giảm từ Coin và tổng tiền cần trả BE trả về */
+  coinDiscountAmount?: number
+  payableAmount?: number
   currency?: string
   orders: Order[]
 }

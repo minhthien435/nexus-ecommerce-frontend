@@ -2,7 +2,9 @@
 // Giữ trong bộ nhớ: tải lại trang là về dữ liệu mẫu ban đầu. Không gắn với user (dùng được cả khi chạy real,
 // xem withSampleFallback trong api/index.ts).
 import type { CheckoutBody, CheckoutResult, Order, OrderQuery, OrderStatus, OrderStatusChange, Paginated, Product, CompleteOrderResult, RefundAccountBody, RefundAccountResult } from '@/types'
+import { orderCoinLimit } from '@/utils/coin'
 import { ApiError } from '../client/errors'
+import { redeemCoinsForOrder } from './coin.mock'
 import seedProducts from './seed/products.json'
 import { paginate } from './query'
 import { allShops } from './shopData'
@@ -57,7 +59,8 @@ function makeOrder(n: number, status: OrderStatus, productIndexes: number[], pla
   const first = products[productIndexes[0] % products.length]
   const shop = allShops().find((s) => s.productSellerId === first.seller.id)
   const orderCode = `ORD-${String(482100 + n)}-${['KQZT', 'MBXA', 'PLRV', 'HDUE', 'WSCN', 'TJGY', 'FAOB', 'NXEL'][n % 8]}`
-  const totalAmount = subtotal + shippingFee
+  const discountAmount = n === 2 ? 8_000 : 0
+  const totalAmount = Math.max(0, subtotal + shippingFee - discountAmount)
   const refund =
     status === 'REFUND_REQUESTED'
       ? {
@@ -94,11 +97,16 @@ function makeOrder(n: number, status: OrderStatus, productIndexes: number[], pla
     shopName: first.seller.shopName,
     status,
     paymentMethod: n % 3 === 0 ? 'COD' : 'PAYOS',
+    source: n === 1 ? 'AUCTION' : 'CART',
+    auctionId: n === 1 ? 'auc-015' : null,
     items,
     itemsCount: items.reduce((sum, i) => sum + i.quantity, 0),
     subtotal,
     shippingFee,
+    discountAmount,
+    coinDiscountAmount: discountAmount,
     totalAmount,
+    payableAmount: totalAmount,
     currency: 'VND',
     shippingAddress: ADDRESS,
     ...(status === 'SHIPPED' || status === 'DELIVERED' || status === 'REFUND_REQUESTED' || status === 'REFUNDED'
@@ -257,13 +265,55 @@ export async function cancelOrder(id: string): Promise<Order | null> {
   return cancelled
 }
 
+/** Cập nhật tiền giảm từ Coin cho đơn mock sau khi tạo link PayOS đơn đấu giá */
+export function applyMockOrderCoinDiscount(orderId: string, coinDiscountAmount: number): Order {
+  let updated: Order | null = null
+  orders = orders.map((o) => {
+    if (o.id !== orderId) return o
+    const nextTotal = Math.max(0, o.subtotal + o.shippingFee - coinDiscountAmount)
+    updated = {
+      ...o,
+      discountAmount: coinDiscountAmount,
+      coinDiscountAmount,
+      totalAmount: nextTotal,
+      payableAmount: nextTotal,
+    }
+    return updated
+  })
+  if (!updated) throw notFound()
+  return updated
+}
+
 // Đặt hàng mẫu: mỗi món đã chọn thành 1 món trong 1 đơn chờ thanh toán (mock không có giỏ phía server).
 // Response giống BE: đơn chỉ có itemsCount, không kèm danh sách món
 export async function checkout(body: CheckoutBody): Promise<CheckoutResult> {
   await mockDelay()
+  const useCoins = body.useCoins ?? 0
+  if (useCoins > 0 && body.paymentMethod === 'COD') {
+    throw new ApiError({ statusCode: 400, errorCode: 'BAD_REQUEST', message: 'Coin redemption requires PayOS' })
+  }
   const n = orders.length + 1
   const lines = Math.max(1, body.selectedCartItemIds.length)
-  const order = { ...makeOrder(n, 'PENDING_PAYMENT', Array.from({ length: lines }, (_, i) => n + i), 0, 1), paymentMethod: body.paymentMethod }
+  const baseOrder = { ...makeOrder(n, 'PENDING_PAYMENT', Array.from({ length: lines }, (_, i) => n + i), 0, 1), source: 'CART' as const, auctionId: null, paymentMethod: body.paymentMethod }
+  const maxAllowed = orderCoinLimit(baseOrder.subtotal, baseOrder.subtotal + baseOrder.shippingFee)
+  if (useCoins > maxAllowed) {
+    throw new ApiError({
+      statusCode: 400,
+      errorCode: 'COIN_DISCOUNT_LIMIT_EXCEEDED',
+      message: 'The requested Coin discount exceeds the checkout limit',
+    })
+  }
+  if (useCoins > 0) {
+    await redeemCoinsForOrder(baseOrder.id, useCoins)
+  }
+  const payableAmount = Math.max(0, baseOrder.totalAmount - useCoins)
+  const order: Order = {
+    ...baseOrder,
+    discountAmount: useCoins,
+    coinDiscountAmount: useCoins,
+    totalAmount: payableAmount,
+    payableAmount,
+  }
   orders = [order, ...orders]
   return {
     checkoutSessionId: `cs-${n}`,
@@ -271,6 +321,8 @@ export async function checkout(body: CheckoutBody): Promise<CheckoutResult> {
     expiresAt: order.holdExpiresAt,
     paymentMethod: body.paymentMethod,
     totalAmount: order.totalAmount,
+    coinDiscountAmount: useCoins,
+    payableAmount: order.totalAmount,
     currency: 'VND',
     orders: [{ ...order, items: [], history: [] }],
   }

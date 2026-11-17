@@ -53,6 +53,11 @@ const CODE_MESSAGES: Record<string, string> = {
   GHN_GATEWAY_TIMEOUT: 'GHN could not create the shipment, try again',
   // BE ab82834: GHN từ chối địa chỉ (vd tên đường không thuộc phường đã chọn), 400 tách khỏi GHN_REQUEST_FAILED
   GHN_ADDRESS_INVALID: 'GHN cannot deliver to this address. Check that the street belongs to the selected ward.',
+  // Coin redemption error codes (BE-COIN-02, FE-COIN-01b)
+  COIN_INSUFFICIENT_BALANCE: 'Your available Nexus Coin balance is not enough for this discount.',
+  COIN_DISCOUNT_LIMIT_EXCEEDED:
+    'The selected Coin amount exceeds the maximum discount allowed for this order (up to 30% of items subtotal, leaving at least 10,000₫ payable).',
+  COIN_SELECTION_LOCKED: 'Coin selection is locked because a PayOS payment link has already been created for this order.',
 }
 
 // NestJS trả "Cannot GET /api/v1/..." khi BE chưa có route đó: tính năng chưa làm, hiện "Coming soon"

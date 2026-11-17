@@ -1,6 +1,7 @@
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
-import type { PaymentMethod } from '@/types'
+import type { CoinWallet, PaymentMethod } from '@/types'
+import { formatCoins, lockedCoins } from '@/utils/coin'
 import { formatVND } from '@/utils/format'
 
 interface CheckoutSummaryCardProps {
@@ -19,6 +20,15 @@ interface CheckoutSummaryCardProps {
   isSubmitting: boolean
   disabled: boolean
   onSubmit: () => void
+  wallet?: CoinWallet | null
+  walletLoading?: boolean
+  useCoinsEnabled?: boolean
+  onToggleUseCoins?: (enabled: boolean) => void
+  selectedCoins?: number
+  maxCoins?: number
+  onChangeCoins?: (coins: number) => void
+  coinDiscountAmount?: number
+  payableAmount?: number
 }
 
 function formatExpectedDelivery(iso: string | null | undefined): string | null {
@@ -56,10 +66,23 @@ export default function CheckoutSummaryCard({
   isSubmitting,
   disabled,
   onSubmit,
+  wallet = null,
+  walletLoading = false,
+  useCoinsEnabled = false,
+  onToggleUseCoins,
+  selectedCoins = 0,
+  maxCoins = 0,
+  onChangeCoins,
+  coinDiscountAmount = 0,
+  payableAmount,
 }: CheckoutSummaryCardProps) {
   const ctaButtonText =
     paymentMethod === 'PAYOS' ? 'Proceed to Payment' : 'Confirm & Place Order'
   const expectedDateText = formatExpectedDelivery(expectedDeliveryTime)
+  const effectivePayableAmount = payableAmount ?? totalAmount
+  const locked = wallet ? lockedCoins(wallet) : 0
+  const isPayos = paymentMethod === 'PAYOS'
+  const canToggleCoins = Boolean(isPayos && wallet && maxCoins > 0 && onToggleUseCoins)
 
   return (
     <aside className="sticky top-20 rounded border border-line bg-surface p-5 shadow-2xs space-y-4">
@@ -161,7 +184,92 @@ export default function CheckoutSummaryCard({
             </div>
           )}
         </div>
+
+        {coinDiscountAmount > 0 && (
+          <div className="flex justify-between items-center text-success">
+            <span>Coin discount ({formatCoins(selectedCoins)} coins):</span>
+            <span className="font-semibold tabular-nums">−{formatVND(coinDiscountAmount)}</span>
+          </div>
+        )}
       </div>
+
+      {/* Nexus Coins Redemption Box */}
+      {(walletLoading || wallet) && (
+        <div className="rounded border border-line bg-canvas/60 p-3 space-y-2 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <label className="inline-flex items-center gap-2 font-semibold text-text cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={isPayos && useCoinsEnabled && maxCoins > 0}
+                disabled={!canToggleCoins || isSubmitting}
+                onChange={(e) => onToggleUseCoins?.(e.target.checked)}
+                className="size-4 accent-[var(--color-action)] disabled:cursor-not-allowed"
+              />
+              <span className="inline-flex items-center gap-1">
+                <Icon name="monetization_on" className="text-[16px] text-amber-500" />
+                Use coins
+              </span>
+            </label>
+            {walletLoading ? (
+              <span className="inline-block h-3.5 w-24 animate-pulse rounded bg-line" />
+            ) : wallet ? (
+              <span className="text-text-secondary tabular-nums">
+                Available: <strong className="text-text">{formatCoins(wallet.availableBalance)} coins</strong>
+              </span>
+            ) : null}
+          </div>
+
+          {!isPayos ? (
+            <p className="m-0 text-[11px] text-text-secondary">
+              Switch to PayOS online payment to use Nexus Coins.
+            </p>
+          ) : wallet && locked > 0 ? (
+            <p className="m-0 text-[11px] text-amber-800 dark:text-amber-300">
+              {formatCoins(locked)} welcome coins unlock after your first paid order.
+            </p>
+          ) : null}
+
+          {isPayos && wallet && maxCoins === 0 && wallet.availableBalance > 0 && (
+            <p className="m-0 text-[11px] text-text-secondary">
+              Minimum PayOS payment is {formatVND(wallet.minCashPayableVnd)}, so Coins cannot be applied to this order.
+            </p>
+          )}
+
+          {isPayos && useCoinsEnabled && wallet && maxCoins > 0 && (
+            <div className="space-y-1.5 pt-1 border-t border-line/80">
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={0}
+                  max={maxCoins}
+                  step={1}
+                  aria-label="Coins to use"
+                  disabled={isSubmitting}
+                  value={selectedCoins}
+                  onChange={(e) => {
+                    const parsed = Number(e.target.value)
+                    onChangeCoins?.(Number.isFinite(parsed) ? parsed : 0)
+                  }}
+                  className="h-8 min-w-0 flex-1 rounded border border-line bg-surface px-2.5 text-xs font-semibold text-text tabular-nums focus:border-action focus:outline-none"
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={isSubmitting || selectedCoins === maxCoins}
+                  onClick={() => onChangeCoins?.(maxCoins)}
+                  className="h-8 px-2.5 text-xs shrink-0"
+                >
+                  Max ({formatCoins(maxCoins)})
+                </Button>
+              </div>
+              <p className="m-0 text-[11px] text-text-secondary">
+                Up to {wallet.maxDiscountPercent}% of items subtotal; min {formatVND(wallet.minCashPayableVnd)} via PayOS.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Total Amount */}
       <div className="flex justify-between items-baseline pt-1">
@@ -172,9 +280,16 @@ export default function CheckoutSummaryCard({
         {isCalculatingFee ? (
           <span className="inline-block h-7 w-28 animate-pulse rounded bg-line" />
         ) : (
-          <span className="text-xl sm:text-2xl font-bold text-price-red tabular-nums">
-            {formatVND(totalAmount)}
-          </span>
+          <div className="text-right">
+            {coinDiscountAmount > 0 && (
+              <span className="block text-xs text-text-secondary line-through tabular-nums">
+                {formatVND(totalAmount)}
+              </span>
+            )}
+            <span className="text-xl sm:text-2xl font-bold text-price-red tabular-nums">
+              {formatVND(effectivePayableAmount)}
+            </span>
+          </div>
         )}
       </div>
 
@@ -197,7 +312,7 @@ export default function CheckoutSummaryCard({
             Calculating shipping...
           </span>
         ) : (
-          `${ctaButtonText} • ${formatVND(totalAmount)}`
+          `${ctaButtonText} • ${formatVND(effectivePayableAmount)}`
         )}
       </Button>
 

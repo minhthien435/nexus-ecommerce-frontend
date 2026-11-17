@@ -1,6 +1,6 @@
 // 2 tiện ích lưu dữ liệu trên trình duyệt (localStorage): tài khoản nhận hoàn tiền và mã thanh toán PayOS
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { orderIdOfPayosCode, rememberPayosOrder } from './payosReturn'
+import { hasPayosOrderLink, orderIdOfPayosCode, rememberPayosOrder } from './payosReturn'
 import { describeRefundAccount, forgetRefundAccount, loadRefundAccount, saveRefundAccount } from './refundAccountMemory'
 
 const account = { bankName: 'MB Bank', accountNumber: '0987654321', accountHolderName: 'NGUYEN VAN A' }
@@ -54,9 +54,13 @@ describe('refundAccountMemory', () => {
 })
 
 describe('payosReturn', () => {
-  it('nhớ orderCode của PayOS → id đơn của Nexus', () => {
+  it('nhớ orderCode của PayOS → id đơn của Nexus và kiểm tra đã tạo link chưa', () => {
     rememberPayosOrder(123456, 'order-uuid-1')
     expect(orderIdOfPayosCode('123456')).toBe('order-uuid-1')
+    expect(hasPayosOrderLink('order-uuid-1')).toBe(true)
+    expect(hasPayosOrderLink('order-uuid-unknown')).toBe(false)
+    expect(hasPayosOrderLink(null)).toBe(false)
+    expect(hasPayosOrderLink('')).toBe(false)
   })
 
   it('mã lạ hoặc trống thì trả null', () => {

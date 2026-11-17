@@ -87,9 +87,15 @@ export default function ReviewOrderPanel({ order, onClose }: ReviewOrderPanelPro
             <dt className="text-muted">Shipping</dt>
             <dd className="m-0 tabular-nums">{order.shippingFee > 0 ? formatVND(order.shippingFee) : 'Free'}</dd>
           </div>
+          {(order.discountAmount ?? 0) > 0 && (
+            <div className="flex justify-between text-success">
+              <dt>Coin discount</dt>
+              <dd className="m-0 font-semibold tabular-nums">−{formatVND(order.discountAmount ?? 0)}</dd>
+            </div>
+          )}
           <div className="flex justify-between font-semibold">
             <dt>Total</dt>
-            <dd className="m-0 text-price-red tabular-nums">{formatVND(order.totalAmount)}</dd>
+            <dd className="m-0 text-price-red tabular-nums">{formatVND(order.payableAmount ?? order.totalAmount)}</dd>
           </div>
         </dl>
 

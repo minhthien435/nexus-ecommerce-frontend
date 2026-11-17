@@ -83,10 +83,15 @@ interface RawOrder {
   seller?: { shopId?: string | null; shopSlug?: string | null; shopName?: string } | null
   status: OrderStatus
   paymentMethod?: PaymentMethod | null
+  source?: 'CART' | 'AUCTION'
+  auctionId?: string | null
   items?: RawOrderItem[]
   itemsCount?: number
   subtotal?: Money
   shippingFee?: Money
+  discountAmount?: Money
+  coinDiscountAmount?: Money
+  payableAmount?: Money
   /** Biên bản 23/10 dùng `total`; giữ totalAmount phòng khi chi tiết đơn đặt tên khác */
   total?: Money
   totalAmount?: Money
@@ -170,7 +175,10 @@ export function toOrder(raw: RawOrder): Order {
   const items = (raw.items ?? []).map(toOrderItem)
   const subtotal = raw.subtotal != null ? toNumber(raw.subtotal) : items.reduce((sum, i) => sum + i.lineTotal, 0)
   const shippingFee = toNumber(raw.shippingFee)
+  const discountAmount = toNumber(raw.discountAmount ?? raw.coinDiscountAmount)
   const total = raw.total ?? raw.totalAmount
+  const totalAmount = total != null ? toNumber(total) : Math.max(0, subtotal + shippingFee - discountAmount)
+  const payableAmount = raw.payableAmount != null ? toNumber(raw.payableAmount) : totalAmount
   return {
     id: raw.id,
     orderCode: raw.orderNumber ?? raw.orderCode ?? raw.id,
@@ -180,11 +188,16 @@ export function toOrder(raw: RawOrder): Order {
     shopName: raw.shopName ?? raw.seller?.shopName ?? '',
     status: raw.status,
     paymentMethod: raw.paymentMethod ?? raw.checkoutSession?.paymentMethod ?? null,
+    source: raw.source,
+    auctionId: raw.auctionId ?? null,
     items,
     itemsCount: raw.itemsCount ?? items.reduce((sum, i) => sum + i.quantity, 0),
     subtotal,
     shippingFee,
-    totalAmount: total != null ? toNumber(total) : subtotal + shippingFee,
+    discountAmount,
+    coinDiscountAmount: discountAmount,
+    totalAmount,
+    payableAmount,
     currency: raw.currency,
     shippingAddress: toAddress(raw.shippingAddressSnapshot ?? raw.shippingAddress),
     carrierName: raw.carrierName ?? null,
@@ -258,6 +271,8 @@ interface RawCheckoutSession {
   expiresAt?: string | null
   paymentMethod?: PaymentMethod | null
   totalAmount?: Money
+  coinDiscountAmount?: Money
+  payableAmount?: Money
   currency?: string
   orders?: RawOrder[]
 }
@@ -267,12 +282,20 @@ interface RawCheckoutSession {
 export async function checkout(body: CheckoutBody): Promise<CheckoutResult> {
   const { data } = await http.post<RawCheckoutSession>(ENDPOINTS.orders.checkout, body)
   const orders = (data.orders ?? []).map(toOrder)
+  const totalAmount = data.totalAmount != null ? toNumber(data.totalAmount) : orders.reduce((sum, o) => sum + o.totalAmount, 0)
+  const coinDiscountAmount =
+    data.coinDiscountAmount != null
+      ? toNumber(data.coinDiscountAmount)
+      : orders.reduce((sum, o) => sum + (o.discountAmount ?? 0), 0)
+  const payableAmount = data.payableAmount != null ? toNumber(data.payableAmount) : totalAmount
   return {
     checkoutSessionId: data.checkoutSessionId,
     status: data.status ?? '',
     expiresAt: data.expiresAt ?? null,
     paymentMethod: data.paymentMethod ?? null,
-    totalAmount: data.totalAmount != null ? toNumber(data.totalAmount) : orders.reduce((sum, o) => sum + o.totalAmount, 0),
+    totalAmount,
+    coinDiscountAmount,
+    payableAmount,
     currency: data.currency,
     orders,
   }

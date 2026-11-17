@@ -6,6 +6,8 @@ import { ENDPOINTS } from './endpoints'
 /** CreatePayosPaymentLinkDto của BE. Mỗi đơn 1 link: gọi lại khi link cũ còn hiệu lực thì BE trả lại link cũ */
 export interface PayosLinkBody {
   orderId: string
+  /** Tuỳ chọn (chỉ đơn AUCTION): số Coin dùng trước khi tạo link PayOS */
+  useCoins?: number
   /** Tuỳ chọn, tối đa 100 ký tự: cùng key thì BE trả lại đúng lần tạo trước */
   idempotencyKey?: string
 }
@@ -22,6 +24,8 @@ export interface PayosPaymentLink {
   /** Chuỗi VietQR (không phải ảnh) */
   qrCode: string
   amount: number
+  payableAmount?: number
+  coinDiscountAmount?: number
   currency: string
   status: string
 }
@@ -29,5 +33,11 @@ export interface PayosPaymentLink {
 // POST /commerce/payments/payos/create-link → checkoutUrl để chuyển người dùng sang PayOS
 export async function createPayosLink(body: PayosLinkBody): Promise<PayosPaymentLink> {
   const { data } = await http.post<PayosPaymentLink>(ENDPOINTS.payments.payosLink, body)
-  return data
+  const amount = Number(data.amount)
+  return {
+    ...data,
+    amount,
+    payableAmount: Number(data.payableAmount ?? amount),
+    coinDiscountAmount: Number(data.coinDiscountAmount ?? 0),
+  }
 }

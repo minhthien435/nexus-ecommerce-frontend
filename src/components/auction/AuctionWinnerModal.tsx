@@ -1,4 +1,6 @@
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { coinApi, type BuyerParticipationItem } from '@/api'
 import CountdownChip from '@/components/auction/CountdownChip'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
@@ -11,10 +13,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { ROUTES } from '@/constants/routes'
+import { useAsync } from '@/hooks/useAsync'
+import { applyCoinDiscount, formatCoins, lockedCoins, maxRedeemableCoins } from '@/utils/coin'
 import { formatMoney } from '@/utils/format'
-import type { Auction } from '@/types'
+import { hasPayosOrderLink } from '@/utils/payosReturn'
+import type { Auction, CoinWallet } from '@/types'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
-import type { BuyerParticipationItem } from '@/api'
 
 interface AuctionWinnerModalProps {
   open: boolean
@@ -42,6 +46,50 @@ export default function AuctionWinnerModal({
   const orderId = participation?.orderId ?? null
   const paymentDeadlineAt = participation?.paymentDeadlineAt ?? null
   const isPaid = participation?.settlementStatus === 'PAID' || participation?.settlementStatus === 'COMPLETED'
+  const shouldLoadWallet = open && isCurrentUserWinner && !isPaid && Boolean(orderId)
+  const isCoinLocked = Boolean(orderId && hasPayosOrderLink(orderId))
+
+  const walletQuery = useAsync<CoinWallet | null>(
+    () => (shouldLoadWallet && !isCoinLocked ? coinApi.getWallet() : Promise.resolve(null)),
+    [shouldLoadWallet, isCoinLocked],
+  )
+  const wallet = walletQuery.data ?? null
+  const availableBalance = wallet?.availableBalance ?? 0
+
+  const [useCoinsEnabled, setUseCoinsEnabled] = useState(false)
+  const [requestedCoins, setRequestedCoins] = useState<number | null>(null)
+
+  const maxCoins = useMemo(
+    () =>
+      isCoinLocked
+        ? 0
+        : maxRedeemableCoins({
+            subtotal: finalPrice,
+            total: finalPrice,
+            availableBalance,
+            policy: wallet ?? undefined,
+          }),
+    [isCoinLocked, finalPrice, availableBalance, wallet],
+  )
+
+  const coinSummary = useMemo(
+    () =>
+      isCoinLocked
+        ? { maxCoins: 0, useCoins: 0, coinDiscountAmount: 0, payableAmount: finalPrice }
+        : applyCoinDiscount({
+            subtotal: finalPrice,
+            total: finalPrice,
+            requestedCoins: useCoinsEnabled ? (requestedCoins ?? maxCoins) : 0,
+            availableBalance,
+            policy: wallet ?? undefined,
+          }),
+    [isCoinLocked, finalPrice, useCoinsEnabled, requestedCoins, maxCoins, availableBalance, wallet],
+  )
+
+  const locked = wallet ? lockedCoins(wallet) : 0
+  const payOrderHref = orderId
+    ? `${ROUTES.account.order(orderId)}${coinSummary.useCoins > 0 ? `?useCoins=${coinSummary.useCoins}` : ''}`
+    : `${ROUTES.account.auctions}?tab=WON`
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -86,25 +134,111 @@ export default function AuctionWinnerModal({
 
         {/* Winner payment info */}
         {isCurrentUserWinner && (
-          <div className="rounded border border-amber-200 bg-amber-50/60 p-3.5 text-xs text-amber-900 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-medium flex items-center gap-1.5">
-                <Icon name="schedule" className="text-base text-amber-600" />
-                Payment window:
-              </span>
-              {isPaid ? (
-                <span className="font-semibold text-success">Paid</span>
-              ) : paymentDeadlineAt ? (
-                <div className="flex items-center gap-1">
-                  <CountdownChip endTime={paymentDeadlineAt} size="sm" />
-                </div>
-              ) : (
-                <span className="text-muted font-medium">24 hours from settlement</span>
-              )}
+          <div className="space-y-3">
+            <div className="rounded border border-amber-200 bg-amber-50/60 p-3.5 text-xs text-amber-900 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium flex items-center gap-1.5">
+                  <Icon name="schedule" className="text-base text-amber-600" />
+                  Payment window:
+                </span>
+                {isPaid ? (
+                  <span className="font-semibold text-success">Paid</span>
+                ) : paymentDeadlineAt ? (
+                  <div className="flex items-center gap-1">
+                    <CountdownChip endTime={paymentDeadlineAt} size="sm" />
+                  </div>
+                ) : (
+                  <span className="text-muted font-medium">24 hours from settlement</span>
+                )}
+              </div>
+              <p className="m-0 text-muted leading-relaxed">
+                Winning bids are held securely by Nexus Escrow. Unpaid items after 24 hours will be released and may affect your buyer reputation score.
+              </p>
             </div>
-            <p className="m-0 text-muted leading-relaxed">
-              Winning bids are held securely by Nexus Escrow. Unpaid items after 24 hours will be released and may affect your buyer reputation score.
-            </p>
+
+            {!isPaid && orderId && (isCoinLocked || walletQuery.loading || wallet) && (
+              <div className="rounded border border-line bg-canvas/60 p-3 text-xs space-y-2">
+                {isCoinLocked ? (
+                  <p className="m-0 flex items-center gap-1.5 text-muted">
+                    <Icon name="lock" className="text-base text-amber-600 shrink-0" />
+                    <span>Coin selection is locked because a PayOS payment link has already been created for this order.</span>
+                  </p>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="inline-flex items-center gap-2 font-semibold text-foreground cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={useCoinsEnabled && maxCoins > 0}
+                          disabled={maxCoins <= 0}
+                          onChange={(e) => {
+                            const checked = e.target.checked
+                            setUseCoinsEnabled(checked)
+                            setRequestedCoins(checked ? maxCoins : 0)
+                          }}
+                          className="size-4 accent-[var(--color-action)] disabled:cursor-not-allowed"
+                        />
+                        <span className="inline-flex items-center gap-1">
+                          <Icon name="monetization_on" className="text-base text-amber-500" />
+                          Use Nexus Coins
+                        </span>
+                      </label>
+                      {walletQuery.loading ? (
+                        <span className="inline-block h-3.5 w-24 animate-pulse rounded bg-line" />
+                      ) : wallet ? (
+                        <span className="text-muted tabular-nums">
+                          Available: <strong className="text-foreground">{formatCoins(wallet.availableBalance)} coins</strong>
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {wallet && locked > 0 && (
+                      <p className="m-0 text-[11px] text-amber-800 dark:text-amber-300">
+                        {formatCoins(locked)} welcome coins unlock after your first paid order.
+                      </p>
+                    )}
+
+                    {useCoinsEnabled && wallet && maxCoins > 0 && (
+                      <div className="space-y-1.5 pt-1 border-t border-line/80">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="number"
+                            min={0}
+                            max={maxCoins}
+                            step={1}
+                            aria-label="Coins to use"
+                            value={coinSummary.useCoins}
+                            onChange={(e) => {
+                              const parsed = Number(e.target.value)
+                              setRequestedCoins(Number.isFinite(parsed) ? parsed : 0)
+                            }}
+                            className="h-8 min-w-0 flex-1 rounded border border-line bg-surface px-2.5 text-xs font-semibold text-foreground tabular-nums focus:border-action focus:outline-none"
+                          />
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            disabled={coinSummary.useCoins === maxCoins}
+                            onClick={() => setRequestedCoins(maxCoins)}
+                            className="h-8 px-2.5 text-xs shrink-0"
+                          >
+                            Max
+                          </Button>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-success font-medium tabular-nums">
+                            Coin discount: −{formatMoney(coinSummary.coinDiscountAmount)}
+                          </span>
+                          <span className="text-foreground font-semibold tabular-nums">
+                            Payable: {formatMoney(coinSummary.payableAmount)}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -121,9 +255,9 @@ export default function AuctionWinnerModal({
                   </Button>
                 ) : (
                   <Button size="sm" asChild className="w-full sm:w-auto bg-orange-600 hover:bg-orange-700">
-                    <Link to={ROUTES.account.order(orderId)}>
+                    <Link to={payOrderHref}>
                       <Icon name="payments" className="text-base mr-1" />
-                      Pay now ({formatMoney(finalPrice)})
+                      Pay now ({formatMoney(coinSummary.payableAmount)})
                     </Link>
                   </Button>
                 )

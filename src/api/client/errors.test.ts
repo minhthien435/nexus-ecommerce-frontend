@@ -14,6 +14,18 @@ describe('ApiError', () => {
     expect(error.message).toBe('Your bid must be at least 1.500.000₫.')
   })
 
+  it('mã lỗi Coin (FE-COIN-01b) trả câu tiếng Anh thân thiện', () => {
+    expect(new ApiError({ statusCode: 400, errorCode: 'COIN_INSUFFICIENT_BALANCE', message: 'raw' }).message).toBe(
+      'Your available Nexus Coin balance is not enough for this discount.',
+    )
+    expect(new ApiError({ statusCode: 400, errorCode: 'COIN_DISCOUNT_LIMIT_EXCEEDED', message: 'raw' }).message).toContain(
+      'exceeds the maximum discount allowed',
+    )
+    expect(new ApiError({ statusCode: 409, errorCode: 'COIN_SELECTION_LOCKED', message: 'raw' }).message).toBe(
+      'Coin selection is locked because a PayOS payment link has already been created for this order.',
+    )
+  })
+
   it('lỗi 5xx luôn là câu chung', () => {
     expect(new ApiError({ statusCode: 500, message: 'QueryFailedError: duplicate key' }).message).toBe(
       'Something went wrong on our side. Please try again in a moment.',

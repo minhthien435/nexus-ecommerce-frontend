@@ -31,3 +31,102 @@ export const coinTransactionOrderPath = (tx: Pick<CoinTransaction, 'sourceType' 
 
 /** Tổng số trang của lịch sử Coin (BE trả total, không trả totalPages) */
 export const coinTotalPages = (total: number, limit: number) => (limit > 0 ? Math.ceil(total / limit) : 0)
+
+export const DEFAULT_COIN_POLICY = {
+  vndPerCoin: 1,
+  maxDiscountPercent: 30,
+  minCashPayableVnd: 10_000,
+} as const
+
+export interface CoinPolicy {
+  vndPerCoin?: number
+  maxDiscountPercent?: number
+  minCashPayableVnd?: number
+}
+
+function resolveCoinPolicy(policy?: CoinPolicy) {
+  const vndPerCoin =
+    policy?.vndPerCoin != null && Number.isFinite(policy.vndPerCoin) && policy.vndPerCoin > 0
+      ? Math.floor(policy.vndPerCoin)
+      : DEFAULT_COIN_POLICY.vndPerCoin
+  const maxDiscountPercent =
+    policy?.maxDiscountPercent != null && Number.isFinite(policy.maxDiscountPercent) && policy.maxDiscountPercent >= 0
+      ? policy.maxDiscountPercent
+      : DEFAULT_COIN_POLICY.maxDiscountPercent
+  const minCashPayableVnd =
+    policy?.minCashPayableVnd != null && Number.isFinite(policy.minCashPayableVnd) && policy.minCashPayableVnd >= 0
+      ? Math.floor(policy.minCashPayableVnd)
+      : DEFAULT_COIN_POLICY.minCashPayableVnd
+  return { vndPerCoin, maxDiscountPercent, minCashPayableVnd }
+}
+
+/**
+ * Số Coin tối đa được giảm cho 1 đơn (khớp `coinLimit` ở BE):
+ * - Tối đa 30% tiền hàng (`subtotal`)
+ * - Phần thanh toán qua PayOS còn lại tối thiểu 10.000₫ (`total - minCashPayableVnd`)
+ */
+export function orderCoinLimit(subtotal: number, total: number, policy: CoinPolicy = DEFAULT_COIN_POLICY): number {
+  const { vndPerCoin, maxDiscountPercent, minCashPayableVnd } = resolveCoinPolicy(policy)
+  const safeSubtotal = Number.isFinite(subtotal) ? Math.max(0, Math.floor(subtotal)) : 0
+  const safeTotal = Number.isFinite(total) ? Math.max(0, Math.floor(total)) : 0
+  const percentCapVnd = Math.floor((safeSubtotal * maxDiscountPercent) / 100)
+  const cashCapVnd = safeTotal - minCashPayableVnd
+  const capVnd = Math.min(percentCapVnd, cashCapVnd)
+  return capVnd > 0 ? Math.floor(capVnd / vndPerCoin) : 0
+}
+
+/** Số Coin tối đa có thể dùng dựa theo giới hạn đơn và `availableBalance` (không dùng `balance`). */
+export function maxRedeemableCoins({
+  subtotal,
+  total,
+  availableBalance,
+  policy,
+}: {
+  subtotal: number
+  total: number
+  availableBalance: number
+  policy?: CoinPolicy
+}): number {
+  const safeAvailable = Number.isFinite(availableBalance) ? Math.max(0, Math.floor(availableBalance)) : 0
+  return Math.min(safeAvailable, orderCoinLimit(subtotal, total, policy))
+}
+
+/** Ép số Coin người dùng nhập vào khoảng hợp lệ `0..maxCoins` (số nguyên). */
+export function clampRedeemCoins(requestedCoins: number, maxCoins: number): number {
+  if (!Number.isFinite(requestedCoins) || requestedCoins <= 0 || !Number.isFinite(maxCoins) || maxCoins <= 0) {
+    return 0
+  }
+  return Math.min(Math.floor(requestedCoins), Math.floor(maxCoins))
+}
+
+/** Tính đầy đủ số Coin tối đa, số Coin áp dụng, tiền giảm và tiền cần trả qua PayOS. */
+export function applyCoinDiscount({
+  subtotal,
+  shippingFee = 0,
+  total,
+  requestedCoins,
+  availableBalance,
+  policy,
+}: {
+  subtotal: number
+  shippingFee?: number
+  total?: number
+  requestedCoins: number
+  availableBalance: number
+  policy?: CoinPolicy
+}): {
+  maxCoins: number
+  useCoins: number
+  coinDiscountAmount: number
+  payableAmount: number
+} {
+  const { vndPerCoin } = resolveCoinPolicy(policy)
+  const safeSubtotal = Number.isFinite(subtotal) ? Math.max(0, Math.floor(subtotal)) : 0
+  const safeShipping = Number.isFinite(shippingFee) ? Math.max(0, Math.floor(shippingFee)) : 0
+  const resolvedTotal = total != null && Number.isFinite(total) ? Math.max(0, Math.floor(total)) : safeSubtotal + safeShipping
+  const maxCoins = maxRedeemableCoins({ subtotal: safeSubtotal, total: resolvedTotal, availableBalance, policy })
+  const useCoins = clampRedeemCoins(requestedCoins, maxCoins)
+  const coinDiscountAmount = useCoins * vndPerCoin
+  const payableAmount = Math.max(0, resolvedTotal - coinDiscountAmount)
+  return { maxCoins, useCoins, coinDiscountAmount, payableAmount }
+}
