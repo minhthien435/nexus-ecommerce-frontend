@@ -114,10 +114,40 @@ const schema = Yup.object({
 })
 
 export default function CreateAuctionPage() {
+  return (
+    <div className="mx-auto flex max-w-[1180px] flex-col gap-4">
+      <Breadcrumb
+        items={[
+          { label: 'Seller Hub', to: ROUTES.seller },
+          { label: 'Auctions', to: ROUTES.sellerAuctions },
+          { label: 'New auction' },
+        ]}
+      />
+      <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
+          <header className="rounded border border-line bg-surface p-4 sm:p-6">
+            <h1 className="m-0 text-xl font-semibold sm:text-2xl">Schedule a new auction</h1>
+            <p className="m-0 mt-1 text-sm text-muted">
+              Select one of your products, pick the SKU variant, set the price rules and configure the bidding schedule.
+            </p>
+          </header>
+
+          {isSampleData('seller') && <SampleDataNote subject="seller" />}
+
+          <SellerReputationGate>
+            <CreateAuctionContent />
+          </SellerReputationGate>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function CreateAuctionContent() {
   const { user } = useAuth()
   const { showToast } = useToast()
 
-  // Lấy sản phẩm của shop với danh sách SKU (FE-302 / BE NEX-203)
+  // Chỉ tải danh sách sản phẩm + SKU khi SellerReputationGate đã cho qua (tránh gọi API thừa khi bị chặn)
   const products = useAsync(
     () => (user ? sellerProductsApi.listProducts({ limit: 100 }) : Promise.resolve(null)),
     [user?.id]
@@ -164,58 +194,36 @@ export default function CreateAuctionPage() {
     }
   }
 
-  return (
-    <div className="mx-auto flex max-w-[1180px] flex-col gap-4">
-      <Breadcrumb
-        items={[
-          { label: 'Seller Hub', to: ROUTES.seller },
-          { label: 'Auctions', to: ROUTES.sellerAuctions },
-          { label: 'New auction' },
-        ]}
+  if (created) {
+    return (
+      <CreatedPanel
+        auction={created.auction}
+        product={created.product}
+        sku={created.sku}
+        onAnother={() => setCreated(null)}
       />
-      <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex min-w-0 flex-col gap-4">
-          <header className="rounded border border-line bg-surface p-4 sm:p-6">
-            <h1 className="m-0 text-xl font-semibold sm:text-2xl">Schedule a new auction</h1>
-            <p className="m-0 mt-1 text-sm text-muted">
-              Select one of your products, pick the SKU variant, set the price rules and configure the bidding schedule.
-            </p>
-          </header>
-
-          {isSampleData('seller') && <SampleDataNote subject="seller" />}
-
-          <SellerReputationGate>
-            {created ? (
-              <CreatedPanel
-                auction={created.auction}
-                product={created.product}
-                sku={created.sku}
-                onAnother={() => setCreated(null)}
-              />
-            ) : products.error ? (
-              <SectionError error={products.error} onRetry={products.reload} />
-            ) : !products.data ? (
-              <div className="skeleton h-96" aria-hidden="true" />
-            ) : items.length === 0 ? (
-              <EmptyState
-                icon="inventory_2"
-                title="You have no products yet"
-                description="Add a product first, then you can put it up for auction."
-                action={
-                  <Button asChild>
-                    <Link to={ROUTES.sellerProducts}>Go to my products</Link>
-                  </Button>
-                }
-              />
-            ) : (
-              <Formik initialValues={initialValues} validationSchema={schema} onSubmit={submit}>
-                <AuctionForm products={items} />
-              </Formik>
-            )}
-          </SellerReputationGate>
-        </div>
-      </div>
-    </div>
+    )
+  }
+  if (products.error) return <SectionError error={products.error} onRetry={products.reload} />
+  if (!products.data) return <div className="skeleton h-96" aria-hidden="true" />
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        icon="inventory_2"
+        title="You have no products yet"
+        description="Add a product first, then you can put it up for auction."
+        action={
+          <Button asChild>
+            <Link to={ROUTES.sellerProducts}>Go to my products</Link>
+          </Button>
+        }
+      />
+    )
+  }
+  return (
+    <Formik initialValues={initialValues} validationSchema={schema} onSubmit={submit}>
+      <AuctionForm products={items} />
+    </Formik>
   )
 }
 
