@@ -12,6 +12,7 @@ import ImageField from '@/components/common/ImageField'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
+import { MIN_SELLER_REPUTATION, ORDER_COMPLETION_REWARD_POINTS, SHOP_PROFILE_COMPLETION_REWARD_POINTS } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { DEFAULT_SHOP_BANNER, NEW_SHOP_REPUTATION, SHOP_TRUST_LEVELS, shopTrustLevelOf } from '@/constants/shop'
 import { isStaffAccount } from '@/constants/staff'
@@ -605,7 +606,11 @@ export default function SellerRegisterPage() {
                           <li>All listed products and auction items must be authentic, accurately described, and legally permitted for sale.</li>
                           <li>Orders must be packed and handed over to shipping carriers within 48 hours of payment confirmation.</li>
                           <li>Live auction reserve prices and winning bids are binding; sellers must honor all settled auctions.</li>
-                          <li>New shops start with a 50/100 Reputation Score (Silver Store) and earn higher trust tiers through reliable fulfillment.</li>
+                          <li>
+                            New shops start with a {NEW_SHOP_REPUTATION}/100 Reputation Score and get +{SHOP_PROFILE_COMPLETION_REWARD_POINTS} once the shop
+                            profile is complete. Creating auctions needs at least {MIN_SELLER_REPUTATION}/100; each order completed without a dispute adds +
+                            {ORDER_COMPLETION_REWARD_POINTS}.
+                          </li>
                         </ul>
 
                         <div className="mt-3.5 border-t border-line pt-3">

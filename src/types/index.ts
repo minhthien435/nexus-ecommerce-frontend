@@ -1871,3 +1871,105 @@ export interface AiAuctionCard {
   endTime: string
   has3dModel: boolean
 }
+
+// ---- Admin Auction Monitor (FE-ADM-01; BE-ADM-01 Minh 793d286, quyền AUCTION.ADMIN_LIST) ----
+
+/** Số phiên theo trạng thái, đếm trên toàn sàn (không theo bộ lọc / trang) */
+export interface AdminAuctionSummary {
+  liveCount: number
+  upcomingCount: number
+  settledCount: number
+  paymentTimeoutCount: number
+  endedCount: number
+  failedCount: number
+  cancelledCount: number
+  totalCount: number
+}
+
+/** Cờ cảnh báo BE tự tính: gia hạn >= 3 lần, quá hạn thanh toán, cặp seller–bidder lặp lại, 2 người đua giá liên tục */
+export type AdminAuctionFlag = 'FREQUENT_EXTENSIONS' | 'PAYMENT_TIMEOUT' | 'REPEATED_SELLER_BIDDER_PAIR' | 'RAPID_BID_PING_PONG'
+
+/** 1 dòng ở GET /admin/auctions: phiên như GET /auctions + giá sàn, gia hạn, kết quả chốt phiên, người thắng thật */
+export interface AdminAuctionListItem extends Auction {
+  reservePrice: number
+  reserveMet: boolean
+  extensionCount: number
+  maxExtensions: number
+  /** PENDING_PAYMENT | PAID | PAYMENT_TIMEOUT …; null khi chưa chốt */
+  settlementStatus: string | null
+  winnerId: string | null
+  winnerEmail: string | null
+  winnerFullName: string | null
+  orderId: string | null
+  paymentDeadlineAt: string | null
+  finalPrice: number | null
+  suspiciousFlags: string[]
+}
+
+/** GET /admin/auctions: BE trả { items, summary, page, limit, total, totalPages } trong data */
+export interface AdminAuctionPage {
+  items: AdminAuctionListItem[]
+  summary: AdminAuctionSummary
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+}
+
+/**
+ * Bộ lọc GET /admin/auctions. status: LIVE | UPCOMING | ENDED | PAYMENT_TIMEOUT | ALL hoặc trạng thái trong DB
+ * (SETTLED, FAILED, CANCELLED). search: mã phiên hoặc tên sản phẩm. limit tối đa 100 (mặc định 12)
+ */
+export interface AdminAuctionQuery {
+  status?: string
+  sellerId?: string
+  search?: string
+  sort?: 'ending_soon' | 'newest' | 'price_asc' | 'price_desc' | 'popular' | 'extensions_desc'
+  page?: number
+  limit?: number
+}
+
+/** 1 lượt đặt giá trong GET /admin/auctions/:idOrCode: tên, email thật của người đặt (không che) */
+export interface AdminAuctionBid {
+  id: string
+  bidderId: string
+  bidderEmail: string | null
+  bidderFullName: string | null
+  amount: number
+  status: string
+  bidTime: string
+}
+
+export interface AdminAuctionStatusHistoryItem {
+  id: string
+  fromStatus: string | null
+  toStatus: string
+  actorId: string | null
+  /** SYSTEM | SELLER | ADMIN … */
+  actorType: string
+  reason: string | null
+  createdAt: string
+}
+
+export interface AdminAuctionExtension {
+  id: string
+  triggeredByBidId: string | null
+  oldEndAt: string
+  newEndAt: string
+  extensionSeconds: number
+  createdAt: string
+}
+
+export interface AdminAuctionSettlement {
+  id: string
+  winnerId: string
+  winnerEmail: string | null
+  winnerFullName: string | null
+  winningBidId: string
+  finalPrice: number
+  currency: string
+  status: string
+  orderId: string | null
+  paymentDeadlineAt: string
+  settledAt: string
+}

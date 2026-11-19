@@ -1,5 +1,12 @@
 // Màn Admin gọi BE thật (FE-215, FE-216). Mọi API cần role ADMIN và quyền tương ứng (BE kiểm tra).
 import type {
+  AdminAuctionBid,
+  AdminAuctionExtension,
+  AdminAuctionListItem,
+  AdminAuctionPage,
+  AdminAuctionQuery,
+  AdminAuctionSettlement,
+  AdminAuctionStatusHistoryItem,
   AdminDashboardStats,
   Auction,
   AdminShopDetail,
@@ -13,7 +20,7 @@ import type {
   SavedCategory,
   UpdateShopStatusBody,
 } from '@/types'
-import { toAuction } from './auction.api'
+import { toAuction, type AuctionDetail } from './auction.api'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
@@ -171,6 +178,38 @@ export async function getShop(id: string): Promise<AdminShopDetail> {
 export async function updateShopStatus(id: string, body: UpdateShopStatusBody): Promise<AdminShopDetail> {
   const { data } = await http.patch<AdminShopDetail>(ENDPOINTS.admin.shopStatus(id), body)
   return toShop(data)
+}
+
+/** GET /admin/auctions/:idOrCode: chi tiết phiên như GET /auctions/:id + dữ liệu chỉ Admin được xem (không che tên) */
+export interface AdminAuctionDetail extends AuctionDetail {
+  reservePrice: number
+  reserveMet: boolean
+  extensionCount: number
+  maxExtensions: number
+  cancelledBy: string | null
+  cancelActorType: string | null
+  cancelReason: string | null
+  /** Tối đa 100 lượt mới nhất */
+  bids: AdminAuctionBid[]
+  statusHistory: AdminAuctionStatusHistoryItem[]
+  extensions: AdminAuctionExtension[]
+  settlement: AdminAuctionSettlement | null
+  suspiciousFlags: string[]
+}
+
+// GET /admin/auctions (Admin Auction Monitor, quyền AUCTION.ADMIN_LIST): danh sách mọi phiên kèm giá sàn, số lần gia
+// hạn, kết quả chốt phiên và khối summary đếm theo trạng thái
+export async function listMonitorAuctions({ page = 1, limit = 20, ...query }: AdminAuctionQuery = {}): Promise<AdminAuctionPage> {
+  const { data } = await http.get<AdminAuctionPage>(ENDPOINTS.admin.auctions, {
+    params: { page, limit, ...query, search: query.search?.trim() || undefined },
+  })
+  return { ...data, items: data.items.map((item) => toAuction<AdminAuctionListItem>(item)) }
+}
+
+// GET /admin/auctions/:idOrCode: lượt đặt giá với tên / email thật, lịch sử trạng thái, các lần gia hạn, settlement
+export async function getMonitorAuction(idOrCode: string): Promise<AdminAuctionDetail> {
+  const { data } = await http.get<AdminAuctionDetail>(ENDPOINTS.admin.auction(idOrCode))
+  return toAuction<AdminAuctionDetail>(data)
 }
 
 // POST /admin/auctions/:idOrCode/cancel { reason? } (quyền AUCTION.ADMIN_CANCEL): huỷ mọi phiên trừ đã chốt (SETTLED)

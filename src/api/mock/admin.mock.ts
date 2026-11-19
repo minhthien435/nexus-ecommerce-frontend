@@ -18,6 +18,8 @@ import type {
 } from '@/types'
 import { ApiError } from '../client/errors'
 import { getAuction } from './auction.mock'
+// Admin Auction Monitor (FE-ADM-01): tách file riêng cho gọn, export lại để adminApi có đủ hàm như admin.api.ts
+export { getMonitorAuction, listMonitorAuctions } from './adminAuctions.mock'
 import { allCategories, normalizeText } from './catalogData'
 import { paginate } from './query'
 import { currentUser } from './session'
