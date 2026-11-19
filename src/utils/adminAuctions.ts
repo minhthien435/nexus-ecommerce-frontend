@@ -11,7 +11,7 @@ export const humanizeCode = (code: string | null | undefined) => {
 
 /** Cờ cảnh báo BE tính sẵn */
 export const AUCTION_FLAG_LABEL: Record<AdminAuctionFlag, string> = {
-  FREQUENT_EXTENSIONS: 'Extended 3 or more times',
+  FREQUENT_EXTENSIONS: 'Anti-sniping triggered 3 or more times',
   PAYMENT_TIMEOUT: 'Winner did not pay in time',
   REPEATED_SELLER_BIDDER_PAIR: 'Bidder has won from this seller before',
   RAPID_BID_PING_PONG: 'Two bidders kept outbidding each other',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Address } from '@/types'
-import { addressText, isShippableAddress } from './address'
+import { addressQuoteKey, addressText, isShippableAddress } from './address'
 import { buildShipmentReason, carrierShortName, isGhnAddress, parseShipmentReason, shipmentOf } from './shipment'
 
 describe('parseShipmentReason / buildShipmentReason', () => {
@@ -85,6 +85,38 @@ describe('địa chỉ giao hàng', () => {
     const address = { addressLine: '1 Lê Lợi', provinceCode: '79', districtCode: '760', wardCode: '26734' } as Address
     const gso = { format: () => '1 Lê Lợi, Bến Nghé, Quận 1, Hồ Chí Minh' }
     expect(addressText(address, gso as never)).toBe('1 Lê Lợi, Bến Nghé, Quận 1, Hồ Chí Minh')
+  })
+
+  describe('addressQuoteKey (khi nào phải báo giá ship lại)', () => {
+    const base = {
+      id: 'addr-1',
+      addressScheme: 'ghn_v3',
+      provinceCode: '1000001',
+      districtCode: null,
+      wardCode: '20101',
+      addressLine: '1 Lê Lợi',
+    } as const
+
+    it('sửa tỉnh / phường / số nhà của địa chỉ đang chọn (cùng id) thì khóa đổi → báo giá lại', () => {
+      const key = addressQuoteKey(base)
+      expect(addressQuoteKey({ ...base, wardCode: '20102' })).not.toBe(key)
+      expect(addressQuoteKey({ ...base, provinceCode: '1000002' })).not.toBe(key)
+      expect(addressQuoteKey({ ...base, addressLine: '9 Nguyễn Huệ' })).not.toBe(key)
+    })
+
+    it('chọn địa chỉ khác thì khóa đổi', () => {
+      expect(addressQuoteKey({ ...base, id: 'addr-2' })).not.toBe(addressQuoteKey(base))
+    })
+
+    it('không đổi gì (hoặc chỉ khác khoảng trắng thừa) thì khóa giữ nguyên, không báo giá thừa', () => {
+      expect(addressQuoteKey({ ...base })).toBe(addressQuoteKey(base))
+      expect(addressQuoteKey({ ...base, addressLine: ' 1 Lê Lợi ' })).toBe(addressQuoteKey(base))
+    })
+
+    it('chưa có địa chỉ thì chuỗi rỗng', () => {
+      expect(addressQuoteKey(null)).toBe('')
+      expect(addressQuoteKey(undefined)).toBe('')
+    })
   })
 
   it('chưa tải file mã thì chỉ hiện số nhà / đường', () => {

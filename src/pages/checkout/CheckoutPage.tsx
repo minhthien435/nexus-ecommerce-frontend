@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/useToast'
 import type { Address, CartItem, CheckoutLocationState, CoinWallet, PaymentMethod, ShippingQuote } from '@/types'
 import { applyCoinDiscount, maxRedeemableCoins } from '@/utils/coin'
 import { formatVND } from '@/utils/format'
+import { addressQuoteKey } from '@/utils/address'
 import { isGhnAddress } from '@/utils/shipment'
 
 
@@ -66,14 +67,16 @@ export default function CheckoutPage() {
   const canQuoteFee = ghnAddressValid && checkoutItems.length > 0
 
   // Báo giá GHN (BE ee83576): BE tự tính cân nặng từ sản phẩm, mỗi shop 1 kiện; tổng phí = cộng phí các shop.
-  // Đổi địa chỉ hoặc món đang chọn thì báo giá lại. Khi đặt hàng BE tự lấy báo giá mới
+  // Đổi / SỬA địa chỉ hoặc đổi món đang chọn thì báo giá lại ngay (addressQuoteKey đổi cả khi sửa tỉnh / phường của
+  // địa chỉ đang chọn, không chỉ khi đổi id). Khi đặt hàng BE tự lấy báo giá mới
   const selectedCartItemIds = useMemo(() => checkoutItems.map((item) => item.id ?? item.skuId), [checkoutItems])
+  const quoteAddressKey = addressQuoteKey(selectedAddress)
   const feeQuery = useAsync<ShippingQuote | null>(
     () =>
       canQuoteFee && selectedAddress
         ? shippingApi.quoteShipping({ addressId: selectedAddress.id, selectedCartItemIds })
         : Promise.resolve(null),
-    [canQuoteFee, selectedAddress?.id, selectedCartItemIds.join(',')],
+    [canQuoteFee, quoteAddressKey, selectedCartItemIds.join(',')],
   )
 
   const feeApiError = useMemo(() => {

@@ -37,7 +37,8 @@ const SORTS: { value: NonNullable<AdminAuctionQuery['sort']>; label: string }[] 
   { value: 'popular', label: 'Most bids' },
   { value: 'price_desc', label: 'Highest price' },
   { value: 'price_asc', label: 'Lowest price' },
-  { value: 'extensions_desc', label: 'Most extensions' },
+  // Giá trị gửi BE giữ nguyên extensions_desc; chữ hiển thị theo góp ý mentor (M1)
+  { value: 'extensions_desc', label: 'Most anti-sniping' },
 ]
 const isSort = (value: string | null): value is NonNullable<AdminAuctionQuery['sort']> => SORTS.some((s) => s.value === value)
 
@@ -363,7 +364,7 @@ function MonitorRow({
         {auction.startTime && <p className="m-0">Starts {formatOrderDate(auction.startTime)}</p>}
         <p className="m-0">Ends {formatOrderDate(auction.endTime)}</p>
         <p className="m-0 mt-1 flex items-center gap-1.5">
-          Extensions <TonePill tone={extension.tone}>{extension.label}</TonePill>
+          Anti-sniping <TonePill tone={extension.tone}>{extension.label}</TonePill>
         </p>
       </td>
       <td className="px-4 py-3">

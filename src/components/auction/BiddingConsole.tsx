@@ -663,7 +663,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
       <div className="border-t border-line/60 pt-3 text-[11px] text-muted flex items-start gap-1.5">
         <Icon name="shield" className="text-sm text-action mt-0.5 shrink-0" />
         <span>
-          <strong>Protection rule:</strong> Bids placed in the final 60 seconds automatically extend the auction by 60 seconds to ensure fair bidding (up to 10 extensions).
+          <strong>Anti-sniping:</strong> a bid in the final 60 seconds adds 60 seconds to the clock to keep bidding fair (up to 10 times).
         </span>
       </div>
       {/* Winner Modal */}

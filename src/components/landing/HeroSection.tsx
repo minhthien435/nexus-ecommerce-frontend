@@ -333,7 +333,7 @@ function SpotlightAuction() {
           <>
             <strong>{lastBid.bidderMaskedName}</strong> placed a bid of{' '}
             <strong className="text-success">{formatVND(lastBid.newPrice)}</strong>
-            {lastBid.extended && <> · extended +{ANTI_SNIPING_EXTENSION_SECONDS}s</>}
+            {lastBid.extended && <> · anti-sniping +{ANTI_SNIPING_EXTENSION_SECONDS}s</>}
           </>
         )}
       </div>

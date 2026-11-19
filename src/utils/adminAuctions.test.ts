@@ -30,7 +30,7 @@ describe('humanizeCode', () => {
 
 describe('auctionFlagLabel', () => {
   it('đủ câu cho 4 cờ BE tính', () => {
-    expect(auctionFlagLabel('FREQUENT_EXTENSIONS')).toBe('Extended 3 or more times')
+    expect(auctionFlagLabel('FREQUENT_EXTENSIONS')).toBe('Anti-sniping triggered 3 or more times')
     expect(auctionFlagLabel('PAYMENT_TIMEOUT')).toBe('Winner did not pay in time')
     expect(auctionFlagLabel('REPEATED_SELLER_BIDDER_PAIR')).toBe('Bidder has won from this seller before')
     expect(auctionFlagLabel('RAPID_BID_PING_PONG')).toBe('Two bidders kept outbidding each other')

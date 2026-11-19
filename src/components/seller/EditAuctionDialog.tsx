@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import type { Auction, UpdateAuctionBody } from '@/types'
+import { isPastDateTimeLocal, minDateTimeLocal, minEndDateTimeLocal, toDateTimeLocal } from '@/utils/dateTimeInput'
 import { formatDuration, formatMoney } from '@/utils/format'
 
 // Cùng giới hạn với form tạo phiên (CreateAuctionPage) và BE (auction-lifecycle.constants.ts)
@@ -15,12 +16,7 @@ const MIN_LEAD_MIN = 5
 const MIN_DURATION_MIN = 60
 const MAX_DURATION_H = 168
 
-const pad = (n: number) => String(n).padStart(2, '0')
-const toLocalInput = (iso: string | null) => {
-  if (!iso) return ''
-  const d = new Date(iso)
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
+const toLocalInput = (iso: string | null) => toDateTimeLocal(iso)
 const digits = (value: string) => value.replace(/\D/g, '')
 const money = (value: string) => (value ? Number(value).toLocaleString('vi-VN') : '')
 
@@ -69,6 +65,7 @@ function EditForm({ auction, onClose, onSaved }: { auction: Auction; onClose: ()
   if (!startPrice || start < MIN_START_PRICE) errors.startPrice = `At least ${formatMoney(MIN_START_PRICE)}.`
   if (reserve != null && reserve < start) errors.reservePrice = 'Must be at least the starting price.'
   if (Number.isNaN(startMs)) errors.startsAt = 'Choose a start time.'
+  else if (isPastDateTimeLocal(startsAt, openedAt)) errors.startsAt = 'This time has already passed. Choose a time in the future.'
   else if (startMs < openedAt + MIN_LEAD_MIN * 60_000) errors.startsAt = `Start at least ${MIN_LEAD_MIN} minutes from now.`
   if (Number.isNaN(endMs)) errors.endsAt = 'Choose an end time.'
   else if (!Number.isNaN(startMs)) {
@@ -191,6 +188,8 @@ function EditForm({ auction, onClose, onSaved }: { auction: Auction; onClose: ()
           <Input
             id="edit-starts-at"
             type="datetime-local"
+            // Lịch không cho chọn giờ đã qua hoặc sát hơn thời gian chờ tối thiểu (góp ý mentor M2)
+            min={minDateTimeLocal(openedAt, MIN_LEAD_MIN)}
             value={startsAt}
             onChange={(e) => changeStartsAt(e.target.value)}
             disabled={busy}
@@ -205,6 +204,7 @@ function EditForm({ auction, onClose, onSaved }: { auction: Auction; onClose: ()
           <Input
             id="edit-ends-at"
             type="datetime-local"
+            min={minEndDateTimeLocal(startsAt, MIN_DURATION_MIN, openedAt)}
             value={endsAt}
             onChange={(e) => setEndsAt(e.target.value)}
             disabled={busy}

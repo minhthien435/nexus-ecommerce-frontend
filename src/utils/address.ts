@@ -9,6 +9,17 @@ export const isShippableAddress = (address: Pick<Address, 'addressScheme' | 'pro
   Boolean(address && address.addressScheme === 'ghn_v3' && address.provinceName && address.wardName)
 
 /**
+ * Khóa để biết khi nào phải báo giá GHN lại: đổi khi chọn địa chỉ khác HOẶC sửa địa chỉ đang chọn (cùng id nhưng khác
+ * tỉnh / phường / số nhà). Trước đây chỉ theo id nên sửa địa chỉ xong phí ship giữ giá cũ, phải F5 (góp ý mentor M3)
+ */
+export const addressQuoteKey = (
+  address: Pick<Address, 'id' | 'addressScheme' | 'provinceCode' | 'districtCode' | 'wardCode' | 'addressLine'> | null | undefined,
+) =>
+  address
+    ? [address.id, address.addressScheme, address.provinceCode, address.districtCode ?? '', address.wardCode, address.addressLine.trim()].join('|')
+    : ''
+
+/**
  * 1 dòng địa chỉ đầy đủ. ghn_v3: tên phường / tỉnh BE lưu sẵn. Cũ: ghép tên từ mã GSO trong file tĩnh nếu đã tải,
  * không thì chỉ số nhà / đường
  */

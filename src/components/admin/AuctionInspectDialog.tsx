@@ -36,7 +36,7 @@ export default function AuctionInspectDialog({ idOrCode, onClose, onRequestCance
       <DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Inspect auction</DialogTitle>
-          <DialogDescription>Reserve price, real bidders, extensions and settlement for this auction.</DialogDescription>
+          <DialogDescription>Reserve price, real bidders, anti-sniping and settlement for this auction.</DialogDescription>
         </DialogHeader>
         {idOrCode && <InspectBody key={idOrCode} idOrCode={idOrCode} onRequestCancel={onRequestCancel} />}
       </DialogContent>
@@ -110,7 +110,7 @@ function InspectBody({ idOrCode, onRequestCancel }: { idOrCode: string; onReques
         <Fact label="Bids">
           {a.bidCount.toLocaleString('en-US')} from {a.bidderCount.toLocaleString('en-US')} {a.bidderCount === 1 ? 'bidder' : 'bidders'}
         </Fact>
-        <Fact label="Extensions">
+        <Fact label="Anti-sniping">
           <TonePill tone={extension.tone}>{extension.label}</TonePill>
         </Fact>
         <Fact label="Starts">{formatDateTime(a.startTime)}</Fact>
@@ -177,7 +177,7 @@ function InspectBody({ idOrCode, onRequestCancel }: { idOrCode: string; onReques
       </Block>
 
       {a.extensions.length > 0 && (
-        <Block title={`Extensions (${a.extensions.length})`} icon="timer">
+        <Block title={`Anti-sniping (${a.extensions.length})`} icon="timer">
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
             {a.extensions.map((ext) => (
               <li key={ext.id} className="flex flex-wrap items-center gap-x-2 text-muted">
