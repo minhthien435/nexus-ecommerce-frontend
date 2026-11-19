@@ -13,6 +13,9 @@ interface FormFieldProps {
   disabled?: boolean
   autoComplete?: string
   inputMode?: 'text' | 'numeric' | 'decimal' | 'tel' | 'email' | 'url'
+  /** Giá trị nhỏ nhất / lớn nhất (input date, datetime-local, number…) */
+  min?: string | number
+  max?: string | number
   /** Số ký tự tối đa gõ được (ô số: chặn gõ số quá dài) */
   maxLength?: number
   /** Dòng gợi ý nhỏ dưới ô nhập */

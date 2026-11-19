@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Form, Formik, useFormikContext, type FormikHelpers } from 'formik'
 import { Link } from 'react-router'
 import * as Yup from 'yup'
@@ -19,6 +19,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
+import { isPastDateTimeLocal, minDateTimeLocal, minEndDateTimeLocal, toDateTimeLocal } from '@/utils/dateTimeInput'
 import { formatMoney } from '@/utils/format'
 import type { CreatedAuction, SellerProduct, SellerSku } from '@/types'
 
@@ -41,9 +42,6 @@ interface Values {
   endsAt: string
 }
 
-const pad = (n: number) => String(n).padStart(2, '0')
-const toLocalInput = (d: Date) =>
-  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 const minutesBetween = (start: string, end: string) =>
   (new Date(end).getTime() - new Date(start).getTime()) / 60_000
 
@@ -51,7 +49,7 @@ function defaultSchedule() {
   const start = new Date(Date.now() + 60 * 60_000)
   start.setMinutes(start.getMinutes() < 30 ? 30 : 60, 0, 0)
   const end = new Date(start.getTime() + 24 * 60 * 60_000)
-  return { startsAt: toLocalInput(start), endsAt: toLocalInput(end) }
+  return { startsAt: toDateTimeLocal(start), endsAt: toDateTimeLocal(end) }
 }
 
 function durationLabel(minutes: number) {
@@ -83,35 +81,40 @@ const formatSkuAttributes = (attrs?: Record<string, string> | null) => {
     .join(', ')
 }
 
-const schema = Yup.object({
-  productId: Yup.string().required('Choose a product to auction.'),
-  skuId: Yup.string().required('Select a specific SKU variant for this auction.'),
-  startPrice: Yup.number()
-    .typeError('Enter a starting price.')
-    .required('Enter a starting price.')
-    .integer('Use a whole number of đồng.')
-    .min(MIN_START_PRICE, `The starting price must be at least ${formatMoney(MIN_START_PRICE)}.`),
-  reservePrice: Yup.number()
-    .typeError('Enter a reserve price.')
-    .required('Enter a reserve price.')
-    .integer('Use a whole number of đồng.')
-    .min(
-      Yup.ref('startPrice'),
-      'The reserve price cannot be lower than the starting price.'
-    ),
-  bidIncrement: Yup.number().oneOf(BID_STEPS).required(),
-  startsAt: Yup.string()
-    .required('Choose when bidding starts.')
-    .test('lead', `Start at least ${MIN_LEAD_MIN} minutes from now.`, (v) => !v || new Date(v).getTime() >= Date.now() + MIN_LEAD_MIN * 60_000),
-  endsAt: Yup.string()
-    .required('Choose when bidding ends.')
-    .test('min', `An auction must run for at least ${MIN_DURATION_MIN} minutes.`, function (v) {
-      return !v || !this.parent.startsAt || minutesBetween(this.parent.startsAt, v) >= MIN_DURATION_MIN
-    })
-    .test('max', `An auction can run for at most ${MAX_DURATION_H / 24} days.`, function (v) {
-      return !v || !this.parent.startsAt || minutesBetween(this.parent.startsAt, v) <= MAX_DURATION_H * 60
-    }),
-})
+const PAST_TIME_MESSAGE = 'This time has already passed. Choose a time in the future.'
+
+const schemaFor = (openedAt: number) =>
+  Yup.object({
+    productId: Yup.string().required('Choose a product to auction.'),
+    skuId: Yup.string().required('Select a specific SKU variant for this auction.'),
+    startPrice: Yup.number()
+      .typeError('Enter a starting price.')
+      .required('Enter a starting price.')
+      .integer('Use a whole number of đồng.')
+      .min(MIN_START_PRICE, `The starting price must be at least ${formatMoney(MIN_START_PRICE)}.`),
+    reservePrice: Yup.number()
+      .typeError('Enter a reserve price.')
+      .required('Enter a reserve price.')
+      .integer('Use a whole number of đồng.')
+      .min(
+        Yup.ref('startPrice'),
+        'The reserve price cannot be lower than the starting price.'
+      ),
+    bidIncrement: Yup.number().oneOf(BID_STEPS).required(),
+    startsAt: Yup.string()
+      .required('Choose when bidding starts.')
+      .test('not-past', PAST_TIME_MESSAGE, (v) => !v || !isPastDateTimeLocal(v, openedAt))
+      .test('lead', `Start at least ${MIN_LEAD_MIN} minutes from now.`, (v) => !v || new Date(v).getTime() >= openedAt + MIN_LEAD_MIN * 60_000),
+    endsAt: Yup.string()
+      .required('Choose when bidding ends.')
+      .test('not-past', PAST_TIME_MESSAGE, (v) => !v || !isPastDateTimeLocal(v, openedAt))
+      .test('min', `An auction must run for at least ${MIN_DURATION_MIN} minutes.`, function (v) {
+        return !v || !this.parent.startsAt || minutesBetween(this.parent.startsAt, v) >= MIN_DURATION_MIN
+      })
+      .test('max', `An auction can run for at most ${MAX_DURATION_H / 24} days.`, function (v) {
+        return !v || !this.parent.startsAt || minutesBetween(this.parent.startsAt, v) <= MAX_DURATION_H * 60
+      }),
+  })
 
 export default function CreateAuctionPage() {
   return (
@@ -153,6 +156,9 @@ function CreateAuctionContent() {
     [user?.id]
   )
   const [created, setCreated] = useState<{ auction: CreatedAuction; product: SellerProduct; sku?: SellerSku } | null>(null)
+  // Mốc "bây giờ" cố định lúc mở form cho min lịch; lúc submit kiểm tra lại với Date.now() (M2)
+  const [openedAt] = useState(() => Date.now())
+  const validationSchema = useMemo(() => schemaFor(openedAt), [openedAt])
   const initialValues = useMemo<Values>(
     () => ({ productId: '', skuId: '', startPrice: '', reservePrice: '', bidIncrement: BID_STEPS[1], ...defaultSchedule() }),
     []
@@ -160,7 +166,20 @@ function CreateAuctionContent() {
 
   const items = products.data?.items ?? []
 
-  const submit = async (values: Values, { setErrors }: FormikHelpers<Values>) => {
+  const submit = async (values: Values, { setErrors, setFieldError }: FormikHelpers<Values>) => {
+    const now = Date.now()
+    if (isPastDateTimeLocal(values.startsAt, now)) {
+      setFieldError('startsAt', PAST_TIME_MESSAGE)
+      return
+    }
+    if (new Date(values.startsAt).getTime() < now + MIN_LEAD_MIN * 60_000) {
+      setFieldError('startsAt', `Start at least ${MIN_LEAD_MIN} minutes from now.`)
+      return
+    }
+    if (isPastDateTimeLocal(values.endsAt, now)) {
+      setFieldError('endsAt', PAST_TIME_MESSAGE)
+      return
+    }
     try {
       const auction = await sellerApi.createAuction({
         skuId: values.skuId,
@@ -221,16 +240,24 @@ function CreateAuctionContent() {
     )
   }
   return (
-    <Formik initialValues={initialValues} validationSchema={schema} onSubmit={submit}>
-      <AuctionForm products={items} />
+    <Formik initialValues={initialValues} validationSchema={validationSchema} onSubmit={submit}>
+      <AuctionForm products={items} openedAt={openedAt} />
     </Formik>
   )
 }
 
-function AuctionForm({ products }: { products: SellerProduct[] }) {
-  const { values, isSubmitting } = useFormikContext<Values>()
+function AuctionForm({ products, openedAt }: { products: SellerProduct[]; openedAt: number }) {
+  const { values, isSubmitting, setFieldTouched } = useFormikContext<Values>()
   const selected = products.find((p) => p.id === values.productId)
   const selectedSku = selected?.skus?.find((s) => s.id === values.skuId)
+
+  // Khi đổi giờ bắt đầu (vd dời sang sau giờ kết thúc đã chọn): báo kiểm tra lại endsAt ngay
+  const prevStartsAt = useRef(values.startsAt)
+  useEffect(() => {
+    if (prevStartsAt.current === values.startsAt) return
+    prevStartsAt.current = values.startsAt
+    if (values.endsAt) void setFieldTouched('endsAt', true, true)
+  }, [values.startsAt, values.endsAt, setFieldTouched])
 
   return (
     <Form noValidate className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -291,6 +318,7 @@ function AuctionForm({ products }: { products: SellerProduct[] }) {
               name="startsAt"
               label="Bidding starts"
               type="datetime-local"
+              min={minDateTimeLocal(openedAt, MIN_LEAD_MIN)}
               required
               hint="Your local time (at least 5 min in advance)."
             />
@@ -298,6 +326,7 @@ function AuctionForm({ products }: { products: SellerProduct[] }) {
               name="endsAt"
               label="Bidding ends"
               type="datetime-local"
+              min={minEndDateTimeLocal(values.startsAt, MIN_DURATION_MIN, openedAt)}
               required
               hint={`From 1 hour to ${MAX_DURATION_H / 24} days.`}
             />
@@ -597,8 +626,8 @@ function CreatedPanel({
           </span>
         )}
         {' '}opens for bidding on{' '}
-        {startsStr ? formatSchedule(toLocalInput(new Date(startsStr))) : '—'} and closes on{' '}
-        {endsStr ? formatSchedule(toLocalInput(new Date(endsStr))) : '—'}.
+        {startsStr ? formatSchedule(toDateTimeLocal(startsStr)) : '—'} and closes on{' '}
+        {endsStr ? formatSchedule(toDateTimeLocal(endsStr)) : '—'}.
         Starting price {formatMoney(auction.startPrice)}, reserve price {formatMoney(auction.reservePrice ?? auction.startPrice)}.
       </p>
       <div className="flex flex-wrap gap-2">
