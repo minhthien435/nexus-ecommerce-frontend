@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
-import { cn } from '@/lib/utils'
 import {
   adminUserLabel,
   auctionFlagLabel,
@@ -17,24 +16,9 @@ import {
   humanizeCode,
   reserveState,
   settlementInfo,
-  type Tone,
 } from '@/utils/adminAuctions'
+import TonePill from './TonePill'
 import { formatDateTime, formatMoney } from '@/utils/format'
-
-export const TONE_PILL: Record<Tone, string> = {
-  ok: 'border-success/30 bg-success/10 text-success',
-  warn: 'border-amber/40 bg-amber/10 text-amber-on-white',
-  bad: 'border-danger/30 bg-danger/10 text-danger',
-  muted: 'border-line bg-canvas text-muted',
-}
-
-export function TonePill({ tone, children, className }: { tone: Tone; children: React.ReactNode; className?: string }) {
-  return (
-    <span className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap', TONE_PILL[tone], className)}>
-      {children}
-    </span>
-  )
-}
 
 interface AuctionInspectDialogProps {
   /** Mã hoặc id phiên đang xem; null = đóng */
