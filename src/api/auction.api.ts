@@ -1,24 +1,11 @@
 // API module cho phòng và danh sách đấu giá (FE-307, NEX-303, NEX-304)
 // Endpoint chuẩn: /auctions (GET list, GET detail, POST bids) theo biên bản FE-BE 23/10 và đặc tả §5.2
-import type { ApiEnvelope, Auction, Paginated, PaginationMeta, TrustLevelKey } from '@/types'
+import type { ApiEnvelope, Auction, Paginated, PaginationMeta } from '@/types'
+import { toTrustLevelKey } from '@/utils/trustLevel'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
-/**
- * Cấp uy tín người bán: BE (AuctionService.computeTrustLevel) trả TOP_SELLER / TRUSTED / STANDARD / NEW, FE dùng
- * TrustLevelKey (VIP / TRUSTED / STANDARD …). Đổi THEO TÊN, không tính lại từ reputationScore: ngưỡng TRUSTED của FE
- * (80) khác BE (70), tính lại sẽ hạ nhầm shop 70–79 điểm. NEW (< 50 điểm, hiếm vì không tạo được phiên) coi như STANDARD.
- * Key đã là của FE (mock) thì giữ nguyên.
- */
-const BE_TRUST_LEVEL: Record<string, TrustLevelKey> = {
-  TOP_SELLER: 'VIP',
-  TRUSTED: 'TRUSTED',
-  STANDARD: 'STANDARD',
-  NEW: 'STANDARD',
-  VIP: 'VIP',
-  RESTRICTED: 'RESTRICTED',
-  UNTRUSTED: 'UNTRUSTED',
-}
+// Cấp uy tín người bán: đổi theo tên (xem utils/trustLevel.ts), dùng chung với Top Sellers ở Home
 
 /** Phiên BE trả về: chỉ khác Auction ở trustLevel của người bán */
 type RawAuctionLike<T extends Auction> = Omit<T, 'seller'> & {
@@ -27,7 +14,7 @@ type RawAuctionLike<T extends Auction> = Omit<T, 'seller'> & {
 
 export function toAuction<T extends Auction>(raw: RawAuctionLike<T>): T {
   if (!raw.seller) return raw as T
-  return { ...raw, seller: { ...raw.seller, trustLevel: BE_TRUST_LEVEL[raw.seller.trustLevel ?? ''] ?? 'STANDARD' } } as T
+  return { ...raw, seller: { ...raw.seller, trustLevel: toTrustLevelKey(raw.seller.trustLevel) } } as T
 }
 
 export interface BidRecord {

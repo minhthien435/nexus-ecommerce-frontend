@@ -196,13 +196,14 @@ export interface SellerSummary {
   shopSlug?: string | null
 }
 
+/** Shop uy tín ở Home (GET /catalog/shops/trusted, BE-TS-01). Chưa có dữ liệu thì positiveRate / responseRate = null */
 export interface Seller extends SellerSummary {
   initials: string
   avatarUrl: string | null
-  positiveRate: number
+  positiveRate: number | null
   rating: number
   reviewCount: number
-  responseRate: string
+  responseRate: string | null
   location: string
   badge: string
   isTrusted: boolean
@@ -290,6 +291,8 @@ export interface ProductSku {
   currency?: string
   /** Ảnh riêng của biến thể (nếu có), chọn biến thể thì đổi ảnh chính */
   imageUrl?: string | null
+  /** Flash Deal đang chạy cho SKU này (BE-FD-02). Giá bán thường vẫn là `price` */
+  activeFlashDeal?: SkuFlashDeal | null
 }
 
 export interface ProductSpec {
@@ -344,9 +347,63 @@ export interface Auction {
 
 // ---- Landing / Home ----
 
-export interface FlashDeals extends Paginated<Product> {
-  /** Giờ kết thúc chung của đợt flash sale */
-  endTime: string
+// ---- Flash Deal (FE-FD-01; contract theo kế hoạch Flash Deal bản 2, BE-FD-02 Khoa) ----
+
+export type FlashDealCampaignStatus = 'DRAFT' | 'SCHEDULED' | 'ACTIVE' | 'ENDED' | 'CANCELLED'
+
+/** 1 đợt (khung giờ) Flash Sale: GET /flash-deals/campaigns trả các đợt đang chạy + sắp diễn ra trong 24h */
+export interface FlashDealCampaign {
+  id: string
+  title: string
+  slug: string
+  status: FlashDealCampaignStatus
+  startsAt: string
+  endsAt: string
+}
+
+/**
+ * 1 sản phẩm trong GET /flash-deals/active. Chỉ có field BE gửi (không có rating, seller…), nên dùng FlashDealCard
+ * chứ không dùng ProductCard. price = giá Flash, availableQuantity = min(suất còn lại, tồn kho thật)
+ */
+export interface FlashDealItem {
+  id: string
+  slug: string
+  name: string
+  imageUrl: string
+  currency?: string
+  price: number
+  originalPrice: number | null
+  discountPercent: number
+  availableQuantity: number
+  /** 0..100 = đã bán / suất */
+  dealSoldPercent: number
+  isDeal: boolean
+  defaultSkuId: string | null
+  flashDealItemId: string
+  maxPerBuyer: number
+}
+
+/** GET /flash-deals/active: không có đợt nào đang chạy thì items rỗng, endTime và campaign là null */
+export interface FlashDeals extends Paginated<FlashDealItem> {
+  /** Giờ kết thúc chung của đợt đang chạy */
+  endTime: string | null
+  campaign: FlashDealCampaign | null
+}
+
+export interface FlashDealQuery extends PageParams {
+  categoryId?: string
+}
+
+/** Flash Deal đang áp cho 1 SKU (GET /catalog/products/:slug, mỗi SKU): SKU không trong đợt nào thì không có / null */
+export interface SkuFlashDeal {
+  flashDealItemId: string
+  campaignId: string
+  flashPrice: number
+  originalPrice: number
+  remainingQuota: number
+  soldPercent: number
+  maxPerBuyer: number
+  endsAt: string
 }
 
 export interface PlatformStats {

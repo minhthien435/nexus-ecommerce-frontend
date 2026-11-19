@@ -4,6 +4,7 @@ import { ApiError } from '../client/errors'
 import { mockDelay, resource, type AuctionRecord } from './store'
 import { paginate, sortItems } from './query'
 import { activeCategories, categoryIdsOf, visibleProducts } from './catalogData'
+import { getActiveFlashDeals } from './flashDeal.mock'
 import { allShops } from './shopData'
 
 export interface GetAuctionsParams extends PageParams {
@@ -20,7 +21,6 @@ export interface GetFeaturedProductsParams extends PageParams {
 // Mốc tính là lúc mở trang.
 const DEMO_START = Date.now()
 const minutesFromStart = (minutes: number) => new Date(DEMO_START + minutes * 60_000).toISOString()
-const FLASH_SALE_ENDS_IN_MINUTES = 135
 
 function toAuction({ startsInMinutes, endsInMinutes, ...auction }: AuctionRecord): Auction {
   const endTime = minutesFromStart(endsInMinutes)
@@ -66,10 +66,9 @@ export async function getFeaturedProducts({
 }
 
 // Flash deals kèm giờ kết thúc chung. Chưa có endpoint.
+// Khối Flash Deals ở Home: dùng chung dữ liệu của flashDeal.mock (GET /flash-deals/active)
 export async function getFlashDeals({ page = 1, limit = 4 }: PageParams = {}): Promise<FlashDeals> {
-  await mockDelay()
-  const deals = (await visibleProducts()).filter((p) => p.isDeal)
-  return { ...paginate(sortItems(deals, 'discount'), { page, limit }), endTime: minutesFromStart(FLASH_SALE_ENDS_IN_MINUTES) }
+  return getActiveFlashDeals({ page, limit })
 }
 
 // GET /catalog/products?sort=newest

@@ -31,6 +31,7 @@ import AuctionListPage from '@/pages/auction/AuctionListPage'
 import AuctionDetailPage from '@/pages/auction/AuctionDetailPage'
 import ProductDetailPage from '@/pages/catalog/ProductDetailPage'
 import SearchPage from '@/pages/catalog/SearchPage'
+import FlashDealsPage from '@/pages/catalog/FlashDealsPage'
 import ShopDetailPage from '@/pages/shop/ShopDetailPage'
 import CreateAuctionPage from '@/pages/seller/CreateAuctionPage'
 import SellerAuctionListPage from '@/pages/seller/SellerAuctionListPage'
@@ -82,6 +83,7 @@ export const router = createBrowserRouter([
       { path: ROUTES.home, element: <HomePage /> },
       { path: ROUTES.cart, element: <CartPage /> },
       { path: ROUTES.search, element: <SearchPage /> },
+      { path: ROUTES.flashDeals, element: <FlashDealsPage /> },
       { path: ROUTES.product(':slug'), element: <ProductDetailPage /> },
       { path: ROUTES.auctions, element: <AuctionListPage /> },
       { path: ROUTES.auction(':id'), element: <AuctionDetailPage /> },

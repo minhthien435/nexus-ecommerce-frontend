@@ -10,6 +10,8 @@ export const ROUTES = {
   forgotPassword: '/forgot-password',
 
   search: '/search',
+  // Tất cả deal của đợt Flash Sale đang chạy + tab khung giờ (FE-FD-01)
+  flashDeals: '/flash-deals',
   product: (slug: string) => `/product/${slug}`,
   auctions: '/auctions',
   auction: (id: string) => `/auctions/${id}`,

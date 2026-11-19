@@ -8,6 +8,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { cn } from '@/lib/utils'
 import { formatCategoryName } from '@/utils/category'
 import { getCategoryLucideIcon } from '@/utils/categoryIcons'
+import { hasSellerReviews } from '@/utils/sellers'
 import { HomeAuctionFiltersContext, isEndingSoon, isVerifiedSeller, NO_AUCTION_FILTERS, type AuctionFilterState } from './auctionFilters'
 
 // Thanh bên trái của Home (Stitch: nexus_buyer_home_variant_2_dense_sidebar_multi_grid):
@@ -242,8 +243,16 @@ function TopSellers() {
                   <span className="truncate">{seller.shopName}</span>
                   <Icon name="verified" label="Verified seller" className="shrink-0 text-[14px] text-success" />
                 </p>
+                {/* Chưa có dữ liệu thì không hiện "null%" / "0.0 ★" (FE-TS-01) */}
                 <p className="m-0 text-[11px] text-muted tabular-nums">
-                  {seller.positiveRate}% · {seller.rating.toFixed(1)} <span className="text-amber">★</span>
+                  {hasSellerReviews(seller) ? (
+                    <>
+                      {seller.positiveRate != null && `${seller.positiveRate}% · `}
+                      {seller.rating.toFixed(1)} <span className="text-amber">★</span>
+                    </>
+                  ) : (
+                    'New shop · No reviews yet'
+                  )}
                 </p>
               </div>
               {/* Trang shop theo slug (không để lộ id); chưa có slug thì không làm link */}

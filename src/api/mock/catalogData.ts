@@ -1,6 +1,7 @@
 // Hàm đọc dữ liệu catalog dùng chung cho landing.mock, catalog.mock và cart.mock
 import type { Category, Product, ProductDetail, ProductSku, ProductSpec } from '@/types'
 import { isVisibleToBuyers } from '@/utils/product'
+import { dealSkuOf, mockSkuFlashDeal } from './flashDealData'
 import { allShops } from './shopData'
 import { resource } from './store'
 import productDetails from './seed/productDetails.json'
@@ -26,7 +27,13 @@ const defaultSku = (product: Product): ProductSku => ({
 // GET /catalog/products/:slug: ghép sản phẩm với mô tả, gallery (tối đa 5 ảnh), thông số và SKU còn bán
 export function toProductDetail(product: Product): ProductDetail {
   const seed = DETAILS[product.id] ?? {}
-  const skus = seed.skus?.length ? seed.skus : [defaultSku(product)]
+  const baseSkus = seed.skus?.length ? seed.skus : [defaultSku(product)]
+  // Sản phẩm deal: SKU rẻ nhất còn hàng có Flash Deal của đợt đang chạy (như GET /catalog/products/:slug của BE-FD-02)
+  const dealSku = product.isDeal ? dealSkuOf(baseSkus) : undefined
+  const skus = baseSkus.map((sku) => {
+    const activeFlashDeal = mockSkuFlashDeal(product, sku, dealSku)
+    return activeFlashDeal ? { ...sku, activeFlashDeal } : sku
+  })
   const availableQuantity = product.status === 'OUT_OF_STOCK' ? 0 : skus.reduce((sum, sku) => sum + sku.availableQuantity, 0)
   const shop = allShops().find((s) => s.productSellerId === product.seller.id)
   return {

@@ -123,6 +123,8 @@ export const ENDPOINTS = {
 
   // Shop công khai và shop của chính seller. BE CHƯA CÓ (kế hoạch Seller Shop §2.2, §2.3)
   shops: {
+    // Top Sellers ở Home (BE-TS-01): BE phải khai báo route này TRƯỚC :shop
+    trusted: '/catalog/shops/trusted',
     detail: (idOrSlug: string) => `/catalog/shops/${idOrSlug}`,
     products: (idOrSlug: string) => `/catalog/shops/${idOrSlug}/products`,
     auctions: (idOrSlug: string) => `/catalog/shops/${idOrSlug}/auctions`,
@@ -169,6 +171,12 @@ export const ENDPOINTS = {
     readAll: '/notifications/read-all',
     // Chỉ BUYER / SELLER (quyền NOTIFICATION.MANAGE_PREFERENCE)
     preferences: '/notifications/preferences',
+  },
+
+  // Flash Deal (BE-FD-02, công khai)
+  flashDeals: {
+    active: '/flash-deals/active',
+    campaigns: '/flash-deals/campaigns',
   },
 
   // Ví Coin (BE-COIN-01/02): 1 Coin = 1₫, dùng giảm giá khi thanh toán

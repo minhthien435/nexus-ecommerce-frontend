@@ -16,6 +16,7 @@ import type {
   ProductSpec,
   SearchProductsParams,
 } from '@/types'
+import { toSkuFlashDeal, type RawSkuFlashDeal } from '@/utils/flashDeal'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
@@ -53,10 +54,12 @@ const searchInFlight = new Map<string, Promise<Paginated<Product>>>()
 
 type RawImage = string | { url?: string; imageUrl?: string; isPrimary?: boolean }
 
-interface RawSku extends Partial<Omit<ProductSku, 'attributes'>> {
+interface RawSku extends Partial<Omit<ProductSku, 'attributes' | 'activeFlashDeal'>> {
   attributes?: Record<string, string>
   variantAttributes?: Record<string, string>
   stock?: number
+  /** BE-FD-02: Flash Deal đang chạy của SKU */
+  activeFlashDeal?: RawSkuFlashDeal | null
 }
 
 interface RawProduct extends Partial<Omit<ProductDetail, 'images' | 'skus' | 'shopId' | 'shopSlug'>> {
@@ -88,6 +91,7 @@ const toSku = (raw: RawSku): ProductSku => ({
   availableQuantity: raw.availableQuantity ?? raw.stock ?? 0,
   imageUrl: raw.imageUrl ?? null,
   currency: raw.currency ?? undefined,
+  activeFlashDeal: toSkuFlashDeal(raw.activeFlashDeal),
 })
 
 function toProduct(raw: RawProduct): Product {

@@ -8,15 +8,18 @@ import VariantPicker from '@/components/catalog/VariantPicker'
 import Breadcrumb from '@/components/common/Breadcrumb'
 import Icon from '@/components/common/Icon'
 import Section, { SectionError } from '@/components/common/Section'
+import FlashDealPanel from '@/components/flashDeal/FlashDealPanel'
 import ProductCard from '@/components/product/ProductCard'
 import { Button } from '@/components/ui/button'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
+import { useCountdown } from '@/hooks/useCountdown'
 import { useShopActions } from '@/hooks/useShopActions'
 import NotFoundPage from '@/pages/errors/NotFoundPage'
 import type { ProductDetail } from '@/types'
 import { formatCompact, formatMoney } from '@/utils/format'
+import { flashDealQuantityCap, isFlashDealLive } from '@/utils/flashDeal'
 import { defaultSelection, findSku, type SkuSelection } from '@/utils/sku'
 
 // /product/:slug: ảnh, giá theo SKU, chọn biến thể, số lượng, người bán, thêm vào giỏ (FE-206, NEX-202 AC-5, NEX-203)
@@ -54,6 +57,10 @@ function ProductView({ product }: { product: ProductDetail }) {
   const unavailable = product.skus.length === 0
   const stock =product.status === 'OUT_OF_STOCK' ? 0 : (sku?.availableQuantity ?? 0)
   const soldOut = stock <= 0
+  // Flash Deal của SKU đang chọn (FE-FD-01). useCountdown chạy lại mỗi giây để hết giờ là quay về giá thường ngay
+  useCountdown(sku?.activeFlashDeal?.endsAt)
+  const flashDeal = isFlashDealLive(sku?.activeFlashDeal) ? sku?.activeFlashDeal : null
+  const maxQuantity = flashDealQuantityCap(stock, flashDeal)
   const price = sku?.price ?? product.price
   const currency = sku?.currency ?? product.currency
   const originalPrice = sku ? sku.originalPrice : product.originalPrice
@@ -64,7 +71,8 @@ function ProductView({ product }: { product: ProductDetail }) {
     setSelection(next)
     const nextSku = findSku(product.skus, next)
     if (nextSku?.imageUrl) setImage(nextSku.imageUrl)
-    setQuantity((q) => Math.min(q, Math.max(1, nextSku?.availableQuantity ?? 1)))
+    const nextDeal = isFlashDealLive(nextSku?.activeFlashDeal) ? nextSku?.activeFlashDeal : null
+    setQuantity((q) => Math.min(q, Math.max(1, flashDealQuantityCap(nextSku?.availableQuantity ?? 1, nextDeal))))
   }
 
   const add = async (goToCart: boolean) => {
@@ -119,24 +127,34 @@ function ProductView({ product }: { product: ProductDetail }) {
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded bg-canvas px-4 py-3">
-                <span className="text-3xl font-bold text-price tabular-nums">{formatMoney(price, currency)}</span>
-                {discount > 0 && (
-                  <>
-                    <span className="text-sm text-muted tabular-nums line-through">{formatMoney(originalPrice, currency)}</span>
-                    <span className="rounded bg-price px-1.5 py-0.5 text-xs font-bold text-white">-{discount}%</span>
-                  </>
-                )}
-              </div>
+              {flashDeal ? (
+                <FlashDealPanel deal={flashDeal} currency={currency} />
+              ) : (
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded bg-canvas px-4 py-3">
+                  <span className="text-3xl font-bold text-price tabular-nums">{formatMoney(price, currency)}</span>
+                  {discount > 0 && (
+                    <>
+                      <span className="text-sm text-muted tabular-nums line-through">{formatMoney(originalPrice, currency)}</span>
+                      <span className="rounded bg-price px-1.5 py-0.5 text-xs font-bold text-white">-{discount}%</span>
+                    </>
+                  )}
+                </div>
+              )}
 
               <VariantPicker skus={product.skus} selection={selection} onChange={changeSelection} />
 
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-[13px] text-muted">Quantity</span>
-                <QuantityInput value={quantity} max={stock} onChange={setQuantity} disabled={soldOut} />
+                <QuantityInput value={quantity} max={maxQuantity} onChange={setQuantity} disabled={soldOut} />
                 <span className={soldOut ? 'text-[13px] font-semibold text-danger' : 'text-[13px] text-muted'} aria-live="polite">
                   {soldOut ? 'Out of stock' : stock <= 10 ? `Only ${stock} left` : `${stock} in stock`}
                 </span>
+                {flashDeal && !soldOut && (
+                  <span className="inline-flex items-center gap-1 rounded bg-price/10 px-2 py-0.5 text-xs font-semibold text-price">
+                    <Icon name="bolt" className="text-[14px]" />
+                    Max {flashDeal.maxPerBuyer} per buyer at the flash price
+                  </span>
+                )}
               </div>
             </>
           )}

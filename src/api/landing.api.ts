@@ -1,12 +1,13 @@
-// Landing / Home gọi BE thật, chỉ gồm những phần đã có trong API doc.
-// Phần chưa có endpoint:
-//  - flash deals, người bán uy tín: báo "Coming soon" (ném lỗi NOT_IMPLEMENTED), vì dữ liệu giả trỏ tới sản phẩm /
-//    shop không có trên BE, bấm vào sẽ ra 404
+// Landing / Home gọi BE thật.
+//  - Flash deals: GET /flash-deals/active (BE-FD-02); Top Sellers: GET /catalog/shops/trusted (BE-TS-01)
 //  - spotlight, từ khoá thịnh hành, số liệu ở hero (chỉ để trang trí Landing): vẫn lấy từ mock, xem api/index.ts
 import type { FlashDeals, PageParams, Seller } from '@/types'
+import { toTrustedSeller, type RawTrustedSeller } from '@/utils/sellers'
 import { listAuctions } from './auction.api'
-import { ApiError } from './client/errors'
 import { getCategories, searchProducts } from './catalog.api'
+import { http } from './client/http'
+import { ENDPOINTS } from './endpoints'
+import { getActiveFlashDeals } from './flashDeal.api'
 import type { GetAuctionsParams, GetFeaturedProductsParams } from './mock/landing.mock'
 
 // GET /auctions (BE 90af2ab): data là { items, page, limit, total, totalPages }, dùng chung cách đọc với trang đấu giá
@@ -25,13 +26,13 @@ export async function getNewArrivals({ page = 1, limit = 4 }: PageParams = {}) {
 
 export { getCategories }
 
-const comingSoon = () => new ApiError({ statusCode: 501, errorCode: 'NOT_IMPLEMENTED', message: 'This feature is coming soon.' })
-
-// TODO: BE chưa có API flash deals / người bán uy tín. Có thì gọi ở đây.
-export async function getFlashDeals(_params: PageParams = {}): Promise<FlashDeals> {
-  throw comingSoon()
+// Khối Flash Deals ở Home: các deal của đợt đang chạy (không có đợt nào thì items rỗng, endTime null)
+export async function getFlashDeals({ page = 1, limit = 4 }: PageParams = {}): Promise<FlashDeals> {
+  return getActiveFlashDeals({ page, limit })
 }
 
-export async function getTrustedSellers(_params: { limit?: number } = {}): Promise<Seller[]> {
-  throw comingSoon()
+// GET /catalog/shops/trusted?limit (1..12): shop ACTIVE xếp theo uy tín, đánh giá
+export async function getTrustedSellers({ limit = 4 }: { limit?: number } = {}): Promise<Seller[]> {
+  const { data } = await http.get<RawTrustedSeller[]>(ENDPOINTS.shops.trusted, { params: { limit }, auth: false })
+  return data.map(toTrustedSeller)
 }

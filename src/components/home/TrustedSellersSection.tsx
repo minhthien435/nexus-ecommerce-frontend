@@ -7,6 +7,7 @@ import Section, { SectionEmpty, SectionError } from '@/components/common/Section
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { formatCompact } from '@/utils/format'
+import { hasSellerReviews, positiveRateLabel } from '@/utils/sellers'
 import type { Seller } from '@/types'
 import { Button } from '@/components/ui/button'
 
@@ -54,14 +55,26 @@ function SellerCard({ seller }: { seller: Seller }) {
         </div>
       </header>
 
+      {/* Chưa có dữ liệu thì ẩn dòng (không hiện "null% positive" hay "0.0 ★ (0 reviews)") */}
       <dl className="m-0 flex flex-col gap-1.5 border-y border-line py-3 text-xs">
-        <Stat label="Reputation" className="text-success">
-          {seller.positiveRate}% positive
-        </Stat>
+        {positiveRateLabel(seller.positiveRate) ? (
+          <Stat label="Reputation" className="text-success">
+            {positiveRateLabel(seller.positiveRate)}
+          </Stat>
+        ) : (
+          <Stat label="Reputation">{seller.reputationScore}/100</Stat>
+        )}
         <Stat label="Rating">
-          {seller.rating.toFixed(1)} <span className="text-amber">★</span> ({formatCompact(seller.reviewCount)} reviews)
+          {hasSellerReviews(seller) ? (
+            <>
+              {seller.rating.toFixed(1)} <span className="text-amber">★</span> ({formatCompact(seller.reviewCount)}{' '}
+              {seller.reviewCount === 1 ? 'review' : 'reviews'})
+            </>
+          ) : (
+            <span className="text-muted">New shop · No reviews yet</span>
+          )}
         </Stat>
-        <Stat label="Response">{seller.responseRate}</Stat>
+        {seller.responseRate && <Stat label="Response">{seller.responseRate}</Stat>}
       </dl>
 
       {/* Trang shop theo slug (không để lộ id); chưa có slug thì không làm link */}
