@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import Icon from '@/components/common/Icon'
 import type { CartItem } from '@/types'
+import { flashDiscountPercent } from '@/utils/flashDeal'
 import { formatVND } from '@/utils/format'
 
 interface CheckoutItemsSectionProps {
@@ -67,7 +68,10 @@ export default function CheckoutItemsSection({ items }: CheckoutItemsSectionProp
 
             {/* Shop Item Rows */}
             <div className="divide-y divide-line">
-              {group.items.map((item) => (
+              {group.items.map((item) => {
+                const flashDeal = item.flashDeal ?? null
+                const flashDiscount = flashDeal ? flashDiscountPercent(flashDeal.flashPrice, flashDeal.regularPrice) : 0
+                return (
                 <div key={item.skuId} className="p-3.5 sm:p-4 flex items-center gap-3.5">
                   <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-white border border-line rounded overflow-hidden flex items-center justify-center p-1">
                     {item.imageUrl ? (
@@ -81,10 +85,21 @@ export default function CheckoutItemsSection({ items }: CheckoutItemsSectionProp
                     <h3 className="font-semibold text-xs sm:text-sm text-text line-clamp-2 leading-snug" title={item.productName}>
                       {item.productName}
                     </h3>
-                    {item.sku && (
-                      <div className="inline-block max-w-full truncate align-bottom px-1.5 py-0.5 rounded bg-surface-container text-[11px] text-text-secondary" title={item.sku}>
-                        {item.sku}
-                      </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {item.sku && (
+                        <div className="inline-block max-w-full truncate align-bottom px-1.5 py-0.5 rounded bg-surface-container text-[11px] text-text-secondary" title={item.sku}>
+                          {item.sku}
+                        </div>
+                      )}
+                      {flashDeal && (
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-danger/10 text-danger text-[10px] font-bold border border-danger/25">
+                          <Icon name="bolt" className="text-[12px]" />
+                          FLASH DEAL{flashDiscount > 0 ? ` -${flashDiscount}%` : ''}
+                        </span>
+                      )}
+                    </div>
+                    {item.flashDealWarning && (
+                      <p className="m-0 text-[11px] font-medium text-amber-800">{item.flashDealWarning}</p>
                     )}
                     <div className="text-xs text-text-secondary sm:hidden">
                       Quantity: {item.quantity}
@@ -95,6 +110,11 @@ export default function CheckoutItemsSection({ items }: CheckoutItemsSectionProp
                     <div className="font-semibold text-xs sm:text-sm text-price-red tabular-nums">
                       {formatVND(item.unitPrice)}
                     </div>
+                    {flashDeal && flashDeal.regularPrice > item.unitPrice && (
+                      <div className="text-[11px] text-text-secondary line-through tabular-nums">
+                        {formatVND(flashDeal.regularPrice)}
+                      </div>
+                    )}
                     <div className="text-[11px] text-text-secondary hidden sm:block">
                       x {item.quantity}
                     </div>
@@ -103,7 +123,8 @@ export default function CheckoutItemsSection({ items }: CheckoutItemsSectionProp
                     </div>
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         ))}

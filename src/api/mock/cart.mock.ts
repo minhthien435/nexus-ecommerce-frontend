@@ -5,7 +5,8 @@
 //
 // skuId is the SKU id (catalogData.ts). A product without SKUs in the seed has one default SKU whose id is the
 // product id, so carts saved before FE-206 still work.
-import type { AddToCartBody, Cart, Product, ProductSku, UpdateCartItemBody } from '@/types'
+import type { AddToCartBody, Cart, CartItem, CartItemFlashDeal, Product, ProductSku, UpdateCartItemBody } from '@/types'
+import { cartFlashDealMockWarning } from '@/utils/flashDeal'
 import { variantLabel } from '@/utils/sku'
 import { ApiError } from '../client/errors'
 import { tokenStore } from '../client/tokenStore'
@@ -41,11 +42,51 @@ interface SkuOnSale {
 const toLine = ({ product, sku }: SkuOnSale): Omit<LocalCartLine, 'quantity'> => ({
   skuId: sku.id,
   productName: product.name,
+  productSlug: product.slug,
   sku: variantLabel(sku),
   unitPrice: sku.price,
   imageUrl: sku.imageUrl ?? product.imageUrl,
   weightGrams: sku.weightGrams ?? 500,
 })
+
+function toCartFlashDeal(sku: ProductSku): CartItemFlashDeal | null {
+  const deal = sku.activeFlashDeal
+  if (!deal) return null
+  return {
+    itemId: deal.flashDealItemId,
+    flashPrice: deal.flashPrice,
+    regularPrice: deal.originalPrice,
+    remainingQuota: deal.remainingQuota,
+    maxPerBuyer: deal.maxPerBuyer,
+    endsAt: deal.endsAt,
+  }
+}
+
+async function enrichCart(cart: Cart): Promise<Cart> {
+  const items: CartItem[] = await Promise.all(
+    cart.items.map(async (item) => {
+      const found = await findSkuById(item.skuId)
+      if (!found) return item
+      const flashDeal = toCartFlashDeal(found.sku)
+      const flashDealWarning = cartFlashDealMockWarning(item.quantity, flashDeal)
+      const dealEnded = Boolean(flashDeal && Date.parse(flashDeal.endsAt) <= Date.now())
+      const unitPrice = flashDeal ? (dealEnded ? flashDeal.regularPrice : flashDeal.flashPrice) : item.unitPrice
+      return {
+        ...item,
+        productSlug: item.productSlug ?? found.product.slug,
+        unitPrice,
+        subtotal: unitPrice * item.quantity,
+        flashDeal,
+        flashDealWarning,
+      }
+    }),
+  )
+  return {
+    ...cart,
+    items,
+    grandTotal: items.reduce((sum, item) => sum + item.subtotal, 0),
+  }
+}
 
 async function findProduct(skuId: string): Promise<SkuOnSale> {
   const found = await findSkuById(skuId)
@@ -60,26 +101,26 @@ async function findProduct(skuId: string): Promise<SkuOnSale> {
 
 export async function getMyCart(): Promise<Cart> {
   await mockDelay(CART_DELAY_MS)
-  return activeCart().get()
+  return enrichCart(activeCart().get())
 }
 
 export async function addItem(body: AddToCartBody): Promise<Cart> {
   await mockDelay(CART_DELAY_MS)
   assertQuantity(body.quantity)
   const found = await findProduct(body.skuId)
-  return activeCart().add(toLine(found), body.quantity, found.sku.availableQuantity)
+  return enrichCart(activeCart().add(toLine(found), body.quantity, found.sku.availableQuantity))
 }
 
 export async function updateQuantity(skuId: string, quantity: UpdateCartItemBody['quantity']): Promise<Cart> {
   await mockDelay(CART_DELAY_MS)
   assertQuantity(quantity, { allowZero: true })
   // Removing needs no stock check; raising the quantity must respect the current stock
-  if (quantity === 0) return activeCart().update(skuId, 0)
+  if (quantity === 0) return enrichCart(activeCart().update(skuId, 0))
   const { sku } = await findProduct(skuId)
-  return activeCart().update(skuId, quantity, sku.availableQuantity)
+  return enrichCart(activeCart().update(skuId, quantity, sku.availableQuantity))
 }
 
 export async function removeItem(skuId: string): Promise<Cart> {
   await mockDelay(CART_DELAY_MS)
-  return activeCart().remove(skuId)
+  return enrichCart(activeCart().remove(skuId))
 }

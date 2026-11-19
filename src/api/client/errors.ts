@@ -59,6 +59,10 @@ const CODE_MESSAGES: Record<string, string> = {
   COIN_DISCOUNT_LIMIT_EXCEEDED:
     'The selected Coin amount exceeds the maximum discount allowed for this order (up to 30% of items subtotal, leaving at least 10,000₫ payable).',
   COIN_SELECTION_LOCKED: 'Coin selection is locked because a PayOS payment link has already been created for this order.',
+  // Flash Deal cart / checkout error codes (BE-FD-04, FE-FD-02)
+  FLASH_DEAL_SOLD_OUT: 'This Flash Deal has sold out. Reload your cart to see the current regular price.',
+  FLASH_DEAL_LIMIT_EXCEEDED: 'You have reached the per-buyer limit for this Flash Deal item.',
+  FLASH_DEAL_ENDED: 'This Flash Deal has ended. Reload your cart to review updated prices.',
 }
 
 // NestJS trả "Cannot GET /api/v1/..." khi BE chưa có route đó: tính năng chưa làm, hiện "Coming soon"

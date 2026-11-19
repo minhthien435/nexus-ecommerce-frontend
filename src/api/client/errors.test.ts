@@ -26,6 +26,18 @@ describe('ApiError', () => {
     )
   })
 
+  it('mã lỗi Flash Deal (FE-FD-02) trả câu tiếng Anh thân thiện', () => {
+    expect(new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_SOLD_OUT', message: 'raw' }).message).toBe(
+      'This Flash Deal has sold out. Reload your cart to see the current regular price.',
+    )
+    expect(new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_LIMIT_EXCEEDED', message: 'raw' }).message).toBe(
+      'You have reached the per-buyer limit for this Flash Deal item.',
+    )
+    expect(new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_ENDED', message: 'raw' }).message).toBe(
+      'This Flash Deal has ended. Reload your cart to review updated prices.',
+    )
+  })
+
   it('lỗi 5xx luôn là câu chung', () => {
     expect(new ApiError({ statusCode: 500, message: 'QueryFailedError: duplicate key' }).message).toBe(
       'Something went wrong on our side. Please try again in a moment.',

@@ -4,6 +4,7 @@
 import type { CheckoutBody, CheckoutResult, Order, OrderQuery, OrderStatus, OrderStatusChange, Paginated, Product, CompleteOrderResult, RefundAccountBody, RefundAccountResult } from '@/types'
 import { orderCoinLimit } from '@/utils/coin'
 import { ApiError } from '../client/errors'
+import { getMyCart } from './cart.mock'
 import { redeemCoinsForOrder } from './coin.mock'
 import seedProducts from './seed/products.json'
 import { paginate } from './query'
@@ -292,9 +293,39 @@ export async function checkout(body: CheckoutBody): Promise<CheckoutResult> {
   if (useCoins > 0 && body.paymentMethod === 'COD') {
     throw new ApiError({ statusCode: 400, errorCode: 'BAD_REQUEST', message: 'Coin redemption requires PayOS' })
   }
+  const cart = await getMyCart()
+  const selectedIds = new Set(body.selectedCartItemIds)
+  const selectedLines = cart.items.filter((item) => selectedIds.has(item.id ?? item.skuId) || selectedIds.has(item.skuId))
+  const now = Date.now()
+  for (const item of selectedLines) {
+    const deal = item.flashDeal
+    if (!deal) continue
+    if (Date.parse(deal.endsAt) <= now) {
+      throw new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_ENDED', message: 'Flash deal ended' })
+    }
+    if (deal.remainingQuota <= 0 || item.quantity > deal.remainingQuota) {
+      throw new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_SOLD_OUT', message: 'Flash deal sold out' })
+    }
+    if (item.quantity > deal.maxPerBuyer) {
+      throw new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_LIMIT_EXCEEDED', message: 'Flash deal limit exceeded' })
+    }
+  }
   const n = orders.length + 1
   const lines = Math.max(1, body.selectedCartItemIds.length)
-  const baseOrder = { ...makeOrder(n, 'PENDING_PAYMENT', Array.from({ length: lines }, (_, i) => n + i), 0, 1), source: 'CART' as const, auctionId: null, paymentMethod: body.paymentMethod }
+  const fallbackOrder = makeOrder(n, 'PENDING_PAYMENT', Array.from({ length: lines }, (_, i) => n + i), 0, 1)
+  const cartSubtotal = selectedLines.reduce((sum, item) => sum + item.subtotal, 0)
+  const subtotal = selectedLines.length > 0 ? cartSubtotal : fallbackOrder.subtotal
+  const shippingFee = selectedLines.length > 0 ? (subtotal >= 500_000 ? 0 : 30_000) : fallbackOrder.shippingFee
+  const baseOrder = {
+    ...fallbackOrder,
+    subtotal,
+    shippingFee,
+    totalAmount: subtotal + shippingFee,
+    itemsCount: selectedLines.length > 0 ? selectedLines.reduce((sum, i) => sum + i.quantity, 0) : fallbackOrder.itemsCount,
+    source: 'CART' as const,
+    auctionId: null,
+    paymentMethod: body.paymentMethod,
+  }
   const maxAllowed = orderCoinLimit(baseOrder.subtotal, baseOrder.subtotal + baseOrder.shippingFee)
   if (useCoins > maxAllowed) {
     throw new ApiError({

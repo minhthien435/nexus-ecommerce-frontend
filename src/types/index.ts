@@ -513,6 +513,9 @@ export interface CartItem {
   isReserved?: boolean
   reservedOrderId?: string | null
   reservationExpiresAt?: string | null
+  /** Thông tin Flash Deal đang áp cho dòng giỏ (BE-FD-04, FE-FD-02) */
+  flashDeal?: CartItemFlashDeal | null
+  flashDealWarning?: string | null
 }
 
 export interface Cart {
@@ -2029,4 +2032,15 @@ export interface AdminAuctionSettlement {
   orderId: string | null
   paymentDeadlineAt: string
   settledAt: string
+}
+
+// ---- Cart Flash Deal (FE-FD-02) ----
+
+export interface CartItemFlashDeal {
+  itemId: string
+  flashPrice: number
+  regularPrice: number
+  remainingQuota: number
+  maxPerBuyer: number
+  endsAt: string
 }

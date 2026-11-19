@@ -4,6 +4,7 @@ import Icon from '@/components/common/Icon'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
 import { ROUTES } from '@/constants/routes'
 import type { CartItem } from '@/types'
+import { cartFlashDealIncreaseMax, flashDiscountPercent } from '@/utils/flashDeal'
 import { formatVND } from '@/utils/format'
 
 interface CartItemRowProps {
@@ -29,6 +30,10 @@ export default function CartItemRow({
   // Đang giữ cho 1 đơn chờ thanh toán: BE trả 409 CART_ITEM_RESERVED nếu sửa / xoá / checkout lại
   const isReserved = Boolean(item.isReserved)
   const isLocked = isOutOfStock || isReserved
+  const flashDeal = item.flashDeal ?? null
+  const flashDiscount = flashDeal ? flashDiscountPercent(flashDeal.flashPrice, flashDeal.regularPrice) : 0
+  const flashIncreaseMax = cartFlashDealIncreaseMax(flashDeal)
+  const atFlashLimit = flashIncreaseMax !== null && item.quantity >= flashIncreaseMax
 
   const handleDecrease = async () => {
     if (isUpdating || isLocked || item.quantity <= 1) return
@@ -77,6 +82,14 @@ export default function CartItemRow({
               View order
             </Link>
           )}
+        </div>
+      )}
+
+      {/* Flash Deal warning from BE / mock */}
+      {item.flashDealWarning && (
+        <div role="status" className="mb-3 ml-7 flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-300 text-amber-900 rounded text-xs font-medium">
+          <Icon name="warning" className="text-[16px] text-amber-600 shrink-0" />
+          <span>{item.flashDealWarning}</span>
         </div>
       )}
 
@@ -139,6 +152,19 @@ export default function CartItemRow({
               <span className="max-w-full truncate bg-surface-container px-2 py-0.5 rounded border border-line text-text-secondary" title={item.sku}>
                 {item.sku}
               </span>
+              {flashDeal && (
+                <>
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-danger/10 text-danger font-bold rounded text-[11px] border border-danger/25">
+                    <Icon name="bolt" className="text-[13px]" />
+                    FLASH DEAL{flashDiscount > 0 ? ` -${flashDiscount}%` : ''}
+                  </span>
+                  {flashDeal.maxPerBuyer > 0 && (
+                    <span className="text-[11px] font-medium text-text-secondary">
+                      Max {flashDeal.maxPerBuyer} per buyer
+                    </span>
+                  )}
+                </>
+              )}
               {isReserved ? (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-amber-100 text-amber-800 font-semibold rounded text-[11px] border border-amber-300">
                   <Icon name="lock_clock" className="text-[13px]" />
@@ -168,13 +194,20 @@ export default function CartItemRow({
         <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-6 w-full sm:w-auto mt-2 sm:mt-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-line">
           {/* Unit Price */}
           <div className="text-left sm:text-right">
-            <div className="font-semibold text-sm text-text tabular-nums">
+            <div className={`font-semibold text-sm tabular-nums ${flashDeal ? 'text-price-red' : 'text-text'}`}>
               {formatVND(item.unitPrice)}
             </div>
-            {isPriceChanged && item.previousPrice && (
+            {flashDeal && flashDeal.regularPrice > item.unitPrice ? (
               <div className="text-xs text-text-secondary line-through tabular-nums">
-                {formatVND(item.previousPrice)}
+                {formatVND(flashDeal.regularPrice)}
               </div>
+            ) : (
+              isPriceChanged &&
+              item.previousPrice && (
+                <div className="text-xs text-text-secondary line-through tabular-nums">
+                  {formatVND(item.previousPrice)}
+                </div>
+              )
             )}
           </div>
 
@@ -196,10 +229,10 @@ export default function CartItemRow({
             <button
               type="button"
               onClick={handleIncrease}
-              disabled={isUpdating || isLocked}
+              disabled={isUpdating || isLocked || atFlashLimit}
               className="w-7 h-7 flex items-center justify-center text-text-secondary hover:text-text hover:bg-surface-container transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               aria-label="Increase quantity"
-              title="Increase quantity"
+              title={atFlashLimit ? `Max ${flashIncreaseMax} per buyer` : 'Increase quantity'}
             >
               <Icon name="add" className="text-[14px]" />
             </button>

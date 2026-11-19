@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import type { FlashDealCampaign, SkuFlashDeal } from '@/types'
+import type { CartItemFlashDeal, FlashDealCampaign, SkuFlashDeal } from '@/types'
 import {
   campaignPhase,
   campaignTimeLabel,
+  cartFlashDealIncreaseMax,
+  cartFlashDealMockWarning,
+  dealSoldPercent,
   dealStockLabel,
   flashDealQuantityCap,
   flashDiscountPercent,
   isFlashDealLive,
   pickCampaign,
   splitClock,
+  toCartItemFlashDeal,
   toFlashDealPage,
   toSkuFlashDeal,
   type RawFlashDealPage,
@@ -169,5 +173,55 @@ describe('splitClock / dealStockLabel', () => {
     expect(dealStockLabel(0)).toBe('Sold out')
     expect(dealStockLabel(4)).toBe('Only 4 left')
     expect(dealStockLabel(25)).toBe('25 left')
+  })
+})
+
+describe('dealSoldPercent / cart Flash Deal helpers (FE-FD-02)', () => {
+  const cartDeal = (patch: Partial<CartItemFlashDeal> = {}): CartItemFlashDeal => ({
+    itemId: 'fdi-1',
+    flashPrice: 3_250_000,
+    regularPrice: 5_000_000,
+    remainingQuota: 4,
+    maxPerBuyer: 2,
+    endsAt: iso(30),
+    ...patch,
+  })
+
+  it('tính % đã bán an toàn trong 0..100', () => {
+    expect(dealSoldPercent(0, 10)).toBe(0)
+    expect(dealSoldPercent(3, 10)).toBe(30)
+    expect(dealSoldPercent(12, 10)).toBe(100)
+    expect(dealSoldPercent(5, 0)).toBe(0)
+    expect(dealSoldPercent(-2, 10)).toBe(0)
+  })
+
+  it('toCartItemFlashDeal ép số từ BE và trả null khi thiếu', () => {
+    expect(toCartItemFlashDeal(null)).toBeNull()
+    expect(
+      toCartItemFlashDeal({
+        itemId: 'fdi-1',
+        flashPrice: '3250000',
+        regularPrice: '5000000',
+        remainingQuota: '-3',
+        maxPerBuyer: '2',
+        endsAt: iso(30),
+      }),
+    ).toEqual(cartDeal({ remainingQuota: 0 }))
+  })
+
+  it('cartFlashDealIncreaseMax giới hạn theo min(maxPerBuyer, remainingQuota) khi deal còn chạy', () => {
+    expect(cartFlashDealIncreaseMax(null, NOW)).toBeNull()
+    expect(cartFlashDealIncreaseMax(cartDeal({ endsAt: iso(-1) }), NOW)).toBeNull()
+    expect(cartFlashDealIncreaseMax(cartDeal({ maxPerBuyer: 2, remainingQuota: 5 }), NOW)).toBe(2)
+    expect(cartFlashDealIncreaseMax(cartDeal({ maxPerBuyer: 5, remainingQuota: 1 }), NOW)).toBe(1)
+  })
+
+  it('cartFlashDealMockWarning báo đúng khi hết giờ, hết suất hoặc vượt giới hạn', () => {
+    expect(cartFlashDealMockWarning(1, null, NOW)).toBeNull()
+    expect(cartFlashDealMockWarning(2, cartDeal(), NOW)).toBeNull()
+    expect(cartFlashDealMockWarning(1, cartDeal({ endsAt: iso(-1) }), NOW)).toContain('ended')
+    expect(cartFlashDealMockWarning(1, cartDeal({ remainingQuota: 0 }), NOW)).toContain('sold out')
+    expect(cartFlashDealMockWarning(3, cartDeal({ maxPerBuyer: 2, remainingQuota: 5 }), NOW)).toContain('Limit 2 per buyer')
+    expect(cartFlashDealMockWarning(3, cartDeal({ maxPerBuyer: 5, remainingQuota: 2 }), NOW)).toContain('Only 2 Flash Deal')
   })
 })

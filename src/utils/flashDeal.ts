@@ -1,4 +1,4 @@
-import type { FlashDealCampaign, FlashDealItem, FlashDeals, SkuFlashDeal } from '@/types'
+import type { CartItemFlashDeal, FlashDealCampaign, FlashDealItem, FlashDeals, SkuFlashDeal } from '@/types'
 
 // Flash Deal (FE-FD-01): đổi response BE sang type FE và các phép tính hiển thị. BE trả cột numeric của Postgres có
 // thể ở dạng chuỗi ("5890000.00"), nên mọi số đều qua Number(); không tự thêm field BE không gửi.
@@ -118,4 +118,54 @@ export function splitClock(totalSeconds: number): [number, number, number] {
 export function dealStockLabel(availableQuantity: number) {
   if (availableQuantity <= 0) return 'Sold out'
   return availableQuantity <= 10 ? `Only ${availableQuantity} left` : `${availableQuantity} left`
+}
+
+/** % suất Flash Deal đã bán (0..100); quota <= 0 → 0 */
+export function dealSoldPercent(soldQty: number, quotaQty: number): number {
+  if (!Number.isFinite(soldQty) || !Number.isFinite(quotaQty) || quotaQty <= 0 || soldQty <= 0) return 0
+  return clampPercent((soldQty / quotaQty) * 100)
+}
+
+export type RawCartItemFlashDeal = {
+  [K in keyof CartItemFlashDeal]: K extends 'itemId' | 'endsAt' ? string : NumberLike
+}
+
+/** Chuẩn hoá flashDeal trên từng dòng giỏ từ BE (ép kiểu số cho cột numeric) */
+export function toCartItemFlashDeal(raw: RawCartItemFlashDeal | null | undefined): CartItemFlashDeal | null {
+  if (!raw) return null
+  return {
+    itemId: raw.itemId,
+    flashPrice: Number(raw.flashPrice),
+    regularPrice: Number(raw.regularPrice),
+    remainingQuota: Math.max(0, Number(raw.remainingQuota)),
+    maxPerBuyer: Math.max(0, Number(raw.maxPerBuyer)),
+    endsAt: raw.endsAt,
+  }
+}
+
+/**
+ * Giới hạn tối đa nút "+" trong giỏ hàng khi dòng còn Flash Deal đang chạy; hết giờ / không có deal trả null (không chặn).
+ * Chỉ dùng để khoá nút tăng quá suất / maxPerBuyer trên UI, không dùng để chặn nút đặt hàng (BE quyết định).
+ */
+export function cartFlashDealIncreaseMax(flashDeal: CartItemFlashDeal | null | undefined, nowMs = Date.now()): number | null {
+  if (!flashDeal || Date.parse(flashDeal.endsAt) <= nowMs) return null
+  return Math.max(0, Math.min(flashDeal.maxPerBuyer, flashDeal.remainingQuota))
+}
+
+/** Sinh câu cảnh báo cho bản mock giống BE `flashDealWarning` khi giỏ vượt hạn mức hoặc deal hết hạn */
+export function cartFlashDealMockWarning(
+  quantity: number,
+  flashDeal: CartItemFlashDeal | null | undefined,
+  nowMs = Date.now(),
+): string | null {
+  if (!flashDeal) return null
+  if (Date.parse(flashDeal.endsAt) <= nowMs) return 'This Flash Deal has ended; regular pricing applies.'
+  if (flashDeal.remainingQuota <= 0) return 'This Flash Deal quota has sold out.'
+  if (quantity > flashDeal.maxPerBuyer) {
+    return `Limit ${flashDeal.maxPerBuyer} per buyer at the Flash Deal price.`
+  }
+  if (quantity > flashDeal.remainingQuota) {
+    return `Only ${flashDeal.remainingQuota} Flash Deal unit(s) remain.`
+  }
+  return null
 }

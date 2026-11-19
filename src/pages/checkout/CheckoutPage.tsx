@@ -20,6 +20,8 @@ import { addressQuoteKey } from '@/utils/address'
 import { isGhnAddress } from '@/utils/shipment'
 
 
+const FLASH_DEAL_ERROR_CODES = new Set(['FLASH_DEAL_SOLD_OUT', 'FLASH_DEAL_LIMIT_EXCEEDED', 'FLASH_DEAL_ENDED'])
+
 export default function CheckoutPage() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -39,6 +41,8 @@ export default function CheckoutPage() {
   const [useCoinsEnabled, setUseCoinsEnabled] = useState(false)
   const [requestedCoins, setRequestedCoins] = useState<number | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [flashDealError, setFlashDealError] = useState<string | null>(null)
+  const [isReloadingCart, setIsReloadingCart] = useState(false)
   // Khoá đồng bộ: 2 cú bấm sát nhau vẫn chạy trước khi React kịp render nút disabled
   const submittingRef = useRef(false)
 
@@ -149,8 +153,22 @@ export default function CheckoutPage() {
     setSelectedAddressId(updatedAddress.id)
   }
 
+  const handleReloadCart = async () => {
+    setIsReloadingCart(true)
+    try {
+      await refreshCart()
+      // Giá hoặc số lượng đổi sau khi tải lại giỏ → đặt lại lựa chọn Coin để tránh vượt trần 30% mới
+      setUseCoinsEnabled(false)
+      setRequestedCoins(null)
+      setFlashDealError(null)
+    } finally {
+      setIsReloadingCart(false)
+    }
+  }
+
   const handleSubmitCheckout = async () => {
     if (submittingRef.current) return
+    setFlashDealError(null)
 
     if (!currentAddressId) {
       showToast({
@@ -244,6 +262,13 @@ export default function CheckoutPage() {
           message: apiError.message,
         })
         void walletQuery.reload()
+      } else if (FLASH_DEAL_ERROR_CODES.has(apiError.errorCode)) {
+        setFlashDealError(apiError.message)
+        showToast({
+          type: 'error',
+          title: 'Flash Deal updated',
+          message: apiError.message,
+        })
       } else if (apiError.statusCode === 409) {
         showToast({
           type: 'error',
@@ -251,6 +276,8 @@ export default function CheckoutPage() {
           message: 'Some items in your cart had stock or price updates. Please review your cart.',
         })
         await refreshCart()
+        setUseCoinsEnabled(false)
+        setRequestedCoins(null)
       } else {
         showToast({
           type: 'error',
@@ -305,6 +332,30 @@ export default function CheckoutPage() {
 
       {/* Stepper */}
       <CheckoutSteps currentStep="shipping" back={{ to: ROUTES.cart, label: 'Back to cart' }} />
+
+      {flashDealError && (
+        <div
+          role="alert"
+          className="mb-6 flex flex-col gap-3 rounded border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-2.5">
+            <Icon name="bolt" className="mt-0.5 shrink-0 text-[20px] text-amber-700" />
+            <div>
+              <p className="m-0 font-semibold">Flash Deal status changed</p>
+              <p className="m-0 mt-0.5 text-xs text-amber-900">{flashDealError}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Button type="button" size="sm" onClick={handleReloadCart} disabled={isReloadingCart}>
+              <Icon name="refresh" className="text-[16px]" />
+              {isReloadingCart ? 'Reloading…' : 'Reload cart'}
+            </Button>
+            <Button asChild type="button" size="sm" variant="secondary">
+              <Link to={ROUTES.cart}>Back to cart</Link>
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Main Grid: 8 Cols Form / 4 Cols Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
