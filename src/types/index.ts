@@ -2044,3 +2044,82 @@ export interface CartItemFlashDeal {
   maxPerBuyer: number
   endsAt: string
 }
+
+// ---- Admin Flash Deals (FE-FD-03; contract theo kế hoạch Flash Deal bản 2, BE-FD-03 Minh) ----
+
+export type AdminFlashDealItemStatus = 'ACTIVE' | 'PAUSED'
+
+export interface AdminFlashDealSummary {
+  activeCount: number
+  scheduledCount: number
+  endedCount: number
+  cancelledCount?: number
+  draftCount?: number
+  totalItems: number
+  totalSold: number
+}
+
+export interface AdminFlashDealCampaign extends FlashDealCampaign {
+  itemCount: number
+  totalQuota: number
+  totalSold: number
+  cancelReason?: string | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface AdminFlashDealItem {
+  id: string
+  campaignId: string
+  skuId: string
+  skuCode: string
+  productId: string
+  productName: string
+  productSlug: string
+  imageUrl: string
+  variantLabel?: string
+  regularPrice: number
+  availableQty: number
+  flashPrice: number
+  quotaQty: number
+  soldQty: number
+  maxPerBuyer: number
+  status: AdminFlashDealItemStatus
+}
+
+export interface AdminFlashDealCampaignDetail extends AdminFlashDealCampaign {
+  items: AdminFlashDealItem[]
+}
+
+export interface AdminFlashDealPage {
+  items: AdminFlashDealCampaign[]
+  summary: AdminFlashDealSummary
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+}
+
+export interface AdminFlashDealQuery {
+  status?: FlashDealCampaignStatus | 'ALL'
+  search?: string
+  page?: number
+  limit?: number
+}
+
+export interface AdminFlashDealCampaignBody {
+  title: string
+  startsAt: string
+  endsAt: string
+  status?: 'DRAFT' | 'SCHEDULED'
+}
+
+export interface AdminFlashDealItemBody {
+  skuId: string
+  flashPrice: number
+  quotaQty: number
+  maxPerBuyer: number
+  status?: AdminFlashDealItemStatus
+}
+
+export type UpdateAdminFlashDealItemBody = Partial<Omit<AdminFlashDealItemBody, 'skuId'>>

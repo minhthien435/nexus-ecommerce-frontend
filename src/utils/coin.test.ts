@@ -161,3 +161,108 @@ describe('clampRedeemCoins & applyCoinDiscount', () => {
     })
   })
 })
+
+describe('M5: Coin max-discount edge cases', () => {
+  it('Case 1: nhập số Coin bằng 100% tiền hàng bị kẹp về mức tối đa 30%, không bao giờ giảm 100%', () => {
+    const res = applyCoinDiscount({
+      subtotal: 100_000,
+      shippingFee: 0,
+      requestedCoins: 100_000,
+      availableBalance: 200_000,
+    })
+    expect(res).toEqual({
+      maxCoins: 30_000,
+      useCoins: 30_000,
+      coinDiscountAmount: 30_000,
+      payableAmount: 70_000,
+    })
+    expect(res.coinDiscountAmount).toBeLessThan(100_000)
+  })
+
+  it('Case 2: đơn 100.000₫ + ship 30.000₫ -> tối đa 30.000 Coin, PayOS còn 100.000₫', () => {
+    const res = applyCoinDiscount({
+      subtotal: 100_000,
+      shippingFee: 30_000,
+      requestedCoins: 130_000,
+      availableBalance: 50_000,
+    })
+    expect(res).toEqual({
+      maxCoins: 30_000,
+      useCoins: 30_000,
+      coinDiscountAmount: 30_000,
+      payableAmount: 100_000,
+    })
+  })
+
+  it('Case 3: đơn 12.000₫ -> tối đa 2.000 Coin để PayOS còn >= 10.000₫', () => {
+    const res = applyCoinDiscount({
+      subtotal: 12_000,
+      shippingFee: 0,
+      requestedCoins: 3_600,
+      availableBalance: 10_000,
+    })
+    expect(res).toEqual({
+      maxCoins: 2_000,
+      useCoins: 2_000,
+      coinDiscountAmount: 2_000,
+      payableAmount: 10_000,
+    })
+  })
+
+  it('Case 4: đơn <= 10.000₫ -> 0 Coin (không được giảm, PayOS không xuống dưới 10.000₫)', () => {
+    for (const amount of [10_000, 9_500, 5_000]) {
+      const res = applyCoinDiscount({
+        subtotal: amount,
+        shippingFee: 0,
+        requestedCoins: 3_000,
+        availableBalance: 50_000,
+      })
+      expect(res).toEqual({
+        maxCoins: 0,
+        useCoins: 0,
+        coinDiscountAmount: 0,
+        payableAmount: amount,
+      })
+    }
+  })
+
+  it('Case 5: tài khoản chỉ có Coin chào mừng còn khóa -> 0 Coin khả dụng (chỉ tính availableBalance)', () => {
+    const newAccountWallet = {
+      balance: 10_000,
+      availableBalance: 0,
+      vndPerCoin: 1,
+      maxDiscountPercent: 30,
+      minCashPayableVnd: 10_000,
+    }
+    expect(lockedCoins(newAccountWallet)).toBe(10_000)
+    const res = applyCoinDiscount({
+      subtotal: 200_000,
+      shippingFee: 30_000,
+      requestedCoins: 10_000,
+      availableBalance: newAccountWallet.availableBalance,
+      policy: newAccountWallet,
+    })
+    expect(res).toEqual({
+      maxCoins: 0,
+      useCoins: 0,
+      coinDiscountAmount: 0,
+      payableAmount: 230_000,
+    })
+  })
+
+  it('Case 10: đơn Flash Deal + Coin -> trần 30% tính trên tiền hàng sau giá Flash, không tính trên giá gốc', () => {
+    const flashPrice = 100_000 // regularPrice = 200_000, nhưng tiền hàng sau giá Flash là 100_000
+    const res = applyCoinDiscount({
+      subtotal: flashPrice,
+      shippingFee: 30_000,
+      requestedCoins: 60_000, // 30% của giá gốc 200_000
+      availableBalance: 100_000,
+    })
+    expect(res).toEqual({
+      maxCoins: 30_000,
+      useCoins: 30_000,
+      coinDiscountAmount: 30_000,
+      payableAmount: 100_000,
+    })
+  })
+})

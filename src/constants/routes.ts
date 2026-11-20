@@ -55,6 +55,7 @@ export const ROUTES = {
   adminShops: '/admin/shops',
   adminCategories: '/admin/categories',
   adminAuctions: '/admin/auctions',
+  adminFlashDeals: '/admin/flash-deals',
   // Khu Support (StaffLayout, FE-301): xử lý đơn và khiếu nại, sprint sau
   support: '/support',
   supportOrders: '/support/orders',

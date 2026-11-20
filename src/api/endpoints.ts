@@ -206,6 +206,12 @@ export const ENDPOINTS = {
     auctions: '/admin/auctions',
     auction: (idOrCode: string) => `/admin/auctions/${idOrCode}`,
     cancelAuction: (idOrCode: string) => `/admin/auctions/${idOrCode}/cancel`,
+    // Admin Flash Deals (FE-FD-03, BE-FD-03: FLASH_DEAL.LIST / MANAGE / CANCEL)
+    flashDeals: '/admin/flash-deals',
+    flashDeal: (id: string) => `/admin/flash-deals/${id}`,
+    flashDealItems: (id: string) => `/admin/flash-deals/${id}/items`,
+    flashDealItem: (id: string, itemId: string) => `/admin/flash-deals/${id}/items/${itemId}`,
+    cancelFlashDeal: (id: string) => `/admin/flash-deals/${id}/cancel`,
     penalize: (userId: string) => `/admin/users/${userId}/penalize`,
     auditLogs: '/admin/audit-logs',
   },

@@ -53,6 +53,7 @@ export const STAFF_AREAS: Record<StaffArea, StaffAreaConfig> = {
       { to: ROUTES.adminShops, icon: 'storefront', label: 'Shops' },
       { to: ROUTES.adminCategories, icon: 'category', label: 'Categories' },
       { to: ROUTES.adminAuctions, icon: 'gavel', label: 'Auctions' },
+      { to: ROUTES.adminFlashDeals, icon: 'bolt', label: 'Flash deals' },
     ],
   },
   support: {

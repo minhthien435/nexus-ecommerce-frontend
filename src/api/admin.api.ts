@@ -8,6 +8,14 @@ import type {
   AdminAuctionSettlement,
   AdminAuctionStatusHistoryItem,
   AdminDashboardStats,
+  AdminFlashDealCampaign,
+  AdminFlashDealCampaignBody,
+  AdminFlashDealCampaignDetail,
+  AdminFlashDealItem,
+  AdminFlashDealItemBody,
+  AdminFlashDealPage,
+  AdminFlashDealQuery,
+  AdminFlashDealSummary,
   Auction,
   AdminShopDetail,
   AdminShopQuery,
@@ -18,6 +26,7 @@ import type {
   MyShop,
   Paginated,
   SavedCategory,
+  UpdateAdminFlashDealItemBody,
   UpdateShopStatusBody,
 } from '@/types'
 import { toAuction, type AuctionDetail } from './auction.api'
@@ -219,4 +228,156 @@ export async function cancelAuction(idOrCode: string, reason?: string): Promise<
     reason: reason?.trim() || undefined,
   })
   return toAuction(data)
+}
+
+// ---- Admin Flash Deals (FE-FD-03, BE-FD-03: FLASH_DEAL.LIST / MANAGE / CANCEL) ----
+
+type NumberLike = number | string | null | undefined
+
+interface RawAdminFlashDealCampaign extends Omit<AdminFlashDealCampaign, 'itemCount' | 'totalQuota' | 'totalSold'> {
+  itemCount?: NumberLike
+  itemsCount?: NumberLike
+  totalQuota?: NumberLike
+  totalSold?: NumberLike
+}
+
+interface RawAdminFlashDealItem
+  extends Omit<AdminFlashDealItem, 'regularPrice' | 'availableQty' | 'flashPrice' | 'quotaQty' | 'soldQty' | 'maxPerBuyer'> {
+  regularPrice?: NumberLike
+  originalPrice?: NumberLike
+  availableQty?: NumberLike
+  availableQuantity?: NumberLike
+  flashPrice: NumberLike
+  quotaQty: NumberLike
+  soldQty?: NumberLike
+  maxPerBuyer: NumberLike
+  variantAttributes?: Record<string, string> | null
+}
+
+interface RawAdminFlashDealPage {
+  items: RawAdminFlashDealCampaign[]
+  summary?: Partial<AdminFlashDealSummary>
+  activeCount?: NumberLike
+  scheduledCount?: NumberLike
+  endedCount?: NumberLike
+  cancelledCount?: NumberLike
+  draftCount?: NumberLike
+  totalItems?: NumberLike
+  totalSold?: NumberLike
+  page?: number
+  limit?: number
+  total?: number
+  totalPages?: number
+}
+
+const toAdminFlashDealCampaign = (raw: RawAdminFlashDealCampaign): AdminFlashDealCampaign => ({
+  ...raw,
+  itemCount: Number(raw.itemCount ?? raw.itemsCount ?? 0),
+  totalQuota: Number(raw.totalQuota ?? 0),
+  totalSold: Number(raw.totalSold ?? 0),
+  cancelReason: raw.cancelReason ?? null,
+})
+
+const toAdminFlashDealItem = (raw: RawAdminFlashDealItem): AdminFlashDealItem => {
+  const variantFromAttrs = raw.variantAttributes
+    ? Object.values(raw.variantAttributes)
+        .filter((v) => v && v.trim().toLowerCase() !== 'default')
+        .join(' / ')
+    : ''
+  return {
+    id: raw.id,
+    campaignId: raw.campaignId,
+    skuId: raw.skuId,
+    skuCode: raw.skuCode ?? '',
+    productId: raw.productId ?? '',
+    productName: raw.productName ?? 'Product',
+    productSlug: raw.productSlug ?? '',
+    imageUrl: raw.imageUrl ?? '',
+    variantLabel: raw.variantLabel || variantFromAttrs || undefined,
+    regularPrice: Number(raw.regularPrice ?? raw.originalPrice ?? 0),
+    availableQty: Math.max(0, Number(raw.availableQty ?? raw.availableQuantity ?? 0)),
+    flashPrice: Number(raw.flashPrice),
+    quotaQty: Math.max(0, Number(raw.quotaQty)),
+    soldQty: Math.max(0, Number(raw.soldQty ?? 0)),
+    maxPerBuyer: Math.max(1, Number(raw.maxPerBuyer)),
+    status: raw.status ?? 'ACTIVE',
+  }
+}
+
+export async function listAdminFlashDeals({ page = 1, limit = 20, status, search }: AdminFlashDealQuery = {}): Promise<AdminFlashDealPage> {
+  const { data } = await http.get<RawAdminFlashDealPage>(ENDPOINTS.admin.flashDeals, {
+    params: {
+      page,
+      limit,
+      status: status && status !== 'ALL' ? status : undefined,
+      search: search?.trim() || undefined,
+    },
+  })
+  const items = (data.items ?? []).map(toAdminFlashDealCampaign)
+  const total = Number(data.total ?? items.length)
+  const safeLimit = Number(data.limit ?? limit) || limit
+  const totalPages = Number(data.totalPages ?? Math.max(1, Math.ceil(total / safeLimit)))
+  const s = data.summary
+  const summary: AdminFlashDealSummary = {
+    activeCount: Number(s?.activeCount ?? data.activeCount ?? 0),
+    scheduledCount: Number(s?.scheduledCount ?? data.scheduledCount ?? 0),
+    endedCount: Number(s?.endedCount ?? data.endedCount ?? 0),
+    cancelledCount:
+      s?.cancelledCount != null || data.cancelledCount != null
+        ? Number(s?.cancelledCount ?? data.cancelledCount)
+        : undefined,
+    draftCount: s?.draftCount != null || data.draftCount != null ? Number(s?.draftCount ?? data.draftCount) : undefined,
+    totalItems: Number(s?.totalItems ?? data.totalItems ?? 0),
+    totalSold: Number(s?.totalSold ?? data.totalSold ?? 0),
+  }
+  return {
+    items,
+    summary,
+    page: Number(data.page ?? page),
+    limit: safeLimit,
+    total,
+    totalPages,
+  }
+}
+
+export async function getAdminFlashDeal(id: string): Promise<AdminFlashDealCampaignDetail> {
+  const { data } = await http.get<RawAdminFlashDealCampaign & { items?: RawAdminFlashDealItem[] }>(ENDPOINTS.admin.flashDeal(id))
+  return {
+    ...toAdminFlashDealCampaign(data),
+    items: (data.items ?? []).map(toAdminFlashDealItem),
+  }
+}
+
+export async function createAdminFlashDeal(body: AdminFlashDealCampaignBody): Promise<AdminFlashDealCampaign> {
+  const { data } = await http.post<RawAdminFlashDealCampaign>(ENDPOINTS.admin.flashDeals, body)
+  return toAdminFlashDealCampaign(data)
+}
+
+export async function updateAdminFlashDeal(
+  id: string,
+  body: Partial<AdminFlashDealCampaignBody>,
+): Promise<AdminFlashDealCampaign> {
+  const { data } = await http.patch<RawAdminFlashDealCampaign>(ENDPOINTS.admin.flashDeal(id), body)
+  return toAdminFlashDealCampaign(data)
+}
+
+export async function addAdminFlashDealItem(campaignId: string, body: AdminFlashDealItemBody): Promise<AdminFlashDealItem> {
+  const { data } = await http.post<RawAdminFlashDealItem>(ENDPOINTS.admin.flashDealItems(campaignId), body)
+  return toAdminFlashDealItem(data)
+}
+
+export async function updateAdminFlashDealItem(
+  campaignId: string,
+  itemId: string,
+  body: UpdateAdminFlashDealItemBody,
+): Promise<AdminFlashDealItem> {
+  const { data } = await http.patch<RawAdminFlashDealItem>(ENDPOINTS.admin.flashDealItem(campaignId, itemId), body)
+  return toAdminFlashDealItem(data)
+}
+
+export async function cancelAdminFlashDeal(id: string, reason?: string): Promise<AdminFlashDealCampaign> {
+  const { data } = await http.post<RawAdminFlashDealCampaign>(ENDPOINTS.admin.cancelFlashDeal(id), {
+    reason: reason?.trim() || undefined,
+  })
+  return toAdminFlashDealCampaign(data)
 }
