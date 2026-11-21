@@ -42,6 +42,17 @@ describe('toTrustedSeller (response BE → Seller)', () => {
     expect(seller).not.toHaveProperty('sellerId')
   })
 
+  it('field BE gửi thêm (headline, followerCount, createdAt) không lọt vào Seller', () => {
+    const seller = toTrustedSeller({ ...raw, headline: 'Official store', followerCount: '12', createdAt: '2026-10-01T00:00:00Z' })
+    expect(seller).not.toHaveProperty('headline')
+    expect(seller).not.toHaveProperty('followerCount')
+    expect(seller).not.toHaveProperty('createdAt')
+  })
+
+  it('shop chưa có slug / logo thì null', () => {
+    expect(toTrustedSeller({ ...raw, shopSlug: undefined, avatarUrl: null })).toMatchObject({ shopSlug: null, avatarUrl: null })
+  })
+
   it('chưa có tỉ lệ đánh giá tốt thì null (không tự điền)', () => {
     expect(toTrustedSeller({ ...raw, positiveRate: null }).positiveRate).toBeNull()
   })

@@ -33,9 +33,10 @@ async function liveDealItems(categoryId?: string): Promise<FlashDealItem[]> {
     .sort((a, b) => b.discountPercent - a.discountPercent)
 }
 
-export async function getActiveFlashDeals({ page = 1, limit = 4, categoryId }: FlashDealQuery = {}): Promise<FlashDeals> {
+export async function getActiveFlashDeals({ page = 1, limit = 4, categoryId, campaignId }: FlashDealQuery = {}): Promise<FlashDeals> {
   await mockDelay()
-  const live = Date.parse(MOCK_LIVE_CAMPAIGN.endsAt) > Date.now()
+  // Như BE: chỉ đợt đang chạy có deal; campaignId của đợt khác (chưa mở / đã hết) thì rỗng
+  const live = Date.parse(MOCK_LIVE_CAMPAIGN.endsAt) > Date.now() && (!campaignId || campaignId === MOCK_LIVE_CAMPAIGN.id)
   // Như BE: limit tối đa 24; không có đợt nào đang chạy thì items rỗng, endTime / campaign null, totalPages 1
   const size = Math.min(24, Math.max(1, limit))
   const items = live ? await liveDealItems(categoryId) : []

@@ -6,6 +6,7 @@ import { toTrustLevelKey } from './trustLevel'
 
 type NumberLike = number | string
 
+/** 1 shop trong GET /catalog/shops/trusted (BE PublicShopService.trusted, Khoa 7bb38ef) */
 export type RawTrustedSeller = Omit<Seller, 'trustLevel' | 'reputationScore' | 'rating' | 'reviewCount' | 'positiveRate'> & {
   trustLevel?: string | null
   reputationScore: NumberLike
@@ -14,18 +15,37 @@ export type RawTrustedSeller = Omit<Seller, 'trustLevel' | 'reputationScore' | '
   positiveRate: NumberLike | null
   /** BE gửi thêm, FE chưa dùng */
   sellerId?: string
+  headline?: string | null
+  followerCount?: NumberLike
+  createdAt?: string
 }
 
+/** BE trả danh sách có phân trang trong data: { items, page, limit, total, totalPages } */
+export interface RawTrustedSellerPage {
+  items: RawTrustedSeller[]
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+}
+
+/** Chỉ lấy field FE dùng (Seller); field BE gửi thêm (sellerId, headline, followerCount, createdAt) bỏ qua */
 export function toTrustedSeller(raw: RawTrustedSeller): Seller {
-  const { sellerId: _sellerId, ...rest } = raw
   return {
-    ...rest,
+    id: raw.id,
+    shopName: raw.shopName,
+    shopSlug: raw.shopSlug ?? null,
     trustLevel: toTrustLevelKey(raw.trustLevel),
     reputationScore: Number(raw.reputationScore),
+    initials: raw.initials,
+    avatarUrl: raw.avatarUrl ?? null,
+    positiveRate: raw.positiveRate == null ? null : Number(raw.positiveRate),
     rating: Number(raw.rating),
     reviewCount: Number(raw.reviewCount),
-    positiveRate: raw.positiveRate == null ? null : Number(raw.positiveRate),
     responseRate: raw.responseRate ?? null,
+    location: raw.location,
+    badge: raw.badge,
+    isTrusted: raw.isTrusted,
   }
 }
 

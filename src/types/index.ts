@@ -369,7 +369,8 @@ export interface FlashDealItem {
   id: string
   slug: string
   name: string
-  imageUrl: string
+  /** Sản phẩm chưa có ảnh thì null (BE LEFT JOIN ảnh chính) */
+  imageUrl: string | null
   currency?: string
   price: number
   originalPrice: number | null
@@ -390,8 +391,10 @@ export interface FlashDeals extends Paginated<FlashDealItem> {
   campaign: FlashDealCampaign | null
 }
 
+/** GET /flash-deals/active: limit 1..24 (mặc định 4); campaignId = deal của 1 đợt đang chạy (tab ở /flash-deals) */
 export interface FlashDealQuery extends PageParams {
   categoryId?: string
+  campaignId?: string
 }
 
 /** Flash Deal đang áp cho 1 SKU (GET /catalog/products/:slug, mỗi SKU): SKU không trong đợt nào thì không có / null */

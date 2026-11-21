@@ -5,10 +5,11 @@ import { toFlashDealPage, type RawFlashDealPage } from '@/utils/flashDeal'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
-// GET /flash-deals/active?page&limit&categoryId: các deal của đợt đang chạy (đợt sắp kết thúc trước)
-export async function getActiveFlashDeals({ page = 1, limit = 4, categoryId }: FlashDealQuery = {}): Promise<FlashDeals> {
+// GET /flash-deals/active?page&limit&categoryId&campaignId: deal của đợt đang chạy (không gửi campaignId thì đợt sắp
+// kết thúc trước). Đợt chưa / đã hết giờ thì items rỗng, campaign null
+export async function getActiveFlashDeals({ page = 1, limit = 4, categoryId, campaignId }: FlashDealQuery = {}): Promise<FlashDeals> {
   const { data } = await http.get<RawFlashDealPage>(ENDPOINTS.flashDeals.active, {
-    params: { page, limit, categoryId },
+    params: { page, limit, categoryId, campaignId },
     auth: false,
   })
   return toFlashDealPage(data)

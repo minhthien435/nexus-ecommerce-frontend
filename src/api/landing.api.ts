@@ -2,7 +2,7 @@
 //  - Flash deals: GET /flash-deals/active (BE-FD-02); Top Sellers: GET /catalog/shops/trusted (BE-TS-01)
 //  - spotlight, từ khoá thịnh hành, số liệu ở hero (chỉ để trang trí Landing): vẫn lấy từ mock, xem api/index.ts
 import type { FlashDeals, PageParams, Seller } from '@/types'
-import { toTrustedSeller, type RawTrustedSeller } from '@/utils/sellers'
+import { toTrustedSeller, type RawTrustedSellerPage } from '@/utils/sellers'
 import { listAuctions } from './auction.api'
 import { getCategories, searchProducts } from './catalog.api'
 import { http } from './client/http'
@@ -31,8 +31,8 @@ export async function getFlashDeals({ page = 1, limit = 4 }: PageParams = {}): P
   return getActiveFlashDeals({ page, limit })
 }
 
-// GET /catalog/shops/trusted?limit (1..12): shop ACTIVE xếp theo uy tín, đánh giá
+// GET /catalog/shops/trusted?limit (1..12): shop ACTIVE xếp theo uy tín, đánh giá. BE trả { items, page, … } trong data
 export async function getTrustedSellers({ limit = 4 }: { limit?: number } = {}): Promise<Seller[]> {
-  const { data } = await http.get<RawTrustedSeller[]>(ENDPOINTS.shops.trusted, { params: { limit }, auth: false })
-  return data.map(toTrustedSeller)
+  const { data } = await http.get<RawTrustedSellerPage>(ENDPOINTS.shops.trusted, { params: { limit }, auth: false })
+  return data.items.map(toTrustedSeller)
 }

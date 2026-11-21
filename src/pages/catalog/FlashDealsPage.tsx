@@ -124,7 +124,7 @@ function SlotContent({ campaign }: { campaign: FlashDealCampaign }) {
 function LiveDeals({ campaign }: { campaign: FlashDealCampaign }) {
   const [params, setParams] = useSearchParams()
   const page = Math.max(1, Number(params.get('page')) || 1)
-  const deals = useAsync(() => flashDealApi.getActiveFlashDeals({ page, limit: LIMIT }), [page])
+  const deals = useAsync(() => flashDealApi.getActiveFlashDeals({ page, limit: LIMIT, campaignId: campaign.id }), [page, campaign.id])
 
   const goTo = (next: number) =>
     setParams((current) => {
@@ -134,7 +134,7 @@ function LiveDeals({ campaign }: { campaign: FlashDealCampaign }) {
       return p
     })
 
-  // BE chỉ trả deal của đợt đang chạy sắp kết thúc trước: tab là đợt khác thì báo, không hiện nhầm deal
+  // Gửi campaignId nên BE trả đúng đợt của tab; phòng khi BE trả đợt khác thì báo trống, không hiện nhầm deal
   const otherCampaign = deals.data?.campaign && deals.data.campaign.id !== campaign.id
 
   return (

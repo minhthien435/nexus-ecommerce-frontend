@@ -50,6 +50,13 @@ describe('flashDeal.mock', () => {
     expect(starts.every((s) => s < Date.now() + 24 * 3_600_000)).toBe(true)
   })
 
+  it('campaignId: đợt đang chạy thì có deal, đợt sắp diễn ra thì rỗng (như BE)', async () => {
+    const [live, upcoming] = await getFlashDealCampaigns()
+    expect((await getActiveFlashDeals({ campaignId: live.id })).items.length).toBeGreaterThan(0)
+    const next = await getActiveFlashDeals({ campaignId: upcoming.id })
+    expect(next).toMatchObject({ items: [], endTime: null, campaign: null })
+  })
+
   it('phân trang', async () => {
     const all = await getActiveFlashDeals({ limit: 24 })
     const page2 = await getActiveFlashDeals({ page: 2, limit: 2 })
