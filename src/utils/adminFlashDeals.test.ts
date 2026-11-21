@@ -4,6 +4,7 @@ import {
   adminFlashDealTabCount,
   canCancelCampaign,
   canEditCampaign,
+  canEditFlashPrice,
   canManageCampaignItems,
   FLASH_DEAL_DEFAULT_MAX_PER_BUYER,
   FLASH_DEAL_MIN_DURATION_MIN,
@@ -17,22 +18,32 @@ import {
 
 describe('adminFlashDeals tabs, status & permissions', () => {
   it('nhận diện tab hợp lệ và đọc đúng số đếm từ summary', () => {
-    expect(ADMIN_FLASH_DEAL_TABS.map((t) => t.value)).toEqual(['ACTIVE', 'SCHEDULED', 'ENDED', 'CANCELLED', 'ALL'])
+    expect(ADMIN_FLASH_DEAL_TABS.map((t) => t.value)).toEqual(['ACTIVE', 'SCHEDULED', 'DRAFT', 'ENDED', 'CANCELLED', 'ALL'])
     expect(isAdminFlashDealTab('ACTIVE')).toBe(true)
+    expect(isAdminFlashDealTab('DRAFT')).toBe(true)
     expect(isAdminFlashDealTab('UNKNOWN')).toBe(false)
     expect(isAdminFlashDealTab(null)).toBe(false)
 
-    const summary = { activeCount: 1, scheduledCount: 2, endedCount: 3, cancelledCount: 4, totalItems: 10, totalSold: 25 }
+    const summary = {
+      activeCount: 1,
+      scheduledCount: 2,
+      draftCount: 5,
+      endedCount: 3,
+      cancelledCount: 4,
+      totalItems: 10,
+      totalSold: 25,
+    }
     expect(adminFlashDealTabCount(undefined, 'ACTIVE')).toBeNull()
     expect(adminFlashDealTabCount(summary, 'ACTIVE')).toBe(1)
     expect(adminFlashDealTabCount(summary, 'SCHEDULED')).toBe(2)
+    expect(adminFlashDealTabCount(summary, 'DRAFT')).toBe(5)
     expect(adminFlashDealTabCount(summary, 'ENDED')).toBe(3)
     expect(adminFlashDealTabCount(summary, 'CANCELLED')).toBe(4)
     expect(adminFlashDealTabCount({ activeCount: 1, scheduledCount: 2, endedCount: 3, totalItems: 10, totalSold: 25 }, 'CANCELLED')).toBeNull()
     expect(adminFlashDealTabCount(summary, 'ALL')).toBeNull()
   })
 
-  it('nhãn trạng thái và quyền sửa / quản lý SKU / hủy', () => {
+  it('nhãn trạng thái và quyền sửa / giá / quản lý SKU / hủy', () => {
     expect(flashDealStatusMeta('ACTIVE')).toEqual({ label: 'Active', tone: 'ok' })
     expect(flashDealStatusMeta('SCHEDULED')).toEqual({ label: 'Scheduled', tone: 'warn' })
     expect(flashDealStatusMeta('DRAFT')).toEqual({ label: 'Draft', tone: 'muted' })
@@ -45,6 +56,10 @@ describe('adminFlashDeals tabs, status & permissions', () => {
     expect(canEditCampaign('ACTIVE')).toBe(true)
     expect(canEditCampaign('ENDED')).toBe(false)
     expect(canEditCampaign('CANCELLED')).toBe(false)
+
+    expect(canEditFlashPrice('DRAFT')).toBe(true)
+    expect(canEditFlashPrice('SCHEDULED')).toBe(true)
+    expect(canEditFlashPrice('ACTIVE')).toBe(false)
 
     expect(canManageCampaignItems('ACTIVE')).toBe(true)
     expect(canManageCampaignItems('ENDED')).toBe(false)
@@ -77,13 +92,13 @@ describe('validateCampaignSchedule (góp ý mentor M2 + tối thiểu 15 phút)'
     expect(FLASH_DEAL_DEFAULT_MAX_PER_BUYER).toBe(2)
   })
 
-  it('báo lỗi tiêu đề trống / quá dài', () => {
+  it('báo lỗi tiêu đề trống / quá 150 ký tự', () => {
     expect(validateCampaignSchedule({ title: 'A', startsAt: '2026-11-20T10:30', endsAt: '2026-11-20T11:00', nowMs }).title).toContain(
       'at least 2',
     )
     expect(
-      validateCampaignSchedule({ title: 'x'.repeat(121), startsAt: '2026-11-20T10:30', endsAt: '2026-11-20T11:00', nowMs }).title,
-    ).toContain('120 characters')
+      validateCampaignSchedule({ title: 'x'.repeat(151), startsAt: '2026-11-20T10:30', endsAt: '2026-11-20T11:00', nowMs }).title,
+    ).toContain('150 characters')
   })
 
   it('chặn giờ bắt đầu ở quá khứ và cho phép bỏ qua khi sửa đợt đang chạy', () => {
@@ -113,13 +128,13 @@ describe('validateCampaignSchedule (góp ý mentor M2 + tối thiểu 15 phút)'
 })
 
 describe('validateFlashDealItem & flashDealDiscountPercent', () => {
-  it('hợp lệ khi giá Flash < giá gốc, suất <= tồn kho và >= đã bán, maxPerBuyer <= suất', () => {
+  it('hợp lệ khi giá Flash giảm đủ, suất <= tồn kho + đã bán, maxPerBuyer <= suất', () => {
     expect(
       validateFlashDealItem({
         flashPrice: 150_000,
         regularPrice: 200_000,
-        quotaQty: 20,
-        availableQty: 50,
+        quotaQty: 25,
+        availableQty: 20,
         maxPerBuyer: 2,
         soldQty: 5,
       }),
@@ -127,16 +142,30 @@ describe('validateFlashDealItem & flashDealDiscountPercent', () => {
     expect(flashDealDiscountPercent(150_000, 200_000)).toBe(25)
   })
 
-  it('báo lỗi khi giá Flash <= 0 hoặc >= giá hiện tại', () => {
+  it('báo lỗi khi giá Flash <= 0, >= giá hiện tại, hoặc giảm < 5% và < 1.000₫ (khớp BE)', () => {
     expect(
       validateFlashDealItem({ flashPrice: 0, regularPrice: 200_000, quotaQty: 5, availableQty: 10, maxPerBuyer: 2 }).flashPrice,
     ).toContain('greater than 0')
     expect(
       validateFlashDealItem({ flashPrice: 200_000, regularPrice: 200_000, quotaQty: 5, availableQty: 10, maxPerBuyer: 2 }).flashPrice,
     ).toContain('lower than the current regular price')
+    expect(
+      validateFlashDealItem({ flashPrice: 99_500, regularPrice: 100_000, quotaQty: 5, availableQty: 10, maxPerBuyer: 2 }).flashPrice,
+    ).toContain('at least 5% or 1,000₫')
+    // Cho phép bỏ qua kiểm tra giá khi đang sửa SKU trong đợt ACTIVE (giá đã bị BE khóa)
+    expect(
+      validateFlashDealItem({
+        flashPrice: 0,
+        regularPrice: 100_000,
+        quotaQty: 5,
+        availableQty: 10,
+        maxPerBuyer: 2,
+        checkPrice: false,
+      }),
+    ).toEqual({})
   })
 
-  it('báo lỗi khi suất không hợp lệ, vượt tồn kho hoặc nhỏ hơn số đã bán', () => {
+  it('báo lỗi khi suất không hợp lệ, vượt tồn kho khả dụng hoặc nhỏ hơn số đã bán', () => {
     expect(
       validateFlashDealItem({ flashPrice: 100_000, regularPrice: 200_000, quotaQty: 0, availableQty: 10, maxPerBuyer: 1 }).quotaQty,
     ).toContain('at least 1')

@@ -25,6 +25,7 @@ import type {
   CategoryBody,
   MyShop,
   Paginated,
+  RemoveAdminFlashDealItemResult,
   SavedCategory,
   UpdateAdminFlashDealItemBody,
   UpdateShopStatusBody,
@@ -375,9 +376,15 @@ export async function updateAdminFlashDealItem(
   return toAdminFlashDealItem(data)
 }
 
-export async function cancelAdminFlashDeal(id: string, reason?: string): Promise<AdminFlashDealCampaign> {
-  const { data } = await http.post<RawAdminFlashDealCampaign>(ENDPOINTS.admin.cancelFlashDeal(id), {
-    reason: reason?.trim() || undefined,
-  })
+export async function removeAdminFlashDealItem(
+  campaignId: string,
+  itemId: string,
+): Promise<RemoveAdminFlashDealItemResult> {
+  const { data } = await http.delete<RemoveAdminFlashDealItemResult>(ENDPOINTS.admin.flashDealItem(campaignId, itemId))
+  return data
+}
+
+export async function cancelAdminFlashDeal(id: string): Promise<AdminFlashDealCampaign> {
+  const { data } = await http.post<RawAdminFlashDealCampaign>(ENDPOINTS.admin.cancelFlashDeal(id))
   return toAdminFlashDealCampaign(data)
 }

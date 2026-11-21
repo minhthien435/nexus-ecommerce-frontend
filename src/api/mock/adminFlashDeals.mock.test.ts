@@ -15,37 +15,37 @@ beforeEach(() => {
   mock.resetAdminFlashDealsMock()
 })
 
-describe('adminFlashDeals.mock', () => {
+describe('adminFlashDeals.mock (khớp BE-FD-03)', () => {
   it('chặn tài khoản không phải ADMIN với 403', async () => {
     user.roles = ['BUYER']
     await expect(mock.listAdminFlashDeals()).rejects.toMatchObject({ statusCode: 403, errorCode: 'FORBIDDEN' })
   })
 
-  it('lọc theo trạng thái và trả đúng bộ đếm summary', async () => {
+  it('lọc theo trạng thái kể cả DRAFT và trả đúng bộ đếm summary', async () => {
     const all = await mock.listAdminFlashDeals({ status: 'ALL' })
-    expect(all.items.length).toBeGreaterThanOrEqual(4)
+    expect(all.items.length).toBeGreaterThanOrEqual(5)
     expect(all.summary.activeCount).toBe(1)
     expect(all.summary.scheduledCount).toBe(2)
+    expect(all.summary.draftCount).toBe(1)
     expect(all.summary.endedCount).toBe(1)
     expect(all.summary.cancelledCount).toBe(1)
 
-    const active = await mock.listAdminFlashDeals({ status: 'ACTIVE' })
-    expect(active.items).toHaveLength(1)
-    expect(active.items[0].status).toBe('ACTIVE')
+    const drafts = await mock.listAdminFlashDeals({ status: 'DRAFT' })
+    expect(drafts.items).toHaveLength(1)
+    expect(drafts.items[0].status).toBe('DRAFT')
   })
 
-  it('tạo, sửa, thêm SKU, tạm dừng SKU và hủy khẩn cấp campaign', async () => {
+  it('tạo, sửa, thêm SKU, tạm dừng/xóa SKU và hủy khẩn cấp campaign', async () => {
     const startsAt = new Date(Date.now() + 60 * 60_000).toISOString()
     const endsAt = new Date(Date.now() + 180 * 60_000).toISOString()
 
-    // Giờ bắt đầu ở quá khứ bị chặn 400
     await expect(
       mock.createAdminFlashDeal({
         title: 'Invalid Past Sale',
         startsAt: new Date(Date.now() - 30 * 60_000).toISOString(),
         endsAt,
       }),
-    ).rejects.toMatchObject({ statusCode: 400 })
+    ).rejects.toMatchObject({ statusCode: 400, errorCode: 'INVALID_FLASH_DEAL_SCHEDULE' })
 
     const created = await mock.createAdminFlashDeal({
       title: 'Weekend Tech Drop',
@@ -80,13 +80,20 @@ describe('adminFlashDeals.mock', () => {
     const paused = await mock.updateAdminFlashDealItem(created.id, added.id, { status: 'PAUSED' })
     expect(paused.status).toBe('PAUSED')
 
-    // Chi tiết campaign chứa item vừa thêm
-    const campaignDetail = await mock.getAdminFlashDeal(created.id)
-    expect(campaignDetail.items).toHaveLength(1)
+    // Xóa SKU chưa có lượt bán -> DELETED
+    const removed = await mock.removeAdminFlashDealItem(created.id, added.id)
+    expect(removed).toEqual({ id: added.id, campaignId: created.id, mode: 'DELETED' })
 
-    // Hủy campaign có lý do
-    const cancelled = await mock.cancelAdminFlashDeal(created.id, 'Pricing review needed')
+    // Đợt ACTIVE không cho sửa flashPrice -> FLASH_DEAL_PRICE_LOCKED
+    const activeDetail = await mock.getAdminFlashDeal('fdc-midday')
+    if (activeDetail.items[0]) {
+      await expect(
+        mock.updateAdminFlashDealItem('fdc-midday', activeDetail.items[0].id, { flashPrice: 50_000 }),
+      ).rejects.toMatchObject({ statusCode: 409, errorCode: 'FLASH_DEAL_PRICE_LOCKED' })
+    }
+
+    // Hủy campaign
+    const cancelled = await mock.cancelAdminFlashDeal(created.id)
     expect(cancelled.status).toBe('CANCELLED')
-    expect(cancelled.cancelReason).toBe('Pricing review needed')
   })
 })

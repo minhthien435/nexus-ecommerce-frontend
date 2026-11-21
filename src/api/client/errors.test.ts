@@ -56,6 +56,18 @@ describe('ApiError', () => {
     )
   })
 
+  it('mã lỗi Admin Flash Deal (BE-FD-03, FE-FD-03) trả câu tiếng Anh thân thiện', () => {
+    expect(new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_PRICE_LOCKED', message: 'raw' }).message).toBe(
+      'Flash price cannot be changed after a campaign goes live.',
+    )
+    expect(new ApiError({ statusCode: 400, errorCode: 'INVALID_FLASH_DEAL_PRICE', message: 'raw' }).message).toContain(
+      '5% or 1,000₫',
+    )
+    expect(new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_PRODUCT_DUPLICATE', message: 'raw' }).message).toContain(
+      'Another SKU of this product',
+    )
+  })
+
   it('lỗi 5xx luôn là câu chung', () => {
     expect(new ApiError({ statusCode: 500, message: 'QueryFailedError: duplicate key' }).message).toBe(
       'Something went wrong on our side. Please try again in a moment.',

@@ -49,13 +49,6 @@ import { dealSoldPercent } from '@/utils/flashDeal'
 
 const LIMIT = 20
 
-const CANCEL_REASONS = [
-  'Incorrect promotional pricing detected',
-  'Insufficient inventory across participating SKUs',
-  'Replaced by an updated seasonal campaign',
-  'Emergency marketplace compliance hold',
-]
-
 export default function AdminFlashDealsPage() {
   const { showToast } = useToast()
   const [params, setParams] = useSearchParams()
@@ -98,10 +91,10 @@ export default function AdminFlashDealsPage() {
     updateParams({ q: searchText.trim() || undefined })
   }
 
-  const handleEmergencyCancel = async (reason: string) => {
+  const handleEmergencyCancel = async () => {
     if (!cancellingCampaign) return
     try {
-      await adminApi.cancelAdminFlashDeal(cancellingCampaign.id, reason)
+      await adminApi.cancelAdminFlashDeal(cancellingCampaign.id)
       showToast({
         type: 'success',
         title: 'Campaign cancelled',
@@ -350,9 +343,6 @@ export default function AdminFlashDealsPage() {
                       <td className="px-4 py-3">
                         <div className="font-semibold text-ink">{campaign.title}</div>
                         <div className="mt-0.5 font-mono text-xs text-muted">{campaign.slug}</div>
-                        {campaign.cancelReason && (
-                          <div className="mt-1 text-xs text-danger">Reason: {campaign.cancelReason}</div>
-                        )}
                       </td>
 
                       <td className="px-4 py-3 whitespace-nowrap">
@@ -486,11 +476,11 @@ function CancelCampaignDialog({
 }: {
   campaign: AdminFlashDealCampaign | null
   onOpenChange: (open: boolean) => void
-  onConfirm: (reason: string) => Promise<void>
+  onConfirm: () => Promise<void>
 }) {
   return (
     <Dialog open={Boolean(campaign)} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-md">
         {campaign && (
           <CancelCampaignForm
             key={campaign.id}
@@ -510,29 +500,17 @@ function CancelCampaignForm({
   onClose,
 }: {
   campaign: AdminFlashDealCampaign
-  onConfirm: (reason: string) => Promise<void>
+  onConfirm: () => Promise<void>
   onClose: () => void
 }) {
-  const [reason, setReason] = useState('')
-  const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
-
-  const trimmed = reason.trim()
-  const error = !trimmed
-    ? 'Please enter a cancellation reason.'
-    : trimmed.length < 5
-      ? 'Reason must be at least 5 characters.'
-      : trimmed.length > 500
-        ? 'Reason must be 500 characters or fewer.'
-        : null
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    setTouched(true)
-    if (error || busy) return
+    if (busy) return
     setBusy(true)
     try {
-      await onConfirm(trimmed)
+      await onConfirm()
       onClose()
     } catch {
       // Toast already shown by caller
@@ -542,66 +520,16 @@ function CancelCampaignForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <form onSubmit={submit} className="flex flex-col gap-4">
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2 text-danger">
           <AlertTriangle className="size-5" />
           Cancel Flash Deal campaign?
         </DialogTitle>
         <DialogDescription>
-          This will immediately stop <strong className="text-ink">{campaign.title}</strong> and revert all participating SKUs back to their regular prices.
+          This will immediately cancel <strong className="text-ink">{campaign.title}</strong> and revert all participating SKUs back to their regular prices. This action cannot be undone.
         </DialogDescription>
       </DialogHeader>
-
-      <div className="flex flex-wrap gap-1.5" aria-label="Common cancellation reasons">
-        {CANCEL_REASONS.map((preset) => (
-          <button
-            key={preset}
-            type="button"
-            disabled={busy}
-            onClick={() => setReason(preset)}
-            className={cn(
-              'cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
-              reason === preset
-                ? 'border-action bg-action/10 text-action'
-                : 'border-line bg-surface text-ink hover:bg-canvas',
-            )}
-          >
-            {preset}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="fd-cancel-reason" className="text-xs font-semibold text-ink">
-          Cancellation reason <span className="text-danger">*</span>
-        </label>
-        <textarea
-          id="fd-cancel-reason"
-          rows={3}
-          maxLength={500}
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          onBlur={() => setTouched(true)}
-          disabled={busy}
-          placeholder="Explain why this campaign is being cancelled…"
-          aria-invalid={Boolean(touched && error)}
-          className={cn(
-            'w-full rounded border bg-surface p-2.5 text-sm text-ink outline-none placeholder:text-muted focus-visible:border-action',
-            touched && error ? 'border-danger' : 'border-line',
-          )}
-        />
-        <div className="flex items-center justify-between gap-2 text-xs">
-          {touched && error ? (
-            <span role="alert" className="text-danger">
-              {error}
-            </span>
-          ) : (
-            <span className="text-muted">Recorded for audit visibility.</span>
-          )}
-          <span className="text-muted tabular-nums">{trimmed.length}/500</span>
-        </div>
-      </div>
 
       <DialogFooter>
         <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>

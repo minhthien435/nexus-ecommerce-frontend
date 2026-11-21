@@ -69,6 +69,19 @@ const CODE_MESSAGES: Record<string, string> = {
   FLASH_DEAL_UPCOMING: 'This Flash Deal has not started yet. Reload your cart to review regular pricing.',
   FLASH_DEAL_PAUSED: 'This Flash Deal is temporarily paused. Reload your cart to see the current price.',
   FLASH_DEAL_EXPECTATION_DUPLICATE: 'Duplicate Flash Deal items were found in your checkout request. Reload your cart and try again.',
+  // Admin Flash Deal error codes (BE-FD-03, FE-FD-03)
+  FLASH_DEAL_CAMPAIGN_NOT_FOUND: 'This Flash Deal campaign could not be found.',
+  FLASH_DEAL_ITEM_NOT_FOUND: 'This Flash Deal item could not be found.',
+  FLASH_DEAL_NOT_EDITABLE: 'This Flash Deal campaign can no longer be edited.',
+  FLASH_DEAL_ALREADY_CLOSED: 'This Flash Deal campaign has already ended or been cancelled.',
+  FLASH_DEAL_PRICE_LOCKED: 'Flash price cannot be changed after a campaign goes live.',
+  FLASH_DEAL_SKU_OVERLAP: 'This SKU already belongs to another overlapping active or scheduled campaign.',
+  FLASH_DEAL_ITEM_DUPLICATE: 'This SKU is already included in this Flash Deal campaign.',
+  FLASH_DEAL_PRODUCT_DUPLICATE: 'Another SKU of this product is already active in this campaign.',
+  SKU_IN_ACTIVE_AUCTION: 'This SKU is currently assigned to an active or scheduled auction.',
+  INVALID_FLASH_DEAL_PRICE: 'Flash price must be at least 5% or 1,000₫ lower than the regular price.',
+  INVALID_FLASH_DEAL_SCHEDULE: 'The campaign start or end schedule is invalid for its current status.',
+  QUOTA_BELOW_SOLD: 'Quota cannot be lower than the number of units already sold.',
 }
 
 // NestJS trả "Cannot GET /api/v1/..." khi BE chưa có route đó: tính năng chưa làm, hiện "Coming soon"

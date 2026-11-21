@@ -1,4 +1,4 @@
-// Mock Admin Flash Deals (FE-FD-03): cùng chữ ký với admin.api.ts để chạy chế độ mock khi BE-FD-03 chưa merge.
+// Mock Admin Flash Deals (FE-FD-03): đồng bộ 100% luật BE-FD-03 (admin-flash-deal.controller / flash-deal-admin.service).
 import type {
   AdminFlashDealCampaign,
   AdminFlashDealCampaignBody,
@@ -9,9 +9,15 @@ import type {
   AdminFlashDealQuery,
   AdminFlashDealSummary,
   FlashDealCampaignStatus,
+  RemoveAdminFlashDealItemResult,
   UpdateAdminFlashDealItemBody,
 } from '@/types'
-import { FLASH_DEAL_DEFAULT_MAX_PER_BUYER, FLASH_DEAL_MIN_DURATION_MIN } from '@/utils/adminFlashDeals'
+import {
+  FLASH_DEAL_DEFAULT_MAX_PER_BUYER,
+  FLASH_DEAL_MIN_DISCOUNT_AMOUNT,
+  FLASH_DEAL_MIN_DISCOUNT_PERCENT,
+  FLASH_DEAL_MIN_DURATION_MIN,
+} from '@/utils/adminFlashDeals'
 import { ApiError } from '../client/errors'
 import { findSkuById, normalizeText, toProductDetail, visibleProducts } from './catalogData'
 import { dealSkuOf, MOCK_CAMPAIGNS, mockQuota } from './flashDealData'
@@ -25,7 +31,6 @@ interface CampaignRecord {
   status: FlashDealCampaignStatus
   startsAt: string
   endsAt: string
-  cancelReason: string | null
   createdAt: string
   updatedAt: string
   items: AdminFlashDealItem[]
@@ -51,6 +56,21 @@ const variantLabelOf = (attrs: Record<string, string> | undefined) =>
   Object.values(attrs ?? {})
     .filter((v) => v && v.trim().toLowerCase() !== 'default')
     .join(' / ') || undefined
+
+function validateFlashPriceBE(flashPrice: number, regularPrice: number) {
+  if (!Number.isFinite(flashPrice) || !Number.isFinite(regularPrice) || flashPrice <= 0 || flashPrice >= regularPrice) {
+    throw fail(400, 'INVALID_FLASH_DEAL_PRICE', 'Flash price must be greater than 0 and lower than regular price')
+  }
+  const discountAmount = regularPrice - flashPrice
+  const discountPercent = (discountAmount / regularPrice) * 100
+  if (discountAmount < FLASH_DEAL_MIN_DISCOUNT_AMOUNT && discountPercent < FLASH_DEAL_MIN_DISCOUNT_PERCENT) {
+    throw fail(
+      400,
+      'INVALID_FLASH_DEAL_PRICE',
+      `Flash deal discount must be at least ${FLASH_DEAL_MIN_DISCOUNT_PERCENT}% or ${FLASH_DEAL_MIN_DISCOUNT_AMOUNT} VND`,
+    )
+  }
+}
 
 let store: CampaignRecord[] | null = null
 let seq = 100
@@ -108,23 +128,31 @@ async function ensureStore(): Promise<CampaignRecord[]> {
   store = [
     {
       ...MOCK_CAMPAIGNS[0],
-      cancelReason: null,
       createdAt: at(-180),
       updatedAt: at(-45),
       items: middayItems,
     },
     {
       ...MOCK_CAMPAIGNS[1],
-      cancelReason: null,
       createdAt: at(-120),
       updatedAt: at(-30),
       items: eveningItems,
     },
     {
       ...MOCK_CAMPAIGNS[2],
-      cancelReason: null,
       createdAt: at(-90),
       updatedAt: at(-20),
+      items: [],
+    },
+    {
+      id: 'fdc-weekend-draft',
+      title: 'Weekend Audio Spotlight',
+      slug: 'weekend-audio-spotlight',
+      status: 'DRAFT',
+      startsAt: at(1440),
+      endsAt: at(1620),
+      createdAt: at(-60),
+      updatedAt: at(-15),
       items: [],
     },
     {
@@ -134,7 +162,6 @@ async function ensureStore(): Promise<CampaignRecord[]> {
       status: 'ENDED',
       startsAt: at(-360),
       endsAt: at(-180),
-      cancelReason: null,
       createdAt: at(-600),
       updatedAt: at(-180),
       items: endedItems,
@@ -146,7 +173,6 @@ async function ensureStore(): Promise<CampaignRecord[]> {
       status: 'CANCELLED',
       startsAt: at(1200),
       endsAt: at(1320),
-      cancelReason: 'Replaced with updated seasonal pricing',
       createdAt: at(-240),
       updatedAt: at(-60),
       items: [],
@@ -156,20 +182,24 @@ async function ensureStore(): Promise<CampaignRecord[]> {
   return store
 }
 
-const toSummaryRow = (record: CampaignRecord): AdminFlashDealCampaign => ({
-  id: record.id,
-  title: record.title,
-  slug: record.slug,
-  status: record.status,
-  startsAt: record.startsAt,
-  endsAt: record.endsAt,
-  itemCount: record.items.length,
-  totalQuota: record.items.reduce((sum, item) => sum + item.quotaQty, 0),
-  totalSold: record.items.reduce((sum, item) => sum + item.soldQty, 0),
-  cancelReason: record.cancelReason,
-  createdAt: record.createdAt,
-  updatedAt: record.updatedAt,
-})
+const activeItemsOf = (record: CampaignRecord) => record.items.filter((item) => item.status !== 'CANCELLED')
+
+const toSummaryRow = (record: CampaignRecord): AdminFlashDealCampaign => {
+  const nonCancelled = activeItemsOf(record)
+  return {
+    id: record.id,
+    title: record.title,
+    slug: record.slug,
+    status: record.status,
+    startsAt: record.startsAt,
+    endsAt: record.endsAt,
+    itemCount: nonCancelled.length,
+    totalQuota: nonCancelled.reduce((sum, item) => sum + item.quotaQty, 0),
+    totalSold: nonCancelled.reduce((sum, item) => sum + item.soldQty, 0),
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+  }
+}
 
 const toDetail = (record: CampaignRecord): AdminFlashDealCampaignDetail => ({
   ...toSummaryRow(record),
@@ -183,8 +213,8 @@ function buildSummary(records: CampaignRecord[]): AdminFlashDealSummary {
     endedCount: records.filter((r) => r.status === 'ENDED').length,
     cancelledCount: records.filter((r) => r.status === 'CANCELLED').length,
     draftCount: records.filter((r) => r.status === 'DRAFT').length,
-    totalItems: records.reduce((sum, r) => sum + r.items.length, 0),
-    totalSold: records.reduce((sum, r) => sum + r.items.reduce((s, i) => s + i.soldQty, 0), 0),
+    totalItems: records.reduce((sum, r) => sum + activeItemsOf(r).length, 0),
+    totalSold: records.reduce((sum, r) => sum + activeItemsOf(r).reduce((s, i) => s + i.soldQty, 0), 0),
   }
 }
 
@@ -218,7 +248,7 @@ export async function getAdminFlashDeal(id: string): Promise<AdminFlashDealCampa
   await requireAdmin()
   const records = await ensureStore()
   const found = records.find((r) => r.id === id || r.slug === id)
-  if (!found) throw fail(404, 'RESOURCE_NOT_FOUND', 'Flash Deal campaign not found.')
+  if (!found) throw fail(404, 'FLASH_DEAL_CAMPAIGN_NOT_FOUND', 'Flash deal campaign not found')
   return toDetail(found)
 }
 
@@ -232,10 +262,10 @@ export async function createAdminFlashDeal(body: AdminFlashDealCampaignBody): Pr
   const endMs = Date.parse(body.endsAt)
   if (title.length < 2) throw fail(400, 'BAD_REQUEST', 'Campaign title must be at least 2 characters.')
   if (Number.isNaN(startMs) || startMs < Date.now() - 60_000) {
-    throw fail(400, 'BAD_REQUEST', 'Start time cannot be in the past.')
+    throw fail(400, 'INVALID_FLASH_DEAL_SCHEDULE', 'Campaign startsAt cannot be in the past')
   }
   if (Number.isNaN(endMs) || endMs - startMs < FLASH_DEAL_MIN_DURATION_MIN * 60_000) {
-    throw fail(400, 'BAD_REQUEST', `Campaign duration must be at least ${FLASH_DEAL_MIN_DURATION_MIN} minutes.`)
+    throw fail(400, 'INVALID_FLASH_DEAL_SCHEDULE', `Flash deal campaign must last at least ${FLASH_DEAL_MIN_DURATION_MIN} minutes`)
   }
 
   seq += 1
@@ -247,7 +277,6 @@ export async function createAdminFlashDeal(body: AdminFlashDealCampaignBody): Pr
     status: body.status ?? 'SCHEDULED',
     startsAt: new Date(startMs).toISOString(),
     endsAt: new Date(endMs).toISOString(),
-    cancelReason: null,
     createdAt: nowIso,
     updatedAt: nowIso,
     items: [],
@@ -264,9 +293,18 @@ export async function updateAdminFlashDeal(
   await requireAdmin()
   const records = await ensureStore()
   const target = records.find((r) => r.id === id)
-  if (!target) throw fail(404, 'RESOURCE_NOT_FOUND', 'Flash Deal campaign not found.')
+  if (!target) throw fail(404, 'FLASH_DEAL_CAMPAIGN_NOT_FOUND', 'Flash deal campaign not found')
   if (target.status === 'ENDED' || target.status === 'CANCELLED') {
-    throw fail(409, 'CONFLICT', 'Ended or cancelled campaigns cannot be edited.')
+    throw fail(409, 'FLASH_DEAL_NOT_EDITABLE', 'Cannot edit an ended or cancelled flash deal campaign')
+  }
+
+  if (target.status === 'ACTIVE') {
+    if (body.startsAt !== undefined && Date.parse(body.startsAt) !== Date.parse(target.startsAt)) {
+      throw fail(400, 'INVALID_FLASH_DEAL_SCHEDULE', 'Cannot change startsAt of an active flash deal campaign')
+    }
+    if (body.status !== undefined) {
+      throw fail(409, 'FLASH_DEAL_NOT_EDITABLE', 'Cannot revert status of an active flash deal campaign')
+    }
   }
 
   const nextTitle = body.title !== undefined ? body.title.trim() : target.title
@@ -277,10 +315,10 @@ export async function updateAdminFlashDeal(
 
   if (nextTitle.length < 2) throw fail(400, 'BAD_REQUEST', 'Campaign title must be at least 2 characters.')
   if (target.status !== 'ACTIVE' && body.startsAt !== undefined && (Number.isNaN(startMs) || startMs < Date.now() - 60_000)) {
-    throw fail(400, 'BAD_REQUEST', 'Start time cannot be in the past.')
+    throw fail(400, 'INVALID_FLASH_DEAL_SCHEDULE', 'Campaign startsAt cannot be in the past')
   }
   if (Number.isNaN(endMs) || endMs - startMs < FLASH_DEAL_MIN_DURATION_MIN * 60_000) {
-    throw fail(400, 'BAD_REQUEST', `Campaign duration must be at least ${FLASH_DEAL_MIN_DURATION_MIN} minutes.`)
+    throw fail(400, 'INVALID_FLASH_DEAL_SCHEDULE', `Flash deal campaign must last at least ${FLASH_DEAL_MIN_DURATION_MIN} minutes`)
   }
 
   target.title = nextTitle
@@ -297,24 +335,26 @@ export async function addAdminFlashDealItem(campaignId: string, body: AdminFlash
   await requireAdmin()
   const records = await ensureStore()
   const campaign = records.find((r) => r.id === campaignId)
-  if (!campaign) throw fail(404, 'RESOURCE_NOT_FOUND', 'Flash Deal campaign not found.')
+  if (!campaign) throw fail(404, 'FLASH_DEAL_CAMPAIGN_NOT_FOUND', 'Flash deal campaign not found')
   if (campaign.status === 'ENDED' || campaign.status === 'CANCELLED') {
-    throw fail(409, 'CONFLICT', 'Cannot add items to an ended or cancelled campaign.')
-  }
-  if (campaign.items.some((item) => item.skuId === body.skuId)) {
-    throw fail(409, 'CONFLICT', 'This SKU is already included in the campaign.')
+    throw fail(409, 'FLASH_DEAL_NOT_EDITABLE', 'Cannot add items to an ended or cancelled flash deal campaign')
   }
 
   const match = await findSkuById(body.skuId)
-  if (!match) throw fail(404, 'RESOURCE_NOT_FOUND', 'Selected SKU was not found.')
+  if (!match) throw fail(404, 'SKU_NOT_FOUND', 'SKU not found')
+
+  if (campaign.items.some((item) => item.skuId === body.skuId)) {
+    throw fail(409, 'FLASH_DEAL_ITEM_DUPLICATE', 'SKU already exists in this flash deal campaign')
+  }
+  if (campaign.items.some((item) => item.productId === match.product.id && item.status !== 'CANCELLED')) {
+    throw fail(409, 'FLASH_DEAL_PRODUCT_DUPLICATE', 'Another SKU of this product is already included in this flash deal campaign')
+  }
 
   const regularPrice = match.sku.originalPrice && match.sku.originalPrice > match.sku.price ? match.sku.originalPrice : match.sku.price
   const availableQty = Math.max(0, match.sku.availableQuantity)
-  if (body.flashPrice <= 0 || body.flashPrice >= regularPrice) {
-    throw fail(400, 'BAD_REQUEST', 'Flash price must be lower than the regular price.')
-  }
+  validateFlashPriceBE(body.flashPrice, regularPrice)
   if (!Number.isInteger(body.quotaQty) || body.quotaQty < 1 || body.quotaQty > availableQty) {
-    throw fail(400, 'BAD_REQUEST', `Quota must be between 1 and ${availableQty}.`)
+    throw fail(409, 'INSUFFICIENT_STOCK', `Quota (${body.quotaQty}) exceeds available inventory (${availableQty})`)
   }
   if (!Number.isInteger(body.maxPerBuyer) || body.maxPerBuyer < 1 || body.maxPerBuyer > body.quotaQty) {
     throw fail(400, 'BAD_REQUEST', 'Max per buyer must be between 1 and the item quota.')
@@ -353,25 +393,36 @@ export async function updateAdminFlashDealItem(
   await requireAdmin()
   const records = await ensureStore()
   const campaign = records.find((r) => r.id === campaignId)
-  if (!campaign) throw fail(404, 'RESOURCE_NOT_FOUND', 'Flash Deal campaign not found.')
+  if (!campaign) throw fail(404, 'FLASH_DEAL_CAMPAIGN_NOT_FOUND', 'Flash deal campaign not found')
+  if (campaign.status === 'ENDED' || campaign.status === 'CANCELLED') {
+    throw fail(409, 'FLASH_DEAL_NOT_EDITABLE', 'Cannot update items in an ended or cancelled flash deal campaign')
+  }
   const item = campaign.items.find((entry) => entry.id === itemId)
-  if (!item) throw fail(404, 'RESOURCE_NOT_FOUND', 'Flash Deal item not found.')
+  if (!item) throw fail(404, 'FLASH_DEAL_ITEM_NOT_FOUND', 'Flash deal item not found')
 
-  const nextFlashPrice = body.flashPrice ?? item.flashPrice
+  if (body.flashPrice !== undefined) {
+    if (campaign.status !== 'DRAFT' && campaign.status !== 'SCHEDULED') {
+      throw fail(409, 'FLASH_DEAL_PRICE_LOCKED', 'Flash price can only be updated while campaign is DRAFT or SCHEDULED')
+    }
+    validateFlashPriceBE(body.flashPrice, item.regularPrice)
+  }
+
   const nextQuota = body.quotaQty ?? item.quotaQty
-  const nextMaxPerBuyer = body.maxPerBuyer ?? item.maxPerBuyer
+  if (body.quotaQty !== undefined) {
+    if (!Number.isInteger(nextQuota) || nextQuota < item.soldQty) {
+      throw fail(400, 'QUOTA_BELOW_SOLD', `Quota (${nextQuota}) cannot be lower than already sold quantity (${item.soldQty})`)
+    }
+    if (nextQuota - item.soldQty > item.availableQty) {
+      throw fail(409, 'INSUFFICIENT_STOCK', `Remaining quota exceeds available inventory (${item.availableQty})`)
+    }
+  }
 
-  if (nextFlashPrice <= 0 || nextFlashPrice >= item.regularPrice) {
-    throw fail(400, 'BAD_REQUEST', 'Flash price must be lower than the regular price.')
-  }
-  if (!Number.isInteger(nextQuota) || nextQuota < Math.max(1, item.soldQty) || nextQuota > item.availableQty) {
-    throw fail(400, 'BAD_REQUEST', `Quota must be between ${Math.max(1, item.soldQty)} and ${item.availableQty}.`)
-  }
+  const nextMaxPerBuyer = body.maxPerBuyer ?? item.maxPerBuyer
   if (!Number.isInteger(nextMaxPerBuyer) || nextMaxPerBuyer < 1 || nextMaxPerBuyer > nextQuota) {
     throw fail(400, 'BAD_REQUEST', 'Max per buyer must be between 1 and the item quota.')
   }
 
-  item.flashPrice = nextFlashPrice
+  if (body.flashPrice !== undefined) item.flashPrice = body.flashPrice
   item.quotaQty = nextQuota
   item.maxPerBuyer = nextMaxPerBuyer
   if (body.status) item.status = body.status
@@ -379,17 +430,43 @@ export async function updateAdminFlashDealItem(
   return { ...item }
 }
 
-export async function cancelAdminFlashDeal(id: string, reason?: string): Promise<AdminFlashDealCampaign> {
+export async function removeAdminFlashDealItem(
+  campaignId: string,
+  itemId: string,
+): Promise<RemoveAdminFlashDealItemResult> {
+  await mockDelay()
+  await requireAdmin()
+  const records = await ensureStore()
+  const campaign = records.find((r) => r.id === campaignId)
+  if (!campaign) throw fail(404, 'FLASH_DEAL_CAMPAIGN_NOT_FOUND', 'Flash deal campaign not found')
+  if (campaign.status === 'ENDED' || campaign.status === 'CANCELLED') {
+    throw fail(409, 'FLASH_DEAL_NOT_EDITABLE', 'Cannot remove items from an ended or cancelled flash deal campaign')
+  }
+  const idx = campaign.items.findIndex((entry) => entry.id === itemId)
+  if (idx === -1) throw fail(404, 'FLASH_DEAL_ITEM_NOT_FOUND', 'Flash deal item not found')
+
+  const item = campaign.items[idx]
+  if (item.soldQty === 0) {
+    campaign.items.splice(idx, 1)
+    campaign.updatedAt = new Date().toISOString()
+    return { id: itemId, campaignId, mode: 'DELETED' }
+  }
+
+  item.status = 'CANCELLED'
+  campaign.updatedAt = new Date().toISOString()
+  return { id: itemId, campaignId, mode: 'CANCELLED' }
+}
+
+export async function cancelAdminFlashDeal(id: string): Promise<AdminFlashDealCampaign> {
   await mockDelay()
   await requireAdmin()
   const records = await ensureStore()
   const target = records.find((r) => r.id === id)
-  if (!target) throw fail(404, 'RESOURCE_NOT_FOUND', 'Flash Deal campaign not found.')
+  if (!target) throw fail(404, 'FLASH_DEAL_CAMPAIGN_NOT_FOUND', 'Flash deal campaign not found')
   if (target.status === 'ENDED' || target.status === 'CANCELLED') {
-    throw fail(409, 'CONFLICT', 'This campaign is already ended or cancelled.')
+    throw fail(409, 'FLASH_DEAL_ALREADY_CLOSED', 'Flash deal campaign is already ended or cancelled')
   }
   target.status = 'CANCELLED'
-  target.cancelReason = reason?.trim() || null
   target.updatedAt = new Date().toISOString()
   return toSummaryRow(target)
 }

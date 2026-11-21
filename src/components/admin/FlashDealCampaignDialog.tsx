@@ -97,15 +97,27 @@ function CampaignForm({
 
     setSubmitting(true)
     try {
-      const payload = {
-        title: title.trim(),
-        startsAt: new Date(startsAt).toISOString(),
-        endsAt: new Date(endsAt).toISOString(),
-        ...(isActive ? {} : { status }),
-      }
       const saved = campaign
-        ? await adminApi.updateAdminFlashDeal(campaign.id, payload)
-        : await adminApi.createAdminFlashDeal(payload)
+        ? await adminApi.updateAdminFlashDeal(
+            campaign.id,
+            isActive
+              ? {
+                  title: title.trim(),
+                  endsAt: new Date(endsAt).toISOString(),
+                }
+              : {
+                  title: title.trim(),
+                  startsAt: new Date(startsAt).toISOString(),
+                  endsAt: new Date(endsAt).toISOString(),
+                  status,
+                },
+          )
+        : await adminApi.createAdminFlashDeal({
+            title: title.trim(),
+            startsAt: new Date(startsAt).toISOString(),
+            endsAt: new Date(endsAt).toISOString(),
+            status,
+          })
       showToast({
         type: 'success',
         title: isEdit ? 'Campaign updated' : 'Campaign created',
@@ -150,7 +162,7 @@ function CampaignForm({
             if (errors.title) setErrors((prev) => ({ ...prev, title: undefined }))
           }}
           placeholder="e.g. Noon Tech Flash Sale"
-          maxLength={120}
+          maxLength={150}
           disabled={submitting}
           aria-invalid={Boolean(errors.title)}
           className={cn(errors.title && 'border-danger')}

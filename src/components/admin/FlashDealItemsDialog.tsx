@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
 import {
-  AlertCircle,
   Ban,
   Check,
   Loader2,
@@ -11,6 +10,7 @@ import {
   Play,
   Plus,
   Search,
+  Trash2,
   X,
   Zap,
 } from 'lucide-react'
@@ -41,6 +41,7 @@ import type {
 } from '@/types'
 import {
   canCancelCampaign,
+  canEditFlashPrice,
   canManageCampaignItems,
   FLASH_DEAL_DEFAULT_MAX_PER_BUYER,
   flashDealDiscountPercent,
@@ -241,6 +242,7 @@ function ItemsManager({
   }
 
   const saveEditItem = async (item: AdminFlashDealItem) => {
+    const priceEditable = detail ? canEditFlashPrice(detail.status) : false
     const flashPrice = Number(editPrice)
     const quotaQty = Number(editQuota)
     const maxPerBuyer = Number(editMaxPerBuyer)
@@ -251,6 +253,7 @@ function ItemsManager({
       availableQty: item.availableQty,
       maxPerBuyer,
       soldQty: item.soldQty,
+      checkPrice: priceEditable,
     })
     setEditErrors(validation)
     if (Object.keys(validation).length > 0) return
@@ -258,7 +261,7 @@ function ItemsManager({
     setBusyItemId(item.id)
     try {
       await adminApi.updateAdminFlashDealItem(campaignId, item.id, {
-        flashPrice,
+        ...(priceEditable ? { flashPrice } : {}),
         quotaQty,
         maxPerBuyer,
       })
@@ -268,6 +271,25 @@ function ItemsManager({
       onChanged()
     } catch (err) {
       showToast({ type: 'error', title: 'Could not update SKU', message: toApiError(err).message })
+    } finally {
+      setBusyItemId(null)
+    }
+  }
+
+  const removeItem = async (item: AdminFlashDealItem) => {
+    setBusyItemId(item.id)
+    try {
+      const res = await adminApi.removeAdminFlashDealItem(campaignId, item.id)
+      showToast({
+        type: 'success',
+        title: res.mode === 'DELETED' ? 'SKU removed from campaign' : 'SKU marked as cancelled',
+        message: item.productName,
+      })
+      if (editingItemId === item.id) setEditingItemId(null)
+      detailQuery.reload()
+      onChanged()
+    } catch (err) {
+      showToast({ type: 'error', title: 'Could not remove SKU', message: toApiError(err).message })
     } finally {
       setBusyItemId(null)
     }
@@ -317,8 +339,11 @@ function ItemsManager({
 
   const statusMeta = flashDealStatusMeta(detail.status)
   const editable = canManageCampaignItems(detail.status)
+  const priceEditable = canEditFlashPrice(detail.status)
   const cancellable = canCancelCampaign(detail.status)
   const existingSkuIds = new Set(detail.items.map((item) => item.skuId))
+  const activeProductIds = new Set(detail.items.filter((item) => item.status !== 'CANCELLED').map((item) => item.productId))
+  const productAlreadyInCampaign = Boolean(selectedProduct && activeProductIds.has(selectedProduct.id))
 
   return (
     <div className="flex flex-col gap-5">
@@ -354,15 +379,6 @@ function ItemsManager({
           </span>
         </DialogDescription>
       </DialogHeader>
-
-      {detail.cancelReason && (
-        <div className="flex items-start gap-2 rounded border border-danger/30 bg-danger/5 p-3 text-xs text-danger">
-          <AlertCircle className="mt-0.5 size-4 shrink-0" />
-          <div>
-            <strong className="font-semibold">Cancellation reason:</strong> {detail.cancelReason}
-          </div>
-        </div>
-      )}
 
       {/* Add SKU Section */}
       {editable && (
@@ -574,8 +590,19 @@ function ItemsManager({
                 </div>
               </div>
 
-              <div className="flex justify-end">
-                <Button type="submit" size="sm" disabled={addingItem || !selectedSku || existingSkuIds.has(selectedSku.id)}>
+              <div className="flex items-center justify-between gap-2">
+                {productAlreadyInCampaign ? (
+                  <p className="m-0 text-[11px] font-medium text-amber-on-white">
+                    Another SKU of this product is already active in this campaign.
+                  </p>
+                ) : (
+                  <span className="text-[11px] text-muted">Minimum discount: 5% or 1,000₫ off regular price.</span>
+                )}
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={addingItem || !selectedSku || existingSkuIds.has(selectedSku.id) || productAlreadyInCampaign}
+                >
                   {addingItem ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
                   {addingItem ? 'Adding SKU…' : 'Add to campaign'}
                 </Button>
@@ -650,13 +677,19 @@ function ItemsManager({
                               step={1000}
                               aria-label="Edit flash price"
                               value={editPrice}
-                              disabled={isBusy}
+                              disabled={isBusy || !priceEditable}
                               onChange={(e) => setEditPrice(e.target.value)}
                               className={cn('h-8 w-28 text-right text-xs tabular-nums', editErrors.flashPrice && 'border-danger')}
                             />
                             <span className="text-[11px] text-muted tabular-nums">
-                              Reg: {formatMoney(item.regularPrice)}
-                              {editDiscPct > 0 ? ` (−${editDiscPct}%)` : ''}
+                              {priceEditable ? (
+                                <>
+                                  Reg: {formatMoney(item.regularPrice)}
+                                  {editDiscPct > 0 ? ` (−${editDiscPct}%)` : ''}
+                                </>
+                              ) : (
+                                'Price locked while live'
+                              )}
                             </span>
                             {editErrors.flashPrice && (
                               <span className="max-w-[180px] whitespace-normal text-[10px] text-danger">{editErrors.flashPrice}</span>
@@ -683,7 +716,7 @@ function ItemsManager({
                               <Input
                                 type="number"
                                 min={Math.max(1, item.soldQty)}
-                                max={item.availableQty}
+                                max={item.availableQty + item.soldQty}
                                 step={1}
                                 aria-label="Edit quota"
                                 value={editQuota}
@@ -730,14 +763,16 @@ function ItemsManager({
                       </td>
 
                       <td className="px-3 py-3 text-center whitespace-nowrap">
-                        <TonePill tone={item.status === 'ACTIVE' ? 'ok' : 'warn'}>
-                          {item.status === 'ACTIVE' ? 'Active' : 'Paused'}
+                        <TonePill tone={item.status === 'ACTIVE' ? 'ok' : item.status === 'PAUSED' ? 'warn' : 'bad'}>
+                          {item.status === 'ACTIVE' ? 'Active' : item.status === 'PAUSED' ? 'Paused' : 'Cancelled'}
                         </TonePill>
                       </td>
 
                       {editable && (
                         <td className="px-3 py-3 text-right whitespace-nowrap">
-                          {isEditing ? (
+                          {item.status === 'CANCELLED' ? (
+                            <span className="text-[11px] text-muted">Locked</span>
+                          ) : isEditing ? (
                             <div className="inline-flex items-center gap-1">
                               <Button
                                 type="button"
@@ -794,6 +829,17 @@ function ItemsManager({
                                   <Play className="size-3.5" />
                                 )}
                                 {item.status === 'ACTIVE' ? 'Pause' : 'Resume'}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                aria-label={`Remove ${item.productName}`}
+                                className="h-7 px-2 text-xs text-danger hover:border-danger/60 hover:bg-danger/5"
+                                disabled={isBusy}
+                                onClick={() => void removeItem(item)}
+                              >
+                                <Trash2 className="size-3.5" />
                               </Button>
                             </div>
                           )}

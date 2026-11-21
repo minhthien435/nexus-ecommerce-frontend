@@ -5,12 +5,15 @@ import { flashDiscountPercent } from './flashDeal'
 
 export const FLASH_DEAL_MIN_DURATION_MIN = 15
 export const FLASH_DEAL_DEFAULT_MAX_PER_BUYER = 2
+export const FLASH_DEAL_MIN_DISCOUNT_PERCENT = 5
+export const FLASH_DEAL_MIN_DISCOUNT_AMOUNT = 1_000
 
-export type AdminFlashDealTab = 'ACTIVE' | 'SCHEDULED' | 'ENDED' | 'CANCELLED' | 'ALL'
+export type AdminFlashDealTab = 'ACTIVE' | 'SCHEDULED' | 'DRAFT' | 'ENDED' | 'CANCELLED' | 'ALL'
 
 export const ADMIN_FLASH_DEAL_TABS: readonly { value: AdminFlashDealTab; label: string }[] = [
   { value: 'ACTIVE', label: 'Active' },
   { value: 'SCHEDULED', label: 'Scheduled' },
+  { value: 'DRAFT', label: 'Draft' },
   { value: 'ENDED', label: 'Ended' },
   { value: 'CANCELLED', label: 'Cancelled' },
   { value: 'ALL', label: 'All' },
@@ -23,6 +26,7 @@ export function adminFlashDealTabCount(summary: AdminFlashDealSummary | undefine
   if (!summary) return null
   if (tab === 'ACTIVE') return summary.activeCount
   if (tab === 'SCHEDULED') return summary.scheduledCount
+  if (tab === 'DRAFT') return summary.draftCount ?? null
   if (tab === 'ENDED') return summary.endedCount
   if (tab === 'CANCELLED') return summary.cancelledCount ?? null
   return null
@@ -42,6 +46,10 @@ export function flashDealStatusMeta(status: FlashDealCampaignStatus): { label: s
 
 export const canEditCampaign = (status: FlashDealCampaignStatus) =>
   status === 'DRAFT' || status === 'SCHEDULED' || status === 'ACTIVE'
+
+/** BE chỉ cho đổi giá Flash khi đợt chưa ACTIVE */
+export const canEditFlashPrice = (status: FlashDealCampaignStatus) =>
+  status === 'DRAFT' || status === 'SCHEDULED'
 
 export const canManageCampaignItems = (status: FlashDealCampaignStatus) =>
   status === 'DRAFT' || status === 'SCHEDULED' || status === 'ACTIVE'
@@ -86,8 +94,8 @@ export function validateCampaignSchedule({
   const cleanTitle = title.trim()
   if (cleanTitle.length < 2) {
     errors.title = 'Campaign title must be at least 2 characters.'
-  } else if (cleanTitle.length > 120) {
-    errors.title = 'Campaign title must be 120 characters or fewer.'
+  } else if (cleanTitle.length > 150) {
+    errors.title = 'Campaign title must be 150 characters or fewer.'
   }
 
   const startMs = startsAt ? new Date(startsAt).getTime() : Number.NaN
@@ -113,7 +121,10 @@ export interface FlashDealItemErrors {
   maxPerBuyer?: string
 }
 
-/** Validate SKU flash price (< regularPrice), quota (1..availableQty and >= soldQty), and maxPerBuyer */
+/**
+ * Validate SKU flash price (lower than regularPrice and >= 5% or 1,000₫ off),
+ * quota (soldQty <= quotaQty <= availableQty + soldQty), and maxPerBuyer.
+ */
 export function validateFlashDealItem({
   flashPrice,
   regularPrice,
@@ -121,6 +132,7 @@ export function validateFlashDealItem({
   availableQty,
   maxPerBuyer,
   soldQty = 0,
+  checkPrice = true,
 }: {
   flashPrice: number
   regularPrice: number
@@ -128,21 +140,31 @@ export function validateFlashDealItem({
   availableQty: number
   maxPerBuyer: number
   soldQty?: number
+  checkPrice?: boolean
 }): FlashDealItemErrors {
   const errors: FlashDealItemErrors = {}
 
-  if (!Number.isFinite(flashPrice) || flashPrice <= 0) {
-    errors.flashPrice = 'Flash price must be greater than 0.'
-  } else if (!Number.isFinite(regularPrice) || regularPrice <= 0 || flashPrice >= regularPrice) {
-    errors.flashPrice = 'Flash price must be lower than the current regular price.'
+  if (checkPrice) {
+    if (!Number.isFinite(flashPrice) || flashPrice <= 0) {
+      errors.flashPrice = 'Flash price must be greater than 0.'
+    } else if (!Number.isFinite(regularPrice) || regularPrice <= 0 || flashPrice >= regularPrice) {
+      errors.flashPrice = 'Flash price must be lower than the current regular price.'
+    } else {
+      const discountAmount = regularPrice - flashPrice
+      const discountPct = (discountAmount / regularPrice) * 100
+      if (discountAmount < FLASH_DEAL_MIN_DISCOUNT_AMOUNT && discountPct < FLASH_DEAL_MIN_DISCOUNT_PERCENT) {
+        errors.flashPrice = `Discount must be at least ${FLASH_DEAL_MIN_DISCOUNT_PERCENT}% or ${FLASH_DEAL_MIN_DISCOUNT_AMOUNT.toLocaleString('en-US')}₫.`
+      }
+    }
   }
 
+  const maxQuota = availableQty + soldQty
   if (!Number.isInteger(quotaQty) || quotaQty < 1) {
     errors.quotaQty = 'Quota must be a whole number of at least 1.'
-  } else if (quotaQty > availableQty) {
-    errors.quotaQty = `Quota cannot exceed available stock (${availableQty}).`
   } else if (quotaQty < soldQty) {
     errors.quotaQty = `Quota cannot be lower than units already sold (${soldQty}).`
+  } else if (quotaQty > maxQuota) {
+    errors.quotaQty = `Remaining quota exceeds available stock (${availableQty}).`
   }
 
   if (!Number.isInteger(maxPerBuyer) || maxPerBuyer < 1) {

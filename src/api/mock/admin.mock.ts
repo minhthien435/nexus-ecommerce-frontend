@@ -27,6 +27,7 @@ export {
   createAdminFlashDeal,
   getAdminFlashDeal,
   listAdminFlashDeals,
+  removeAdminFlashDealItem,
   updateAdminFlashDeal,
   updateAdminFlashDealItem,
 } from './adminFlashDeals.mock'

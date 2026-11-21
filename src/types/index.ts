@@ -2056,9 +2056,15 @@ export interface CartItemFlashDeal {
   endsAt: string
 }
 
-// ---- Admin Flash Deals (FE-FD-03; contract theo kế hoạch Flash Deal bản 2, BE-FD-03 Minh) ----
+// ---- Admin Flash Deals (FE-FD-03; khớp BE-FD-03 Minh 6ea6970) ----
 
-export type AdminFlashDealItemStatus = 'ACTIVE' | 'PAUSED'
+export type AdminFlashDealItemStatus = 'ACTIVE' | 'PAUSED' | 'CANCELLED'
+
+export interface RemoveAdminFlashDealItemResult {
+  id: string
+  campaignId: string
+  mode: 'DELETED' | 'CANCELLED'
+}
 
 export interface AdminFlashDealSummary {
   activeCount: number
