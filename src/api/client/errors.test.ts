@@ -36,6 +36,24 @@ describe('ApiError', () => {
     expect(new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_ENDED', message: 'raw' }).message).toBe(
       'This Flash Deal has ended. Reload your cart to review updated prices.',
     )
+    expect(new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_PRICE_CHANGED', message: 'raw' }).message).toContain(
+      'price has changed',
+    )
+    expect(new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_PAUSED', message: 'raw' }).message).toContain(
+      'temporarily paused',
+    )
+    expect(new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_UPCOMING', message: 'raw' }).message).toContain(
+      'not started yet',
+    )
+    expect(new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_AMBIGUOUS', message: 'raw' }).message).toContain(
+      'overlapping Flash Deals',
+    )
+    expect(new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_IDENTITY_MISMATCH', message: 'raw' }).message).toContain(
+      'no longer applies',
+    )
+    expect(new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_EXPECTATION_DUPLICATE', message: 'raw' }).message).toContain(
+      'Duplicate Flash Deal',
+    )
   })
 
   it('lỗi 5xx luôn là câu chung', () => {

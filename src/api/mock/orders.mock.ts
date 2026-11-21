@@ -297,9 +297,17 @@ export async function checkout(body: CheckoutBody): Promise<CheckoutResult> {
   const selectedIds = new Set(body.selectedCartItemIds)
   const selectedLines = cart.items.filter((item) => selectedIds.has(item.id ?? item.skuId) || selectedIds.has(item.skuId))
   const now = Date.now()
+  const expectedByCart = new Map((body.expectedFlashDeals ?? []).map((item) => [item.cartItemId, item]))
   for (const item of selectedLines) {
     const deal = item.flashDeal
+    const expectation = expectedByCart.get(item.id ?? item.skuId)
+    if (expectation && (!deal || deal.itemId !== expectation.flashDealItemId)) {
+      throw new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_ENDED', message: 'Flash deal ended' })
+    }
     if (!deal) continue
+    if (expectation && deal.flashPrice.toFixed(2) !== expectation.expectedUnitPrice) {
+      throw new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_PRICE_CHANGED', message: 'Flash deal price changed' })
+    }
     if (Date.parse(deal.endsAt) <= now) {
       throw new ApiError({ statusCode: 409, errorCode: 'FLASH_DEAL_ENDED', message: 'Flash deal ended' })
     }

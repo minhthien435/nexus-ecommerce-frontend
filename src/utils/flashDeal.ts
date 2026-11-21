@@ -1,4 +1,4 @@
-import type { CartItemFlashDeal, FlashDealCampaign, FlashDealItem, FlashDeals, SkuFlashDeal } from '@/types'
+import type { CartItem, CartItemFlashDeal, ExpectedFlashDeal, FlashDealCampaign, FlashDealItem, FlashDeals, SkuFlashDeal } from '@/types'
 
 // Flash Deal (FE-FD-01): đổi response BE sang type FE và các phép tính hiển thị. BE trả cột numeric của Postgres có
 // thể ở dạng chuỗi ("5890000.00"), nên mọi số đều qua Number(); không tự thêm field BE không gửi.
@@ -168,4 +168,35 @@ export function cartFlashDealMockWarning(
     return `Only ${flashDeal.remainingQuota} Flash Deal unit(s) remain.`
   }
   return null
+}
+
+const CART_FLASH_WARNING_TEXT: Record<string, string> = {
+  FLASH_DEAL_LIMIT_EXCEEDED: 'You have reached the per-buyer limit for this Flash Deal; regular pricing applies.',
+  FLASH_DEAL_SOLD_OUT: 'Flash Deal quota has sold out; regular pricing applies.',
+  FLASH_DEAL_PAUSED: 'This Flash Deal is paused; regular pricing applies.',
+  FLASH_DEAL_ENDED: 'This Flash Deal has ended; regular pricing applies.',
+  FLASH_DEAL_UPCOMING: 'This Flash Deal has not started yet; regular pricing applies.',
+  FLASH_DEAL_AMBIGUOUS: 'Flash Deal is unavailable due to overlapping campaigns; regular pricing applies.',
+  FLASH_DEAL_INVALID: 'Flash Deal is unavailable for this item; regular pricing applies.',
+  FLASH_DEAL_SIGN_IN_REQUIRED: 'Sign in to apply the Flash Deal price.',
+}
+
+/** Đổi flashDealWarningCode của BE (BE-FD-04) sang câu tiếng Anh thân thiện; không có mã thì trả null */
+export function cartFlashDealWarningText(warningCode: string | null | undefined, fallbackWarning?: string | null): string | null {
+  if (!warningCode) return null
+  return CART_FLASH_WARNING_TEXT[warningCode] ?? fallbackWarning ?? 'Flash Deal is unavailable; regular pricing applies.'
+}
+
+/** Tạo danh sách expectedFlashDeals cho POST /commerce/orders/checkout (BE-FD-04) để BE chặn fallback ngầm sang giá thường */
+export function buildExpectedFlashDeals(items: readonly Pick<CartItem, 'id' | 'flashDeal'>[]): ExpectedFlashDeal[] {
+  const expectations: ExpectedFlashDeal[] = []
+  for (const item of items) {
+    if (!item.id || !item.flashDeal?.itemId || !Number.isFinite(item.flashDeal.flashPrice)) continue
+    expectations.push({
+      cartItemId: item.id,
+      flashDealItemId: item.flashDeal.itemId,
+      expectedUnitPrice: item.flashDeal.flashPrice.toFixed(2),
+    })
+  }
+  return expectations
 }

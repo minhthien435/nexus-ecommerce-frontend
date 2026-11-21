@@ -665,6 +665,12 @@ export interface OrderQuery extends PageParams {
 }
 
 /** POST /commerce/orders/checkout (NEX-301.1, chốt ở biên bản FE-BE 23/10) */
+export interface ExpectedFlashDeal {
+  cartItemId: string
+  flashDealItemId: string
+  expectedUnitPrice: string
+}
+
 export interface CheckoutBody {
   /** id dòng trong giỏ (cart items[].id), không phải skuId. Bỏ trống thì BE checkout cả giỏ */
   selectedCartItemIds: string[]
@@ -672,6 +678,8 @@ export interface CheckoutBody {
   paymentMethod: PaymentMethod
   /** FE-COIN-01b: số Nexus Coin dùng để giảm giá đơn hàng PayOS */
   useCoins?: number
+  /** FE-FD-02 / BE-FD-04: giá Flash kỳ vọng để BE chặn fallback ngầm sang giá thường khi deal đổi */
+  expectedFlashDeals?: ExpectedFlashDeal[]
 }
 
 /** State mà trang Giỏ hàng truyền sang /checkout: id các dòng đã tick (cart items[].id) */

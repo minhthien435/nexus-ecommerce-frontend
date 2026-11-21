@@ -2,7 +2,7 @@
 // A visitor who is not logged in has no access token: their cart lives in the browser (see guestCart.ts).
 // Every function returns the up-to-date Cart so the UI never has to guess the new totals.
 import type { AddToCartBody, Cart, CartItem, UpdateCartItemBody } from '@/types'
-import { toCartItemFlashDeal, type RawCartItemFlashDeal } from '@/utils/flashDeal'
+import { cartFlashDealWarningText, toCartItemFlashDeal, type RawCartItemFlashDeal } from '@/utils/flashDeal'
 import { ApiError } from './client/errors'
 import { http } from './client/http'
 import { tokenStore } from './client/tokenStore'
@@ -36,6 +36,7 @@ interface RawBackendCartItem {
   reservedOrderId?: string | null
   reservationExpiresAt?: string | null
   flashDeal?: RawCartItemFlashDeal | null
+  flashDealWarningCode?: string | null
   flashDealWarning?: string | null
   imageUrl?: string
   primaryImageUrl?: string | null
@@ -89,7 +90,7 @@ function toCart(raw: RawBackendCart): Cart {
     const reservationOver = it.reservationExpiresAt != null && new Date(it.reservationExpiresAt).getTime() <= Date.now()
     const isReserved = !reservationOver && (it.isReserved ?? Boolean(it.reservedOrderId))
     const flashDeal = toCartItemFlashDeal(it.flashDeal)
-    const flashDealWarning = it.flashDealWarning ?? null
+    const flashDealWarning = it.flashDealWarning ?? cartFlashDealWarningText(it.flashDealWarningCode, it.warning)
 
     return {
       id: it.id ?? it.skuId,

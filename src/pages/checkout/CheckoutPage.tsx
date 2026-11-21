@@ -15,12 +15,12 @@ import { useCart } from '@/hooks/useCart'
 import { useToast } from '@/hooks/useToast'
 import type { Address, CartItem, CheckoutLocationState, CoinWallet, PaymentMethod, ShippingQuote } from '@/types'
 import { applyCoinDiscount, maxRedeemableCoins } from '@/utils/coin'
+import { buildExpectedFlashDeals } from '@/utils/flashDeal'
 import { formatVND } from '@/utils/format'
 import { addressQuoteKey } from '@/utils/address'
 import { isGhnAddress } from '@/utils/shipment'
 
-
-const FLASH_DEAL_ERROR_CODES = new Set(['FLASH_DEAL_SOLD_OUT', 'FLASH_DEAL_LIMIT_EXCEEDED', 'FLASH_DEAL_ENDED'])
+const isFlashDealError = (errorCode: string) => errorCode.startsWith('FLASH_DEAL_')
 
 export default function CheckoutPage() {
   const navigate = useNavigate()
@@ -209,11 +209,13 @@ export default function CheckoutPage() {
     submittingRef.current = true
     setIsSubmitting(true)
     try {
+      const expectedFlashDeals = buildExpectedFlashDeals(checkoutItems)
       const result = await ordersApi.checkout({
         selectedCartItemIds: checkoutItems.map((item) => item.id ?? item.skuId),
         addressId: currentAddressId,
         paymentMethod,
         useCoins: paymentMethod === 'PAYOS' && coinSummary.useCoins > 0 ? coinSummary.useCoins : undefined,
+        expectedFlashDeals: expectedFlashDeals.length > 0 ? expectedFlashDeals : undefined,
       })
 
       // Rời trang ngay (replace: bấm Back không quay lại form vừa đặt). Nút giữ trạng thái khoá tới lúc đó
@@ -262,7 +264,7 @@ export default function CheckoutPage() {
           message: apiError.message,
         })
         void walletQuery.reload()
-      } else if (FLASH_DEAL_ERROR_CODES.has(apiError.errorCode)) {
+      } else if (isFlashDealError(apiError.errorCode)) {
         setFlashDealError(apiError.message)
         showToast({
           type: 'error',

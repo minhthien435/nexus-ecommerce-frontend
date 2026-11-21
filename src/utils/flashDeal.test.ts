@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { CartItemFlashDeal, FlashDealCampaign, SkuFlashDeal } from '@/types'
 import {
+  buildExpectedFlashDeals,
   campaignPhase,
   campaignTimeLabel,
   cartFlashDealIncreaseMax,
   cartFlashDealMockWarning,
+  cartFlashDealWarningText,
   dealSoldPercent,
   dealStockLabel,
   flashDealQuantityCap,
@@ -223,5 +225,23 @@ describe('dealSoldPercent / cart Flash Deal helpers (FE-FD-02)', () => {
     expect(cartFlashDealMockWarning(1, cartDeal({ remainingQuota: 0 }), NOW)).toContain('sold out')
     expect(cartFlashDealMockWarning(3, cartDeal({ maxPerBuyer: 2, remainingQuota: 5 }), NOW)).toContain('Limit 2 per buyer')
     expect(cartFlashDealMockWarning(3, cartDeal({ maxPerBuyer: 5, remainingQuota: 2 }), NOW)).toContain('Only 2 Flash Deal')
+  })
+
+  it('cartFlashDealWarningText ánh xạ flashDealWarningCode từ BE và bỏ qua cảnh báo tồn kho thường', () => {
+    expect(cartFlashDealWarningText(null, 'Hết hàng tại kho mặc định')).toBeNull()
+    expect(cartFlashDealWarningText('FLASH_DEAL_LIMIT_EXCEEDED', 'raw')).toContain('per-buyer limit')
+    expect(cartFlashDealWarningText('FLASH_DEAL_SOLD_OUT', 'raw')).toContain('sold out')
+    expect(cartFlashDealWarningText('FLASH_DEAL_NEW_CODE', 'Custom BE note')).toBe('Custom BE note')
+    expect(cartFlashDealWarningText('FLASH_DEAL_NEW_CODE', null)).toBe('Flash Deal is unavailable; regular pricing applies.')
+  })
+
+  it('buildExpectedFlashDeals chỉ lấy dòng có id và flashDeal hợp lệ với chuỗi 2 số lẻ', () => {
+    expect(
+      buildExpectedFlashDeals([
+        { id: 'ci-1', flashDeal: cartDeal({ itemId: 'fdi-1', flashPrice: 60_000 }) },
+        { id: 'ci-2', flashDeal: null },
+        { id: undefined, flashDeal: cartDeal({ itemId: 'fdi-3', flashPrice: 50_000 }) },
+      ]),
+    ).toEqual([{ cartItemId: 'ci-1', flashDealItemId: 'fdi-1', expectedUnitPrice: '60000.00' }])
   })
 })

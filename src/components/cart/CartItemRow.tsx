@@ -61,8 +61,8 @@ export default function CartItemRow({
         isOutOfStock ? 'opacity-60 bg-surface-container-low/50' : 'bg-surface'
       } ${isUpdating ? 'opacity-50 pointer-events-none' : ''}`}
     >
-      {/* Price changed warning banner */}
-      {isPriceChanged && (
+      {/* Price changed warning banner (ẩn khi đã có flashDealWarning giải thích giá Flash chuyển về giá thường) */}
+      {isPriceChanged && !item.flashDealWarning && (
         <div className="mb-3 ml-7 flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-300 text-amber-900 rounded text-xs font-medium">
           <Icon name="warning" className="text-[16px] text-amber-600 shrink-0" />
           <span>

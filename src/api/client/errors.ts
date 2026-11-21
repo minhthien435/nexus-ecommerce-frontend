@@ -63,6 +63,12 @@ const CODE_MESSAGES: Record<string, string> = {
   FLASH_DEAL_SOLD_OUT: 'This Flash Deal has sold out. Reload your cart to see the current regular price.',
   FLASH_DEAL_LIMIT_EXCEEDED: 'You have reached the per-buyer limit for this Flash Deal item.',
   FLASH_DEAL_ENDED: 'This Flash Deal has ended. Reload your cart to review updated prices.',
+  FLASH_DEAL_PRICE_CHANGED: 'This Flash Deal price has changed. Reload your cart to review the updated price.',
+  FLASH_DEAL_IDENTITY_MISMATCH: 'This Flash Deal offer changed or no longer applies. Reload your cart to continue.',
+  FLASH_DEAL_AMBIGUOUS: 'This item has overlapping Flash Deals right now. Reload your cart to refresh pricing.',
+  FLASH_DEAL_UPCOMING: 'This Flash Deal has not started yet. Reload your cart to review regular pricing.',
+  FLASH_DEAL_PAUSED: 'This Flash Deal is temporarily paused. Reload your cart to see the current price.',
+  FLASH_DEAL_EXPECTATION_DUPLICATE: 'Duplicate Flash Deal items were found in your checkout request. Reload your cart and try again.',
 }
 
 // NestJS trả "Cannot GET /api/v1/..." khi BE chưa có route đó: tính năng chưa làm, hiện "Coming soon"
