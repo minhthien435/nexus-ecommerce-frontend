@@ -3,12 +3,14 @@ import { catalogApi, productImportApi, toApiError } from '@/api'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { MIN_SKU_PRICE } from '@/constants/business'
 import { BULK_IMPORT_COLUMNS, BULK_IMPORT_MAX_BYTES } from '@/constants/shop'
 import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { BulkImportResult } from '@/types'
 import { buildCategoryList, buildImportTemplate, downloadText, leafCategories, parseCsv } from '@/utils/csv'
+import { formatVND } from '@/utils/format'
 
 interface BulkImportModalProps {
   open: boolean
@@ -121,7 +123,7 @@ export default function BulkImportModal({ open, onOpenChange, onImported }: Bulk
                 </h3>
                 <p className="m-0 text-xs text-muted">
                   Keep all 14 columns in order. Only description, brand and original_price may be empty. For category_id, copy an ID from the
-                  category list. Separate image links with ";". Prices in VND, weight in grams, size in cm.
+                  category list. Separate image links with ";". Prices in VND, at least {formatVND(MIN_SKU_PRICE)}; weight in grams, size in cm.
                 </p>
               </div>
               <div className="flex shrink-0 flex-wrap gap-2">

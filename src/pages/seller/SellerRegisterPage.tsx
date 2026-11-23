@@ -12,7 +12,7 @@ import ImageField from '@/components/common/ImageField'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
-import { MIN_SELLER_REPUTATION, ORDER_COMPLETION_REWARD_POINTS, SHOP_PROFILE_COMPLETION_REWARD_POINTS } from '@/constants/business'
+import { MIN_SELLER_REPUTATION, ORDER_REWARD_RULE, SHOP_PROFILE_COMPLETION_REWARD_POINTS } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { DEFAULT_SHOP_BANNER, NEW_SHOP_REPUTATION, SHOP_TRUST_LEVELS, shopTrustLevelOf } from '@/constants/shop'
 import { isStaffAccount } from '@/constants/staff'
@@ -608,8 +608,7 @@ export default function SellerRegisterPage() {
                           <li>Live auction reserve prices and winning bids are binding; sellers must honor all settled auctions.</li>
                           <li>
                             New shops start with a {NEW_SHOP_REPUTATION}/100 Reputation Score and get +{SHOP_PROFILE_COMPLETION_REWARD_POINTS} once the shop
-                            profile is complete. Creating auctions needs at least {MIN_SELLER_REPUTATION}/100; each order completed without a dispute adds +
-                            {ORDER_COMPLETION_REWARD_POINTS}.
+                            profile is complete. Creating auctions needs at least {MIN_SELLER_REPUTATION}/100. Orders add points: {ORDER_REWARD_RULE}.
                           </li>
                         </ul>
 

@@ -2,8 +2,10 @@
 // tên <= 255, 1–5 ảnh có đúng 1 ảnh chính, mỗi SKU có ít nhất 1 cặp thuộc tính, giá gốc >= giá bán,
 // cân nặng là số nguyên > 0, kích thước > 0. Ô số chỉ nhận chữ số và có trần (constants/seller).
 import * as Yup from 'yup'
+import { MIN_SKU_PRICE } from '@/constants/business'
 import { MAX_PRODUCT_IMAGES, MAX_SKU_DIMENSION_CM, MAX_SKU_PRICE, MAX_SKU_WEIGHT_GRAMS } from '@/constants/seller'
 import type { Category, SellerProduct, SellerProductBody, SellerSku, SellerSkuBody } from '@/types'
+import { formatVND } from '@/utils/format'
 import { IMAGE_LINK_MESSAGE, isImageLink } from '@/utils/imageLink'
 import { numberField } from '@/utils/numberField'
 
@@ -149,10 +151,11 @@ export const productSchema = Yup.object({
             const keys = (rows ?? []).map((r) => r.key?.trim().toLowerCase())
             return new Set(keys).size === keys.length
           }),
-        price: money('Price').required('Enter the price'),
-        originalPrice: money('Original price').when('price', ([price], s) =>
-          typeof price === 'number' ? s.min(price, 'Original price must be at least the selling price') : s,
-        ),
+        // Giá sàn 1.000₫ như BE (CreateSkuDto / UpdateSkuDto, DB CHECK price >= 1000)
+        price: money('Price').required('Enter the price').min(MIN_SKU_PRICE, `Price must be at least ${formatVND(MIN_SKU_PRICE)}`),
+        originalPrice: money('Original price')
+          .min(MIN_SKU_PRICE, `Original price must be at least ${formatVND(MIN_SKU_PRICE)}`)
+          .when('price', ([price], s) => (typeof price === 'number' ? s.min(price, 'Original price must be at least the selling price') : s)),
         weightGrams: positive('Weight', MAX_SKU_WEIGHT_GRAMS, ' g', false),
         lengthCm: positive('Length', MAX_SKU_DIMENSION_CM, ' cm'),
         widthCm: positive('Width', MAX_SKU_DIMENSION_CM, ' cm'),

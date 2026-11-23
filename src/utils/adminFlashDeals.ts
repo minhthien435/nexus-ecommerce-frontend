@@ -1,3 +1,4 @@
+import { MIN_FLASH_PRICE } from '@/constants/business'
 import type { AdminFlashDealSummary, FlashDealCampaignStatus } from '@/types'
 import type { Tone } from './adminAuctions'
 import { isPastDateTimeLocal } from './dateTimeInput'
@@ -147,6 +148,8 @@ export function validateFlashDealItem({
   if (checkPrice) {
     if (!Number.isFinite(flashPrice) || flashPrice <= 0) {
       errors.flashPrice = 'Flash price must be greater than 0.'
+    } else if (flashPrice < MIN_FLASH_PRICE) {
+      errors.flashPrice = `Flash price must be at least ${MIN_FLASH_PRICE.toLocaleString('en-US')}₫.`
     } else if (!Number.isFinite(regularPrice) || regularPrice <= 0 || flashPrice >= regularPrice) {
       errors.flashPrice = 'Flash price must be lower than the current regular price.'
     } else {

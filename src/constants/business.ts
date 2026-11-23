@@ -127,3 +127,18 @@ export const MIN_SELLER_REPUTATION = 70
 export const PROFILE_COMPLETION_REWARD_POINTS = 15
 export const SHOP_PROFILE_COMPLETION_REWARD_POINTS = 10
 export const ORDER_COMPLETION_REWARD_POINTS = 5
+
+// Chống cày uy tín và giá 0₫ (anh Minh chốt 23/11, khớp BE catalog-pricing / auction-lifecycle / reputation-policy constants)
+/** Giá bán và giá gốc tối thiểu của 1 SKU (form sản phẩm, nhập CSV) */
+export const MIN_SKU_PRICE = 1_000
+/** Giá Flash Deal tối thiểu (admin thêm SKU, seller đăng ký) */
+export const MIN_FLASH_PRICE = MIN_SKU_PRICE
+/** Giá khởi điểm / giá sàn / bước giá / giá đặt tối thiểu của đấu giá. Form tạo phiên của FE đã chặt hơn (50.000₫) */
+export const MIN_AUCTION_PRICE = 1_000
+/** Đơn chỉ được cộng uy tín cho shop khi tiền hàng sau khi trừ Coin (subtotal - discount_amount) đạt mức này */
+export const MIN_ORDER_NET_SUBTOTAL_FOR_REPUTATION = 50_000
+/** Mỗi người mua chỉ làm shop được cộng uy tín 1 lần trong khoảng này (tính từ lần được cộng trước) */
+export const REPUTATION_BUYER_COOLDOWN_DAYS = 30
+
+/** Câu ngắn về cách cộng điểm theo đơn, dùng chung ở mọi chỗ giải thích điểm uy tín shop */
+export const ORDER_REWARD_RULE = `+${ORDER_COMPLETION_REWARD_POINTS} per order completed without a dispute, when the goods are worth at least ${MIN_ORDER_NET_SUBTOTAL_FOR_REPUTATION.toLocaleString('en-US')}₫ after Coins; each buyer counts once every ${REPUTATION_BUYER_COOLDOWN_DAYS} days; max 100`

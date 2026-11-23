@@ -1,5 +1,6 @@
 // Nhập CSV, bản mock: kiểm tra giống SellerBulkImportService của BE (cột, từng ô, danh mục lá, SKU trùng)
 // rồi tạo sản phẩm DRAFT vào kho sản phẩm mẫu. Câu báo lỗi giữ đúng tiếng Anh của BE.
+import { MIN_SKU_PRICE } from '@/constants/business'
 import { BULK_IMPORT_COLUMNS, BULK_IMPORT_MAX_BYTES, BULK_IMPORT_REQUIRED } from '@/constants/shop'
 import type { BulkImportError, BulkImportResult } from '@/types'
 import { leafCategories, parseCsv } from '@/utils/csv'
@@ -34,8 +35,8 @@ export async function importProducts(file: File): Promise<BulkImportResult> {
       if (Number.isFinite(value) && !/^\d+(?:\.\d{1,2})?$/.test(row[field])) add(field, 'Must have at most 2 decimal places')
       return value
     }
-    const price = decimal('price', 0, Number.MAX_SAFE_INTEGER)
-    const originalPrice = row.original_price ? decimal('original_price', 0, Number.MAX_SAFE_INTEGER) : null
+    const price = decimal('price', MIN_SKU_PRICE, Number.MAX_SAFE_INTEGER)
+    const originalPrice = row.original_price ? decimal('original_price', MIN_SKU_PRICE, Number.MAX_SAFE_INTEGER) : null
     const stock = decimal('stock', 0, 2_147_483_647)
     const weight = decimal('weight_grams', 1, 2_147_483_647)
     const [length, width, height] = (['length_cm', 'width_cm', 'height_cm'] as const).map((field) => decimal(field, 0.01, 999_999.99))

@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/dialog'
 import {
   MIN_SELLER_REPUTATION,
-  ORDER_COMPLETION_REWARD_POINTS,
+  ORDER_REWARD_RULE,
   SHOP_PROFILE_COMPLETION_REWARD_POINTS,
 } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
@@ -260,7 +260,7 @@ export default function SellerAuctionListPage() {
                 <div className="space-y-1">
                   <p className="m-0 font-semibold">Creating new auctions is locked ({shopBlockReason})</p>
                   <p className="m-0 text-xs text-muted">
-                    Scheduled auctions may not start while your shop is below {MIN_SELLER_REPUTATION}/100 or inactive. You can still monitor, end active auctions early, or cancel scheduled ones below. Complete your shop profile (+{SHOP_PROFILE_COMPLETION_REWARD_POINTS}) and fulfill orders without disputes (+{ORDER_COMPLETION_REWARD_POINTS} each, max 100) to raise your score.
+                    Scheduled auctions may not start while your shop is below {MIN_SELLER_REPUTATION}/100 or inactive. You can still monitor, end active auctions early, or cancel scheduled ones below. Complete your shop profile (+{SHOP_PROFILE_COMPLETION_REWARD_POINTS}) and fulfill orders ({ORDER_REWARD_RULE}) to raise your score.
                   </p>
                 </div>
               </div>

@@ -93,6 +93,8 @@ describe('seller đăng ký SKU', () => {
       errorCode: 'INSUFFICIENT_STOCK',
     })
     await expect(seller.createFlashDealRegistration(EVENING, { ...ok, maxPerBuyer: 11 })).rejects.toMatchObject({ statusCode: 400 })
+    // Giá Flash dưới sàn 1.000₫ thì BE trả 400
+    await expect(seller.createFlashDealRegistration(EVENING, { ...ok, flashPrice: 999 })).rejects.toMatchObject({ statusCode: 400 })
   })
 
   it('đủ số SKU tối đa của đợt thì không đăng ký thêm được', async () => {

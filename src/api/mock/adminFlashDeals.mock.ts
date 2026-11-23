@@ -26,6 +26,7 @@ import {
   FLASH_DEAL_MIN_DISCOUNT_PERCENT,
   FLASH_DEAL_MIN_DURATION_MIN,
 } from '@/utils/adminFlashDeals'
+import { MIN_FLASH_PRICE } from '@/constants/business'
 import { flashDiscountPercent } from '@/utils/flashDeal'
 import { FLASH_DEAL_DEFAULT_MAX_ITEMS_PER_SELLER } from '@/utils/flashDealRegistration'
 import { formatVND } from '@/utils/format'
@@ -90,6 +91,7 @@ function validateFlashPriceBE(flashPrice: number, regularPrice: number) {
   if (!Number.isFinite(flashPrice) || !Number.isFinite(regularPrice) || flashPrice <= 0 || flashPrice >= regularPrice) {
     throw fail(400, 'INVALID_FLASH_DEAL_PRICE', 'Flash price must be greater than 0 and lower than regular price')
   }
+  if (flashPrice < MIN_FLASH_PRICE) throw fail(400, 'BAD_REQUEST', `flashPrice must not be less than ${MIN_FLASH_PRICE}`)
   const discountAmount = regularPrice - flashPrice
   const discountPercent = (discountAmount / regularPrice) * 100
   if (discountAmount < FLASH_DEAL_MIN_DISCOUNT_AMOUNT && discountPercent < FLASH_DEAL_MIN_DISCOUNT_PERCENT) {

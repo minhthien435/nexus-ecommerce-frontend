@@ -6,7 +6,7 @@ import { SectionError } from '@/components/common/Section'
 import { Button } from '@/components/ui/button'
 import {
   MIN_SELLER_REPUTATION,
-  ORDER_COMPLETION_REWARD_POINTS,
+  ORDER_REWARD_RULE,
   SHOP_PROFILE_COMPLETION_REWARD_POINTS,
 } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
@@ -66,7 +66,7 @@ export default function SellerReputationGate({ children, shopState }: SellerRepu
         description={
           shop.status !== 'ACTIVE'
             ? `Your shop "${shop.name}" currently has status ${shop.status}. Only active shops with at least ${MIN_SELLER_REPUTATION}/100 reputation can create auctions.`
-            : `Your shop "${shop.name}" currently has ${shop.reputationScore}/100 reputation. You need at least ${MIN_SELLER_REPUTATION}/100 to create auctions. Complete your shop profile (+${SHOP_PROFILE_COMPLETION_REWARD_POINTS}) and complete orders without disputes (+${ORDER_COMPLETION_REWARD_POINTS} each, max 100) to raise your score.`
+            : `Your shop "${shop.name}" currently has ${shop.reputationScore}/100 reputation. You need at least ${MIN_SELLER_REPUTATION}/100 to create auctions. Complete your shop profile (+${SHOP_PROFILE_COMPLETION_REWARD_POINTS}) and complete orders (${ORDER_REWARD_RULE}) to raise your score.`
         }
         action={
           <div className="flex flex-wrap justify-center gap-2">

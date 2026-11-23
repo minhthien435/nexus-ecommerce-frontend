@@ -13,6 +13,7 @@ import type {
   SellerSkuBody,
   SellerSkuUpdateBody,
 } from '@/types'
+import { MIN_SKU_PRICE } from '@/constants/business'
 import { ApiError } from '../client/errors'
 import seedCategories from './seed/categories.json'
 import seedProducts from './seed/products.json'
@@ -82,6 +83,8 @@ function find(id: string) {
 function checkSku(body: SellerSkuUpdateBody, current?: SellerSku) {
   const price = body.price ?? current?.price ?? 0
   const original = body.originalPrice === undefined ? current?.originalPrice : body.originalPrice
+  // Giá sàn như BE (CreateSkuDto / UpdateSkuDto: @Min(MIN_SKU_PRICE))
+  if (price < MIN_SKU_PRICE || (original != null && original < MIN_SKU_PRICE)) throw badRequest(`price must not be less than ${MIN_SKU_PRICE}`)
   if (original != null && original < price) throw badRequest('Original price must be greater than or equal to the selling price')
 }
 

@@ -152,6 +152,11 @@ describe('validateFlashDealItem & flashDealDiscountPercent', () => {
     expect(
       validateFlashDealItem({ flashPrice: 99_500, regularPrice: 100_000, quotaQty: 5, availableQty: 10, maxPerBuyer: 2 }).flashPrice,
     ).toContain('at least 5% or 1,000₫')
+    // Giá sàn Flash 1.000₫ (anh Minh chốt 23/11, BE @Min(MIN_FLASH_PRICE))
+    expect(
+      validateFlashDealItem({ flashPrice: 999, regularPrice: 5_000, quotaQty: 5, availableQty: 10, maxPerBuyer: 2 }).flashPrice,
+    ).toBe('Flash price must be at least 1,000₫.')
+    expect(validateFlashDealItem({ flashPrice: 1_000, regularPrice: 5_000, quotaQty: 5, availableQty: 10, maxPerBuyer: 2 })).toEqual({})
     // Cho phép bỏ qua kiểm tra giá khi đang sửa SKU trong đợt ACTIVE (giá đã bị BE khóa)
     expect(
       validateFlashDealItem({

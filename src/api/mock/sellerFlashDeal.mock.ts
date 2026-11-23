@@ -13,6 +13,7 @@ import type {
   SellerFlashDealQuery,
   UpdateFlashDealRegistrationBody,
 } from '@/types'
+import { MIN_FLASH_PRICE } from '@/constants/business'
 import { FLASH_DEAL_MIN_DISCOUNT_AMOUNT, FLASH_DEAL_MIN_DISCOUNT_PERCENT } from '@/utils/adminFlashDeals'
 import { flashDiscountPercent } from '@/utils/flashDeal'
 import { FLASH_DEAL_MAX_PER_BUYER_LIMIT, FLASH_DEAL_MAX_QUOTA, registrationStateOf } from '@/utils/flashDealRegistration'
@@ -153,6 +154,7 @@ function checkOffer(record: CampaignRecord, regularPrice: number, availableQty: 
   if (!Number.isFinite(flashPrice) || flashPrice <= 0 || flashPrice >= regularPrice) {
     throw fail(400, 'INVALID_FLASH_DEAL_PRICE', 'Flash price must be greater than 0 and lower than regular price')
   }
+  if (flashPrice < MIN_FLASH_PRICE) throw fail(400, 'BAD_REQUEST', `flashPrice must not be less than ${MIN_FLASH_PRICE}`)
   const off = regularPrice - flashPrice
   if (off < FLASH_DEAL_MIN_DISCOUNT_AMOUNT && (off / regularPrice) * 100 < FLASH_DEAL_MIN_DISCOUNT_PERCENT) {
     throw fail(400, 'INVALID_FLASH_DEAL_PRICE', `Flash deal discount must be at least ${FLASH_DEAL_MIN_DISCOUNT_PERCENT}% or 1,000 VND`)

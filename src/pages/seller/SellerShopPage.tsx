@@ -12,7 +12,7 @@ import { SectionError } from '@/components/common/Section'
 import { Button } from '@/components/ui/button'
 import {
   MIN_SELLER_REPUTATION,
-  ORDER_COMPLETION_REWARD_POINTS,
+  ORDER_REWARD_RULE,
   SHOP_PROFILE_COMPLETION_REWARD_POINTS,
 } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
@@ -388,7 +388,7 @@ function ShopSummary({ shop, onSaved }: { shop: MyShop; onSaved: (saved: MyShop)
             </p>
             <ul className="m-0 mt-1 list-disc pl-4 space-y-0.5">
               <li>Complete your shop profile (slogan, description, logo, banner): +{SHOP_PROFILE_COMPLETION_REWARD_POINTS} points.</li>
-              <li>Fulfill each order with no disputes: +{ORDER_COMPLETION_REWARD_POINTS} points (max 100).</li>
+              <li>Fulfill orders: {ORDER_REWARD_RULE}.</li>
             </ul>
           </div>
         )}
