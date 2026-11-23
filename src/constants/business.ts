@@ -133,8 +133,12 @@ export const ORDER_COMPLETION_REWARD_POINTS = 5
 export const MIN_SKU_PRICE = 1_000
 /** Giá Flash Deal tối thiểu (admin thêm SKU, seller đăng ký) */
 export const MIN_FLASH_PRICE = MIN_SKU_PRICE
-/** Giá khởi điểm / giá sàn / bước giá / giá đặt tối thiểu của đấu giá. Form tạo phiên của FE đã chặt hơn (50.000₫) */
-export const MIN_AUCTION_PRICE = 1_000
+/** Giá khởi điểm và giá sàn tối thiểu của phiên đấu giá (BE CreateAuctionDto / UpdateAuctionDto, 2d30bff) */
+export const MIN_AUCTION_PRICE = 50_000
+/** Bước giá tối thiểu của phiên đấu giá */
+export const MIN_AUCTION_BID_INCREMENT = 10_000
+/** Giá đặt tối thiểu của 1 lượt bid (BE PlaceBidDto) */
+export const MIN_AUCTION_BID_AMOUNT = 1_000
 /** Đơn chỉ được cộng uy tín cho shop khi tiền hàng sau khi trừ Coin (subtotal - discount_amount) đạt mức này */
 export const MIN_ORDER_NET_SUBTOTAL_FOR_REPUTATION = 50_000
 /** Mỗi người mua chỉ làm shop được cộng uy tín 1 lần trong khoảng này (tính từ lần được cộng trước) */
