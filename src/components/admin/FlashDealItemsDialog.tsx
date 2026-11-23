@@ -1,11 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import {
   Ban,
-  Check,
   Loader2,
   Package,
   Pause,
-  Pencil,
   Percent,
   Play,
   Plus,
@@ -41,7 +39,6 @@ import type {
 } from '@/types'
 import {
   canCancelCampaign,
-  canEditFlashPrice,
   canManageCampaignItems,
   FLASH_DEAL_DEFAULT_MAX_PER_BUYER,
   flashDealDiscountPercent,
@@ -120,12 +117,7 @@ function ItemsManager({
   const [addErrors, setAddErrors] = useState<FlashDealItemErrors>({})
   const [addingItem, setAddingItem] = useState(false)
 
-  // Inline item edit + pause state
-  const [editingItemId, setEditingItemId] = useState<string | null>(null)
-  const [editPrice, setEditPrice] = useState('')
-  const [editQuota, setEditQuota] = useState('')
-  const [editMaxPerBuyer, setEditMaxPerBuyer] = useState('')
-  const [editErrors, setEditErrors] = useState<FlashDealItemErrors>({})
+  // Pause / Resume / xoá SKU. Admin không sửa giá, suất, giới hạn mỗi người: những thứ đó do seller quyết lúc đăng ký
   const [busyItemId, setBusyItemId] = useState<string | null>(null)
 
   const handleSearchProducts = async (event: FormEvent) => {
@@ -233,49 +225,6 @@ function ItemsManager({
     }
   }
 
-  const startEditingItem = (item: AdminFlashDealItem) => {
-    setEditingItemId(item.id)
-    setEditPrice(String(item.flashPrice))
-    setEditQuota(String(item.quotaQty))
-    setEditMaxPerBuyer(String(item.maxPerBuyer))
-    setEditErrors({})
-  }
-
-  const saveEditItem = async (item: AdminFlashDealItem) => {
-    const priceEditable = detail ? canEditFlashPrice(detail.status) : false
-    const flashPrice = Number(editPrice)
-    const quotaQty = Number(editQuota)
-    const maxPerBuyer = Number(editMaxPerBuyer)
-    const validation = validateFlashDealItem({
-      flashPrice,
-      regularPrice: item.regularPrice,
-      quotaQty,
-      availableQty: item.availableQty,
-      maxPerBuyer,
-      soldQty: item.soldQty,
-      checkPrice: priceEditable,
-    })
-    setEditErrors(validation)
-    if (Object.keys(validation).length > 0) return
-
-    setBusyItemId(item.id)
-    try {
-      await adminApi.updateAdminFlashDealItem(campaignId, item.id, {
-        ...(priceEditable ? { flashPrice } : {}),
-        quotaQty,
-        maxPerBuyer,
-      })
-      showToast({ type: 'success', title: 'SKU updated', message: item.productName })
-      setEditingItemId(null)
-      detailQuery.reload()
-      onChanged()
-    } catch (err) {
-      showToast({ type: 'error', title: 'Could not update SKU', message: toApiError(err).message })
-    } finally {
-      setBusyItemId(null)
-    }
-  }
-
   const removeItem = async (item: AdminFlashDealItem) => {
     setBusyItemId(item.id)
     try {
@@ -285,7 +234,6 @@ function ItemsManager({
         title: res.mode === 'DELETED' ? 'SKU removed from campaign' : 'SKU marked as cancelled',
         message: item.productName,
       })
-      if (editingItemId === item.id) setEditingItemId(null)
       detailQuery.reload()
       onChanged()
     } catch (err) {
@@ -339,7 +287,6 @@ function ItemsManager({
 
   const statusMeta = flashDealStatusMeta(detail.status)
   const editable = canManageCampaignItems(detail.status)
-  const priceEditable = canEditFlashPrice(detail.status)
   const cancellable = canCancelCampaign(detail.status)
   const existingSkuIds = new Set(detail.items.map((item) => item.skuId))
   const activeProductIds = new Set(detail.items.filter((item) => item.status !== 'CANCELLED').map((item) => item.productId))
@@ -637,11 +584,11 @@ function ItemsManager({
               </thead>
               <tbody className="divide-y divide-line">
                 {detail.items.map((item) => {
-                  const isEditing = editingItemId === item.id
                   const isBusy = busyItemId === item.id
                   const soldPct = dealSoldPercent(item.soldQty, item.quotaQty)
                   const discPct = flashDealDiscountPercent(item.flashPrice, item.regularPrice)
-                  const editDiscPct = flashDealDiscountPercent(Number(editPrice), item.regularPrice)
+                  // Bán hết suất thì Pause / Resume không còn tác dụng
+                  const soldOut = item.quotaQty > 0 && item.soldQty >= item.quotaQty
 
                   return (
                     <tr key={item.id} className="align-top">
@@ -669,97 +616,32 @@ function ItemsManager({
                       </td>
 
                       <td className="px-3 py-3 text-right whitespace-nowrap">
-                        {isEditing ? (
-                          <div className="flex flex-col items-end gap-1">
-                            <Input
-                              type="number"
-                              min={1}
-                              step={1000}
-                              aria-label="Edit flash price"
-                              value={editPrice}
-                              disabled={isBusy || !priceEditable}
-                              onChange={(e) => setEditPrice(e.target.value)}
-                              className={cn('h-8 w-28 text-right text-xs tabular-nums', editErrors.flashPrice && 'border-danger')}
-                            />
-                            <span className="text-[11px] text-muted tabular-nums">
-                              {priceEditable ? (
-                                <>
-                                  Reg: {formatMoney(item.regularPrice)}
-                                  {editDiscPct > 0 ? ` (−${editDiscPct}%)` : ''}
-                                </>
-                              ) : (
-                                'Price locked while live'
-                              )}
+                        <div>
+                          <div className="font-bold text-price tabular-nums">{formatMoney(item.flashPrice)}</div>
+                          <div className="text-[11px] text-muted line-through tabular-nums">{formatMoney(item.regularPrice)}</div>
+                          {discPct > 0 && (
+                            <span className="mt-0.5 inline-block rounded bg-danger/10 px-1.5 py-0.5 text-[10px] font-bold text-danger tabular-nums">
+                              −{discPct}%
                             </span>
-                            {editErrors.flashPrice && (
-                              <span className="max-w-[180px] whitespace-normal text-[10px] text-danger">{editErrors.flashPrice}</span>
-                            )}
-                          </div>
-                        ) : (
-                          <div>
-                            <div className="font-bold text-price tabular-nums">{formatMoney(item.flashPrice)}</div>
-                            <div className="text-[11px] text-muted line-through tabular-nums">{formatMoney(item.regularPrice)}</div>
-                            {discPct > 0 && (
-                              <span className="mt-0.5 inline-block rounded bg-danger/10 px-1.5 py-0.5 text-[10px] font-bold text-danger tabular-nums">
-                                −{discPct}%
-                              </span>
-                            )}
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </td>
 
                       <td className="px-3 py-3">
-                        {isEditing ? (
-                          <div className="flex flex-col gap-1.5">
-                            <div className="flex items-center gap-1.5">
-                              <span className="w-14 text-[11px] text-muted">Quota:</span>
-                              <Input
-                                type="number"
-                                min={Math.max(1, item.soldQty)}
-                                max={item.availableQty + item.soldQty}
-                                step={1}
-                                aria-label="Edit quota"
-                                value={editQuota}
-                                disabled={isBusy}
-                                onChange={(e) => setEditQuota(e.target.value)}
-                                className={cn('h-7 w-20 text-xs tabular-nums', editErrors.quotaQty && 'border-danger')}
-                              />
-                            </div>
-                            {editErrors.quotaQty && <span className="text-[10px] text-danger">{editErrors.quotaQty}</span>}
-                            <div className="flex items-center gap-1.5">
-                              <span className="w-14 text-[11px] text-muted">Max/user:</span>
-                              <Input
-                                type="number"
-                                min={1}
-                                step={1}
-                                aria-label="Edit max per buyer"
-                                value={editMaxPerBuyer}
-                                disabled={isBusy}
-                                onChange={(e) => setEditMaxPerBuyer(e.target.value)}
-                                className={cn('h-7 w-20 text-xs tabular-nums', editErrors.maxPerBuyer && 'border-danger')}
-                              />
-                            </div>
-                            {editErrors.maxPerBuyer && <span className="text-[10px] text-danger">{editErrors.maxPerBuyer}</span>}
+                        <div className="min-w-[130px] space-y-1">
+                          <div className="flex items-center justify-between text-[11px] tabular-nums">
+                            <span className="font-semibold text-ink">
+                              {item.soldQty} / {item.quotaQty} sold
+                            </span>
+                            <span className="text-muted">{soldOut ? 'Sold out' : `${soldPct}%`}</span>
                           </div>
-                        ) : (
-                          <div className="min-w-[130px] space-y-1">
-                            <div className="flex items-center justify-between text-[11px] tabular-nums">
-                              <span className="font-semibold text-ink">
-                                {item.soldQty} / {item.quotaQty} sold
-                              </span>
-                              <span className="text-muted">{soldPct}%</span>
-                            </div>
-                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas">
-                              <div
-                                className={cn(
-                                  'h-full rounded-full transition-all',
-                                  soldPct >= 90 ? 'bg-danger' : 'bg-action',
-                                )}
-                                style={{ width: `${soldPct}%` }}
-                              />
-                            </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas">
+                            <div
+                              className={cn('h-full rounded-full transition-all', soldPct >= 90 ? 'bg-danger' : 'bg-action')}
+                              style={{ width: `${soldPct}%` }}
+                            />
                           </div>
-                        )}
+                        </div>
                       </td>
 
                       <td className="px-3 py-3 text-center whitespace-nowrap">
@@ -772,42 +654,8 @@ function ItemsManager({
                         <td className="px-3 py-3 text-right whitespace-nowrap">
                           {item.status === 'CANCELLED' ? (
                             <span className="text-[11px] text-muted">Locked</span>
-                          ) : isEditing ? (
-                            <div className="inline-flex items-center gap-1">
-                              <Button
-                                type="button"
-                                size="sm"
-                                className="h-7 px-2 text-xs"
-                                disabled={isBusy}
-                                onClick={() => void saveEditItem(item)}
-                              >
-                                {isBusy ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
-                                Save
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="secondary"
-                                size="sm"
-                                className="h-7 px-2 text-xs"
-                                disabled={isBusy}
-                                onClick={() => setEditingItemId(null)}
-                              >
-                                <X className="size-3.5" />
-                              </Button>
-                            </div>
                           ) : (
                             <div className="inline-flex items-center gap-1">
-                              <Button
-                                type="button"
-                                variant="secondary"
-                                size="sm"
-                                className="h-7 px-2 text-xs"
-                                disabled={isBusy}
-                                onClick={() => startEditingItem(item)}
-                              >
-                                <Pencil className="size-3.5" />
-                                Edit
-                              </Button>
                               <Button
                                 type="button"
                                 variant="secondary"
@@ -818,7 +666,8 @@ function ItemsManager({
                                     ? 'text-amber-on-white hover:border-amber/60'
                                     : 'text-success hover:border-success/60',
                                 )}
-                                disabled={isBusy}
+                                disabled={isBusy || soldOut}
+                                title={soldOut ? 'Sold out: nothing left to pause or resume' : undefined}
                                 onClick={() => void toggleItemStatus(item)}
                               >
                                 {isBusy ? (

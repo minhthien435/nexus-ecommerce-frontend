@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Check, Loader2, Megaphone, Store, X } from 'lucide-react'
 import { adminApi, toApiError } from '@/api'
 import TonePill from '@/components/admin/TonePill'
@@ -34,17 +34,35 @@ const TABS: { value: FlashDealRegistrationStatus | 'ALL'; label: string }[] = [
 interface Props {
   campaign: AdminFlashDealCampaign | null
   onOpenChange: (open: boolean) => void
-  /** Duyệt / từ chối / mời xong: tải lại danh sách đợt (đếm SKU, đếm chờ duyệt) */
+  /** Gọi 1 lần khi đóng hộp thoại nếu đã duyệt / từ chối / mời: trang tải lại danh sách đợt (đếm SKU, đếm chờ duyệt) */
   onChanged: () => void
 }
 
 // Admin xem và duyệt SKU seller đăng ký vào 1 đợt (kế hoạch 23/11, BE-FDR-03). Duyệt = tạo SKU trong đợt với đúng
 // giá / suất seller gửi (đã chốt: admin không sửa lúc duyệt); từ chối phải có lý do để seller sửa rồi gửi lại.
 export default function FlashDealRegistrationsDialog({ campaign, onOpenChange, onChanged }: Props) {
+  // Duyệt / từ chối chỉ gọi 1 API rồi sửa ngay danh sách trên màn hình; danh sách đợt ở trang sau
+  // chỉ tải lại 1 lần lúc đóng hộp thoại, không tải lại sau mỗi lần bấm
+  const changed = useRef(false)
+  const handleOpenChange = (open: boolean) => {
+    if (!open && changed.current) {
+      changed.current = false
+      onChanged()
+    }
+    onOpenChange(open)
+  }
   return (
-    <Dialog open={Boolean(campaign)} onOpenChange={onOpenChange}>
+    <Dialog open={Boolean(campaign)} onOpenChange={handleOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
-        {campaign && <RegistrationsPanel key={campaign.id} campaign={campaign} onChanged={onChanged} />}
+        {campaign && (
+          <RegistrationsPanel
+            key={campaign.id}
+            campaign={campaign}
+            onChanged={() => {
+              changed.current = true
+            }}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )
@@ -55,6 +73,7 @@ function RegistrationsPanel({ campaign, onChanged }: { campaign: AdminFlashDealC
   const [status, setStatus] = useState<FlashDealRegistrationStatus | 'ALL'>('PENDING')
   const [page, setPage] = useState(1)
   const [invitedAt, setInvitedAt] = useState(campaign.invitedAt ?? null)
+  const [counts, setCounts] = useState(campaign.registrationCounts)
   const [inviting, setInviting] = useState(false)
   const list = useAsync(
     () => adminApi.listAdminFlashDealRegistrations(campaign.id, { status, page, limit: LIMIT }),
@@ -84,8 +103,20 @@ function RegistrationsPanel({ campaign, onChanged }: { campaign: AdminFlashDealC
     }
   }
 
-  const afterReview = () => {
-    list.reload()
+  // Dùng luôn kết quả approve / reject: bỏ dòng khỏi tab chờ duyệt (hoặc thay dòng ở tab All) và sửa bộ đếm
+  const afterReview = (updated: AdminFlashDealRegistration) => {
+    const reviewedAs = updated.status === 'APPROVED' ? 'approved' : 'rejected'
+    setCounts((c) => c && { ...c, pending: Math.max(0, c.pending - 1), [reviewedAs]: c[reviewedAs] + 1 })
+    const stays = status === 'ALL' || status === updated.status
+    const current = list.data
+    list.setData((page) =>
+      page && {
+        items: stays ? page.items.map((r) => (r.id === updated.id ? updated : r)) : page.items.filter((r) => r.id !== updated.id),
+        meta: stays ? page.meta : { ...page.meta, totalItems: Math.max(0, page.meta.totalItems - 1) },
+      },
+    )
+    // Trang vừa trống mà vẫn còn đăng ký ở trang sau thì mới cần tải lại
+    if (!stays && current && current.items.length === 1 && current.meta.totalItems > 1) list.reload()
     onChanged()
   }
 
@@ -144,8 +175,8 @@ function RegistrationsPanel({ campaign, onChanged }: { campaign: AdminFlashDealC
             )}
           >
             {t.label}
-            {t.value === 'PENDING' && campaign.registrationCounts && (
-              <span className="rounded-full bg-canvas px-1.5 text-xs text-muted tabular-nums">{campaign.registrationCounts.pending}</span>
+            {t.value === 'PENDING' && counts && (
+              <span className="rounded-full bg-canvas px-1.5 text-xs text-muted tabular-nums">{counts.pending}</span>
             )}
           </button>
         ))}
@@ -184,7 +215,7 @@ function RegistrationRow({
 }: {
   campaign: AdminFlashDealCampaign
   registration: AdminFlashDealRegistration
-  onReviewed: () => void
+  onReviewed: (updated: AdminFlashDealRegistration) => void
 }) {
   const { showToast } = useToast()
   const [busy, setBusy] = useState<'approve' | 'reject' | null>(null)
@@ -199,9 +230,9 @@ function RegistrationRow({
   const approve = async () => {
     setBusy('approve')
     try {
-      await adminApi.approveAdminFlashDealRegistration(campaign.id, reg.id)
+      const updated = await adminApi.approveAdminFlashDealRegistration(campaign.id, reg.id)
       showToast({ type: 'success', title: 'SKU approved', message: `${reg.productName} is now in ${campaign.title}.` })
-      onReviewed()
+      onReviewed(updated)
     } catch (err) {
       showToast({ type: 'error', title: 'Could not approve this SKU', message: toApiError(err).message })
     } finally {
@@ -214,9 +245,9 @@ function RegistrationRow({
     if (clean.length < 5) return setReasonError('Tell the seller why, in at least 5 characters.')
     setBusy('reject')
     try {
-      await adminApi.rejectAdminFlashDealRegistration(campaign.id, reg.id, clean)
+      const updated = await adminApi.rejectAdminFlashDealRegistration(campaign.id, reg.id, clean)
       showToast({ type: 'success', title: 'Registration declined', message: `${reg.seller.shopName ?? 'The seller'} can see your reason.` })
-      onReviewed()
+      onReviewed(updated)
     } catch (err) {
       showToast({ type: 'error', title: 'Could not decline this SKU', message: toApiError(err).message })
     } finally {
