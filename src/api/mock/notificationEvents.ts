@@ -15,3 +15,24 @@ export const mockNotificationEvents = {
     }
   },
 }
+
+/** Thông báo mock gửi từ module khác (vd admin duyệt đăng ký Flash Deal → báo seller), như BE notify(userId, ...) */
+export interface MockNotificationInput {
+  type: string
+  title: string
+  content: string
+  actionUrl: string | null
+  metadata?: Record<string, unknown> | null
+}
+
+let deliver: ((userId: string, input: MockNotificationInput) => void) | null = null
+
+export const mockNotificationInbox = {
+  /** notification.mock.ts đăng ký nơi lưu thông báo */
+  register(fn: (userId: string, input: MockNotificationInput) => void) {
+    deliver = fn
+  },
+  send(userId: string, input: MockNotificationInput) {
+    deliver?.(userId, input)
+  },
+}

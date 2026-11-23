@@ -1,5 +1,5 @@
 // Shop mẫu cho shops.mock.ts và sellerShop.mock.ts, giữ trong bộ nhớ tới khi tải lại trang.
-// Mỗi người bán trong sản phẩm mẫu là 1 shop; shop đầu tiên thuộc tài khoản mock seller@nexus.vn (usr-002).
+// Mỗi người bán trong sản phẩm mẫu là 1 shop; shop có nhiều sản phẩm nhất thuộc tài khoản mock seller@nexus.vn (usr-002).
 import { shopTrustLevelOf } from '@/constants/shop'
 import type { MyShop, Product, ShopProfile } from '@/types'
 import seedProducts from './seed/products.json'
@@ -21,6 +21,11 @@ export interface ShopRecord extends MyShop {
 const SCORES = [92, 81, 64, 45, 77, 58]
 const products = seedProducts as Product[]
 const sellerIds = [...new Set(products.map((p) => p.seller.id))]
+// Tài khoản mock seller@nexus.vn (usr-002) giữ shop có nhiều sản phẩm nhất, để thử được các luồng cần nhiều SKU
+// (vd đăng ký nhiều SKU vào Flash Deal)
+const SAMPLE_SELLER_PRODUCTS = sellerIds.reduce((best, id) =>
+  products.filter((p) => p.seller.id === id).length > products.filter((p) => p.seller.id === best).length ? id : best,
+)
 
 let shops: ShopRecord[] = sellerIds.map((sellerId, i) => {
   const own = products.filter((p) => p.seller.id === sellerId)
@@ -28,7 +33,7 @@ let shops: ShopRecord[] = sellerIds.map((sellerId, i) => {
   const score = SCORES[i % SCORES.length]
   return {
     id: `shop-${String(i + 1).padStart(2, '0')}`,
-    sellerId: i === 0 ? 'usr-002' : sellerId,
+    sellerId: sellerId === SAMPLE_SELLER_PRODUCTS ? 'usr-002' : sellerId,
     productSellerId: sellerId,
     name,
     slug: name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),

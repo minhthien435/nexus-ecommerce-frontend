@@ -82,6 +82,14 @@ const CODE_MESSAGES: Record<string, string> = {
   INVALID_FLASH_DEAL_PRICE: 'Flash price must be at least 5% or 1,000₫ lower than the regular price.',
   INVALID_FLASH_DEAL_SCHEDULE: 'The campaign start or end schedule is invalid for its current status.',
   QUOTA_BELOW_SOLD: 'Quota cannot be lower than the number of units already sold.',
+  // Seller đăng ký SKU vào Flash Deal, admin duyệt (kế hoạch 23/11)
+  FLASH_DEAL_REGISTRATION_CLOSED: 'Registration for this flash sale is closed.',
+  FLASH_DEAL_REGISTRATION_NOT_FOUND: 'This registration could not be found. It may have been withdrawn.',
+  FLASH_DEAL_REGISTRATION_NOT_EDITABLE: 'This registration has already been reviewed or the deadline has passed, so it can no longer be changed.',
+  FLASH_DEAL_REGISTRATION_LIMIT: 'You have registered the maximum number of SKUs for this flash sale.',
+  FLASH_DEAL_SELLER_NOT_ELIGIBLE: 'Your shop does not meet the requirements for this flash sale.',
+  FLASH_DEAL_SKU_NOT_OWNED: 'This SKU could not be found in your shop.',
+  INVALID_FLASH_DEAL_REGISTRATION_WINDOW: 'Registration must open before it closes, and close no later than the sale start time.',
 }
 
 // NestJS trả "Cannot GET /api/v1/..." khi BE chưa có route đó: tính năng chưa làm, hiện "Coming soon"

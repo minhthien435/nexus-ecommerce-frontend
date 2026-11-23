@@ -15,7 +15,10 @@ import type {
   AdminFlashDealItemBody,
   AdminFlashDealPage,
   AdminFlashDealQuery,
+  AdminFlashDealRegistration,
+  AdminFlashDealRegistrationQuery,
   AdminFlashDealSummary,
+  FlashDealInviteResult,
   Auction,
   AdminShopDetail,
   AdminShopQuery,
@@ -30,6 +33,7 @@ import type {
   UpdateAdminFlashDealItemBody,
   UpdateShopStatusBody,
 } from '@/types'
+import { toAdminFlashDealRegistration, toRegistrationRules, type RawAdminFlashDealRegistration } from '@/utils/flashDealRegistration'
 import { toAuction, type AuctionDetail } from './auction.api'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
@@ -277,6 +281,8 @@ const toAdminFlashDealCampaign = (raw: RawAdminFlashDealCampaign): AdminFlashDea
   totalQuota: Number(raw.totalQuota ?? 0),
   totalSold: Number(raw.totalSold ?? 0),
   cancelReason: raw.cancelReason ?? null,
+  // Luật đăng ký của seller (BE-FDR-03): BE chưa gửi thì để trống, đợt chạy như cũ (admin tự thêm SKU)
+  ...('registrationOpensAt' in raw ? toRegistrationRules(raw) : {}),
 })
 
 const toAdminFlashDealItem = (raw: RawAdminFlashDealItem): AdminFlashDealItem => {
@@ -387,4 +393,50 @@ export async function removeAdminFlashDealItem(
 export async function cancelAdminFlashDeal(id: string): Promise<AdminFlashDealCampaign> {
   const { data } = await http.post<RawAdminFlashDealCampaign>(ENDPOINTS.admin.cancelFlashDeal(id))
   return toAdminFlashDealCampaign(data)
+}
+
+// ---- Duyệt đăng ký Flash Deal của seller (kế hoạch 23/11, BE-FDR-03) ----
+
+// Gửi FLASH_DEAL_INVITATION cho seller đủ điều kiện; bấm lại không gửi trùng (BE chống trùng theo sourceEventId)
+export async function inviteFlashDealSellers(campaignId: string): Promise<FlashDealInviteResult> {
+  const { data } = await http.post<{ invited: number | string; invitedAt: string }>(ENDPOINTS.admin.flashDealInvite(campaignId))
+  return { invited: Number(data.invited), invitedAt: data.invitedAt }
+}
+
+export async function listAdminFlashDealRegistrations(
+  campaignId: string,
+  { page = 1, limit = 20, status }: AdminFlashDealRegistrationQuery = {},
+): Promise<Paginated<AdminFlashDealRegistration>> {
+  const { data } = await http.get<{ items: RawAdminFlashDealRegistration[]; page: number; limit: number; total: number; totalPages: number }>(
+    ENDPOINTS.admin.flashDealRegistrations(campaignId),
+    { params: { page, limit, status: status && status !== 'ALL' ? status : undefined } },
+  )
+  return {
+    items: (data.items ?? []).map(toAdminFlashDealRegistration),
+    meta: {
+      page: data.page,
+      limit: data.limit,
+      totalItems: data.total,
+      totalPages: data.totalPages,
+      hasNextPage: data.page < data.totalPages,
+      hasPrevPage: data.page > 1,
+    },
+  }
+}
+
+// Duyệt = BE tạo flash_deal_items bằng đúng luật của addItem; lỗi luật (vd hết kho) thì đăng ký vẫn chờ duyệt
+export async function approveAdminFlashDealRegistration(campaignId: string, registrationId: string): Promise<AdminFlashDealRegistration> {
+  const { data } = await http.post<RawAdminFlashDealRegistration>(ENDPOINTS.admin.approveFlashDealRegistration(campaignId, registrationId))
+  return toAdminFlashDealRegistration(data)
+}
+
+export async function rejectAdminFlashDealRegistration(
+  campaignId: string,
+  registrationId: string,
+  reason: string,
+): Promise<AdminFlashDealRegistration> {
+  const { data } = await http.post<RawAdminFlashDealRegistration>(ENDPOINTS.admin.rejectFlashDealRegistration(campaignId, registrationId), {
+    reason,
+  })
+  return toAdminFlashDealRegistration(data)
 }

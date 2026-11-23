@@ -23,7 +23,11 @@ export { getMonitorAuction, listMonitorAuctions } from './adminAuctions.mock'
 // Admin Flash Deals (FE-FD-03): tách file riêng, export lại để adminApi có đủ hàm như admin.api.ts
 export {
   addAdminFlashDealItem,
+  approveAdminFlashDealRegistration,
   cancelAdminFlashDeal,
+  inviteFlashDealSellers,
+  listAdminFlashDealRegistrations,
+  rejectAdminFlashDealRegistration,
   createAdminFlashDeal,
   getAdminFlashDeal,
   listAdminFlashDeals,

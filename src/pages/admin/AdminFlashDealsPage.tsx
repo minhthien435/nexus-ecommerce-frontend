@@ -12,11 +12,13 @@ import {
   Pencil,
   Plus,
   Search,
+  Store,
   Zap,
 } from 'lucide-react'
 import { adminApi, toApiError } from '@/api'
 import FlashDealCampaignDialog from '@/components/admin/FlashDealCampaignDialog'
 import FlashDealItemsDialog from '@/components/admin/FlashDealItemsDialog'
+import FlashDealRegistrationsDialog from '@/components/admin/FlashDealRegistrationsDialog'
 import TonePill from '@/components/admin/TonePill'
 import Pagination from '@/components/common/Pagination'
 import { SectionError } from '@/components/common/Section'
@@ -46,6 +48,7 @@ import {
   type AdminFlashDealTab,
 } from '@/utils/adminFlashDeals'
 import { dealSoldPercent } from '@/utils/flashDeal'
+import { hasRegistration, registrationStateMeta, registrationStateOf } from '@/utils/flashDealRegistration'
 
 const LIMIT = 20
 
@@ -74,6 +77,7 @@ export default function AdminFlashDealsPage() {
   const [editingCampaign, setEditingCampaign] = useState<AdminFlashDealCampaign | null>(null)
   const [managingCampaignId, setManagingCampaignId] = useState<string | null>(null)
   const [cancellingCampaign, setCancellingCampaign] = useState<AdminFlashDealCampaign | null>(null)
+  const [reviewingCampaign, setReviewingCampaign] = useState<AdminFlashDealCampaign | null>(null)
 
   const updateParams = (patch: Record<string, string | undefined>) =>
     setParams((current) => {
@@ -343,6 +347,12 @@ export default function AdminFlashDealsPage() {
                       <td className="px-4 py-3">
                         <div className="font-semibold text-ink">{campaign.title}</div>
                         <div className="mt-0.5 font-mono text-xs text-muted">{campaign.slug}</div>
+                        {hasRegistration(campaign) && (
+                          <div className="mt-1 flex items-center gap-1 text-xs text-muted">
+                            <Store className="size-3.5" />
+                            {registrationStateMeta(registrationStateOf({ registrationOpensAt: campaign.registrationOpensAt ?? null, registrationClosesAt: campaign.registrationClosesAt ?? null })).label}
+                          </div>
+                        )}
                       </td>
 
                       <td className="px-4 py-3 whitespace-nowrap">
@@ -381,6 +391,17 @@ export default function AdminFlashDealsPage() {
 
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
+                          {hasRegistration(campaign) && (
+                            <Button type="button" variant="secondary" size="sm" onClick={() => setReviewingCampaign(campaign)}>
+                              <Store className="size-3.5" />
+                              Registrations
+                              {(campaign.registrationCounts?.pending ?? 0) > 0 && (
+                                <span className="rounded-full bg-action px-1.5 text-[11px] font-semibold text-white tabular-nums">
+                                  {campaign.registrationCounts?.pending}
+                                </span>
+                              )}
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             variant="secondary"
@@ -457,6 +478,13 @@ export default function AdminFlashDealsPage() {
         onOpenChange={(open) => !open && setManagingCampaignId(null)}
         onChanged={() => result.reload()}
         onRequestCancel={(campaign) => setCancellingCampaign(campaign)}
+      />
+
+      {/* Seller registrations (kế hoạch 23/11): mời seller, duyệt / từ chối SKU seller gửi */}
+      <FlashDealRegistrationsDialog
+        campaign={reviewingCampaign}
+        onOpenChange={(open) => !open && setReviewingCampaign(null)}
+        onChanged={() => result.reload()}
       />
 
       {/* Emergency Cancel Campaign Dialog */}

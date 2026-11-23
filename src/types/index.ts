@@ -1831,6 +1831,12 @@ export type NotificationType =
   | 'SHOP_SUSPENDED'
   | 'PENALTY_APPLIED'
   | 'SYSTEM_ANNOUNCEMENT'
+  // Flash Deal seller tự đăng ký (kế hoạch 23/11, BE-FDR-03 / 04)
+  | 'FLASH_DEAL_INVITATION'
+  | 'FLASH_DEAL_REGISTRATION_APPROVED'
+  | 'FLASH_DEAL_REGISTRATION_REJECTED'
+  | 'FLASH_DEAL_REGISTRATION_EXPIRED'
+  | 'FLASH_DEAL_CAMPAIGN_CANCELLED'
 
 /** Kênh người dùng tự bật / tắt được (USER_CONFIGURABLE_NOTIFICATION_CHANNELS) */
 export type NotificationChannel = 'PUSH' | 'EMAIL'
@@ -2076,13 +2082,16 @@ export interface AdminFlashDealSummary {
   totalSold: number
 }
 
-export interface AdminFlashDealCampaign extends FlashDealCampaign {
+export interface AdminFlashDealCampaign extends FlashDealCampaign, Partial<FlashDealRegistrationRules> {
   itemCount: number
   totalQuota: number
   totalSold: number
   cancelReason?: string | null
   createdAt?: string
   updatedAt?: string
+  /** Đếm đăng ký của seller theo trạng thái (BE a02323f) */
+  registrationCounts?: FlashDealRegistrationCounts
+  invitedAt?: string | null
 }
 
 export interface AdminFlashDealItem {
@@ -2129,6 +2138,12 @@ export interface AdminFlashDealCampaignBody {
   startsAt: string
   endsAt: string
   status?: 'DRAFT' | 'SCHEDULED'
+  /** Luật đăng ký của seller (BE-FDR-03). Chỉ gửi khi admin bật / đổi, null = tắt nhận đăng ký */
+  registrationOpensAt?: string | null
+  registrationClosesAt?: string | null
+  minDiscountPercent?: number | null
+  minReputation?: number | null
+  maxItemsPerSeller?: number
 }
 
 export interface AdminFlashDealItemBody {
@@ -2140,3 +2155,104 @@ export interface AdminFlashDealItemBody {
 }
 
 export type UpdateAdminFlashDealItemBody = Partial<Omit<AdminFlashDealItemBody, 'skuId'>>
+
+// ---- Flash Deal: seller tự đăng ký SKU, admin duyệt (kế hoạch 23/11, khớp BE a02323f) ----
+
+/** Luật đăng ký của 1 đợt. registrationOpensAt null = đợt không nhận đăng ký (admin tự thêm SKU như cũ) */
+export interface FlashDealRegistrationRules {
+  registrationOpensAt: string | null
+  registrationClosesAt: string | null
+  /** % giảm tối thiểu riêng của đợt; null = luật chung (5% hoặc 1.000₫) */
+  minDiscountPercent: number | null
+  /** Điểm uy tín shop tối thiểu; null = không yêu cầu */
+  minReputation: number | null
+  maxItemsPerSeller: number
+}
+
+export type FlashDealRegistrationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN' | 'EXPIRED'
+export type FlashDealRegistrationState = 'UPCOMING' | 'OPEN' | 'CLOSED'
+export type FlashDealIneligibleReason = 'SHOP_NOT_ACTIVE' | 'LOW_REPUTATION' | 'LIMIT_REACHED' | 'REGISTRATION_CLOSED'
+
+export interface FlashDealRegistrationCounts {
+  pending: number
+  approved: number
+  rejected: number
+}
+
+export interface FlashDealRegistration {
+  id: string
+  campaignId: string
+  campaignTitle: string
+  status: FlashDealRegistrationStatus
+  productId: string
+  productName: string
+  productSlug: string
+  imageUrl: string | null
+  skuId: string
+  skuCode: string
+  variantAttributes: Record<string, string> | null
+  regularPrice: number
+  flashPrice: number
+  discountPercent: number
+  quotaQty: number
+  maxPerBuyer: number
+  availableQty: number
+  rejectReason: string | null
+  reviewedAt: string | null
+  /** Có khi APPROVED: item đã tạo trong đợt, để seller xem đã bán bao nhiêu */
+  item: { id: string; status: AdminFlashDealItemStatus; soldQty: number; quotaQty: number } | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AdminFlashDealRegistration extends FlashDealRegistration {
+  seller: { id: string; shopName: string | null; shopSlug: string | null; reputationScore: number }
+}
+
+export interface SellerFlashDealCampaign extends FlashDealCampaign, FlashDealRegistrationRules {
+  registrationState: FlashDealRegistrationState
+  myRegistrations: FlashDealRegistrationCounts
+  canRegister: boolean
+  ineligibleReason: FlashDealIneligibleReason | null
+}
+
+export interface SellerFlashDealCampaignDetail extends SellerFlashDealCampaign {
+  registrations: FlashDealRegistration[]
+}
+
+export interface SellerFlashDealQuery extends PageParams {
+  state?: FlashDealRegistrationState
+}
+
+export interface FlashDealEligibleSku {
+  productId: string
+  productName: string
+  imageUrl: string | null
+  skuId: string
+  skuCode: string
+  variantAttributes: Record<string, string> | null
+  price: number
+  availableQty: number
+}
+
+export interface FlashDealEligibleSkuQuery extends PageParams {
+  q?: string
+}
+
+export interface FlashDealRegistrationBody {
+  skuId: string
+  flashPrice: number
+  quotaQty: number
+  maxPerBuyer: number
+}
+
+export type UpdateFlashDealRegistrationBody = Partial<Omit<FlashDealRegistrationBody, 'skuId'>>
+
+export interface AdminFlashDealRegistrationQuery extends PageParams {
+  status?: FlashDealRegistrationStatus | 'ALL'
+}
+
+export interface FlashDealInviteResult {
+  invited: number
+  invitedAt: string
+}

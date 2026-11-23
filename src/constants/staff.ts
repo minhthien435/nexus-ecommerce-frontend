@@ -38,6 +38,7 @@ export const STAFF_AREAS: Record<StaffArea, StaffAreaConfig> = {
       { to: ROUTES.sellerInventory, icon: 'inventory_2', label: 'Inventory' },
       { to: ROUTES.sellerShop, icon: 'storefront', label: 'Shop profile' },
       { to: ROUTES.sellerAuctions, icon: 'gavel', label: 'Auctions' },
+      { to: ROUTES.sellerFlashDeals, icon: 'bolt', label: 'Flash deals' },
       { to: ROUTES.sellerOrders, icon: 'receipt_long', label: 'Orders' },
       { to: ROUTES.sellerMessages, icon: 'chat', label: 'Messages' },
     ],

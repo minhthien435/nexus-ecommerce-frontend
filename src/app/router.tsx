@@ -36,6 +36,8 @@ import FlashDealsPage from '@/pages/catalog/FlashDealsPage'
 import ShopDetailPage from '@/pages/shop/ShopDetailPage'
 import CreateAuctionPage from '@/pages/seller/CreateAuctionPage'
 import SellerAuctionListPage from '@/pages/seller/SellerAuctionListPage'
+import SellerFlashDealCampaignPage from '@/pages/seller/SellerFlashDealCampaignPage'
+import SellerFlashDealsPage from '@/pages/seller/SellerFlashDealsPage'
 import SellerInventoryPage from '@/pages/seller/SellerInventoryPage'
 import SellerRegisterPage from '@/pages/seller/SellerRegisterPage'
 import SellerShopPage from '@/pages/seller/SellerShopPage'
@@ -128,6 +130,8 @@ export const router = createBrowserRouter([
     children: [
       { path: ROUTES.sellerAuctionNew, element: <CreateAuctionPage /> },
       { path: ROUTES.sellerAuctions, element: <SellerAuctionListPage /> },
+      { path: ROUTES.sellerFlashDeals, element: <SellerFlashDealsPage /> },
+      { path: ROUTES.sellerFlashDeal(':campaignId'), element: <SellerFlashDealCampaignPage /> },
       { path: ROUTES.sellerProducts, element: <SellerProductsPage /> },
       { path: ROUTES.sellerProductNew, element: <SellerProductFormPage /> },
       { path: ROUTES.sellerProductEdit(':id'), element: <SellerProductFormPage /> },

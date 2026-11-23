@@ -3,7 +3,7 @@
 // (giả lập socket notification:new) để thử badge, toast và danh sách tự cập nhật.
 import type { NotificationItem, NotificationPage, NotificationPreference, NotificationQuery, NotificationType } from '@/types'
 import { ApiError } from '../client/errors'
-import { mockNotificationEvents } from './notificationEvents'
+import { mockNotificationEvents, mockNotificationInbox, type MockNotificationInput } from './notificationEvents'
 import { paginate } from './query'
 import { currentUser } from './session'
 import { mockDelay } from './store'
@@ -29,6 +29,11 @@ const ALL_TYPES: NotificationType[] = [
   'SHOP_SUSPENDED',
   'PENALTY_APPLIED',
   'SYSTEM_ANNOUNCEMENT',
+  'FLASH_DEAL_INVITATION',
+  'FLASH_DEAL_REGISTRATION_APPROVED',
+  'FLASH_DEAL_REGISTRATION_REJECTED',
+  'FLASH_DEAL_REGISTRATION_EXPIRED',
+  'FLASH_DEAL_CAMPAIGN_CANCELLED',
 ]
 
 type Seed = Omit<NotificationItem, 'id' | 'createdAt' | 'metadata'> & { minutesAgo: number }
@@ -64,6 +69,8 @@ const LIVE_SAMPLES: Seed[] = [
 ]
 
 const store = new Map<string, NotificationItem[]>()
+// Thông báo gửi tới người chưa mở danh sách lần nào: giữ lại, lần đầu mở thì gộp vào
+const pending = new Map<string, NotificationItem[]>()
 const preferences = new Map<string, Map<string, boolean>>()
 const liveScheduled = new Set<string>()
 const LIVE_DELAY_MS = 20_000
@@ -83,7 +90,9 @@ async function me() {
       ...(roles.includes('SELLER') ? SELLER_SEED : []),
       ...(roles.includes('STAFF') || roles.includes('ADMIN') ? STAFF_SEED : []),
     ]
-    store.set(user.id, seeds.map(toItem).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)))
+    const queued = pending.get(user.id) ?? []
+    pending.delete(user.id)
+    store.set(user.id, [...queued, ...seeds.map(toItem)].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)))
   }
   return { id: user.id, roles, items: store.get(user.id)! }
 }
@@ -104,6 +113,27 @@ function scheduleLiveSample(userId: string, roles: string[]) {
     mockNotificationEvents.emit(userId, 'notification:unread-count', { unreadCount: unreadOf(items) })
   }, LIVE_DELAY_MS)
 }
+
+mockNotificationInbox.register((userId, input: MockNotificationInput) => {
+  const item: NotificationItem = {
+    id: crypto.randomUUID(),
+    type: input.type as NotificationType,
+    title: input.title,
+    content: input.content,
+    actionUrl: input.actionUrl,
+    isRead: false,
+    metadata: input.metadata ?? null,
+    createdAt: new Date().toISOString(),
+  }
+  const items = store.get(userId)
+  if (!items) {
+    pending.set(userId, [item, ...(pending.get(userId) ?? [])])
+    return
+  }
+  items.unshift(item)
+  mockNotificationEvents.emit(userId, 'notification:new', item)
+  mockNotificationEvents.emit(userId, 'notification:unread-count', { unreadCount: unreadOf(items) })
+})
 
 export async function listNotifications({ page = 1, limit = 20, unreadOnly, type }: NotificationQuery = {}): Promise<NotificationPage> {
   await mockDelay()

@@ -15,7 +15,7 @@ const CHANNELS: { channel: NotificationChannel; label: string }[] = [
   { channel: 'PUSH', label: 'In-app' },
   { channel: 'EMAIL', label: 'Email' },
 ]
-const GROUPS: NotificationGroup[] = ['orders', 'auctions', 'account']
+const GROUPS: NotificationGroup[] = ['orders', 'auctions', 'selling', 'account']
 const keyOf = (type: string, channel: string) => `${type}:${channel}`
 
 // Tab Settings của /account/notifications (N3): bật / tắt In-app và Email cho từng loại thông báo.
@@ -36,6 +36,7 @@ export default function NotificationSettings() {
     )
 
   const enabled = new Map(prefs.data.map((p) => [keyOf(p.notificationType, p.channel), p.isEnabled]))
+  const knownTypes = new Set<string>(prefs.data.map((p) => p.notificationType))
 
   const setLocal = (pref: NotificationPreference) =>
     setData((current) =>
@@ -61,9 +62,12 @@ export default function NotificationSettings() {
         Choose how Nexus tells you about each event. Changes are saved right away.
       </p>
       {GROUPS.map((group) => {
+        // Chỉ hiện loại BE có trả cài đặt (BE chưa có loại mới, vd Flash Deal của seller, thì không hiện công tắc
+        // để bấm rồi bị BE từ chối); nhóm không còn loại nào thì ẩn luôn
         const types = (Object.keys(NOTIFICATION_TYPE_INFO) as NotificationType[]).filter(
-          (type) => NOTIFICATION_TYPE_INFO[type].group === group,
+          (type) => NOTIFICATION_TYPE_INFO[type].group === group && knownTypes.has(type),
         )
+        if (types.length === 0) return null
         return (
           <div key={group} className="overflow-hidden rounded border border-line bg-surface">
             <div className="grid grid-cols-[minmax(0,1fr)_72px_72px] items-center gap-2 border-b border-line bg-canvas/60 px-4 py-2.5 text-xs font-semibold text-muted">

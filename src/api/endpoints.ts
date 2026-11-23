@@ -179,6 +179,15 @@ export const ENDPOINTS = {
     campaigns: '/flash-deals/campaigns',
   },
 
+  // Seller tự đăng ký SKU vào Flash Deal (kế hoạch 23/11, BE-FDR-02; quyền FLASH_DEAL.REGISTER)
+  sellerFlashDeals: {
+    campaigns: '/catalog/seller/flash-deals/campaigns',
+    campaign: (id: string) => `/catalog/seller/flash-deals/campaigns/${id}`,
+    eligibleSkus: (id: string) => `/catalog/seller/flash-deals/campaigns/${id}/eligible-skus`,
+    register: (id: string) => `/catalog/seller/flash-deals/campaigns/${id}/registrations`,
+    registration: (registrationId: string) => `/catalog/seller/flash-deals/registrations/${registrationId}`,
+  },
+
   // Ví Coin (BE-COIN-01/02): 1 Coin = 1₫, dùng giảm giá khi thanh toán
   coins: {
     me: '/coins/me',
@@ -212,6 +221,11 @@ export const ENDPOINTS = {
     flashDealItems: (id: string) => `/admin/flash-deals/${id}/items`,
     flashDealItem: (id: string, itemId: string) => `/admin/flash-deals/${id}/items/${itemId}`,
     cancelFlashDeal: (id: string) => `/admin/flash-deals/${id}/cancel`,
+    // Duyệt đăng ký của seller (kế hoạch 23/11, BE-FDR-03)
+    flashDealInvite: (id: string) => `/admin/flash-deals/${id}/invite-sellers`,
+    flashDealRegistrations: (id: string) => `/admin/flash-deals/${id}/registrations`,
+    approveFlashDealRegistration: (id: string, registrationId: string) => `/admin/flash-deals/${id}/registrations/${registrationId}/approve`,
+    rejectFlashDealRegistration: (id: string, registrationId: string) => `/admin/flash-deals/${id}/registrations/${registrationId}/reject`,
     penalize: (userId: string) => `/admin/users/${userId}/penalize`,
     auditLogs: '/admin/audit-logs',
   },

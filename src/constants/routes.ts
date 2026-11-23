@@ -46,6 +46,9 @@ export const ROUTES = {
   sellerShop: '/seller/shop',
   sellerRegister: '/seller/register',
   sellerAuctions: '/seller/auctions',
+  // Seller tự đăng ký SKU vào Flash Deal (kế hoạch 23/11)
+  sellerFlashDeals: '/seller/flash-deals',
+  sellerFlashDeal: (campaignId: string) => `/seller/flash-deals/${campaignId}`,
   sellerAuctionNew: '/seller/auctions/new',
   sellerOrders: '/seller/orders',
   sellerOrder: (id: string) => `/seller/orders/${id}`,
