@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { AuctionMedia360 } from '@/api/auction.api'
 import { ImageLightbox } from '@/components/chat/ImageLightbox'
 import Icon from '@/components/common/Icon'
@@ -28,6 +29,7 @@ interface AuctionShowcase360Props {
 //   3. Còn lại: ảnh thường + ảnh nhỏ bên dưới, bấm ảnh lớn để phóng to
 // Có nhiều cách thì có nút chuyển. File 3D lỗi thì tự về cách 2 / 3.
 export default function AuctionShowcase360({ name, images, media360, badge }: AuctionShowcase360Props) {
+  const { t } = useTranslation('auction')
   const [modelFailed, setModelFailed] = useState(false)
   const has3d = Boolean(media360?.model3dUrl) && !modelFailed
   const spinFrames = media360?.spinImages ?? []
@@ -40,9 +42,9 @@ export default function AuctionShowcase360({ name, images, media360, badge }: Au
   const photo = images[photoIndex] ?? images[0]
 
   const MODE_LABEL: Record<Mode, { label: string; icon: string }> = {
-    '3d': { label: '3D view', icon: 'view_in_ar' },
-    spin: { label: '360° view', icon: '360' },
-    photos: { label: 'Photos', icon: 'photo_library' },
+    '3d': { label: t('showcase.modes.3d'), icon: 'view_in_ar' },
+    spin: { label: t('showcase.modes.spin'), icon: '360' },
+    photos: { label: t('showcase.modes.photos'), icon: 'photo_library' },
   }
 
   return (
@@ -64,7 +66,7 @@ export default function AuctionShowcase360({ name, images, media360, badge }: Au
           <button
             type="button"
             onClick={() => photo && setZoomOpen(true)}
-            aria-label={`Zoom in on ${name}`}
+            aria-label={t('showcase.zoomInAria', { name })}
             className="flex size-full cursor-zoom-in items-center justify-center border-0 bg-transparent p-0"
           >
             {photo ? (
@@ -81,14 +83,14 @@ export default function AuctionShowcase360({ name, images, media360, badge }: Au
         {mode !== 'photos' && (
           <span className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1 rounded bg-ink/70 px-2 py-1 text-[11px] font-semibold text-white">
             <Icon name="touch_app" className="text-[14px]" />
-            Drag to turn{mode === '3d' ? ', scroll to zoom' : ''}
+            {mode === '3d' ? t('showcase.dragAndZoomHint') : t('showcase.dragHint')}
           </span>
         )}
       </div>
 
       {/* Chuyển cách xem: chỉ hiện khi có từ 2 cách trở lên */}
       {modes.length > 1 && (
-        <div role="tablist" aria-label="View" className="inline-flex rounded border border-line bg-surface p-0.5">
+        <div role="tablist" aria-label={t('showcase.viewTabListAria')} className="inline-flex rounded border border-line bg-surface p-0.5">
           {modes.map((m) => (
             <button
               key={m}
@@ -115,7 +117,7 @@ export default function AuctionShowcase360({ name, images, media360, badge }: Au
               key={`${img}-${idx}`}
               type="button"
               onClick={() => setPhotoIndex(idx)}
-              aria-label={`Photo ${idx + 1} of ${images.length}`}
+              aria-label={t('showcase.photoThumbAria', { index: idx + 1, total: images.length })}
               aria-current={photoIndex === idx ? 'true' : undefined}
               className={cn(
                 'relative size-16 shrink-0 cursor-pointer overflow-hidden rounded-lg border-2 bg-surface p-0 transition-all',

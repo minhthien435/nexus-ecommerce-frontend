@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import Badge from '@/components/common/Badge'
 import Icon from '@/components/common/Icon'
 import { ROUTES } from '@/constants/routes'
@@ -14,6 +15,7 @@ interface AuctionCardProps {
 
 // Thẻ đấu giá, cùng kích thước với thẻ sản phẩm (design.md)
 export default function AuctionCard({ auction, onPlaceBid }: AuctionCardProps) {
+  const { t } = useTranslation('auction')
   const href = ROUTES.auction(auction.id)
   const live = auction.status === 'LIVE'
 
@@ -31,7 +33,7 @@ export default function AuctionCard({ auction, onPlaceBid }: AuctionCardProps) {
         {live && (
           <Badge variant="live" className="absolute top-2 left-2">
             <span className="size-1.5 animate-live-pulse rounded-full bg-white" />
-            LIVE
+            {t('card.liveBadge')}
           </Badge>
         )}
         <CountdownChip endTime={auction.endTime} short size="sm" className="absolute top-2 right-2" />
@@ -41,10 +43,10 @@ export default function AuctionCard({ auction, onPlaceBid }: AuctionCardProps) {
         <Link to={href} className="line-clamp-2 min-h-[2.8em] text-[13px] leading-[1.4] hover:text-action">
           {auction.product.name}
         </Link>
-        <p className="m-0 text-xs text-muted">Starting: {formatVND(auction.startPrice)}</p>
+        <p className="m-0 text-xs text-muted">{t('card.startingPrice', { price: formatVND(auction.startPrice) })}</p>
         <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
           <strong className="text-base font-bold text-price tabular-nums">{formatVND(auction.currentPrice)}</strong>
-          <span className="text-xs text-muted">{auction.bidCount} bids</span>
+          <span className="text-xs text-muted">{t('card.bids', { count: auction.bidCount })}</span>
         </div>
         <Button asChild size="sm" className="mt-auto w-full">
           <Link
@@ -59,7 +61,7 @@ export default function AuctionCard({ auction, onPlaceBid }: AuctionCardProps) {
             }
           >
             <Icon name="gavel" className="text-[18px]" />
-            Place bid
+            {t('card.placeBid')}
           </Link>
         </Button>
       </div>

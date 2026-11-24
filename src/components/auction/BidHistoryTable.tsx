@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
 import { auctionApi, toApiError } from '@/api'
 import type { BidRecord } from '@/api/auction.api'
@@ -16,14 +17,14 @@ import {
 } from '@/components/ui/dialog'
 import type { Bid } from '@/hooks/useAuctionRoom'
 import type { Paginated } from '@/types'
-import { formatVND } from '@/utils/format'
+import { currentIntlLocale, formatVND } from '@/utils/format'
 
 const RECENT_LIMIT = 10
 const ALL_BIDS_PAGE_SIZE = 20
 
 function formatBidTime(iso: string) {
   try {
-    return new Date(iso).toLocaleTimeString('en-US', {
+    return new Date(iso).toLocaleTimeString(currentIntlLocale(), {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
@@ -35,7 +36,7 @@ function formatBidTime(iso: string) {
 
 function formatFullBidTime(iso: string) {
   try {
-    return new Date(iso).toLocaleString('en-US', {
+    return new Date(iso).toLocaleString(currentIntlLocale(), {
       month: 'short',
       day: '2-digit',
       year: 'numeric',
@@ -59,6 +60,7 @@ interface BidHistoryTableProps {
 }
 
 export default function BidHistoryTable({ bids, auctionId, totalBids }: BidHistoryTableProps) {
+  const { t } = useTranslation('auction')
   const { id: routeAuctionId = '' } = useParams<{ id: string }>()
   const resolvedAuctionId = auctionId || routeAuctionId
 
@@ -128,7 +130,7 @@ export default function BidHistoryTable({ bids, auctionId, totalBids }: BidHisto
           <path d="M3 3v5h5" />
           <path d="M12 7v5l4 2" />
         </svg>
-        No bids yet. Be the first to place a bid!
+        {t('history.empty')}
       </div>
     )
   }
@@ -151,11 +153,11 @@ export default function BidHistoryTable({ bids, auctionId, totalBids }: BidHisto
               <path d="M3 3v5h5" />
               <path d="M12 7v5l4 2" />
             </svg>
-            Bid history ({displayTotal})
+            {t('history.title', { count: displayTotal })}
           </h3>
           <span className="flex items-center gap-1.5 text-xs text-muted">
             <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
-            Live updates
+            {t('history.liveUpdates')}
           </span>
         </div>
 
@@ -163,16 +165,16 @@ export default function BidHistoryTable({ bids, auctionId, totalBids }: BidHisto
           <table className="w-full text-left text-sm">
             <thead className="sticky top-0 border-b border-line bg-canvas text-xs text-muted">
               <tr>
-                <th className="px-4 py-2.5 font-medium">Bidder</th>
-                <th className="px-4 py-2.5 text-right font-medium">Amount</th>
-                <th className="px-4 py-2.5 text-right font-medium">Time</th>
+                <th className="px-4 py-2.5 font-medium">{t('history.colBidder')}</th>
+                <th className="px-4 py-2.5 text-right font-medium">{t('history.colAmount')}</th>
+                <th className="px-4 py-2.5 text-right font-medium">{t('history.colTime')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line/60">
               {recentBids.map((bid, index) => {
                 const isHighest = index === 0
                 const isYou = isSelfBidder(bid.bidderMaskedName)
-                const displayName = isYou ? 'You' : bid.bidderMaskedName
+                const displayName = isYou ? t('history.you') : bid.bidderMaskedName
 
                 return (
                   <tr
@@ -193,7 +195,7 @@ export default function BidHistoryTable({ bids, auctionId, totalBids }: BidHisto
                             variant="soft"
                             className="bg-amber-100 px-1.5 py-0 text-[10px] text-amber-800"
                           >
-                            Leading
+                            {t('history.leadingBadge')}
                           </Badge>
                         )}
                         {isYou && !isHighest && (
@@ -201,7 +203,7 @@ export default function BidHistoryTable({ bids, auctionId, totalBids }: BidHisto
                             variant="soft"
                             className="bg-emerald-100 px-1.5 py-0 text-[10px] text-emerald-800"
                           >
-                            You
+                            {t('history.you')}
                           </Badge>
                         )}
                       </div>
@@ -224,11 +226,11 @@ export default function BidHistoryTable({ bids, auctionId, totalBids }: BidHisto
         {resolvedAuctionId && (
           <div className="flex items-center justify-between gap-2 border-t border-line bg-canvas/40 px-4 py-2.5">
             <span className="text-xs text-muted">
-              Showing latest {recentBids.length} of {displayTotal} bids
+              {t('history.showingLatest', { count: displayTotal, shown: recentBids.length, total: displayTotal })}
             </span>
             <Button type="button" variant="secondary" size="sm" onClick={openAllBids}>
               <Icon name="history" className="text-[16px]" />
-              View all bids
+              {t('history.viewAllBids')}
             </Button>
           </div>
         )}
@@ -267,6 +269,7 @@ function AllBidsDialog({
   onPageChange: (page: number) => void
   onRetry: () => void
 }) {
+  const { t } = useTranslation('auction')
   const meta = data?.meta
   const totalItems = meta?.totalItems ?? data?.items.length ?? 0
   const startRank = (page - 1) * ALL_BIDS_PAGE_SIZE + 1
@@ -278,20 +281,20 @@ function AllBidsDialog({
         <DialogHeader>
           <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
             <div>
-              <DialogTitle>All bids</DialogTitle>
+              <DialogTitle>{t('history.allDialogTitle')}</DialogTitle>
               <DialogDescription>
                 {loading && !data
-                  ? 'Loading full bid history...'
+                  ? t('history.loadingAll')
                   : error
-                    ? 'Could not load bid history.'
+                    ? t('history.loadErrorAll')
                     : totalItems > 0
-                      ? `Showing ${startRank}–${endRank} of ${totalItems} bids (newest first).`
-                      : 'No accepted bids recorded for this auction.'}
+                      ? t('history.allRangeSummary', { count: totalItems, start: startRank, end: endRank, total: totalItems })
+                      : t('history.noAcceptedBids')}
               </DialogDescription>
             </div>
             <Button type="button" variant="secondary" size="sm" onClick={onRetry} disabled={loading}>
               <Icon name={loading ? 'progress_activity' : 'refresh'} className={loading ? 'animate-spin text-[16px]' : 'text-[16px]'} />
-              Refresh
+              {t('history.refresh')}
             </Button>
           </div>
         </DialogHeader>
@@ -308,20 +311,20 @@ function AllBidsDialog({
               <Icon name="error" className="text-3xl text-danger" />
               <p className="m-0 text-sm text-ink">{error}</p>
               <Button type="button" size="sm" onClick={onRetry}>
-                Try again
+                {t('history.retry')}
               </Button>
             </div>
           ) : !data || data.items.length === 0 ? (
-            <div className="p-8 text-center text-sm text-muted">No bids yet.</div>
+            <div className="p-8 text-center text-sm text-muted">{t('history.emptyDialog')}</div>
           ) : (
             <table className="w-full text-left text-sm">
               <thead className="sticky top-0 border-b border-line bg-canvas text-xs text-muted">
                 <tr>
                   <th className="w-12 px-4 py-2.5 font-medium">#</th>
-                  <th className="px-4 py-2.5 font-medium">Bidder</th>
-                  <th className="px-4 py-2.5 font-medium">Status</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Amount</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Time</th>
+                  <th className="px-4 py-2.5 font-medium">{t('history.colBidder')}</th>
+                  <th className="px-4 py-2.5 font-medium">{t('history.colStatus')}</th>
+                  <th className="px-4 py-2.5 text-right font-medium">{t('history.colAmount')}</th>
+                  <th className="px-4 py-2.5 text-right font-medium">{t('history.colTime')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/60">
@@ -329,7 +332,7 @@ function AllBidsDialog({
                   const rowNumber = startRank + idx
                   const isLeading = bid.status === 'WINNING' || (bid.status == null && page === 1 && idx === 0)
                   const isYou = isSelfBidder(bid.bidderMaskedName)
-                  const displayName = isYou ? 'You' : bid.bidderMaskedName
+                  const displayName = isYou ? t('history.you') : bid.bidderMaskedName
 
                   return (
                     <tr
@@ -345,7 +348,7 @@ function AllBidsDialog({
                               variant="soft"
                               className="bg-emerald-100 px-1.5 py-0 text-[10px] text-emerald-800"
                             >
-                              You
+                              {t('history.you')}
                             </Badge>
                           )}
                         </div>
@@ -356,10 +359,10 @@ function AllBidsDialog({
                             variant="soft"
                             className="bg-amber-100 px-1.5 py-0 text-[10px] text-amber-800"
                           >
-                            Leading
+                            {t('history.leadingBadge')}
                           </Badge>
                         ) : (
-                          <span className="text-xs text-muted">Outbid</span>
+                          <span className="text-xs text-muted">{t('history.outbidLabel')}</span>
                         )}
                       </td>
                       <td className="px-4 py-2.5 text-right tabular-nums">
@@ -386,7 +389,7 @@ function AllBidsDialog({
 
         <DialogFooter>
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
-            Close
+            {t('history.close')}
           </Button>
         </DialogFooter>
       </DialogContent>

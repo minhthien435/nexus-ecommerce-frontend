@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useCountdown } from '@/hooks/useCountdown'
 import { cn } from '@/lib/utils'
 import { formatCountdown, formatCountdownShort } from '@/utils/format'
@@ -21,7 +22,8 @@ interface CountdownChipProps {
   endedLabel?: string
 }
 
-export default function CountdownChip({ endTime, short = false, size = 'md', className, endedLabel = 'Ended' }: CountdownChipProps) {
+export default function CountdownChip({ endTime, short = false, size = 'md', className, endedLabel }: CountdownChipProps) {
+  const { t } = useTranslation('auction')
   const remaining = useCountdown(endTime)
   const ended = remaining === 0
   return (
@@ -33,7 +35,7 @@ export default function CountdownChip({ endTime, short = false, size = 'md', cla
         className,
       )}
     >
-      {ended ? endedLabel : short ? formatCountdownShort(remaining) : formatCountdown(remaining)}
+      {ended ? (endedLabel ?? t('countdown.ended')) : short ? formatCountdownShort(remaining) : formatCountdown(remaining)}
     </span>
   )
 }

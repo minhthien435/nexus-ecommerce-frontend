@@ -1,0 +1,279 @@
+{
+  "list": {
+    "badge": "ĐẤU GIÁ TRỰC TIẾP NEXUS",
+    "title": "Đấu giá trực tuyến theo thời gian thực",
+    "subtitle": "Khám phá và trả giá cho hàng cao cấp cùng vật phẩm sưu tầm hiếm. Mọi giao dịch được bảo vệ 100% bởi Ký quỹ Nexus Escrow.",
+    "tabs": {
+      "live": "Đang diễn ra",
+      "upcoming": "Sắp mở",
+      "ended": "Đã kết thúc"
+    },
+    "sortOptions": {
+      "endingSoon": "Sắp kết thúc nhất",
+      "priceAsc": "Giá: Thấp đến Cao",
+      "priceDesc": "Giá: Cao đến Thấp",
+      "popular": "Nhiều lượt đặt nhất"
+    },
+    "filters": {
+      "categoryLabel": "Danh mục:",
+      "allCategories": "Tất cả danh mục",
+      "endingWithinHour": "Kết thúc trong 1 giờ",
+      "clear": "Xóa bộ lọc",
+      "sortBy": "Sắp xếp:"
+    },
+    "error": {
+      "fallback": "Không thể tải danh sách phiên đấu giá.",
+      "title": "Không tải được dữ liệu đấu giá",
+      "retry": "Thử lại"
+    },
+    "empty": {
+      "liveTitle": "Hiện chưa có phiên đấu giá nào đang diễn ra",
+      "upcomingTitle": "Chưa có phiên đấu giá nào sắp mở",
+      "endedTitle": "Chưa có phiên đấu giá nào kết thúc",
+      "subtitle": "Vui lòng thử bộ lọc khác hoặc quay lại sau để xem các phiên mới nhất."
+    },
+    "pagination": {
+      "previous": "Trước",
+      "next": "Sau",
+      "pageOf": "Trang {{page}} / {{total}}"
+    }
+  },
+  "card": {
+    "liveBadge": "TRỰC TIẾP",
+    "startingPrice": "Khởi điểm: {{price}}",
+    "bids_one": "{{count}} lượt đặt",
+    "bids_other": "{{count}} lượt đặt",
+    "placeBid": "Đặt giá"
+  },
+  "countdown": {
+    "ended": "Đã kết thúc"
+  },
+  "sellerCard": {
+    "vipBadge": "VIP",
+    "trustedBadge": "UY TÍN",
+    "reputationScore": "Điểm uy tín:",
+    "scoreValue": "{{score}}/100",
+    "viewStore": "Xem cửa hàng",
+    "chatWithSeller": "Chat với người bán"
+  },
+  "showcase": {
+    "modes": {
+      "3d": "Xem 3D",
+      "spin": "Xoay 360°",
+      "photos": "Ảnh"
+    },
+    "zoomInAria": "Phóng to {{name}}",
+    "dragAndZoomHint": "Kéo để xoay, cuộn để phóng to",
+    "dragHint": "Kéo để xoay",
+    "viewTabListAria": "Chế độ xem",
+    "photoThumbAria": "Ảnh {{index}} / {{total}}",
+    "loading3d": "Đang tải mô hình 3D…",
+    "loading360": "Đang tải ảnh xoay 360°… {{progress}}%",
+    "turntableAria": "{{alt}}, ảnh xoay 360°. Kéo hoặc dùng phím mũi tên để xoay",
+    "angleValueText": "{{angle}} độ",
+    "stopTurning": "Dừng xoay",
+    "turnAutomatically": "Tự động xoay"
+  },
+  "detail": {
+    "loadErrorFallback": "Không thể tải chi tiết phòng đấu giá.",
+    "notFoundTitle": "Không tìm thấy phòng đấu giá",
+    "notFoundDesc": "Phiên đấu giá này có thể đã bị gỡ hoặc đường dẫn không đúng.",
+    "backToAuctions": "Về trang đấu giá",
+    "retry": "Thử lại",
+    "breadcrumb": {
+      "home": "Trang chủ",
+      "auctions": "Đấu giá"
+    },
+    "socketConnected": "Kết nối trực tiếp: Đã bật",
+    "socketConnecting": "Đang kết nối trực tiếp...",
+    "verifiedBadge": "NEXUS XÁC THỰC",
+    "verifiedAuthentic": "Xác thực chính hãng 100%",
+    "tabs": {
+      "desc": "Mô tả",
+      "specs": "Thông số",
+      "escrow": "Bảo vệ ký quỹ Nexus"
+    },
+    "descFallback": "Sản phẩm chính hãng 100%, được bảo quản trong điều kiện tiêu chuẩn chuyên nghiệp. Mọi hình ảnh được chụp trực tiếp từ sản phẩm đang đấu giá.",
+    "conditionGuaranteeTitle": "Cam kết tình trạng:",
+    "conditionPhysical": "• Ngoại quan: Hoàn hảo 99%, hoạt động đầy đủ chức năng.",
+    "conditionProvenance": "• Nguồn gốc: Phân phối chính thức kèm đầy đủ hóa đơn và chứng từ xuất xứ.",
+    "fallbackSpecs": {
+      "modelName": "Mẫu / Tên sản phẩm",
+      "warranty": "Bảo hành",
+      "warrantyValue": "12 tháng chính hãng",
+      "condition": "Tình trạng",
+      "conditionValue": "Như mới 99%",
+      "packaging": "Đóng gói",
+      "packagingValue": "Hộp gốc, đầy đủ phụ kiện chính hãng"
+    },
+    "escrowTitle": "Bảo vệ thanh toán ký quỹ",
+    "escrowDesc": "Tiền thắng đấu giá của bạn được Nexus giữ an toàn trong tài khoản ký quỹ. Tiền chỉ được chuyển cho người bán sau khi bạn nhận và kiểm tra hàng trong vòng 48 giờ.",
+    "escrowInspectionTitle": "Kiểm tra khi nhận hàng",
+    "escrowInspectionDesc": "Mở hộp và đồng kiểm với đơn vị vận chuyển trước khi ký nhận.",
+    "escrowRefundTitle": "Cam kết hoàn tiền 100%",
+    "escrowRefundDesc": "Hoàn tiền toàn bộ ngay lập tức nếu sản phẩm giả mạo hoặc sai khác so với mô tả.",
+    "sellerInfoTitle": "Thông tin người bán"
+  },
+  "history": {
+    "empty": "Chưa có lượt đặt giá nào. Hãy là người đầu tiên đặt giá!",
+    "title": "Lịch sử đặt giá ({{count}})",
+    "liveUpdates": "Cập nhật trực tiếp",
+    "colBidder": "Người đặt",
+    "colAmount": "Mức giá",
+    "colTime": "Thời gian",
+    "colStatus": "Trạng thái",
+    "you": "Bạn",
+    "leadingBadge": "Dẫn đầu",
+    "outbidLabel": "Đã bị vượt",
+    "showingLatest": "Hiển thị {{shown}} / {{total}} lượt gần nhất",
+    "showingLatest_one": "Hiển thị {{shown}} / {{total}} lượt gần nhất",
+    "showingLatest_other": "Hiển thị {{shown}} / {{total}} lượt gần nhất",
+    "viewAllBids": "Xem tất cả lượt đặt",
+    "allDialogTitle": "Tất cả lượt đặt giá",
+    "loadingAll": "Đang tải toàn bộ lịch sử đặt giá...",
+    "loadErrorAll": "Không thể tải lịch sử đặt giá.",
+    "allRangeSummary_one": "Hiển thị {{start}}–{{end}} trên {{total}} lượt đặt (mới nhất trước).",
+    "allRangeSummary_other": "Hiển thị {{start}}–{{end}} trên {{total}} lượt đặt (mới nhất trước).",
+    "noAcceptedBids": "Chưa có lượt đặt giá hợp lệ nào được ghi nhận cho phiên này.",
+    "refresh": "Làm mới",
+    "retry": "Thử lại",
+    "emptyDialog": "Chưa có lượt đặt giá nào.",
+    "close": "Đóng"
+  },
+  "console": {
+    "status": {
+      "ended": "ĐÃ KẾT THÚC",
+      "upcoming": "SẮP MỞ",
+      "live": "ĐANG ĐẤU GIÁ"
+    },
+    "startsIn": "Mở sau",
+    "timeRemaining": "Thời gian còn lại",
+    "sniped": {
+      "title": "⏱️ Đã kích hoạt chống trả giá phút chót!",
+      "selfTriggered": "Bạn đã kích hoạt chống trả giá phút chót!",
+      "extendedDefault": "Phiên đấu giá tự động gia hạn thêm 60 giây do có lượt đặt giá phút chót.",
+      "extendedWithCount": "Phiên đấu giá tự động gia hạn thêm 60 giây (lần {{count}}).",
+      "extendedWithTime": "Phiên đấu giá tự động gia hạn thêm 60 giây. Giờ kết thúc mới: {{time}}.",
+      "extendedWithTimeAndCount": "Phiên đấu giá tự động gia hạn thêm 60 giây (lần {{count}}). Giờ kết thúc mới: {{time}}.",
+      "remainingExtensions_one": "Còn {{count}} lần gia hạn.",
+      "remainingExtensions_other": "Còn {{count}} lần gia hạn."
+    },
+    "leadingBannerTitle": "Tuyệt vời!",
+    "leadingBannerDesc": "Bạn đang là người trả giá cao nhất cho sản phẩm này.",
+    "outbidBannerTitle": "Bạn đã bị vượt giá!",
+    "outbidBannerDesc": "Đặt mức giá cao hơn để giành lại vị trí dẫn đầu.",
+    "bidNow": "Đặt ngay",
+    "ended": {
+      "wonHeading": "🎉 Chúc mừng! Bạn đã thắng phiên đấu giá này!",
+      "endedHeading": "Phiên đấu giá đã kết thúc",
+      "failedHeading": "Phiên kết thúc không có người thắng (chưa đạt giá sàn)",
+      "cancelledHeading": "Phiên đấu giá đã bị hủy",
+      "settlingHeading": "Đang chốt kết quả phiên...",
+      "yourWinningBidPrefix": "Giá thắng của bạn là",
+      "winnerPrefix": "Người thắng:",
+      "winnerFallback": "Người trả giá cao nhất",
+      "withWinningBid": "với mức giá thắng",
+      "finalPricePrefix": "Giá chốt:",
+      "failedDescPrefix": "Chưa có lượt đặt nào đạt mức giá sàn. Giá cao nhất ghi nhận là",
+      "cancelledDesc": "Phiên đấu giá này đã bị quản trị viên hoặc người bán hủy.",
+      "settlingDesc": "Thời gian đặt giá đã kết thúc. Hệ thống đang xử lý kết quả cuối cùng.",
+      "viewOrderDetails": "Xem chi tiết đơn hàng",
+      "payNow": "Thanh toán ngay ({{price}})",
+      "preparingOrder": "Đang tạo đơn hàng…",
+      "completePayment": "Hoàn tất thanh toán trong Đấu giá của tôi",
+      "viewWinningDetails": "Xem chi tiết trúng phiên",
+      "browseOtherLive": "Xem các phiên đang diễn ra khác"
+    },
+    "currentPriceLabel": "Giá hiện tại",
+    "bidsAndParticipants": "{{bidsText}} ({{participantsText}})",
+    "bidsCount_one": "{{count}} lượt đặt",
+    "bidsCount_other": "{{count}} lượt đặt",
+    "participantsCount_one": "{{count}} người tham gia",
+    "participantsCount_other": "{{count}} người tham gia",
+    "byBidder": "bởi",
+    "bidIncrement": "Bước giá:",
+    "nextMinBid": "Giá tối thiểu tiếp theo:",
+    "upcomingTitle": "Phiên đấu giá chưa mở",
+    "upcomingDesc": "Phiên mở đặt giá lúc {{start}} và đóng lúc {{end}}.",
+    "sellerNoticeTitle": "Lưu ý cho người bán",
+    "sellerNoticeDesc": "Đây là phiên đấu giá của bạn. Để đảm bảo công bằng, người bán không thể tự đặt giá sản phẩm của mình.",
+    "guestPrompt": "Vui lòng đăng nhập để tham gia đặt giá trong phiên này.",
+    "signInToBid": "Đăng nhập để đặt giá",
+    "quickIncrements": "Tăng nhanh:",
+    "resetToMin": "Về mức tối thiểu ({{price}})",
+    "setToMinTitle": "Đặt về mức giá tối thiểu hợp lệ",
+    "minimumBtn": "Tối thiểu",
+    "addTitle": "Cộng {{amount}}",
+    "yourBidLabel": "Mức giá của bạn (VND):",
+    "decreaseStepTitle": "Giảm 1 bước giá",
+    "increaseStepTitle": "Tăng 1 bước giá",
+    "currencyCode": "VND",
+    "submit": {
+      "submitting": "Đang gửi giá đặt...",
+      "ownAuction": "Bạn không thể đặt giá phiên của mình",
+      "leadingWaiting": "Bạn đang dẫn đầu - Chờ lượt tiếp theo",
+      "auctionEnded": "Phiên đấu giá đã kết thúc",
+      "lowReputation": "Điểm uy tín chưa đủ",
+      "minBidBtn": "Giá tối thiểu {{price}}",
+      "placeBidBtn": "Đặt giá {{price}}"
+    },
+    "helper": {
+      "ownAuction": "Bạn không thể đặt giá sản phẩm do chính bạn đăng.",
+      "leading": "Bạn đang giữ mức giá cao nhất. Vui lòng chờ có người đặt cao hơn trước khi đặt tiếp.",
+      "lowReputation": "Điểm uy tín của bạn là {{score}}/100. Cần tối thiểu 50 điểm để tham gia đặt giá.",
+      "ended": "Phiên đấu giá đã khép lại. Không thể tiếp nhận thêm lượt đặt giá."
+    },
+    "toasts": {
+      "cannotBidTitle": "Không thể đặt giá",
+      "alreadyHighestTitle": "Bạn đang trả giá cao nhất",
+      "alreadyHighestDesc": "Vui lòng chờ có người trả giá cao hơn trước khi đặt lại.",
+      "lowRepTitle": "Điểm uy tín chưa đủ",
+      "lowRepDesc": "Cần tối thiểu 50 điểm uy tín để tham gia đặt giá.",
+      "bidPlacedTitle": "Đặt giá thành công",
+      "bidPlacedDesc": "Bạn vừa đặt mức giá dẫn đầu {{price}}.",
+      "bidFailedTitle": "Đặt giá không thành công",
+      "bidFailedFallback": "Vui lòng kiểm tra lại mức giá và thử lại."
+    },
+    "errors": {
+      "minBidRequired": "Mức giá đặt phải tối thiểu là {{min}}.",
+      "mustExceedCurrent": "Mức giá đặt phải cao hơn giá hiện tại.",
+      "notStarted": "Phiên đấu giá này chưa bắt đầu.",
+      "alreadyEnded": "Phiên đấu giá này đã kết thúc.",
+      "alreadyHighest": "Bạn đang là người trả giá cao nhất cho phiên này.",
+      "reputationTooLow": "Điểm uy tín của bạn chưa đủ để tham gia phiên đấu giá này.",
+      "ownAuction": "Bạn không thể đặt giá phiên đấu giá của chính mình.",
+      "outbid": "Bạn vừa bị người khác vượt giá!",
+      "submitFallback": "Không thể đặt giá, vui lòng thử lại."
+    },
+    "antiSnipingTitle": "Chống trả giá phút chót:",
+    "antiSnipingRule": "mỗi lượt đặt trong 60 giây cuối sẽ cộng thêm 60 giây vào đồng hồ để đảm bảo công bằng (tối đa 10 lần)."
+  },
+  "winnerModal": {
+    "titleWon": "Chúc mừng! Bạn đã thắng đấu giá!",
+    "titleConcluded": "Phiên đấu giá đã kết thúc",
+    "descWon": "Bạn là người thắng phiên đấu giá {{code}}. Vui lòng hoàn tất thanh toán để xác nhận đơn hàng.",
+    "descConcluded": "Phiên đấu giá {{code}} đã khép lại với mức giá thắng {{price}}.",
+    "finalWinningBid": "Giá thắng cuối cùng:",
+    "winner": "Người thắng:",
+    "paymentWindow": "Thời hạn thanh toán:",
+    "paid": "Đã thanh toán",
+    "hoursFromSettlement": "24 giờ kể từ lúc chốt phiên",
+    "escrowNote": "Khoản thắng đấu giá được bảo vệ bởi Ký quỹ Nexus Escrow. Đơn không thanh toán sau 24 giờ sẽ bị hủy và có thể ảnh hưởng điểm uy tín của bạn.",
+    "coinLockedNote": "Không thể đổi lựa chọn Xu vì đơn hàng này đã tạo liên kết thanh toán PayOS.",
+    "useCoins": "Dùng Nexus Xu",
+    "availableCoins": "Khả dụng:",
+    "coinsAmount": "{{count}} Xu",
+    "welcomeCoinsLocked": "{{count}} Xu chào mừng sẽ mở khóa sau đơn thanh toán thành công đầu tiên.",
+    "coinsInputAria": "Số Xu muốn dùng",
+    "maxBtn": "Tối đa",
+    "coinDiscount": "Giảm từ Xu: −{{amount}}",
+    "payable": "Cần thanh toán: {{amount}}",
+    "viewMyAuctions": "Xem đấu giá của tôi",
+    "viewOrder": "Xem đơn hàng",
+    "payNow": "Thanh toán ngay ({{amount}})",
+    "preparingOrder": "Đang tạo đơn hàng…",
+    "proceedToPayment": "Tiến hành thanh toán",
+    "close": "Đóng",
+    "browseOther": "Xem các phiên khác"
+  }
+}

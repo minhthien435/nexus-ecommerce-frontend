@@ -1,4 +1,5 @@
 import { useTransition, useId } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { auctionApi, catalogApi } from '@/api'
 import { useAsync } from '@/hooks/useAsync'
@@ -9,20 +10,24 @@ import { Button } from '@/components/ui/button'
 
 type TabKey = 'LIVE' | 'UPCOMING' | 'ENDED'
 
-const TABS: Array<{ key: TabKey; label: string; dot?: boolean }> = [
-  { key: 'LIVE', label: 'Live', dot: true },
-  { key: 'UPCOMING', label: 'Upcoming' },
-  { key: 'ENDED', label: 'Ended' },
+const TABS: Array<{ key: TabKey; labelKey: 'list.tabs.live' | 'list.tabs.upcoming' | 'list.tabs.ended'; dot?: boolean }> = [
+  { key: 'LIVE', labelKey: 'list.tabs.live', dot: true },
+  { key: 'UPCOMING', labelKey: 'list.tabs.upcoming' },
+  { key: 'ENDED', labelKey: 'list.tabs.ended' },
 ]
 
-const SORT_OPTIONS = [
-  { value: 'ending_soon', label: 'Ending soonest' },
-  { value: 'price_asc', label: 'Price: Low to High' },
-  { value: 'price_desc', label: 'Price: High to Low' },
-  { value: 'popular', label: 'Most bids' },
+const SORT_OPTIONS: Array<{
+  value: string
+  labelKey: 'list.sortOptions.endingSoon' | 'list.sortOptions.priceAsc' | 'list.sortOptions.priceDesc' | 'list.sortOptions.popular'
+}> = [
+  { value: 'ending_soon', labelKey: 'list.sortOptions.endingSoon' },
+  { value: 'price_asc', labelKey: 'list.sortOptions.priceAsc' },
+  { value: 'price_desc', labelKey: 'list.sortOptions.priceDesc' },
+  { value: 'popular', labelKey: 'list.sortOptions.popular' },
 ]
 
 export default function AuctionListPage() {
+  const { t } = useTranslation('auction')
   const [searchParams, setSearchParams] = useSearchParams()
   const [, startTransition] = useTransition()
   const categorySelectId = useId()
@@ -57,7 +62,7 @@ export default function AuctionListPage() {
     [currentTab, categoryId, sort, endingSoon, page]
   )
 
-  const error = rawError ? (rawError instanceof Error ? rawError.message : 'Could not load auction sessions.') : null
+  const error = rawError ? (rawError instanceof Error ? rawError.message : t('list.error.fallback')) : null
 
   const updateParam = (key: string, value: string | null) => {
     startTransition(() => {
@@ -104,13 +109,13 @@ export default function AuctionListPage() {
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full bg-red-500/10 border border-red-500/20 px-3 py-1 text-xs font-semibold text-rose-500 mb-2">
             <span className="size-2 rounded-full bg-rose-500 animate-live-pulse" />
-            NEXUS LIVE AUCTIONS
+            {t('list.badge')}
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight m-0">
-            Real-Time Online Auctions
+            {t('list.title')}
           </h1>
           <p className="mt-2 text-sm text-muted m-0">
-            Discover and bid on luxury goods and rare collectibles. All transactions are 100% secured by Nexus Escrow Protection.
+            {t('list.subtitle')}
           </p>
         </div>
       </div>
@@ -131,7 +136,7 @@ export default function AuctionListPage() {
               }`}
             >
               {tab.dot && <span className="size-2 rounded-full bg-rose-500 animate-live-pulse" />}
-              {tab.label}
+              {t(tab.labelKey)}
             </button>
           )
         })}
@@ -143,7 +148,7 @@ export default function AuctionListPage() {
           {/* Category Filter */}
           <div className="flex items-center gap-2">
             <label htmlFor={categorySelectId} className="text-xs font-medium text-muted">
-              Category:
+              {t('list.filters.categoryLabel')}
             </label>
             <select
               id={categorySelectId}
@@ -151,7 +156,7 @@ export default function AuctionListPage() {
               onChange={(e) => updateParam('category', e.target.value)}
               className="rounded border border-line bg-surface px-3 py-1.5 text-xs font-medium text-foreground focus:border-action focus:outline-none"
             >
-              <option value="">All Categories</option>
+              <option value="">{t('list.filters.allCategories')}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -171,7 +176,7 @@ export default function AuctionListPage() {
               />
               <span className="flex items-center gap-1">
                 <Icon name="alarm" className="text-sm text-amber-500" />
-                Ending within 1 hour
+                {t('list.filters.endingWithinHour')}
               </span>
             </label>
           )}
@@ -184,7 +189,7 @@ export default function AuctionListPage() {
               className="text-xs text-muted hover:text-foreground h-8 px-2"
             >
               <Icon name="close" className="text-sm mr-1" />
-              Clear filters
+              {t('list.filters.clear')}
             </Button>
           )}
         </div>
@@ -192,7 +197,7 @@ export default function AuctionListPage() {
         {/* Sort */}
         <div className="flex items-center gap-2">
           <label htmlFor={sortSelectId} className="text-xs font-medium text-muted">
-            Sort by:
+            {t('list.filters.sortBy')}
           </label>
           <select
             id={sortSelectId}
@@ -202,7 +207,7 @@ export default function AuctionListPage() {
           >
             {SORT_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
-                {opt.label}
+                {t(opt.labelKey)}
               </option>
             ))}
           </select>
@@ -227,10 +232,10 @@ export default function AuctionListPage() {
       ) : error ? (
         <div className="rounded-lg border border-rose-200 bg-rose-50/50 p-8 text-center space-y-3">
           <Icon name="error" className="mx-auto text-3xl text-rose-500" />
-          <h3 className="text-base font-bold text-foreground m-0">Unable to load auction data</h3>
+          <h3 className="text-base font-bold text-foreground m-0">{t('list.error.title')}</h3>
           <p className="text-xs text-muted max-w-md mx-auto m-0">{error}</p>
           <Button size="sm" onClick={reload}>
-            Try again
+            {t('list.error.retry')}
           </Button>
         </div>
       ) : auctions.length === 0 ? (
@@ -238,17 +243,17 @@ export default function AuctionListPage() {
           <Icon name="gavel" className="mx-auto text-4xl text-muted/40" />
           <h3 className="text-base font-bold text-foreground m-0">
             {currentTab === 'LIVE'
-              ? 'No live auctions currently underway'
+              ? t('list.empty.liveTitle')
               : currentTab === 'UPCOMING'
-              ? 'No upcoming auctions scheduled yet'
-              : 'No ended auctions yet'}
+              ? t('list.empty.upcomingTitle')
+              : t('list.empty.endedTitle')}
           </h3>
           <p className="text-xs text-muted max-w-sm mx-auto m-0">
-            Please try different filters or check back later for the latest auction sessions.
+            {t('list.empty.subtitle')}
           </p>
           {(categoryId || endingSoon) && (
             <Button size="sm" variant="secondary" onClick={handleClearFilters}>
-              Clear filters
+              {t('list.filters.clear')}
             </Button>
           )}
         </div>
@@ -270,10 +275,10 @@ export default function AuctionListPage() {
                 onClick={() => updateParam('page', String(meta.page - 1))}
               >
                 <Icon name="chevron_left" className="text-base mr-1" />
-                Previous
+                {t('list.pagination.previous')}
               </Button>
               <span className="text-xs font-medium text-muted px-3">
-                Page <strong className="text-foreground">{meta.page}</strong> of {meta.totalPages}
+                {t('list.pagination.pageOf', { page: meta.page, total: meta.totalPages })}
               </span>
               <Button
                 variant="secondary"
@@ -281,7 +286,7 @@ export default function AuctionListPage() {
                 disabled={!meta.hasNextPage}
                 onClick={() => updateParam('page', String(meta.page + 1))}
               >
-                Next
+                {t('list.pagination.next')}
                 <Icon name="chevron_right" className="text-base ml-1" />
               </Button>
             </div>

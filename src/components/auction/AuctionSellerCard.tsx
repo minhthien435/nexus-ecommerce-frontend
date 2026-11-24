@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { shopsApi } from '@/api'
 import type { SellerSummary } from '@/types'
 import { ROUTES } from '@/constants/routes'
@@ -16,6 +17,7 @@ interface AuctionSellerCardProps {
 }
 
 export default function AuctionSellerCard({ seller, shopSlug, productSlug, isOwnAuction }: AuctionSellerCardProps) {
+  const { t } = useTranslation('auction')
   const { openShopChat, widgetEnabled } = useChat()
   const isVip = seller.trustLevel === 'VIP'
   const isTrusted = seller.trustLevel === 'TRUSTED'
@@ -50,19 +52,19 @@ export default function AuctionSellerCard({ seller, shopSlug, productSlug, isOwn
             </h4>
             {isVip && (
               <Badge variant="soft" className="text-[10px] px-1.5 py-0 bg-amber-100 text-amber-800">
-                VIP
+                {t('sellerCard.vipBadge')}
               </Badge>
             )}
             {isTrusted && !isVip && (
               <Badge variant="new" className="text-[10px] px-1.5 py-0">
-                TRUSTED
+                {t('sellerCard.trustedBadge')}
               </Badge>
             )}
           </div>
           <p className="m-0 mt-0.5 text-xs text-muted flex items-center gap-1.5">
             <Icon name="verified" className="text-sm text-action" />
-            <span>Reputation score:</span>
-            <strong className="text-foreground font-semibold">{seller.reputationScore}/100</strong>
+            <span>{t('sellerCard.reputationScore')}</span>
+            <strong className="text-foreground font-semibold">{t('sellerCard.scoreValue', { score: seller.reputationScore })}</strong>
           </p>
         </div>
       </div>
@@ -72,7 +74,7 @@ export default function AuctionSellerCard({ seller, shopSlug, productSlug, isOwn
           <Button variant="secondary" size="sm" asChild className="flex-1 text-xs">
             <Link to={ROUTES.shop(slug)}>
               <Icon name="storefront" className="text-sm" />
-              View store
+              {t('sellerCard.viewStore')}
             </Link>
           </Button>
         )}
@@ -85,7 +87,7 @@ export default function AuctionSellerCard({ seller, shopSlug, productSlug, isOwn
             onClick={handleChatWithSeller}
           >
             <Icon name="chat" className="text-sm" />
-            Chat with seller
+            {t('sellerCard.chatWithSeller')}
           </Button>
         )}
       </div>

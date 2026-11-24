@@ -1,0 +1,279 @@
+{
+  "list": {
+    "badge": "NEXUS LIVE AUCTIONS",
+    "title": "Real-Time Online Auctions",
+    "subtitle": "Discover and bid on luxury goods and rare collectibles. All transactions are 100% secured by Nexus Escrow Protection.",
+    "tabs": {
+      "live": "Live",
+      "upcoming": "Upcoming",
+      "ended": "Ended"
+    },
+    "sortOptions": {
+      "endingSoon": "Ending soonest",
+      "priceAsc": "Price: Low to High",
+      "priceDesc": "Price: High to Low",
+      "popular": "Most bids"
+    },
+    "filters": {
+      "categoryLabel": "Category:",
+      "allCategories": "All Categories",
+      "endingWithinHour": "Ending within 1 hour",
+      "clear": "Clear filters",
+      "sortBy": "Sort by:"
+    },
+    "error": {
+      "fallback": "Could not load auction sessions.",
+      "title": "Unable to load auction data",
+      "retry": "Try again"
+    },
+    "empty": {
+      "liveTitle": "No live auctions currently underway",
+      "upcomingTitle": "No upcoming auctions scheduled yet",
+      "endedTitle": "No ended auctions yet",
+      "subtitle": "Please try different filters or check back later for the latest auction sessions."
+    },
+    "pagination": {
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {{page}} of {{total}}"
+    }
+  },
+  "card": {
+    "liveBadge": "LIVE",
+    "startingPrice": "Starting: {{price}}",
+    "bids_one": "{{count}} bid",
+    "bids_other": "{{count}} bids",
+    "placeBid": "Place bid"
+  },
+  "countdown": {
+    "ended": "Ended"
+  },
+  "sellerCard": {
+    "vipBadge": "VIP",
+    "trustedBadge": "TRUSTED",
+    "reputationScore": "Reputation score:",
+    "scoreValue": "{{score}}/100",
+    "viewStore": "View store",
+    "chatWithSeller": "Chat with seller"
+  },
+  "showcase": {
+    "modes": {
+      "3d": "3D view",
+      "spin": "360° view",
+      "photos": "Photos"
+    },
+    "zoomInAria": "Zoom in on {{name}}",
+    "dragAndZoomHint": "Drag to turn, scroll to zoom",
+    "dragHint": "Drag to turn",
+    "viewTabListAria": "View",
+    "photoThumbAria": "Photo {{index}} of {{total}}",
+    "loading3d": "Loading 3D model…",
+    "loading360": "Loading 360° view… {{progress}}%",
+    "turntableAria": "{{alt}}, 360° view. Drag or use the arrow keys to turn it",
+    "angleValueText": "{{angle}} degrees",
+    "stopTurning": "Stop turning",
+    "turnAutomatically": "Turn automatically"
+  },
+  "detail": {
+    "loadErrorFallback": "Could not load auction room details.",
+    "notFoundTitle": "Auction room not found",
+    "notFoundDesc": "This auction may have been removed or the URL is incorrect.",
+    "backToAuctions": "Back to auctions",
+    "retry": "Try again",
+    "breadcrumb": {
+      "home": "Home",
+      "auctions": "Auctions"
+    },
+    "socketConnected": "Realtime Socket: Connected",
+    "socketConnecting": "Connecting Realtime...",
+    "verifiedBadge": "NEXUS VERIFIED",
+    "verifiedAuthentic": "100% Verified Authentic",
+    "tabs": {
+      "desc": "Description",
+      "specs": "Specifications",
+      "escrow": "Nexus Escrow Protection"
+    },
+    "descFallback": "100% authentic item, preserved under professional climate-controlled conditions. All photos are captured directly from the physical item on auction.",
+    "conditionGuaranteeTitle": "Condition guarantee:",
+    "conditionPhysical": "• Physical condition: 99% flawless, fully operational.",
+    "conditionProvenance": "• Provenance: Officially distributed with complete invoices and provenance documentation.",
+    "fallbackSpecs": {
+      "modelName": "Model / Item Name",
+      "warranty": "Warranty",
+      "warrantyValue": "12 months manufacturer warranty",
+      "condition": "Condition",
+      "conditionValue": "Like New 99%",
+      "packaging": "Packaging",
+      "packagingValue": "Original box, all genuine accessories included"
+    },
+    "escrowTitle": "Escrow Payment Protection",
+    "escrowDesc": "Your winning bid payment is held securely in escrow by Nexus. Funds are only released to the seller after you receive and inspect the item within 48 hours.",
+    "escrowInspectionTitle": "Inspection upon delivery",
+    "escrowInspectionDesc": "Unbox and inspect with the courier before signing receipt.",
+    "escrowRefundTitle": "100% Refund guarantee",
+    "escrowRefundDesc": "Immediate full refund if the item is counterfeit or deviates from description.",
+    "sellerInfoTitle": "Seller information"
+  },
+  "history": {
+    "empty": "No bids yet. Be the first to place a bid!",
+    "title": "Bid history ({{count}})",
+    "liveUpdates": "Live updates",
+    "colBidder": "Bidder",
+    "colAmount": "Amount",
+    "colTime": "Time",
+    "colStatus": "Status",
+    "you": "You",
+    "leadingBadge": "Leading",
+    "outbidLabel": "Outbid",
+    "showingLatest": "Showing latest {{shown}} of {{total}} bids",
+    "showingLatest_one": "Showing latest {{shown}} of {{total}} bid",
+    "showingLatest_other": "Showing latest {{shown}} of {{total}} bids",
+    "viewAllBids": "View all bids",
+    "allDialogTitle": "All bids",
+    "loadingAll": "Loading full bid history...",
+    "loadErrorAll": "Could not load bid history.",
+    "allRangeSummary_one": "Showing {{start}}–{{end}} of {{total}} bid (newest first).",
+    "allRangeSummary_other": "Showing {{start}}–{{end}} of {{total}} bids (newest first).",
+    "noAcceptedBids": "No accepted bids recorded for this auction.",
+    "refresh": "Refresh",
+    "retry": "Try again",
+    "emptyDialog": "No bids yet.",
+    "close": "Close"
+  },
+  "console": {
+    "status": {
+      "ended": "ENDED",
+      "upcoming": "UPCOMING",
+      "live": "LIVE AUCTION"
+    },
+    "startsIn": "Starts in",
+    "timeRemaining": "Time remaining",
+    "sniped": {
+      "title": "⏱️ Anti-sniping protection activated!",
+      "selfTriggered": "You triggered anti-snipe protection!",
+      "extendedDefault": "Auction automatically extended by 60 seconds due to a last-minute bid.",
+      "extendedWithCount": "Auction automatically extended by 60 seconds (extension #{{count}}).",
+      "extendedWithTime": "Auction automatically extended by 60 seconds. New end time: {{time}}.",
+      "extendedWithTimeAndCount": "Auction automatically extended by 60 seconds (extension #{{count}}). New end time: {{time}}.",
+      "remainingExtensions_one": "{{count}} extension remaining.",
+      "remainingExtensions_other": "{{count}} extensions remaining."
+    },
+    "leadingBannerTitle": "Great!",
+    "leadingBannerDesc": "You are currently the highest bidder for this item.",
+    "outbidBannerTitle": "You have been outbid!",
+    "outbidBannerDesc": "Place a higher bid to regain the lead.",
+    "bidNow": "Bid now",
+    "ended": {
+      "wonHeading": "🎉 Congratulations! You won this auction!",
+      "endedHeading": "Auction has ended",
+      "failedHeading": "Auction ended without a winner (reserve not met)",
+      "cancelledHeading": "Auction was cancelled",
+      "settlingHeading": "Finalising the result...",
+      "yourWinningBidPrefix": "Your winning bid was",
+      "winnerPrefix": "Winner:",
+      "winnerFallback": "Winning bidder",
+      "withWinningBid": "with winning bid of",
+      "finalPricePrefix": "Final price:",
+      "failedDescPrefix": "No bids reached the reserve price. Final bid was",
+      "cancelledDesc": "This auction was cancelled by the administrator or seller.",
+      "settlingDesc": "The bidding window has ended. The final settlement is being processed.",
+      "viewOrderDetails": "View order details",
+      "payNow": "Pay now ({{price}})",
+      "preparingOrder": "Preparing your order…",
+      "completePayment": "Complete payment in My Auctions",
+      "viewWinningDetails": "View winning details",
+      "browseOtherLive": "Browse other live auctions"
+    },
+    "currentPriceLabel": "Current price",
+    "bidsAndParticipants": "{{bidsText}} ({{participantsText}})",
+    "bidsCount_one": "{{count}} bid",
+    "bidsCount_other": "{{count}} bids",
+    "participantsCount_one": "{{count}} participant",
+    "participantsCount_other": "{{count}} participants",
+    "byBidder": "by",
+    "bidIncrement": "Bid increment:",
+    "nextMinBid": "Next minimum bid:",
+    "upcomingTitle": "Bidding has not started yet",
+    "upcomingDesc": "Bidding opens on {{start}} and closes on {{end}}.",
+    "sellerNoticeTitle": "Notice for Sellers",
+    "sellerNoticeDesc": "You own this auction listing. To ensure market integrity, sellers cannot bid on their own products.",
+    "guestPrompt": "Please sign in to place bids in this auction.",
+    "signInToBid": "Sign in to bid",
+    "quickIncrements": "Quick increments:",
+    "resetToMin": "Reset to minimum ({{price}})",
+    "setToMinTitle": "Set to minimum valid bid",
+    "minimumBtn": "Minimum",
+    "addTitle": "Add {{amount}}",
+    "yourBidLabel": "Your bid amount (VND):",
+    "decreaseStepTitle": "Decrease 1 increment",
+    "increaseStepTitle": "Increase 1 increment",
+    "currencyCode": "VND",
+    "submit": {
+      "submitting": "Submitting bid...",
+      "ownAuction": "You cannot bid on your own auction",
+      "leadingWaiting": "You are leading - Waiting for others",
+      "auctionEnded": "Auction ended",
+      "lowReputation": "Insufficient reputation score",
+      "minBidBtn": "Minimum bid {{price}}",
+      "placeBidBtn": "Place bid {{price}}"
+    },
+    "helper": {
+      "ownAuction": "You cannot bid on your own auction.",
+      "leading": "You are currently the highest bidder. Please wait for counter-bids before bidding again.",
+      "lowReputation": "Your reputation score is {{score}}/100. A minimum of 50 is required to participate in bidding.",
+      "ended": "The auction has concluded. No further bids can be accepted."
+    },
+    "toasts": {
+      "cannotBidTitle": "Cannot place bid",
+      "alreadyHighestTitle": "You are already the highest bidder",
+      "alreadyHighestDesc": "Please wait for counter-bids before bidding again.",
+      "lowRepTitle": "Insufficient reputation score",
+      "lowRepDesc": "A minimum reputation score of 50 is required to participate in bidding.",
+      "bidPlacedTitle": "Bid placed",
+      "bidPlacedDesc": "You placed a leading bid of {{price}}.",
+      "bidFailedTitle": "Bid submission failed",
+      "bidFailedFallback": "Please verify the bid amount and try again."
+    },
+    "errors": {
+      "minBidRequired": "Your bid must be at least {{min}}.",
+      "mustExceedCurrent": "Your bid amount must be higher than the current price.",
+      "notStarted": "This auction has not started yet.",
+      "alreadyEnded": "This auction has already ended.",
+      "alreadyHighest": "You are already the highest bidder for this auction.",
+      "reputationTooLow": "Your reputation score is too low to participate in this auction.",
+      "ownAuction": "You cannot bid on your own auction.",
+      "outbid": "You have been outbid by someone else!",
+      "submitFallback": "Could not place bid, please try again."
+    },
+    "antiSnipingTitle": "Anti-sniping:",
+    "antiSnipingRule": "a bid in the final 60 seconds adds 60 seconds to the clock to keep bidding fair (up to 10 times)."
+  },
+  "winnerModal": {
+    "titleWon": "Congratulations! You won the auction!",
+    "titleConcluded": "Auction has concluded",
+    "descWon": "You had the winning bid for auction {{code}}. Please complete payment to confirm your order.",
+    "descConcluded": "Auction {{code}} ended with a final winning price of {{price}}.",
+    "finalWinningBid": "Final winning bid:",
+    "winner": "Winner:",
+    "paymentWindow": "Payment window:",
+    "paid": "Paid",
+    "hoursFromSettlement": "24 hours from settlement",
+    "escrowNote": "Winning bids are held securely by Nexus Escrow. Unpaid items after 24 hours will be released and may affect your buyer reputation score.",
+    "coinLockedNote": "Coin selection is locked because a PayOS payment link has already been created for this order.",
+    "useCoins": "Use Nexus Coins",
+    "availableCoins": "Available:",
+    "coinsAmount": "{{count}} coins",
+    "welcomeCoinsLocked": "{{count}} welcome coins unlock after your first paid order.",
+    "coinsInputAria": "Coins to use",
+    "maxBtn": "Max",
+    "coinDiscount": "Coin discount: −{{amount}}",
+    "payable": "Payable: {{amount}}",
+    "viewMyAuctions": "View my auctions",
+    "viewOrder": "View order",
+    "payNow": "Pay now ({{amount}})",
+    "preparingOrder": "Preparing order…",
+    "proceedToPayment": "Proceed to payment",
+    "close": "Close",
+    "browseOther": "Browse other auctions"
+  }
+}

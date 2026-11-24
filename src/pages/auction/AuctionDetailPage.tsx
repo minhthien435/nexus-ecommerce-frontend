@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useParams, Link } from 'react-router'
 import { auctionApi } from '@/api'
 import { useAsync } from '@/hooks/useAsync'
@@ -19,6 +20,7 @@ type InfoTab = 'desc' | 'specs' | 'escrow'
 const CLOSED_STATUSES: readonly string[] = ['SETTLED', 'FAILED', 'CANCELLED']
 
 export default function AuctionDetailPage() {
+  const { t } = useTranslation('auction')
   const { user } = useAuth()
   const { id = '' } = useParams<{ id: string }>()
 
@@ -115,7 +117,7 @@ export default function AuctionDetailPage() {
   const error = rawError
     ? rawError instanceof Error
       ? rawError.message
-      : 'Could not load auction room details.'
+      : t('detail.loadErrorFallback')
     : null
 
   if (isLoading && !auction) {
@@ -141,16 +143,16 @@ export default function AuctionDetailPage() {
     return (
       <div className="container mx-auto px-4 py-16 max-w-lg text-center space-y-4">
         <Icon name="error" className="mx-auto text-4xl text-rose-500" />
-        <h2 className="text-xl font-bold text-foreground m-0">Auction room not found</h2>
+        <h2 className="text-xl font-bold text-foreground m-0">{t('detail.notFoundTitle')}</h2>
         <p className="text-sm text-muted m-0">
-          {error || 'This auction may have been removed or the URL is incorrect.'}
+          {error || t('detail.notFoundDesc')}
         </p>
         <div className="flex justify-center gap-3 pt-2">
           <Button variant="secondary" size="sm" asChild>
-            <Link to={ROUTES.auctions}>Back to auctions</Link>
+            <Link to={ROUTES.auctions}>{t('detail.backToAuctions')}</Link>
           </Button>
           <Button size="sm" onClick={reload}>
-            Try again
+            {t('detail.retry')}
           </Button>
         </div>
       </div>
@@ -168,11 +170,11 @@ export default function AuctionDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <nav className="flex items-center gap-1.5" aria-label="Breadcrumb">
           <Link to={ROUTES.home} className="hover:text-foreground">
-            Home
+            {t('detail.breadcrumb.home')}
           </Link>
           <span>/</span>
           <Link to={ROUTES.auctions} className="hover:text-foreground">
-            Auctions
+            {t('detail.breadcrumb.auctions')}
           </Link>
           <span>/</span>
           <span className="truncate max-w-[200px] sm:max-w-xs text-foreground font-medium">
@@ -184,12 +186,12 @@ export default function AuctionDetailPage() {
           {roomState.isConnected ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
               <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Realtime Socket: Connected
+              {t('detail.socketConnected')}
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-on-white">
               <span className="size-1.5 rounded-full bg-amber-500" />
-              Connecting Realtime...
+              {t('detail.socketConnecting')}
             </span>
           )}
         </div>
@@ -207,7 +209,7 @@ export default function AuctionDetailPage() {
             badge={
               <Badge variant="live" className="text-xs">
                 <span className="size-2 animate-live-pulse rounded-full bg-white mr-1.5" />
-                NEXUS VERIFIED
+                {t('detail.verifiedBadge')}
               </Badge>
             }
           />
@@ -221,7 +223,7 @@ export default function AuctionDetailPage() {
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
               <span className="flex items-center gap-1 text-emerald-700 font-medium">
                 <Icon name="verified" className="text-sm" />
-                100% Verified Authentic
+                {t('detail.verifiedAuthentic')}
               </span>
             </div>
           </div>
@@ -238,7 +240,7 @@ export default function AuctionDetailPage() {
                     : 'border-transparent text-muted hover:text-foreground'
                 }`}
               >
-                Description
+                {t('detail.tabs.desc')}
               </button>
               <button
                 type="button"
@@ -249,7 +251,7 @@ export default function AuctionDetailPage() {
                     : 'border-transparent text-muted hover:text-foreground'
                 }`}
               >
-                Specifications
+                {t('detail.tabs.specs')}
               </button>
               <button
                 type="button"
@@ -260,7 +262,7 @@ export default function AuctionDetailPage() {
                     : 'border-transparent text-muted hover:text-foreground'
                 }`}
               >
-                Nexus Escrow Protection
+                {t('detail.tabs.escrow')}
               </button>
             </div>
 
@@ -268,13 +270,12 @@ export default function AuctionDetailPage() {
               {activeTab === 'desc' && (
                 <div className="space-y-3">
                   <p className="m-0">
-                    {auction.description ||
-                      '100% authentic item, preserved under professional climate-controlled conditions. All photos are captured directly from the physical item on auction.'}
+                    {auction.description || t('detail.descFallback')}
                   </p>
                   <div className="rounded-lg bg-canvas p-3 border border-line text-xs text-muted space-y-1">
-                    <div className="font-semibold text-foreground">Condition guarantee:</div>
-                    <div>• Physical condition: 99% flawless, fully operational.</div>
-                    <div>• Provenance: Officially distributed with complete invoices and provenance documentation.</div>
+                    <div className="font-semibold text-foreground">{t('detail.conditionGuaranteeTitle')}</div>
+                    <div>{t('detail.conditionPhysical')}</div>
+                    <div>{t('detail.conditionProvenance')}</div>
                   </div>
                 </div>
               )}
@@ -284,10 +285,10 @@ export default function AuctionDetailPage() {
                   <table className="w-full text-xs">
                     <tbody className="divide-y divide-line">
                       {(auction.specs || [
-                        { name: 'Model / Item Name', value: auction.product.name },
-                        { name: 'Warranty', value: '12 months manufacturer warranty' },
-                        { name: 'Condition', value: 'Like New 99%' },
-                        { name: 'Packaging', value: 'Original box, all genuine accessories included' },
+                        { name: t('detail.fallbackSpecs.modelName'), value: auction.product.name },
+                        { name: t('detail.fallbackSpecs.warranty'), value: t('detail.fallbackSpecs.warrantyValue') },
+                        { name: t('detail.fallbackSpecs.condition'), value: t('detail.fallbackSpecs.conditionValue') },
+                        { name: t('detail.fallbackSpecs.packaging'), value: t('detail.fallbackSpecs.packagingValue') },
                       ]).map((spec, i) => (
                         <tr key={i} className="hover:bg-canvas/50">
                           <td className="py-2.5 px-4 font-medium text-muted w-1/3 bg-canvas/30">
@@ -306,18 +307,18 @@ export default function AuctionDetailPage() {
                   <div className="flex items-start gap-2.5 rounded-lg bg-emerald-50 p-3 border border-emerald-200 text-emerald-900">
                     <Icon name="security" className="text-lg text-emerald-600 shrink-0 mt-0.5" />
                     <div>
-                      <strong className="block font-semibold mb-0.5">Escrow Payment Protection</strong>
-                      Your winning bid payment is held securely in escrow by Nexus. Funds are only released to the seller after you receive and inspect the item within 48 hours.
+                      <strong className="block font-semibold mb-0.5">{t('detail.escrowTitle')}</strong>
+                      {t('detail.escrowDesc')}
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3 pt-1">
                     <div className="rounded border border-line p-2.5">
-                      <strong className="block text-foreground font-medium mb-1">Inspection upon delivery</strong>
-                      Unbox and inspect with the courier before signing receipt.
+                      <strong className="block text-foreground font-medium mb-1">{t('detail.escrowInspectionTitle')}</strong>
+                      {t('detail.escrowInspectionDesc')}
                     </div>
                     <div className="rounded border border-line p-2.5">
-                      <strong className="block text-foreground font-medium mb-1">100% Refund guarantee</strong>
-                      Immediate full refund if the item is counterfeit or deviates from description.
+                      <strong className="block text-foreground font-medium mb-1">{t('detail.escrowRefundTitle')}</strong>
+                      {t('detail.escrowRefundDesc')}
                     </div>
                   </div>
                 </div>
@@ -327,7 +328,7 @@ export default function AuctionDetailPage() {
 
           {/* Seller Card */}
           <div className="space-y-2 pt-2">
-            <h3 className="text-sm font-semibold text-foreground m-0">Seller information</h3>
+            <h3 className="text-sm font-semibold text-foreground m-0">{t('detail.sellerInfoTitle')}</h3>
             <AuctionSellerCard
               seller={auction.seller}
               productSlug={auction.product.slug}

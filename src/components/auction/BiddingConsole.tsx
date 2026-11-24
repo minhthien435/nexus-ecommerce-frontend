@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
@@ -18,7 +19,12 @@ interface BiddingConsoleProps {
   roomState: AuctionRoomState
 }
 
+type InputErrorNotice = { key: string; params?: Record<string, string | number> } | { raw: string }
+
 export default function BiddingConsole({ auction, roomState }: BiddingConsoleProps) {
+  const { t } = useTranslation('auction')
+  const tr = (key: string, params?: Record<string, string | number>) =>
+    params ? t(key as never, params) : t(key as never)
   const { user } = useAuth()
   const { showToast } = useToast()
   const location = useLocation()
@@ -41,7 +47,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
   const minNextBid = currentPrice + bidStep
 
   const [enteredAmount, setEnteredAmount] = useState<number | null>(null)
-  const [inputError, setInputError] = useState<string | null>(null)
+  const [inputError, setInputError] = useState<InputErrorNotice | null>(null)
   const [wonParticipation, setWonParticipation] = useState<BuyerParticipationItem | null>(null)
   const [wonLoading, setWonLoading] = useState(false)
 
@@ -164,7 +170,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
     const value = Number(e.target.value.replace(/\D/g, ''))
     setEnteredAmount(value)
     if (value < minNextBid) {
-      setInputError(`Your bid must be at least ${formatVND(minNextBid)}.`)
+      setInputError({ key: 'console.errors.minBidRequired', params: { min: formatVND(minNextBid) } })
     } else {
       setInputError(null)
     }
@@ -175,18 +181,18 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
 
     if (isSeller) {
       showToast({
-        title: 'Cannot place bid',
-        message: 'You cannot bid on your own auction.',
+        title: t('console.toasts.cannotBidTitle'),
+        message: t('console.errors.ownAuction'),
         type: 'warning',
       })
-      setInputError('You cannot bid on your own auction.')
+      setInputError({ key: 'console.errors.ownAuction' })
       return
     }
 
     if (isLeading) {
       showToast({
-        title: 'You are already the highest bidder',
-        message: 'Please wait for counter-bids before bidding again.',
+        title: t('console.toasts.alreadyHighestTitle'),
+        message: t('console.toasts.alreadyHighestDesc'),
         type: 'success',
         icon: 'emoji_events',
       })
@@ -195,88 +201,125 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
 
     if (isLowRep) {
       showToast({
-        title: 'Insufficient reputation score',
-        message: 'A minimum reputation score of 50 is required to participate in bidding.',
+        title: t('console.toasts.lowRepTitle'),
+        message: t('console.toasts.lowRepDesc'),
         type: 'warning',
       })
       return
     }
 
     if (activeBidAmount < minNextBid) {
-      setInputError(`Your bid must be at least ${formatVND(minNextBid)}.`)
+      setInputError({ key: 'console.errors.minBidRequired', params: { min: formatVND(minNextBid) } })
       return
     }
 
     const res = await placeBid(activeBidAmount, user?.id)
     if (res.success) {
       showToast({
-        title: 'Bid placed',
-        message: `You placed a leading bid of ${formatVND(activeBidAmount)}.`,
+        title: t('console.toasts.bidPlacedTitle'),
+        message: t('console.toasts.bidPlacedDesc', { price: formatVND(activeBidAmount) }),
         type: 'success',
       })
       setInputError(null)
       setEnteredAmount(null) // Reset to new minNextBid
     } else {
+      const errorText = res.messageKey
+        ? tr(res.messageKey, res.messageParams)
+        : res.message || t('console.toasts.bidFailedFallback')
       showToast({
-        title: 'Bid submission failed',
-        message: res.message || 'Please verify the bid amount and try again.',
+        title: t('console.toasts.bidFailedTitle'),
+        message: errorText,
         type: 'error',
       })
-      if (res.message) {
-        setInputError(res.message)
+      if (res.messageKey) {
+        setInputError({ key: res.messageKey, params: res.messageParams })
+      } else if (res.message) {
+        setInputError({ raw: res.message })
       }
     }
   }
 
   // Button text
   const getButtonText = () => {
-    if (isSubmitting) return 'Submitting bid...'
-    if (isSeller) return 'You cannot bid on your own auction'
-    if (isLeading) return 'You are leading - Waiting for others'
-    if (isEnded) return 'Auction ended'
-    if (isLowRep) return 'Insufficient reputation score'
-    if (isInvalidAmount) return `Minimum bid ${formatVND(minNextBid)}`
-    return `Place bid ${formatVND(activeBidAmount)}`
+    if (isSubmitting) return t('console.submit.submitting')
+    if (isSeller) return t('console.submit.ownAuction')
+    if (isLeading) return t('console.submit.leadingWaiting')
+    if (isEnded) return t('console.submit.auctionEnded')
+    if (isLowRep) return t('console.submit.lowReputation')
+    if (isInvalidAmount) return t('console.submit.minBidBtn', { price: formatVND(minNextBid) })
+    return t('console.submit.placeBidBtn', { price: formatVND(activeBidAmount) })
   }
 
-  // Helper text when disabled
-  const helperInfo = useMemo(() => {
+  // Helper text when disabled (lưu key + params thuần để đổi ngôn ngữ ngay khi bấm EN | VI)
+  const helperInfo = useMemo<{
+    color: string
+    icon: string
+    key: string
+    params?: Record<string, string | number>
+  } | null>(() => {
     if (isSeller) {
       return {
         color: 'text-amber-on-white',
         icon: 'info',
-        text: 'You cannot bid on your own auction.',
+        key: 'console.helper.ownAuction',
       }
     }
     if (isLeading) {
       return {
         color: 'text-success',
         icon: 'emoji_events',
-        text: 'You are currently the highest bidder. Please wait for counter-bids before bidding again.',
+        key: 'console.helper.leading',
       }
     }
     if (isLowRep) {
       return {
         color: 'text-danger',
         icon: 'error',
-        text: `Your reputation score is ${userRep}/100. A minimum of 50 is required to participate in bidding.`,
+        key: 'console.helper.lowReputation',
+        params: { score: userRep },
       }
     }
     if (isEnded) {
       return {
         color: 'text-muted',
         icon: 'lock',
-        text: 'The auction has concluded. No further bids can be accepted.',
+        key: 'console.helper.ended',
       }
     }
     return null
   }, [isSeller, isLeading, isLowRep, isEnded, userRep])
 
   const statusLabel = useMemo(() => {
-    if (isEnded) return { text: 'ENDED', variant: 'soft' as const, className: 'bg-line text-muted' }
-    if (isUpcoming) return { text: 'UPCOMING', variant: 'soft' as const, className: 'bg-amber-100 text-amber-800' }
-    return { text: 'LIVE AUCTION', variant: 'live' as const, className: '' }
+    if (isEnded) return { key: 'console.status.ended' as const, variant: 'soft' as const, className: 'bg-line text-muted' }
+    if (isUpcoming) return { key: 'console.status.upcoming' as const, variant: 'soft' as const, className: 'bg-amber-100 text-amber-800' }
+    return { key: 'console.status.live' as const, variant: 'live' as const, className: '' }
   }, [isEnded, isUpcoming])
+
+  const snipedBody = (() => {
+    const parts: string[] = []
+    if (snipedInfo?.triggeredBySelf) {
+      parts.push(t('console.sniped.selfTriggered'))
+    }
+    const formattedEndTime = snipedInfo?.newEndTime ? formatDateTime(snipedInfo.newEndTime) : null
+    if (snipedInfo?.extensionCount != null && formattedEndTime) {
+      parts.push(
+        t('console.sniped.extendedWithTimeAndCount', {
+          count: snipedInfo.extensionCount,
+          time: formattedEndTime,
+        }),
+      )
+    } else if (snipedInfo?.extensionCount != null) {
+      parts.push(t('console.sniped.extendedWithCount', { count: snipedInfo.extensionCount }))
+    } else if (formattedEndTime) {
+      parts.push(t('console.sniped.extendedWithTime', { time: formattedEndTime }))
+    } else {
+      parts.push(t('console.sniped.extendedDefault'))
+    }
+    if (snipedInfo?.remainingExtensions != null) {
+      parts.push(t('console.sniped.remainingExtensions', { count: snipedInfo.remainingExtensions }))
+    }
+    return parts.join(' ')
+  })()
 
   return (
     <div className="rounded-lg border border-line bg-surface p-5 shadow-sm space-y-4">
@@ -285,7 +328,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
         <div className="flex items-center gap-2">
           <Badge variant={statusLabel.variant} className={`px-2.5 py-1 text-xs uppercase tracking-wide ${statusLabel.className}`}>
             {!isEnded && !isUpcoming && <span className="size-2 animate-live-pulse rounded-full bg-white mr-1.5 inline-block" />}
-            {statusLabel.text}
+            {t(statusLabel.key)}
           </Badge>
         </div>
 
@@ -293,7 +336,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
           <Icon name="timer" className="text-xl text-amber-500 animate-pulse" />
           <div>
             <div className="text-[11px] uppercase tracking-wider text-muted font-medium">
-              {isUpcoming ? 'Starts in' : 'Time remaining'}
+              {isUpcoming ? t('console.startsIn') : t('console.timeRemaining')}
             </div>
             <div className="text-2xl font-black text-amber-on-white font-mono tabular-nums leading-none">
               {isEnded ? '00:00:00' : formatCountdown(isUpcoming ? startsInSeconds : remainingSeconds)}
@@ -302,13 +345,13 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
         </div>
       </div>
 
-      {/* Anti-sniping notification banner */}
+      {/* Anti-sniping notification banner (tự dựng theo ngôn ngữ người dùng, không lấy message thô từ BE) */}
       {isSniped && (
         <div className="rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 flex items-start gap-2.5 animate-fadeIn">
           <Icon name="alarm" className="text-base text-amber-600 mt-0.5 shrink-0" />
           <div>
-            <strong className="font-semibold block">⏱️ Anti-sniping protection activated!</strong>
-            {snipedInfo?.message || 'Auction automatically extended by 60 seconds due to a last-minute bid.'}
+            <strong className="font-semibold block">{t('console.sniped.title')}</strong>
+            {snipedBody}
           </div>
         </div>
       )}
@@ -318,7 +361,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
         <div className="rounded border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-800 flex items-center gap-2 animate-fadeIn">
           <Icon name="check_circle" className="text-base text-emerald-600 shrink-0" />
           <span>
-            <strong>Great!</strong> You are currently the highest bidder for this item.
+            <strong>{t('console.leadingBannerTitle')}</strong> {t('console.leadingBannerDesc')}
           </span>
         </div>
       )}
@@ -328,7 +371,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
           <div className="flex items-center gap-2">
             <Icon name="warning" className="text-base text-rose-600 shrink-0" />
             <span>
-              <strong>You have been outbid!</strong> Place a higher bid to regain the lead.
+              <strong>{t('console.outbidBannerTitle')}</strong> {t('console.outbidBannerDesc')}
             </span>
           </div>
           <Button
@@ -337,7 +380,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
             className="h-7 text-xs border-rose-300 text-rose-700 hover:bg-rose-100"
             onClick={() => handleQuickAdd(bidStep)}
           >
-            Bid now
+            {t('console.bidNow')}
           </Button>
         </div>
       )}
@@ -351,38 +394,45 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
             <h4 className="text-base font-bold text-foreground m-0">
               {finalStatus === 'SETTLED'
                 ? isCurrentUserWinner
-                  ? '🎉 Congratulations! You won this auction!'
-                  : 'Auction has ended'
+                  ? t('console.ended.wonHeading')
+                  : t('console.ended.endedHeading')
                 : finalStatus === 'FAILED'
-                  ? 'Auction ended without a winner (reserve not met)'
+                  ? t('console.ended.failedHeading')
                   : finalStatus === 'CANCELLED'
-                    ? 'Auction was cancelled'
-                    : 'Finalising the result...'}
+                    ? t('console.ended.cancelledHeading')
+                    : t('console.ended.settlingHeading')}
             </h4>
             <p className="text-sm text-muted mt-1 m-0">
               {finalStatus === 'SETTLED' ? (
                 isCurrentUserWinner ? (
                   <>
-                    Your winning bid was <strong className="text-price font-bold">{formatMoney(effectiveFinalPrice)}</strong>.
+                    {t('console.ended.yourWinningBidPrefix')}{' '}
+                    <strong className="text-price font-bold">{formatMoney(effectiveFinalPrice)}</strong>.
                   </>
                 ) : effectiveWinnerId ? (
                   <>
-                    Winner: <strong className="text-foreground">{auction.highestBidderMasked || 'Winning bidder'}</strong> with winning bid of{' '}
+                    {t('console.ended.winnerPrefix')}{' '}
+                    <strong className="text-foreground">
+                      {auction.highestBidderMasked || t('console.ended.winnerFallback')}
+                    </strong>{' '}
+                    {t('console.ended.withWinningBid')}{' '}
                     <strong className="text-price font-bold">{formatMoney(effectiveFinalPrice)}</strong>
                   </>
                 ) : (
                   <>
-                    Final price: <strong className="text-price font-bold">{formatMoney(currentPrice)}</strong>
+                    {t('console.ended.finalPricePrefix')}{' '}
+                    <strong className="text-price font-bold">{formatMoney(currentPrice)}</strong>
                   </>
                 )
               ) : finalStatus === 'FAILED' ? (
                 <>
-                  No bids reached the reserve price. Final bid was <strong className="text-foreground font-semibold">{formatMoney(currentPrice)}</strong>.
+                  {t('console.ended.failedDescPrefix')}{' '}
+                  <strong className="text-foreground font-semibold">{formatMoney(currentPrice)}</strong>.
                 </>
               ) : finalStatus === 'CANCELLED' ? (
-                <>This auction was cancelled by the administrator or seller.</>
+                <>{t('console.ended.cancelledDesc')}</>
               ) : (
-                <>The bidding window has ended. The final settlement is being processed.</>
+                <>{t('console.ended.settlingDesc')}</>
               )}
             </p>
           </div>
@@ -395,14 +445,14 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                   <Button asChild size="sm" variant="secondary" className="w-full">
                     <Link to={ROUTES.account.order(wonParticipation.orderId)}>
                       <Icon name="receipt_long" className="text-base mr-1.5" />
-                      View order details
+                      {t('console.ended.viewOrderDetails')}
                     </Link>
                   </Button>
                 ) : (
                   <Button asChild size="sm" className="w-full bg-orange-600 hover:bg-orange-700">
                     <Link to={ROUTES.account.order(wonParticipation.orderId)}>
                       <Icon name="payments" className="text-base mr-1.5" />
-                      Pay now ({formatMoney(effectiveFinalPrice)})
+                      {t('console.ended.payNow', { price: formatMoney(effectiveFinalPrice) })}
                     </Link>
                   </Button>
                 )
@@ -410,7 +460,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                 <Button asChild size="sm" className="w-full bg-orange-600 hover:bg-orange-700" disabled={wonLoading}>
                   <Link to={`${ROUTES.account.auctions}?tab=WON`}>
                     <Icon name={wonLoading ? 'sync' : 'payments'} className={`text-base mr-1.5 ${wonLoading ? 'animate-spin' : ''}`} />
-                    {wonLoading ? 'Preparing your order…' : 'Complete payment in My Auctions'}
+                    {wonLoading ? t('console.ended.preparingOrder') : t('console.ended.completePayment')}
                   </Link>
                 </Button>
               )}
@@ -421,13 +471,13 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                 onClick={() => setIsDismissed(false)}
                 className="w-full text-xs"
               >
-                View winning details
+                {t('console.ended.viewWinningDetails')}
               </Button>
             </div>
           ) : (
             <div className="pt-1">
               <Button asChild variant="secondary" size="sm" className="w-full">
-                <Link to={ROUTES.auctions}>Browse other live auctions</Link>
+                <Link to={ROUTES.auctions}>{t('console.ended.browseOtherLive')}</Link>
               </Button>
             </div>
           )}
@@ -437,9 +487,12 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
       {/* Current Price Block & Bid Increments */}
       <div className="rounded-lg bg-canvas/70 p-4 border border-line/80 space-y-2">
         <div className="flex items-baseline justify-between">
-          <span className="text-xs uppercase font-medium text-muted">Current price</span>
+          <span className="text-xs uppercase font-medium text-muted">{t('console.currentPriceLabel')}</span>
           <span className="text-xs text-muted">
-            {auction.bidCount} bids ({auction.bidderCount} participants)
+            {t('console.bidsAndParticipants', {
+              bidsText: t('console.bidsCount', { count: auction.bidCount }),
+              participantsText: t('console.participantsCount', { count: auction.bidderCount }),
+            })}
           </span>
         </div>
 
@@ -449,17 +502,18 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
           </span>
           {auction.highestBidderMasked && (
             <span className="text-xs text-muted">
-              by <span className="font-mono font-medium text-foreground">{auction.highestBidderMasked}</span>
+              {t('console.byBidder')}{' '}
+              <span className="font-mono font-medium text-foreground">{auction.highestBidderMasked}</span>
             </span>
           )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-y-1 text-xs text-muted border-t border-line/60 pt-2">
           <span>
-            Bid increment: <strong className="text-foreground">+{formatVND(bidStep)}</strong>
+            {t('console.bidIncrement')} <strong className="text-foreground">+{formatVND(bidStep)}</strong>
           </span>
           <span>
-            Next minimum bid: <strong className="text-action font-semibold">{formatVND(minNextBid)}</strong>
+            {t('console.nextMinBid')} <strong className="text-action font-semibold">{formatVND(minNextBid)}</strong>
           </span>
         </div>
       </div>
@@ -469,8 +523,11 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
         <div className="rounded border border-line bg-canvas p-4 text-xs text-muted flex items-start gap-2.5">
           <Icon name="schedule" className="text-base text-amber-on-white shrink-0 mt-0.5" />
           <div>
-            <strong className="font-semibold block mb-0.5 text-foreground">Bidding has not started yet</strong>
-            Bidding opens on {formatDateTime(auction.startTime)} and closes on {formatDateTime(auction.endTime)}.
+            <strong className="font-semibold block mb-0.5 text-foreground">{t('console.upcomingTitle')}</strong>
+            {t('console.upcomingDesc', {
+              start: formatDateTime(auction.startTime),
+              end: formatDateTime(auction.endTime),
+            })}
           </div>
         </div>
       )}
@@ -483,18 +540,18 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
             <div className="rounded border border-amber-200 bg-amber-50/60 p-4 text-xs text-amber-800 flex items-start gap-2.5">
               <Icon name="info" className="text-base text-amber-600 shrink-0 mt-0.5" />
               <div>
-                <strong className="font-semibold block mb-0.5">Notice for Sellers</strong>
-                You own this auction listing. To ensure market integrity, sellers cannot bid on their own products.
+                <strong className="font-semibold block mb-0.5">{t('console.sellerNoticeTitle')}</strong>
+                {t('console.sellerNoticeDesc')}
               </div>
             </div>
           ) : !user ? (
             /* Unauthenticated guest prompt */
             <div className="rounded border border-line bg-canvas p-4 text-center space-y-2">
-              <p className="text-xs text-muted m-0">Please sign in to place bids in this auction.</p>
+              <p className="text-xs text-muted m-0">{t('console.guestPrompt')}</p>
               <Button asChild className="w-full">
                 <Link to={`${ROUTES.login}?redirect=${encodeURIComponent(location.pathname)}`}>
                   <Icon name="login" className="text-base mr-1.5" />
-                  Sign in to bid
+                  {t('console.signInToBid')}
                 </Link>
               </Button>
             </div>
@@ -505,7 +562,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="text-xs font-medium text-muted block">
-                    Quick increments:
+                    {t('console.quickIncrements')}
                   </label>
                   {activeBidAmount > minNextBid && (
                     <button
@@ -514,7 +571,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                       onClick={handleSetMinBid}
                       className="text-[11px] text-action hover:underline font-medium cursor-pointer disabled:opacity-40"
                     >
-                      Reset to minimum ({formatVND(minNextBid)})
+                      {t('console.resetToMin', { price: formatVND(minNextBid) })}
                     </button>
                   )}
                 </div>
@@ -527,9 +584,9 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                     disabled={isLeading || isEnded || isLowRep || activeBidAmount === minNextBid}
                     className="text-xs py-1.5 font-medium disabled:opacity-40 disabled:cursor-not-allowed"
                     onClick={handleSetMinBid}
-                    title="Set to minimum valid bid"
+                    title={t('console.setToMinTitle')}
                   >
-                    Minimum
+                    {t('console.minimumBtn')}
                   </Button>
                   <Button
                     type="button"
@@ -538,7 +595,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                     disabled={isLeading || isEnded || isLowRep}
                     className="text-xs py-1.5 font-medium disabled:opacity-40 disabled:cursor-not-allowed"
                     onClick={() => handleQuickAdd(bidStep)}
-                    title={`Add ${formatVND(bidStep)}`}
+                    title={t('console.addTitle', { amount: formatVND(bidStep) })}
                   >
                     +{formatVND(bidStep)}
                   </Button>
@@ -549,7 +606,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                     disabled={isLeading || isEnded || isLowRep}
                     className="text-xs py-1.5 font-medium disabled:opacity-40 disabled:cursor-not-allowed"
                     onClick={() => handleQuickAdd(bidStep * 2)}
-                    title={`Add ${formatVND(bidStep * 2)}`}
+                    title={t('console.addTitle', { amount: formatVND(bidStep * 2) })}
                   >
                     +{formatVND(bidStep * 2)}
                   </Button>
@@ -560,7 +617,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                     disabled={isLeading || isEnded || isLowRep}
                     className="text-xs py-1.5 font-medium disabled:opacity-40 disabled:cursor-not-allowed"
                     onClick={() => handleQuickAdd(bidStep * 5)}
-                    title={`Add ${formatVND(bidStep * 5)}`}
+                    title={t('console.addTitle', { amount: formatVND(bidStep * 5) })}
                   >
                     +{formatVND(bidStep * 5)}
                   </Button>
@@ -570,7 +627,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
               {/* Number Input with - and + buttons */}
               <div className="space-y-1">
                 <label htmlFor="customBidInput" className="text-xs font-medium text-muted block">
-                  Your bid amount (VND):
+                  {t('console.yourBidLabel')}
                 </label>
                 <div className="flex items-center gap-2">
                   <Button
@@ -579,7 +636,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                     disabled={isLeading || isEnded || isLowRep || activeBidAmount <= minNextBid}
                     onClick={() => handleStepChange(-1)}
                     className="size-10 shrink-0 text-lg font-bold disabled:opacity-30 disabled:cursor-not-allowed"
-                    title="Decrease 1 increment"
+                    title={t('console.decreaseStepTitle')}
                   >
                     -
                   </Button>
@@ -595,7 +652,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                       className="w-full rounded border border-line bg-surface px-3 py-2 text-base font-bold text-foreground tabular-nums text-center focus:border-action focus:outline-none focus:ring-1 focus:ring-action disabled:bg-canvas disabled:text-muted disabled:cursor-not-allowed"
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted">
-                      VND
+                      {t('console.currencyCode')}
                     </span>
                   </div>
                   <Button
@@ -604,7 +661,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                     disabled={isLeading || isEnded || isLowRep}
                     onClick={() => handleStepChange(1)}
                     className="size-10 shrink-0 text-lg font-bold disabled:opacity-30 disabled:cursor-not-allowed"
-                    title="Increase 1 increment"
+                    title={t('console.increaseStepTitle')}
                   >
                     +
                   </Button>
@@ -612,7 +669,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                 {inputError && !isLeading && (
                   <p className="text-xs text-danger font-medium m-0 flex items-center gap-1 mt-1">
                     <Icon name="error" className="text-sm" />
-                    {inputError}
+                    {'raw' in inputError ? inputError.raw : tr(inputError.key, inputError.params)}
                   </p>
                 )}
               </div>
@@ -650,7 +707,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
                 {helperInfo && (
                   <p className={cn('text-xs font-medium text-center m-0 flex items-center justify-center gap-1.5 mt-2.5', helperInfo.color)}>
                     <Icon name={helperInfo.icon} className="text-sm shrink-0" />
-                    <span>{helperInfo.text}</span>
+                    <span>{tr(helperInfo.key, helperInfo.params)}</span>
                   </p>
                 )}
               </div>
@@ -663,7 +720,7 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
       <div className="border-t border-line/60 pt-3 text-[11px] text-muted flex items-start gap-1.5">
         <Icon name="shield" className="text-sm text-action mt-0.5 shrink-0" />
         <span>
-          <strong>Anti-sniping:</strong> a bid in the final 60 seconds adds 60 seconds to the clock to keep bidding fair (up to 10 times).
+          <strong>{t('console.antiSnipingTitle')}</strong> {t('console.antiSnipingRule')}
         </span>
       </div>
       {/* Winner Modal */}

@@ -16,8 +16,16 @@ export interface Bid {
 export interface SnipedInfo {
   newEndTime?: string
   message?: string
+  triggeredBySelf?: boolean
   extensionCount?: number
   remainingExtensions?: number
+}
+
+export interface PlaceBidResult {
+  success: boolean
+  message?: string
+  messageKey?: string
+  messageParams?: Record<string, string | number>
 }
 
 export interface AuctionEndedData {
@@ -55,7 +63,7 @@ export interface AuctionRoomState {
   isSubmitting: boolean
   /** Tăng 1 mỗi lần BE báo seller vừa sửa phiên (auction:updated): trang tải lại để lấy giá khởi điểm / bước giá mới */
   updateVersion: number
-  placeBid: (amount: number, currentUserId?: string) => Promise<{ success: boolean; message?: string }>
+  placeBid: (amount: number, currentUserId?: string) => Promise<PlaceBidResult>
   syncAuctionData: (data: AuctionRoomSyncData) => void
 }
 
@@ -293,7 +301,7 @@ export function useAuctionRoom(
             extendEnd(SNIPE_EXTENSION_MS)
             setIsSniped(true)
             setSnipedInfo({
-              message: 'Auction extended by 60 seconds due to a last-minute bid!',
+              triggeredBySelf: false,
               extensionCount: 1,
             })
             setTimeout(() => setIsSniped(false), 5000)
@@ -411,7 +419,6 @@ export function useAuctionRoom(
       if (!isThisRoom(data)) return
       setIsSniped(true)
       setSnipedInfo({
-        message: data.message || 'Auction extended due to anti-snipe protection!',
         extensionCount: data.extensionCount,
         remainingExtensions: data.remainingExtensions,
         newEndTime: data.newEndTime,
@@ -474,15 +481,27 @@ export function useAuctionRoom(
 
   // Hàm đặt giá: Đặt giá CHỈ qua REST API, không emit socket placeBid
   const placeBid = useCallback(
-    async (amount: number, activeUserId?: string): Promise<{ success: boolean; message?: string }> => {
+    async (amount: number, activeUserId?: string): Promise<PlaceBidResult> => {
       if (amount <= currentPriceRef.current) {
-        return { success: false, message: 'Your bid amount must be higher than the current price.' }
+        return {
+          success: false,
+          message: 'Your bid amount must be higher than the current price.',
+          messageKey: 'console.errors.mustExceedCurrent',
+        }
       }
       if (phaseRef.current === 'UPCOMING') {
-        return { success: false, message: 'This auction has not started yet.' }
+        return {
+          success: false,
+          message: 'This auction has not started yet.',
+          messageKey: 'console.errors.notStarted',
+        }
       }
       if (phaseRef.current === 'ENDED') {
-        return { success: false, message: 'This auction has already ended.' }
+        return {
+          success: false,
+          message: 'This auction has already ended.',
+          messageKey: 'console.errors.alreadyEnded',
+        }
       }
 
       const uid = activeUserId || currentUserIdRef.current
@@ -507,7 +526,7 @@ export function useAuctionRoom(
             extendEnd(SNIPE_EXTENSION_MS)
             setIsSniped(true)
             setSnipedInfo({
-              message: 'You triggered anti-snipe protection! Auction extended by 60 seconds.',
+              triggeredBySelf: true,
               extensionCount: 1,
             })
             setTimeout(() => setIsSniped(false), 5000)
@@ -539,6 +558,7 @@ export function useAuctionRoom(
             return {
               success: false,
               message: 'You are already the highest bidder for this auction.',
+              messageKey: 'console.errors.alreadyHighest',
             }
           }
 
@@ -546,6 +566,7 @@ export function useAuctionRoom(
             return {
               success: false,
               message: 'Your reputation score is too low to participate in this auction.',
+              messageKey: 'console.errors.reputationTooLow',
             }
           }
 
@@ -553,6 +574,7 @@ export function useAuctionRoom(
             return {
               success: false,
               message: 'You cannot bid on your own auction.',
+              messageKey: 'console.errors.ownAuction',
             }
           }
 
@@ -560,10 +582,17 @@ export function useAuctionRoom(
             const rawObj = err.data && typeof err.data === 'object' ? (err.data as Record<string, unknown>) : null
             const minNext = err.minNextBid ?? (rawObj as Record<string, unknown> | null)?.minNextBid
             const formatted = minNext != null && !Number.isNaN(Number(minNext)) ? formatVND(Number(minNext)) : ''
-            return {
-              success: false,
-              message: formatted ? `Your bid must be at least ${formatted}.` : err.message,
-            }
+            return formatted
+              ? {
+                  success: false,
+                  message: `Your bid must be at least ${formatted}.`,
+                  messageKey: 'console.errors.minBidRequired',
+                  messageParams: { min: formatted },
+                }
+              : {
+                  success: false,
+                  message: err.message,
+                }
           }
 
           if (err.errorCode === 'AUCTION_OUTBID') {
@@ -571,13 +600,20 @@ export function useAuctionRoom(
             return {
               success: false,
               message: 'You have been outbid by someone else!',
+              messageKey: 'console.errors.outbid',
             }
           }
 
           return { success: false, message: err.message }
         }
         const apiError = toApiError(err)
-        return { success: false, message: apiError.message || 'Could not place bid, please try again.' }
+        return apiError.message
+          ? { success: false, message: apiError.message }
+          : {
+              success: false,
+              message: 'Could not place bid, please try again.',
+              messageKey: 'console.errors.submitFallback',
+            }
       } finally {
         setIsSubmitting(false)
       }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/components/common/Icon'
 
 /**
@@ -31,6 +32,7 @@ interface ModelViewer3DProps {
 // Thư viện (kèm three.js) khá nặng nên chỉ tải khi trang thật sự có file 3D, không nằm trong bundle chính.
 // Kéo để xoay mọi hướng, cuộn / chụm 2 ngón để phóng to, tự xoay chậm khi đứng yên.
 export default function ModelViewer3D({ src, alt, poster, onError }: ModelViewer3DProps) {
+  const { t } = useTranslation('auction')
   const [libraryReady, setLibraryReady] = useState(false)
   const [modelLoaded, setModelLoaded] = useState(false)
   const viewerRef = useRef<HTMLElement>(null)
@@ -95,7 +97,7 @@ export default function ModelViewer3D({ src, alt, poster, onError }: ModelViewer
       {!modelLoaded && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted" role="status">
           <Icon name="progress_activity" className="animate-spin text-[32px]" />
-          <span className="text-xs">Loading 3D model…</span>
+          <span className="text-xs">{t('showcase.loading3d')}</span>
         </div>
       )}
     </div>

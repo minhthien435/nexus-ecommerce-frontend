@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { coinApi, type BuyerParticipationItem } from '@/api'
 import CountdownChip from '@/components/auction/CountdownChip'
@@ -41,6 +42,7 @@ export default function AuctionWinnerModal({
   participation,
   loading,
 }: AuctionWinnerModalProps) {
+  const { t } = useTranslation('auction')
   const auctionDisplayCode = auction.code ? `#${auction.code}` : ''
 
   const orderId = participation?.orderId ?? null
@@ -99,12 +101,12 @@ export default function AuctionWinnerModal({
             <Icon name="emoji_events" className="text-3xl text-amber-500" />
           </div>
           <DialogTitle className="text-xl font-bold text-foreground">
-            {isCurrentUserWinner ? 'Congratulations! You won the auction!' : 'Auction has concluded'}
+            {isCurrentUserWinner ? t('winnerModal.titleWon') : t('winnerModal.titleConcluded')}
           </DialogTitle>
           <DialogDescription className="text-sm text-muted">
             {isCurrentUserWinner
-              ? `You had the winning bid for auction ${auctionDisplayCode}. Please complete payment to confirm your order.`
-              : `Auction ${auctionDisplayCode} ended with a final winning price of ${formatMoney(finalPrice)}.`}
+              ? t('winnerModal.descWon', { code: auctionDisplayCode })
+              : t('winnerModal.descConcluded', { code: auctionDisplayCode, price: formatMoney(finalPrice) })}
           </DialogDescription>
         </DialogHeader>
 
@@ -121,12 +123,12 @@ export default function AuctionWinnerModal({
           <div className="min-w-0 flex-1">
             <p className="line-clamp-1 text-sm font-semibold text-foreground m-0">{auction.product.name}</p>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-xs text-muted">Final winning bid:</span>
+              <span className="text-xs text-muted">{t('winnerModal.finalWinningBid')}</span>
               <strong className="text-base font-bold text-price tabular-nums">{formatMoney(finalPrice)}</strong>
             </div>
             {!isCurrentUserWinner && winnerId && (
               <p className="text-xs text-muted m-0 mt-0.5">
-                Winner: <span className="font-mono text-foreground font-medium">{winnerId}</span>
+                {t('winnerModal.winner')} <span className="font-mono text-foreground font-medium">{winnerId}</span>
               </p>
             )}
           </div>
@@ -139,20 +141,20 @@ export default function AuctionWinnerModal({
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium flex items-center gap-1.5">
                   <Icon name="schedule" className="text-base text-amber-600" />
-                  Payment window:
+                  {t('winnerModal.paymentWindow')}
                 </span>
                 {isPaid ? (
-                  <span className="font-semibold text-success">Paid</span>
+                  <span className="font-semibold text-success">{t('winnerModal.paid')}</span>
                 ) : paymentDeadlineAt ? (
                   <div className="flex items-center gap-1">
                     <CountdownChip endTime={paymentDeadlineAt} size="sm" />
                   </div>
                 ) : (
-                  <span className="text-muted font-medium">24 hours from settlement</span>
+                  <span className="text-muted font-medium">{t('winnerModal.hoursFromSettlement')}</span>
                 )}
               </div>
               <p className="m-0 text-muted leading-relaxed">
-                Winning bids are held securely by Nexus Escrow. Unpaid items after 24 hours will be released and may affect your buyer reputation score.
+                {t('winnerModal.escrowNote')}
               </p>
             </div>
 
@@ -161,7 +163,7 @@ export default function AuctionWinnerModal({
                 {isCoinLocked ? (
                   <p className="m-0 flex items-center gap-1.5 text-muted">
                     <Icon name="lock" className="text-base text-amber-600 shrink-0" />
-                    <span>Coin selection is locked because a PayOS payment link has already been created for this order.</span>
+                    <span>{t('winnerModal.coinLockedNote')}</span>
                   </p>
                 ) : (
                   <>
@@ -180,21 +182,24 @@ export default function AuctionWinnerModal({
                         />
                         <span className="inline-flex items-center gap-1">
                           <Icon name="monetization_on" className="text-base text-amber-500" />
-                          Use Nexus Coins
+                          {t('winnerModal.useCoins')}
                         </span>
                       </label>
                       {walletQuery.loading ? (
                         <span className="inline-block h-3.5 w-24 animate-pulse rounded bg-line" />
                       ) : wallet ? (
                         <span className="text-muted tabular-nums">
-                          Available: <strong className="text-foreground">{formatCoins(wallet.availableBalance)} coins</strong>
+                          {t('winnerModal.availableCoins')}{' '}
+                          <strong className="text-foreground">
+                            {t('winnerModal.coinsAmount', { count: formatCoins(wallet.availableBalance) })}
+                          </strong>
                         </span>
                       ) : null}
                     </div>
 
                     {wallet && locked > 0 && (
                       <p className="m-0 text-[11px] text-amber-800 dark:text-amber-300">
-                        {formatCoins(locked)} welcome coins unlock after your first paid order.
+                        {t('winnerModal.welcomeCoinsLocked', { count: formatCoins(locked) })}
                       </p>
                     )}
 
@@ -206,7 +211,7 @@ export default function AuctionWinnerModal({
                             min={0}
                             max={maxCoins}
                             step={1}
-                            aria-label="Coins to use"
+                            aria-label={t('winnerModal.coinsInputAria')}
                             value={coinSummary.useCoins}
                             onChange={(e) => {
                               const parsed = Number(e.target.value)
@@ -222,15 +227,15 @@ export default function AuctionWinnerModal({
                             onClick={() => setRequestedCoins(maxCoins)}
                             className="h-8 px-2.5 text-xs shrink-0"
                           >
-                            Max
+                            {t('winnerModal.maxBtn')}
                           </Button>
                         </div>
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="text-success font-medium tabular-nums">
-                            Coin discount: −{formatMoney(coinSummary.coinDiscountAmount)}
+                            {t('winnerModal.coinDiscount', { amount: formatMoney(coinSummary.coinDiscountAmount) })}
                           </span>
                           <span className="text-foreground font-semibold tabular-nums">
-                            Payable: {formatMoney(coinSummary.payableAmount)}
+                            {t('winnerModal.payable', { amount: formatMoney(coinSummary.payableAmount) })}
                           </span>
                         </div>
                       </div>
@@ -246,18 +251,18 @@ export default function AuctionWinnerModal({
           {isCurrentUserWinner ? (
             <>
               <Button variant="secondary" size="sm" asChild className="w-full sm:w-auto">
-                <Link to={ROUTES.account.auctions}>View my auctions</Link>
+                <Link to={ROUTES.account.auctions}>{t('winnerModal.viewMyAuctions')}</Link>
               </Button>
               {orderId ? (
                 isPaid ? (
                   <Button size="sm" asChild className="w-full sm:w-auto">
-                    <Link to={ROUTES.account.order(orderId)}>View order</Link>
+                    <Link to={ROUTES.account.order(orderId)}>{t('winnerModal.viewOrder')}</Link>
                   </Button>
                 ) : (
                   <Button size="sm" asChild className="w-full sm:w-auto bg-orange-600 hover:bg-orange-700">
                     <Link to={payOrderHref}>
                       <Icon name="payments" className="text-base mr-1" />
-                      Pay now ({formatMoney(coinSummary.payableAmount)})
+                      {t('winnerModal.payNow', { amount: formatMoney(coinSummary.payableAmount) })}
                     </Link>
                   </Button>
                 )
@@ -270,7 +275,7 @@ export default function AuctionWinnerModal({
                 >
                   <Link to={`${ROUTES.account.auctions}?tab=WON`}>
                     <Icon name={loading ? 'sync' : 'payments'} className={`text-base mr-1 ${loading ? 'animate-spin' : ''}`} />
-                    {loading ? 'Preparing order…' : 'Proceed to payment'}
+                    {loading ? t('winnerModal.preparingOrder') : t('winnerModal.proceedToPayment')}
                   </Link>
                 </Button>
               )}
@@ -278,10 +283,10 @@ export default function AuctionWinnerModal({
           ) : (
             <>
               <Button variant="secondary" size="sm" onClick={() => onOpenChange(false)} className="w-full sm:w-auto">
-                Close
+                {t('winnerModal.close')}
               </Button>
               <Button size="sm" asChild className="w-full sm:w-auto">
-                <Link to={ROUTES.auctions}>Browse other auctions</Link>
+                <Link to={ROUTES.auctions}>{t('winnerModal.browseOther')}</Link>
               </Button>
             </>
           )}

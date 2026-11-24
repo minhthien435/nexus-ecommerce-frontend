@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/components/common/Icon'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { cn } from '@/lib/utils'
@@ -15,6 +16,7 @@ const AUTO_SPIN_MS = 120
 // phím ← → cũng xoay được. Tải trước mọi ảnh (thanh %) để lúc kéo không nhấp nháy. Có nút tự xoay
 // (mặc định tắt nếu người dùng bật giảm chuyển động).
 export default function Turntable360Viewer({ frames, alt }: Turntable360ViewerProps) {
+  const { t } = useTranslation('auction')
   const total = frames.length
   const reduceMotion = usePrefersReducedMotion()
   const [frame, setFrame] = useState(0)
@@ -81,11 +83,11 @@ export default function Turntable360Viewer({ frames, alt }: Turntable360ViewerPr
       <div
         role="slider"
         tabIndex={0}
-        aria-label={`${alt}, 360° view. Drag or use the arrow keys to turn it`}
+        aria-label={t('showcase.turntableAria', { alt })}
         aria-valuemin={0}
         aria-valuemax={359}
         aria-valuenow={angle}
-        aria-valuetext={`${angle} degrees`}
+        aria-valuetext={t('showcase.angleValueText', { angle })}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
@@ -101,7 +103,7 @@ export default function Turntable360Viewer({ frames, alt }: Turntable360ViewerPr
 
       {loaded < total && (
         <div className="absolute inset-x-6 bottom-4 flex flex-col gap-1" role="status">
-          <span className="text-center text-xs text-muted">Loading 360° view… {progress}%</span>
+          <span className="text-center text-xs text-muted">{t('showcase.loading360', { progress })}</span>
           <span className="h-1 overflow-hidden rounded-full bg-line">
             <span className="block h-full bg-action transition-[width]" style={{ width: `${progress}%` }} />
           </span>
@@ -115,7 +117,7 @@ export default function Turntable360Viewer({ frames, alt }: Turntable360ViewerPr
             type="button"
             onClick={() => setAutoSpin((on) => !on)}
             aria-pressed={autoSpin}
-            aria-label={autoSpin ? 'Stop turning' : 'Turn automatically'}
+            aria-label={autoSpin ? t('showcase.stopTurning') : t('showcase.turnAutomatically')}
             className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full border border-line bg-surface text-ink shadow-sm hover:text-action"
           >
             <Icon name={autoSpin ? 'pause' : 'autorenew'} className="text-[18px]" />
