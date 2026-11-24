@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { landingApi } from '@/api'
+import LanguageSwitcher from '@/components/common/LanguageSwitcher'
 import Logo from '@/components/common/Logo'
 import Icon from '@/components/common/Icon'
 import UserMenu from '@/components/layout/UserMenu'
@@ -14,6 +16,7 @@ import { useToast } from '@/hooks/useToast'
 import { Button } from '@/components/ui/button'
 
 export default function Header() {
+  const { t } = useTranslation('layout')
   const [keywords, setKeywords] = useState<string[]>([])
   const { user, status, logout } = useAuth()
   const { openModal } = useAuthModal()
@@ -43,7 +46,7 @@ export default function Header() {
     try {
       await logout()
     } finally {
-      showToast({ type: 'success', title: 'You have been logged out', message: name ? `See you again, ${name}!` : '' })
+      showToast({ type: 'success', title: t('header.loggedOut'), message: name ? t('header.seeYouAgain', { name }) : '' })
       navigate(ROUTES.landing, { replace: true })
     }
   }
@@ -64,11 +67,11 @@ export default function Header() {
               name="keyword"
               defaultValue={currentKeyword}
               type="search"
-              placeholder="Search products, auctions, sellers..."
-              aria-label="Search"
+              placeholder={t('header.searchPlaceholder')}
+              aria-label={t('header.search')}
               className="h-8 min-w-0 flex-1 border-0 bg-transparent px-2.5 [font:inherit] outline-none"
             />
-            <Button size="sm" type="submit" aria-label="Search">
+            <Button size="sm" type="submit" aria-label={t('header.search')}>
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2.2" />
                 <path d="M20 20l-4-4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
@@ -78,7 +81,7 @@ export default function Header() {
           {keywords.length > 0 && (
             // Từ khóa nào không đủ chỗ thì rớt xuống dòng 2 và bị ẩn, không bị cắt giữa chữ
             <div className="mt-1 flex h-[18px] flex-wrap gap-x-3 overflow-hidden text-xs leading-[18px] text-muted max-md:hidden">
-              <span>Trending:</span>
+              <span>{t('header.trending')}</span>
               {keywords.map((keyword) => (
                 <Link
                   key={keyword}
@@ -98,8 +101,10 @@ export default function Header() {
             className="mr-2 inline-flex items-center gap-1.5 font-semibold transition-colors duration-200 hover:text-action max-md:hidden"
           >
             <span className="live-dot" />
-            Live Auctions
+            {t('header.liveAuctions')}
           </a>
+
+          <LanguageSwitcher className="mr-1" />
 
           {/* Thông báo (N2): mọi tài khoản đã đăng nhập */}
           <NotificationBell />
@@ -110,7 +115,7 @@ export default function Header() {
               type="button"
               onClick={() => chat.openWidget('shop')}
               className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-ink transition-colors duration-200 hover:text-action max-sm:hidden"
-              aria-label={chat.unreadTotal > 0 ? `Messages, ${chat.unreadTotal} unread` : 'Messages'}
+              aria-label={chat.unreadTotal > 0 ? t('header.messagesUnread', { count: chat.unreadTotal }) : t('header.messages')}
             >
               <Icon name="chat" className="text-[24px]" />
               {chat.unreadTotal > 0 && (
@@ -127,7 +132,7 @@ export default function Header() {
           <Link
             to={ROUTES.cart}
             className="relative mr-1 inline-flex h-9 w-9 items-center justify-center rounded transition-colors duration-200 hover:text-action max-sm:hidden"
-            aria-label={totalItems > 0 ? `Cart, ${totalItems} ${totalItems === 1 ? 'item' : 'items'}` : 'Cart'}
+            aria-label={totalItems > 0 ? t('header.cartItems', { count: totalItems }) : t('header.cart')}
           >
             <Icon name="shopping_cart" className="text-[24px]" />
             {totalItems > 0 && (
@@ -149,10 +154,10 @@ export default function Header() {
           ) : (
             <>
               <Button variant="secondary" size="sm" type="button" onClick={() => openModal('login')}>
-                Log in
+                {t('header.logIn')}
               </Button>
               <Button size="sm" type="button" onClick={() => openModal('register')}>
-                Register
+                {t('header.register')}
               </Button>
             </>
           )}

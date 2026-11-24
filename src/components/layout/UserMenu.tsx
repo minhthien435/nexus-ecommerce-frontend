@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import Icon from '@/components/common/Icon'
 import UserAvatar from '@/components/common/UserAvatar'
@@ -24,13 +25,14 @@ interface UserMenuProps {
 // Nút tài khoản trên Header: avatar + tên, bấm mới xổ danh sách (hồ sơ, đơn hàng, khu nhân viên theo role, đăng xuất).
 // Gom các nút trước đây bày cả hàng (Seller Hub, Sell on Nexus, Hi …, Log out) cho header gọn.
 export default function UserMenu({ fullName, email, avatarUrl, roles, onLogout }: UserMenuProps) {
+  const { t } = useTranslation('layout')
   const areas = staffAreasOf(roles)
   const showSell = canOpenShop(roles)
 
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
-        aria-label={`Account menu for ${fullName}`}
+        aria-label={t('userMenu.accountMenu', { name: fullName })}
         className="group inline-flex max-w-56 cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-1.5 py-1 font-medium text-ink outline-none hover:bg-canvas focus-visible:ring-2 focus-visible:ring-action/40 data-[state=open]:bg-canvas"
       >
         <UserAvatar fullName={fullName} avatarUrl={avatarUrl} size="sm" />
@@ -51,19 +53,19 @@ export default function UserMenu({ fullName, email, avatarUrl, roles, onLogout }
         <DropdownMenuItem asChild>
           <Link to={ROUTES.account.profile}>
             <Icon name="person" className="text-[20px] text-muted" />
-            My profile
+            {t('userMenu.profile')}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to={ROUTES.account.orders}>
             <Icon name="receipt_long" className="text-[20px] text-muted" />
-            My orders
+            {t('userMenu.orders')}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to={ROUTES.account.auctions}>
             <Icon name="gavel" className="text-[20px] text-muted" />
-            My auctions
+            {t('userMenu.auctions')}
           </Link>
         </DropdownMenuItem>
 
@@ -74,7 +76,7 @@ export default function UserMenu({ fullName, email, avatarUrl, roles, onLogout }
           <DropdownMenuItem key={area} asChild>
             <Link to={STAFF_AREAS[area].home}>
               <Icon name={STAFF_AREAS[area].icon} className="text-[20px] text-action" />
-              {STAFF_AREAS[area].label}
+              {t(`staffAreas.${area}`)}
             </Link>
           </DropdownMenuItem>
         ))}
@@ -82,7 +84,7 @@ export default function UserMenu({ fullName, email, avatarUrl, roles, onLogout }
           <DropdownMenuItem asChild>
             <Link to={ROUTES.sellerRegister}>
               <Icon name="storefront" className="text-[20px] text-action" />
-              Sell on Nexus
+              {t('userMenu.sellOnNexus')}
             </Link>
           </DropdownMenuItem>
         )}
@@ -90,7 +92,7 @@ export default function UserMenu({ fullName, email, avatarUrl, roles, onLogout }
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="danger" onSelect={onLogout}>
           <Icon name="logout" className="text-[20px]" />
-          Log out
+          {t('userMenu.logOut')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

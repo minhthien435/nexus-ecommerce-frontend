@@ -1,3 +1,5 @@
+// Khởi tạo i18n trước mọi component (đặt ở đây thay vì main.tsx)
+import '@/i18n'
 import { RouterProvider } from 'react-router'
 import { GoogleOAuthProvider } from '@react-oauth/google'
 import AuthProvider from '@/contexts/AuthProvider'
@@ -6,14 +8,16 @@ import ChatProvider from '@/contexts/ChatProvider'
 import NotificationProvider from '@/contexts/NotificationProvider'
 import ToastProvider from '@/contexts/ToastProvider'
 import { AuthModalProvider } from '@/contexts/AuthModalContext'
+import { useLanguage } from '@/hooks/useLanguage'
 import { router } from './router'
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
 
 export default function App() {
-  // locale="en": nút Google cùng ngôn ngữ với giao diện (không theo ngôn ngữ trình duyệt)
+  const { language } = useLanguage()
+  // Nút Google cùng ngôn ngữ với giao diện (không theo ngôn ngữ trình duyệt)
   return (
-    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID} locale="en">
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID} locale={language}>
       <ToastProvider>
         <AuthProvider>
           <CartProvider>

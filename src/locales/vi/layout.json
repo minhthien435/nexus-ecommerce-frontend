@@ -1,0 +1,60 @@
+{
+  "header": {
+    "searchPlaceholder": "Tìm sản phẩm, phiên đấu giá, người bán...",
+    "search": "Tìm kiếm",
+    "trending": "Xu hướng:",
+    "liveAuctions": "Đấu giá trực tiếp",
+    "messages": "Tin nhắn",
+    "messagesUnread": "Tin nhắn, {{count}} chưa đọc",
+    "cart": "Giỏ hàng",
+    "cartItems_one": "Giỏ hàng, {{count}} sản phẩm",
+    "cartItems_other": "Giỏ hàng, {{count}} sản phẩm",
+    "logIn": "Đăng nhập",
+    "register": "Đăng ký",
+    "loggedOut": "Bạn đã đăng xuất",
+    "seeYouAgain": "Hẹn gặp lại, {{name}}!"
+  },
+  "userMenu": {
+    "accountMenu": "Menu tài khoản của {{name}}",
+    "profile": "Hồ sơ của tôi",
+    "orders": "Đơn hàng của tôi",
+    "auctions": "Đấu giá của tôi",
+    "sellOnNexus": "Bán hàng trên Nexus",
+    "logOut": "Đăng xuất"
+  },
+  "staffAreas": {
+    "seller": "Kênh người bán",
+    "admin": "Trang quản trị",
+    "support": "Bàn hỗ trợ"
+  },
+  "tabBar": {
+    "label": "Điều hướng chính",
+    "home": "Trang chủ",
+    "auctions": "Đấu giá",
+    "cart": "Giỏ hàng",
+    "account": "Tài khoản"
+  },
+  "footer": {
+    "tagline": "Sàn thương mại và đấu giá trực tiếp đã xác minh của Việt Nam. Người bán uy tín, đấu giá minh bạch, thanh toán được bảo chứng.",
+    "hotline": "Hotline: 1900 8888",
+    "address": "Tầng 14, Tòa nhà Bitexco Financial Tower, Quận 1, TP. Hồ Chí Minh",
+    "customerCare": "Chăm sóc khách hàng",
+    "helpSupport": "Trợ giúp & Hỗ trợ",
+    "buyerProtection": "Bảo vệ người mua",
+    "returnPolicy": "Chính sách đổi trả & hoàn tiền",
+    "auctionRules": "Quy định đấu giá trực tiếp",
+    "trackOrder": "Theo dõi đơn hàng",
+    "sellerHub": "Kênh người bán",
+    "sellOnNexus": "Bán hàng trên Nexus",
+    "verifiedBadge": "Huy hiệu người bán xác minh",
+    "hostAuction": "Tổ chức phiên đấu giá",
+    "sellerPolicies": "Chính sách người bán",
+    "paymentSecurity": "Thanh toán & Bảo mật",
+    "logistics": "Vận chuyển",
+    "copyright": "© {{year}} Nexus Marketplace. Đã đăng ký bản quyền.",
+    "legal": "Pháp lý",
+    "aboutUs": "Về chúng tôi",
+    "terms": "Điều khoản dịch vụ",
+    "privacy": "Chính sách bảo mật"
+  }
+}

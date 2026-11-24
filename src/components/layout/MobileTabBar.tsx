@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router'
 import Icon from '@/components/common/Icon'
 import { ROUTES } from '@/constants/routes'
@@ -27,21 +28,22 @@ export default function MobileTabBar() {
   const { status } = useAuth()
   const { openModal } = useAuthModal()
   const { totalItems } = useCart()
+  const { t } = useTranslation('layout')
 
   const tabs: TabItem[] = [
-    { to: ROUTES.home, icon: 'home', label: 'Home', end: true },
+    { to: ROUTES.home, icon: 'home', label: t('tabBar.home'), end: true },
     // Link tới section trên trang chủ: dùng <a> thường để không bị tính là đang ở tab Home
-    { href: `${ROUTES.home}#auctions`, icon: 'gavel', label: 'Auctions' },
-    { to: ROUTES.cart, icon: 'shopping_cart', label: 'Cart', badge: totalItems },
+    { href: `${ROUTES.home}#auctions`, icon: 'gavel', label: t('tabBar.auctions') },
+    { to: ROUTES.cart, icon: 'shopping_cart', label: t('tabBar.cart'), badge: totalItems },
     status === 'authenticated'
-      ? { to: ROUTES.account.profile, icon: 'person', label: 'Account' }
-      : { onClick: () => openModal('login'), icon: 'person', label: 'Account' },
+      ? { to: ROUTES.account.profile, icon: 'person', label: t('tabBar.account') }
+      : { onClick: () => openModal('login'), icon: 'person', label: t('tabBar.account') },
   ]
 
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-30 grid h-[60px] grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden"
-      aria-label="Main"
+      aria-label={t('tabBar.label')}
     >
       {tabs.map((tab) => {
         const content = (

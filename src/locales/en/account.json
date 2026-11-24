@@ -1,0 +1,46 @@
+{
+  "breadcrumb": {
+    "myAccount": "My account",
+    "profile": "Profile & settings"
+  },
+  "profile": {
+    "title": "Profile & account settings",
+    "subtitle": "Manage your personal information, password, delivery addresses and language.",
+    "sell": {
+      "title": "Start selling on Nexus",
+      "text": "Open your shop in 3 steps to list fixed-price products, import via CSV, and host live auctions.",
+      "cta": "Open your shop"
+    },
+    "personal": {
+      "title": "Personal information",
+      "description": "Your name and phone number are used for orders and deliveries."
+    },
+    "password": {
+      "title": "Change password",
+      "description": "Choose a strong password you do not use anywhere else."
+    },
+    "addresses": {
+      "title": "Delivery addresses",
+      "description": "Your default address is selected first at checkout."
+    },
+    "language": {
+      "title": "Display language",
+      "description": "Choose the language for menus and pages. Your choice is saved on this device."
+    }
+  },
+  "reputation": {
+    "title": "Reputation & trust level",
+    "subtitle": "Your trust level decides how much you can bid in live auctions.",
+    "score": "Reputation score",
+    "cannotBid": "Bidding is not available at this trust level.",
+    "anyValue": "You can bid on auctions of any value.",
+    "upTo": "You can bid on auctions up to {{amount}}.",
+    "bonusTitle": "Complete your name, phone and avatar to earn +{{points}} reputation",
+    "missing": "Missing: {{fields}}.",
+    "fullName": "full name",
+    "phone": "phone number",
+    "avatar": "avatar",
+    "claimBonus": "Save your personal information below to claim your bonus.",
+    "updateProfile": "Update profile"
+  }
+}

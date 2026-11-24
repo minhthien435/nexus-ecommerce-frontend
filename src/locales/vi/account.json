@@ -1,0 +1,46 @@
+{
+  "breadcrumb": {
+    "myAccount": "Tài khoản của tôi",
+    "profile": "Hồ sơ & cài đặt"
+  },
+  "profile": {
+    "title": "Hồ sơ & cài đặt tài khoản",
+    "subtitle": "Quản lý thông tin cá nhân, mật khẩu, địa chỉ giao hàng và ngôn ngữ.",
+    "sell": {
+      "title": "Bắt đầu bán hàng trên Nexus",
+      "text": "Mở shop chỉ với 3 bước để đăng sản phẩm giá cố định, nhập hàng bằng CSV và tổ chức đấu giá trực tiếp.",
+      "cta": "Mở shop"
+    },
+    "personal": {
+      "title": "Thông tin cá nhân",
+      "description": "Họ tên và số điện thoại được dùng khi đặt hàng và giao hàng."
+    },
+    "password": {
+      "title": "Đổi mật khẩu",
+      "description": "Chọn mật khẩu mạnh mà bạn không dùng ở nơi khác."
+    },
+    "addresses": {
+      "title": "Địa chỉ giao hàng",
+      "description": "Địa chỉ mặc định được chọn sẵn khi thanh toán."
+    },
+    "language": {
+      "title": "Ngôn ngữ hiển thị",
+      "description": "Chọn ngôn ngữ cho menu và các trang. Lựa chọn được lưu trên thiết bị này."
+    }
+  },
+  "reputation": {
+    "title": "Điểm uy tín & cấp độ tin cậy",
+    "subtitle": "Cấp độ tin cậy quyết định mức giá bạn được đặt trong các phiên đấu giá.",
+    "score": "Điểm uy tín",
+    "cannotBid": "Cấp độ này chưa được tham gia đấu giá.",
+    "anyValue": "Bạn được đặt giá ở phiên đấu giá với mọi mức giá trị.",
+    "upTo": "Bạn được đặt giá ở phiên đấu giá có giá trị đến {{amount}}.",
+    "bonusTitle": "Hoàn thiện họ tên, số điện thoại và ảnh đại diện để nhận +{{points}} điểm uy tín",
+    "missing": "Còn thiếu: {{fields}}.",
+    "fullName": "họ tên",
+    "phone": "số điện thoại",
+    "avatar": "ảnh đại diện",
+    "claimBonus": "Lưu thông tin cá nhân bên dưới để nhận điểm thưởng.",
+    "updateProfile": "Cập nhật hồ sơ"
+  }
+}

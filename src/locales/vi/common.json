@@ -1,0 +1,16 @@
+{
+  "nav": {
+    "home": "Trang chủ"
+  },
+  "actions": {
+    "save": "Lưu",
+    "cancel": "Hủy",
+    "close": "Đóng",
+    "retry": "Thử lại",
+    "loading": "Đang tải..."
+  },
+  "language": {
+    "label": "Ngôn ngữ",
+    "switchTo": "Đổi ngôn ngữ sang {{language}}"
+  }
+}

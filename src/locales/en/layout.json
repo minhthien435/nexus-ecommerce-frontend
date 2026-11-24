@@ -1,0 +1,60 @@
+{
+  "header": {
+    "searchPlaceholder": "Search products, auctions, sellers...",
+    "search": "Search",
+    "trending": "Trending:",
+    "liveAuctions": "Live Auctions",
+    "messages": "Messages",
+    "messagesUnread": "Messages, {{count}} unread",
+    "cart": "Cart",
+    "cartItems_one": "Cart, {{count}} item",
+    "cartItems_other": "Cart, {{count}} items",
+    "logIn": "Log in",
+    "register": "Register",
+    "loggedOut": "You have been logged out",
+    "seeYouAgain": "See you again, {{name}}!"
+  },
+  "userMenu": {
+    "accountMenu": "Account menu for {{name}}",
+    "profile": "My profile",
+    "orders": "My orders",
+    "auctions": "My auctions",
+    "sellOnNexus": "Sell on Nexus",
+    "logOut": "Log out"
+  },
+  "staffAreas": {
+    "seller": "Seller Hub",
+    "admin": "Admin console",
+    "support": "Support desk"
+  },
+  "tabBar": {
+    "label": "Main",
+    "home": "Home",
+    "auctions": "Auctions",
+    "cart": "Cart",
+    "account": "Account"
+  },
+  "footer": {
+    "tagline": "Vietnam's verified marketplace and live auction platform. Trusted sellers, transparent bidding, escrow-protected payments.",
+    "hotline": "Hotline: 1900 8888",
+    "address": "Level 14, Bitexco Financial Tower, District 1, Ho Chi Minh City",
+    "customerCare": "Customer Care",
+    "helpSupport": "Help & Support",
+    "buyerProtection": "Buyer Protection",
+    "returnPolicy": "Return & Refund Policy",
+    "auctionRules": "Live Auction Rules",
+    "trackOrder": "Track Your Order",
+    "sellerHub": "Seller Hub",
+    "sellOnNexus": "Sell on Nexus",
+    "verifiedBadge": "Verified Merchant Badge",
+    "hostAuction": "Host a Live Auction",
+    "sellerPolicies": "Seller Policies",
+    "paymentSecurity": "Payment & Security",
+    "logistics": "Logistics",
+    "copyright": "© {{year}} Nexus Marketplace. All rights reserved.",
+    "legal": "Legal",
+    "aboutUs": "About Us",
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy"
+  }
+}
