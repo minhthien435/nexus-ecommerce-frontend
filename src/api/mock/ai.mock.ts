@@ -69,6 +69,8 @@ function toAuctionCard(a: AuctionRecord): AiAuctionCard {
 export async function sendAiMessage(body: AiChatBody): Promise<AiChatReply> {
   await mockDelay(900)
   const text = plain(body.message)
+  // Giống BE (bd66053): context.language chọn ngôn ngữ trả lời; không gửi thì trả tiếng Việt như trước
+  const say = (vi: string, en: string) => (body.context?.language === 'en' ? en : vi)
   if (body.image && !tokenStore.get()) {
     throw new ApiError({
       statusCode: 401,
@@ -81,10 +83,13 @@ export async function sendAiMessage(body: AiChatBody): Promise<AiChatReply> {
     const category = products.at(Math.floor(Math.random() * products.length))?.categoryId
     const found = products.filter((p) => p.categoryId === category).slice(0, 3)
     return {
-      reply: `Mình thấy ảnh giống **${found[0]?.name ?? 'một sản phẩm'}**. Đây là ${found.length} mẫu tương tự đang bán trên Nexus.`,
+      reply: say(
+        `Mình thấy ảnh giống **${found[0]?.name ?? 'một sản phẩm'}**. Đây là ${found.length} mẫu tương tự đang bán trên Nexus.`,
+        `This looks like **${found[0]?.name ?? 'a product'}**. Here are ${found.length} similar items on Nexus.`,
+      ),
       products: found.map(toCard),
       action: found.length ? { type: 'SHOW_PRODUCTS' } : null,
-      suggestions: ['Có màu khác không?', 'Mẫu nào rẻ nhất?'],
+      suggestions: [say('Có màu khác không?', 'Any other colors?'), say('Mẫu nào rẻ nhất?', 'Which one is cheapest?')],
     }
   }
 
@@ -99,11 +104,14 @@ export async function sendAiMessage(body: AiChatBody): Promise<AiChatReply> {
       if (current) {
         const card = toAuctionCard(current)
         return {
-          reply: `Phiên **${card.title}** đang ở giá **${money(card.currentPrice)}** (bước giá ${money(card.bidStep)}, tối thiểu kế tiếp **${money(card.minNextBid)}**).`,
+          reply: say(
+            `Phiên **${card.title}** đang ở giá **${money(card.currentPrice)}** (bước giá ${money(card.bidStep)}, tối thiểu kế tiếp **${money(card.minNextBid)}**).`,
+            `**${card.title}** is at **${money(card.currentPrice)}** (bid step ${money(card.bidStep)}, minimum next bid **${money(card.minNextBid)}**).`,
+          ),
           products: [],
           auctions: [card],
           action: { type: 'SHOW_AUCTIONS' },
-          suggestions: ['Tìm đấu giá đang live', 'Phiên sắp diễn ra nào hot?'],
+          suggestions: [say('Tìm đấu giá đang live', 'Find live auctions'), say('Phiên sắp diễn ra nào hot?', 'Any hot upcoming auctions?')],
         }
       }
     }
@@ -113,12 +121,15 @@ export async function sendAiMessage(body: AiChatBody): Promise<AiChatReply> {
     if (picked.length > 0) {
       return {
         reply: wantsOpen
-          ? `Mình mở phiên **${picked[0].title}** cho bạn nhé.`
-          : `Đây là **${picked.length} phiên đấu giá** ${wantsUpcoming ? 'sắp diễn ra' : 'đang diễn ra'} trên Nexus:`,
+          ? say(`Mình mở phiên **${picked[0].title}** cho bạn nhé.`, `Opening **${picked[0].title}** for you.`)
+          : say(
+              `Đây là **${picked.length} phiên đấu giá** ${wantsUpcoming ? 'sắp diễn ra' : 'đang diễn ra'} trên Nexus:`,
+              `Here are **${picked.length} ${wantsUpcoming ? 'upcoming' : 'live'} auctions** on Nexus:`,
+            ),
         products: [],
         auctions: picked,
         action: wantsOpen ? { type: 'NAVIGATE', url: `/auctions/${picked[0].id}`, auctionIdOrCode: picked[0].id } : { type: 'SHOW_AUCTIONS' },
-        suggestions: ['Phiên nào sắp kết thúc?', 'Tìm đấu giá sắp diễn ra'],
+        suggestions: [say('Phiên nào sắp kết thúc?', 'Which auctions end soon?'), say('Tìm đấu giá sắp diễn ra', 'Find upcoming auctions')],
       }
     }
   }
@@ -126,10 +137,13 @@ export async function sendAiMessage(body: AiChatBody): Promise<AiChatReply> {
   if (/ban chay|best ?sell|trending|popular|\bhot\b|pho bien/.test(text)) {
     const top = [...products].sort((a, b) => b.soldCount - a.soldCount).slice(0, 3)
     return {
-      reply: `Đây là **${top.length} sản phẩm bán chạy nhất** trên Nexus 30 ngày qua:\n\n${top.map((p) => `- ${p.name}: ${money(p.price)}`).join('\n')}`,
+      reply: `${say(
+        `Đây là **${top.length} sản phẩm bán chạy nhất** trên Nexus 30 ngày qua:`,
+        `Here are the **${top.length} best sellers** on Nexus in the last 30 days:`,
+      )}\n\n${top.map((p) => `- ${p.name}: ${money(p.price)}`).join('\n')}`,
       products: top.map(toCard),
       action: { type: 'SHOW_PRODUCTS' },
-      suggestions: ['Mẫu nào dưới 500k?', 'Xem đồ gốm bán chạy'],
+      suggestions: [say('Mẫu nào dưới 500k?', 'Anything under 500k?'), say('Xem đồ gốm bán chạy', 'Best-selling ceramics')],
     }
   }
 
@@ -148,21 +162,31 @@ export async function sendAiMessage(body: AiChatBody): Promise<AiChatReply> {
 
   if (scored.length === 0) {
     return {
-      reply:
+      reply: say(
         'Mình chưa tìm thấy sản phẩm khớp trên Nexus. Bạn thử từ khoá khác, ví dụ **gốm**, **cà phê** hoặc **lụa** nhé.',
+        'I could not find a matching product on Nexus. Try another keyword, for example **ceramic**, **coffee** or **silk**.',
+      ),
       products: [],
       action: null,
-      suggestions: ['Sản phẩm bán chạy', 'Đồ gốm Bát Tràng'],
+      suggestions: [say('Sản phẩm bán chạy', 'Best sellers'), say('Đồ gốm Bát Tràng', 'Bat Trang ceramics')],
     }
   }
 
   const wantsOpen = /\b(mo|dan|open|xem chi tiet)\b/.test(text)
+  const cheapest = money(Math.min(...scored.map((p) => p.price)))
   return {
     reply: wantsOpen
-      ? `Mình mở **${scored[0].name}** cho bạn nhé.`
-      : `Mình tìm thấy **${scored.length} sản phẩm** phù hợp, rẻ nhất từ ${money(Math.min(...scored.map((p) => p.price)))}.`,
+      ? say(`Mình mở **${scored[0].name}** cho bạn nhé.`, `Opening **${scored[0].name}** for you.`)
+      : say(
+          `Mình tìm thấy **${scored.length} sản phẩm** phù hợp, rẻ nhất từ ${cheapest}.`,
+          `I found **${scored.length} matching products**, from ${cheapest}.`,
+        ),
     products: scored.map(toCard),
     action: wantsOpen ? { type: 'NAVIGATE', url: `/products/${scored[0].slug}` } : { type: 'SHOW_PRODUCTS' },
-    suggestions: ['Có màu khác không?', 'So sánh 2 mẫu đầu', 'Sản phẩm bán chạy'],
+    suggestions: [
+      say('Có màu khác không?', 'Any other colors?'),
+      say('So sánh 2 mẫu đầu', 'Compare the first two'),
+      say('Sản phẩm bán chạy', 'Best sellers'),
+    ],
   }
 }

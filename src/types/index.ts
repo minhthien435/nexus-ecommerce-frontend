@@ -1779,7 +1779,8 @@ export interface AiChatBody {
   message: string
   /** Chỉ người đã đăng nhập; ảnh đã upload vào folder ai */
   image?: AiChatImage
-  context?: { currentPath?: string }
+  /** BE bd66053: language = ngôn ngữ AI trả lời ('vi' | 'en'); key lạ trong context bị BE trả 400 */
+  context?: { currentPath?: string; language?: 'vi' | 'en' }
 }
 
 /** Thẻ sản phẩm AI trả (BE AiProductCard). Trường BE có thể bỏ trống đã đổi về null ở ai.api.ts */

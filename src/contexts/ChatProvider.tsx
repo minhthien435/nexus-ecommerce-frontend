@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/useToast'
 import i18n from '@/i18n'
 import type { AiChatImage, ChatMessage, ChatReadEvent, ChatTypingEvent, OpenConversationBody } from '@/types'
 import { chatErrorText } from '@/utils/chatErrors'
+import { DEFAULT_LANGUAGE, isAppLanguage } from '@/utils/language'
 import { ChatContext, type AiChatEntry, type ChatContextValue, type ChatEventMap, type ChatTab } from './ChatContext'
 
 type Handler = (payload: never) => void
@@ -271,7 +272,11 @@ export default function ChatProvider({ children }: { children: ReactNode }) {
           sessionId: aiSessionId,
           message,
           image: image ? { url: image.url, key: image.key } : undefined,
-          context: { currentPath: window.location.pathname },
+          // AI trả lời theo ngôn ngữ giao diện (BE bd66053 nhận context.language)
+          context: {
+            currentPath: window.location.pathname,
+            language: isAppLanguage(i18n.language) ? i18n.language : DEFAULT_LANGUAGE,
+          },
         })
         setAiEntries((list) => [
           ...list,
