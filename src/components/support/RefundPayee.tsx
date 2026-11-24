@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Icon from '@/components/common/Icon'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
@@ -8,6 +9,7 @@ import { hasRefundPayee } from '@/utils/refund'
 // Tài khoản Support chuyển tiền hoàn: ngân hàng, số tài khoản, chủ tài khoản, số tiền, nội dung (= mã hoàn tiền để
 // đối soát). Nút copy để dán sang app ngân hàng. Người mua chưa nhập thì báo đang chờ.
 export default function RefundPayee({ refund, className }: { refund: OrderRefund; className?: string }) {
+  const { t } = useTranslation('support')
   const { showToast } = useToast()
 
   if (!hasRefundPayee(refund)) {
@@ -20,7 +22,7 @@ export default function RefundPayee({ refund, className }: { refund: OrderRefund
         )}
       >
         <Icon name="schedule" className="text-[18px] text-amber-on-white" />
-        Waiting for the buyer to add their bank account. Transfer only after the account appears here.
+        {t('components.payee.waitingBuyerAccount')}
       </p>
     )
   }
@@ -28,22 +30,26 @@ export default function RefundPayee({ refund, className }: { refund: OrderRefund
   const copy = async (label: string, value: string) => {
     try {
       await navigator.clipboard.writeText(value)
-      showToast({ type: 'success', title: `${label} copied` })
+      showToast({ type: 'success', title: t('components.payee.copiedToast', { label }) })
     } catch {
-      showToast({ type: 'error', title: 'Could not copy', message: 'Select the text and copy it by hand.' })
+      showToast({
+        type: 'error',
+        title: t('components.payee.copyFailedTitle'),
+        message: t('components.payee.copyFailedMessage'),
+      })
     }
   }
 
   const rows: { label: string; value: string; display?: string; mono?: boolean }[] = [
-    { label: 'Bank', value: refund.buyerBankName ?? '' },
-    { label: 'Account number', value: refund.buyerAccountNumber ?? '', mono: true },
-    { label: 'Account holder', value: refund.buyerAccountHolderName ?? '' },
+    { label: t('components.payee.bank'), value: refund.buyerBankName ?? '' },
+    { label: t('components.payee.accountNumber'), value: refund.buyerAccountNumber ?? '', mono: true },
+    { label: t('components.payee.accountHolder'), value: refund.buyerAccountHolderName ?? '' },
     {
-      label: 'Amount',
+      label: t('components.payee.amount'),
       value: String(Math.round(refund.amount)),
       display: formatMoney(refund.amount, refund.currency),
     },
-    { label: 'Transfer note', value: refund.refundCode, mono: true },
+    { label: t('components.payee.transferNote'), value: refund.refundCode, mono: true },
   ]
 
   return (
@@ -58,7 +64,7 @@ export default function RefundPayee({ refund, className }: { refund: OrderRefund
             <button
               type="button"
               onClick={() => void copy(row.label, row.value)}
-              aria-label={`Copy ${row.label.toLowerCase()}`}
+              aria-label={t('components.payee.copyAria', { label: row.label.toLowerCase() })}
               className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted hover:bg-surface hover:text-action"
             >
               <Icon name="content_copy" className="text-[14px]" />

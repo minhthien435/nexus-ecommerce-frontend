@@ -1,0 +1,351 @@
+{
+  "confirmDialog": {
+    "confirm": "Xác nhận",
+    "pleaseWait": "Vui lòng chờ…"
+  },
+  "sampleData": {
+    "note": "Dữ liệu mẫu: API {{subject}} trên backend hiện chưa sẵn sàng (chỉ hiển thị ở môi trường phát triển).",
+    "subjects": {
+      "order": "đơn hàng",
+      "auction": "đấu giá"
+    }
+  },
+  "status": {
+    "PENDING_PAYMENT": "Chờ thanh toán",
+    "PAID": "Đã thanh toán",
+    "PROCESSING": "Đang xử lý",
+    "SHIPPED": "Đang giao hàng",
+    "DELIVERED": "Đã giao hàng",
+    "COMPLETED": "Hoàn tất",
+    "PAYMENT_FAILED": "Thanh toán thất bại",
+    "CANCELLED": "Đã huỷ",
+    "REFUND_REQUESTED": "Chờ hoàn tiền",
+    "REFUNDED": "Đã hoàn tiền"
+  },
+  "tabs": {
+    "ALL": "Tất cả",
+    "PENDING_PAYMENT": "Chờ thanh toán",
+    "PAID": "Đã thanh toán",
+    "PROCESSING": "Đang xử lý",
+    "SHIPPED": "Đang giao hàng",
+    "DELIVERED": "Đã giao hàng",
+    "CANCELLED": "Đã huỷ"
+  },
+  "paymentMethod": {
+    "PAYOS": "Chuyển khoản ngân hàng / VietQR (PayOS)",
+    "COD": "Thanh toán khi nhận hàng",
+    "STRIPE": "Thẻ quốc tế (Stripe)"
+  },
+  "disputeStatus": {
+    "PENDING_STAFF_REVIEW": "Chờ xem xét",
+    "ACCEPTED_REFUND": "Chấp thuận hoàn tiền",
+    "REJECTED_PAY_SELLER": "Từ chối, thanh toán cho shop"
+  },
+  "refundStatus": {
+    "REQUESTED": "Yêu cầu mới",
+    "PROCESSING": "Đang xử lý",
+    "COMPLETED": "Đã hoàn tiền",
+    "REJECTED": "Đã từ chối"
+  },
+  "disputeReasons": {
+    "DAMAGED": "Sản phẩm bị hư hỏng khi nhận",
+    "WRONG_ITEM": "Giao sai sản phẩm hoặc phân loại",
+    "COUNTERFEIT": "Nghi ngờ hàng giả / hàng nhái",
+    "MISSING_PARTS": "Thiếu sản phẩm hoặc phụ kiện",
+    "NOT_AS_DESCRIBED": "Không đúng mô tả",
+    "OTHER": "Lý do khác"
+  },
+  "flow": {
+    "PENDING_PAYMENT": {
+      "title": "Đã đặt đơn",
+      "hint": "Sản phẩm được giữ chỗ cho bạn trong 15 phút.",
+      "codHint": "Bạn sẽ thanh toán tiền mặt khi nhận kiện hàng."
+    },
+    "PAID": {
+      "title": "Đã xác nhận thanh toán",
+      "hint": "Hệ thống đã thông báo người bán chuẩn bị đơn hàng."
+    },
+    "PROCESSING": {
+      "title": "Đang chuẩn bị",
+      "hint": "Người bán đang đóng gói sản phẩm."
+    },
+    "SHIPPED": {
+      "title": "Đã gửi hàng",
+      "hint": "Kiện hàng đang trên đường giao đến bạn."
+    },
+    "DELIVERED": {
+      "title": "Đã giao hàng",
+      "hint": "Kiện hàng đã được giao thành công."
+    },
+    "REFUND_REQUESTED": {
+      "title": "Chấp thuận trả hàng · Đang hoàn tiền",
+      "hint": "Hỗ trợ Nexus đã duyệt yêu cầu trả hàng và đang xử lý hoàn tiền."
+    },
+    "REFUNDED": {
+      "title": "Đã hoàn tiền",
+      "hint": "Khoản hoàn tiền đã hoàn tất."
+    },
+    "cancelledTitles": {
+      "CANCELLED": "Đã huỷ",
+      "PAYMENT_FAILED": "Thanh toán thất bại",
+      "REFUND_REQUESTED": "Đã huỷ đơn · Chờ hoàn tiền",
+      "REFUNDED": "Đã huỷ đơn · Đã hoàn tiền"
+    }
+  },
+  "parts": {
+    "payWithinPrefix": "Thanh toán trong",
+    "payWithinSuffix": "để giữ sản phẩm.",
+    "unpaidAutoCancel": "Đơn chưa thanh toán sẽ tự động bị huỷ.",
+    "paymentWindowEnded": "Đã hết thời gian thanh toán. Đơn hàng này sẽ sớm được huỷ.",
+    "qtyTimesPrice": "SL {{qty}} × {{price}}",
+    "payNowAmount": "Thanh toán ngay · {{amount}}"
+  },
+  "shipment": {
+    "progressAria": "Tiến trình vận chuyển",
+    "steps": {
+      "PENDING_PAYMENT": "Đã đặt đơn",
+      "PAID": "Đã thanh toán",
+      "PROCESSING": "Đang chuẩn bị",
+      "SHIPPED": "Đang giao (GHN)",
+      "DELIVERED": "Đã giao",
+      "REFUND_REQUESTED": "Duyệt trả hàng · Đang hoàn tiền",
+      "REFUNDED": "Đã hoàn tiền"
+    },
+    "cancelled": {
+      "CANCELLED": "Đã huỷ đơn",
+      "REFUND_REQUESTED": "Đã huỷ đơn · Chờ hoàn tiền",
+      "REFUNDED": "Đã huỷ đơn · Đã hoàn tiền",
+      "PAYMENT_FAILED": "Thanh toán thất bại"
+    },
+    "awaitingHandoff": "Chờ bàn giao cho đơn vị vận chuyển",
+    "trackingPrefix": "Mã vận đơn",
+    "copied": "Đã sao chép",
+    "copy": "Sao chép",
+    "trackingPending": "Mã vận đơn sẽ được cấp khi người bán bàn giao kiện hàng cho GHN.",
+    "shippedAt": "Gửi hàng: {{date}}",
+    "lastUpdated": "Cập nhật gần nhất: {{date}}",
+    "note": "Ghi chú: {{note}}",
+    "toastCopiedTitle": "Đã sao chép mã vận đơn",
+    "toastCopyFailedTitle": "Không thể sao chép",
+    "toastCopyFailedMessage": "Vui lòng bôi đen và sao chép mã thủ công."
+  },
+  "list": {
+    "breadcrumb": "Đơn hàng của tôi",
+    "title": "Đơn hàng của tôi",
+    "subtitle": "Theo dõi tiến độ đơn hàng, thanh toán đơn chờ và xem lịch sử giao nhận.",
+    "filterAria": "Lọc đơn hàng theo trạng thái",
+    "emptyFilteredTitle": "Không có đơn hàng ở trạng thái này",
+    "emptyAllTitle": "Chưa có đơn hàng nào",
+    "emptyFilteredDesc": "Hãy chuyển sang tab khác để xem các đơn hàng còn lại.",
+    "emptyAllDesc": "Các đơn hàng bạn đặt sẽ hiển thị tại đây.",
+    "showAllOrders": "Xem tất cả đơn hàng",
+    "startShopping": "Bắt đầu mua sắm",
+    "orderCode": "Đơn #{{code}}",
+    "placedAt": "Đặt lúc {{date}}",
+    "seller": "Người bán",
+    "itemCount_one": "{{count}} sản phẩm",
+    "itemCount_other": "{{count}} sản phẩm",
+    "seeItems": "Xem sản phẩm",
+    "moreItems_one": "+ {{count}} sản phẩm khác",
+    "moreItems_other": "+ {{count}} sản phẩm khác",
+    "orderTotal": "Tổng đơn hàng",
+    "chatWithShop": "Chat với shop",
+    "viewDetails": "Xem chi tiết",
+    "cancelOrder": "Huỷ đơn",
+    "confirmCancelTitle": "Huỷ đơn hàng này?",
+    "confirmCancelDesc": "Đơn #{{code}} ({{amount}}) sẽ bị huỷ và các sản phẩm sẽ được nhả giữ chỗ.",
+    "toastCancelledTitle": "Đã huỷ đơn hàng",
+    "toastCancelFailedTitle": "Không thể huỷ đơn hàng",
+    "toastChatFailedTitle": "Không mở được khung chat",
+    "toastShopUnavailable": "Shop này hiện không sẵn sàng để trò chuyện."
+  },
+  "detail": {
+    "orderFallback": "Đơn hàng",
+    "orderTitle": "Đơn #{{code}}",
+    "notFoundTitle": "Không tìm thấy đơn hàng",
+    "notFoundDesc": "Đơn hàng này không tồn tại hoặc thuộc tài khoản khác.",
+    "backToOrders": "Quay lại đơn hàng của tôi",
+    "placed": "Đặt lúc",
+    "payment": "Thanh toán",
+    "buyerProtection": "Bảo vệ người mua {{window}}h · còn {{left}}h",
+    "chatWithShop": "Chat với shop",
+    "cancelOrder": "Huỷ đơn",
+    "preparingPayment": "Đang chuẩn bị thanh toán…",
+    "payNowAmount": "Thanh toán ngay · {{amount}}",
+    "returnDispute": "Trả hàng / Khiếu nại",
+    "confirmReceipt": "Đã nhận được hàng",
+    "confirmReceiptTitle": "Xác nhận đã nhận đơn hàng này?",
+    "confirmReceiptDesc": "Xác nhận bạn đã nhận Đơn #{{code}} trong tình trạng tốt. Sau khi xác nhận, bạn sẽ không thể gửi khiếu nại nữa.",
+    "timelineTitle": "Trạng thái đơn hàng",
+    "shippingTitle": "Vận chuyển & Theo dõi",
+    "sellerTitle": "Người bán: {{name}}",
+    "itemsTitle": "Sản phẩm",
+    "itemCount_one": "{{count}} sản phẩm",
+    "itemCount_other": "{{count}} sản phẩm",
+    "pricesSnapshotNote": "Giá hiển thị là mức giá tại thời điểm đặt hàng.",
+    "paymentSummaryTitle": "Tóm tắt thanh toán",
+    "itemsSubtotal": "Tiền hàng ({{count}})",
+    "shippingFee": "Phí vận chuyển",
+    "free": "Miễn phí",
+    "coinDiscount": "Giảm bằng xu",
+    "total": "Tổng cộng",
+    "coinLockedNotice": "Lựa chọn dùng xu đã bị khoá vì liên kết thanh toán PayOS của đơn này đã được tạo.",
+    "useNexusCoins": "Dùng Nexus Coins",
+    "available": "Khả dụng:",
+    "coinsUnit": "{{coins}} xu",
+    "welcomeCoinsUnlock": "{{coins}} xu chào mừng sẽ mở khoá sau đơn hàng thanh toán thành công đầu tiên.",
+    "minPayosCash": "Mức thanh toán tối thiểu qua PayOS là {{amount}}, nên không thể áp dụng xu cho đơn này.",
+    "coinsToUseAria": "Số xu sử dụng",
+    "maxCoins": "Tối đa ({{coins}})",
+    "auctionCoinHint": "Chọn số xu trước khi tạo liên kết PayOS (tối đa {{percent}}% giá trị sản phẩm; tối thiểu {{min}} qua PayOS).",
+    "deliveryAddressTitle": "Địa chỉ nhận hàng",
+    "noDeliveryAddress": "Đơn hàng này không có địa chỉ nhận hàng.",
+    "toasts": {
+      "completedTitle": "Đã hoàn tất đơn hàng",
+      "completedMessage": "Đơn #{{code}} đã được xác nhận. Cảm ơn bạn!",
+      "cannotCompleteTitle": "Không thể hoàn tất đơn hàng",
+      "cannotCompleteDispute": "Đơn hàng này đang có khiếu nại nên không thể đánh dấu hoàn tất.",
+      "completeFailedTitle": "Không thể hoàn tất đơn hàng",
+      "payosFailedTitle": "Không thể khởi tạo thanh toán PayOS"
+    }
+  },
+  "dispute": {
+    "cardTitle": "Yêu cầu Trả hàng / Khiếu nại",
+    "submittedAt": "Gửi lúc {{date}}",
+    "supportDecision": "Quyết định từ Hỗ trợ: {{decision}}",
+    "resolvedAt": "Xử lý lúc {{date}}",
+    "reasonLabel": "Lý do: ",
+    "evidenceAlt": "Bằng chứng {{index}}",
+    "dialogTitle": "Trả hàng / Khiếu nại Đơn #{{code}}",
+    "dialogDesc": "Gửi khiếu nại trong vòng {{hours}} giờ kể từ lúc giao hàng. Hỗ trợ Nexus sẽ xem xét bằng chứng và phân xử giữa bạn và shop.",
+    "reasonField": "Lý do trả hàng / khiếu nại",
+    "descriptionField": "Mô tả vấn đề",
+    "descriptionPlaceholder": "Mô tả chi tiết sự cố của sản phẩm (tối thiểu {{min}} ký tự)…",
+    "descriptionMore_one": "Nhập thêm {{count}} ký tự nữa để mô tả sự cố.",
+    "descriptionMore_other": "Nhập thêm {{count}} ký tự nữa để mô tả sự cố.",
+    "descriptionHintReady": "Ảnh chụp rõ sản phẩm và kiện hàng sẽ giúp bộ phận Hỗ trợ xử lý nhanh hơn.",
+    "photosLabel": "Ảnh bằng chứng ({{count}}/{{max}})",
+    "pasteImageLink": "Hoặc dán liên kết ảnh",
+    "addLink": "Thêm link",
+    "removePhotoAria": "Xoá ảnh bằng chứng {{index}}",
+    "submitting": "Đang gửi…",
+    "submit": "Gửi khiếu nại",
+    "errors": {
+      "invalidUrl": "Vui lòng nhập liên kết ảnh http:// hoặc https:// hợp lệ.",
+      "descriptionLength": "Vui lòng mô tả vấn đề ít nhất {{min}} ký tự (tối đa 2.000 ký tự).",
+      "submitFailed": "Hiện không thể gửi khiếu nại. Vui lòng kiểm tra lại thông tin và thử lại."
+    },
+    "toasts": {
+      "submittedTitle": "Đã gửi khiếu nại",
+      "submittedMessage": "Yêu cầu trả hàng/khiếu nại cho Đơn #{{code}} đã được gửi tới Hỗ trợ Nexus.",
+      "expiredTitle": "Đã hết thời hạn khiếu nại",
+      "expiredMessage": "Chỉ có thể gửi khiếu nại trong vòng {{hours}} giờ kể từ lúc nhận hàng.",
+      "alreadySubmittedTitle": "Đã gửi trước đó",
+      "alreadySubmittedMessage": "Đơn hàng này đã có yêu cầu khiếu nại."
+    }
+  },
+  "refund": {
+    "completedTitle": "Đã hoàn tiền thành công",
+    "completedDesc": "Mã hoàn tiền #{{code}}. Dùng mã tham chiếu ngân hàng bên dưới để kiểm tra giao dịch trên sao kê của bạn.",
+    "refundAmount": "Số tiền hoàn",
+    "transferredOn": "Chuyển khoản lúc",
+    "receivingAccount": "Tài khoản nhận",
+    "bankReferenceCode": "Mã giao dịch ngân hàng",
+    "copied": "Đã sao chép",
+    "copy": "Sao chép",
+    "rejectedTitle": "Yêu cầu hoàn tiền bị từ chối",
+    "rejectedPrefix": "Yêu cầu hoàn tiền",
+    "rejectedMiddle": "của bạn đã bị từ chối. Vui lòng liên hệ",
+    "supportLink": "Bộ phận Hỗ trợ",
+    "rejectedSuffix": "nếu bạn cần kiểm tra thêm.",
+    "cardTitle": "Tài khoản ngân hàng nhận hoàn tiền",
+    "cardDescPrefix": "Cung cấp tài khoản ngân hàng để Hỗ trợ Nexus chuyển khoản hoàn lại",
+    "edit": "Sửa",
+    "savedForCode": "Đã lưu tài khoản cho yêu cầu hoàn tiền #{{code}}",
+    "updatedAt": "Cập nhật {{date}}",
+    "bankName": "Tên ngân hàng",
+    "bankPlaceholder": "VD: Vietcombank, MB Bank",
+    "accountNumber": "Số tài khoản",
+    "reenterFullNumber": "Nhập lại đầy đủ số TK ({{masked}})",
+    "accountChars": "6–50 ký tự",
+    "savedMaskedHint": "Đang lưu dạng {{masked}}. Vui lòng nhập lại đầy đủ số tài khoản để cập nhật.",
+    "accountHolder": "Chủ tài khoản",
+    "accountHolderName": "Tên chủ tài khoản",
+    "holderPlaceholder": "VD: NGUYEN VAN A",
+    "savedOnDevice": "Đã lưu trên thiết bị này:",
+    "useIt": "Dùng tài khoản này",
+    "forget": "Xoá lưu",
+    "rememberDevice": "Ghi nhớ tài khoản này trên thiết bị cho các lần hoàn tiền sau",
+    "saving": "Đang lưu…",
+    "saveAccount": "Lưu tài khoản ngân hàng",
+    "errors": {
+      "REFUND_NOT_FOUND": "Chưa tìm thấy yêu cầu hoàn tiền cho đơn hàng này.",
+      "REFUND_ALREADY_COMPLETED": "Khoản hoàn tiền này đã hoàn tất nên không thể cập nhật thêm.",
+      "REFUND_REJECTED": "Yêu cầu hoàn tiền này đã bị từ chối nên không thể cập nhật.",
+      "REFUND_STATUS_INVALID": "Không thể cập nhật tài khoản ở trạng thái hoàn tiền hiện tại.",
+      "bankLength": "Tên ngân hàng phải từ 2 đến 100 ký tự.",
+      "accountLength": "Số tài khoản phải từ 6 đến 50 ký tự.",
+      "noAsterisks": "Vui lòng nhập đầy đủ số tài khoản, không chứa dấu sao (*).",
+      "holderLength": "Tên chủ tài khoản phải từ 2 đến 150 ký tự."
+    },
+    "toasts": {
+      "copiedTitle": "Đã sao chép",
+      "copiedMessage": "Đã sao chép mã giao dịch ngân hàng.",
+      "copyFailedTitle": "Sao chép thất bại",
+      "copyFailedMessage": "Vui lòng bôi đen và sao chép mã giao dịch thủ công.",
+      "savedTitle": "Đã lưu tài khoản hoàn tiền",
+      "savedMessage": "Hỗ trợ Nexus sẽ chuyển tiền hoàn vào tài khoản ngân hàng này.",
+      "saveFailedTitle": "Không thể lưu tài khoản ngân hàng"
+    }
+  },
+  "myAuctions": {
+    "breadcrumb": "Đấu giá của tôi",
+    "title": "Đấu giá của tôi",
+    "subtitle": "Theo dõi các phiên đấu giá bạn đang tham gia và thanh toán cho phiên đã thắng.",
+    "filterAria": "Lọc đấu giá của tôi",
+    "tabs": {
+      "BIDDING": "Đang đấu giá",
+      "WON": "Đã thắng"
+    },
+    "settlement": {
+      "PAID": "Đã thanh toán",
+      "COMPLETED": "Hoàn tất",
+      "PAYMENT_TIMEOUT": "Quá hạn thanh toán",
+      "PENDING_PAYMENT": "Đã thắng · Cần thanh toán"
+    },
+    "emptyWonTitle": "Chưa thắng phiên đấu giá nào",
+    "emptyBiddingTitle": "Hiện chưa có lượt trả giá đang diễn ra",
+    "emptyWonDesc": "Các phiên bạn thắng sẽ xuất hiện tại đây kèm hạn thanh toán và liên kết đơn hàng.",
+    "emptyBiddingDesc": "Các phiên bạn đã đặt giá sẽ xuất hiện tại đây trong thời gian phiên diễn ra.",
+    "exploreAuctions": "Khám phá đấu giá",
+    "browseLiveAuctions": "Xem đấu giá trực tiếp",
+    "auctionCode": "Phiên #{{code}}",
+    "wonAuction": "Phiên đã thắng",
+    "liveAuction": "Phiên trực tiếp",
+    "seller": "Người bán",
+    "leading": "Đang dẫn đầu",
+    "outbid": "Bị vượt giá",
+    "winningPrice": "Giá thắng cuộc",
+    "myWinningBid": "Giá thắng của tôi",
+    "paymentDeadline": "Hạn thanh toán",
+    "paymentConfirmed": "Đã xác nhận thanh toán",
+    "deadlinePassed": "Đã quá hạn",
+    "awaitingSettlement": "Đang chốt kết quả",
+    "currentPrice": "Giá hiện tại",
+    "myHighestBid": "Giá cao nhất của tôi",
+    "timeRemaining": "Thời gian còn lại",
+    "notes": {
+      "paid": "Đơn hàng thắng đấu giá của bạn đã được thanh toán.",
+      "timeout": "Đã hết thời hạn thanh toán cho phiên đấu giá này.",
+      "finalizing": "Hệ thống đang khởi tạo đơn thanh toán cho phiên thắng của bạn.",
+      "payBeforeDeadline": "Hoàn tất thanh toán trước thời hạn để giữ sản phẩm thắng đấu giá.",
+      "holdingHighest": "Bạn đang giữ mức giá cao nhất của phiên này.",
+      "outbidNote": "Người mua khác đã trả giá cao hơn. Vào phòng đấu giá để đặt lại."
+    },
+    "viewAuction": "Xem phiên đấu giá",
+    "viewOrder": "Xem đơn hàng",
+    "payNow": "Thanh toán ngay",
+    "preparingOrder": "Đang tạo đơn hàng…",
+    "enterRoom": "Vào phòng đấu giá"
+  }
+}

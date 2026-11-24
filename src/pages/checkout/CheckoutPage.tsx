@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { coinApi, ordersApi, shippingApi, toApiError, usersApi } from '@/api'
 import CheckoutAddressSection from '@/components/checkout/CheckoutAddressSection'
@@ -23,6 +24,7 @@ import { isGhnAddress } from '@/utils/shipment'
 const isFlashDealError = (errorCode: string) => errorCode.startsWith('FLASH_DEAL_')
 
 export default function CheckoutPage() {
+  const { t } = useTranslation('checkout')
   const navigate = useNavigate()
   const location = useLocation()
   const { cart, isLoading: isCartLoading, refresh: refreshCart } = useCart()
@@ -97,12 +99,12 @@ export default function CheckoutPage() {
   const shippingFeeError = !feeApiError
     ? null
     : feeApiError.errorCode === 'SHIPPING_WEIGHT_MISSING'
-      ? 'An item in your order has no shipping weight yet, so GHN cannot quote it. Please contact the shop or remove the item.'
+      ? t('page.shippingErrors.weightMissing')
       : feeApiError.errorCode === 'GHN_ORIGIN_UNAVAILABLE' || feeApiError.errorCode === 'GHN_CONFIG_MISSING'
-        ? 'Shipping is not set up yet. Please contact Nexus Support.'
+        ? t('page.shippingErrors.notConfigured')
         : feeApiError.errorCode === 'GHN_ADDRESS_INVALID'
-          ? 'GHN cannot deliver to this address. Check that the street belongs to the selected ward, then edit the address.'
-          : 'Could not calculate GHN shipping fee right now. Please try again.'
+          ? t('page.shippingErrors.addressInvalid')
+          : t('page.shippingErrors.quoteFailed')
   const shippingQuote = canQuoteFee && !feeApiError ? (feeQuery.data ?? null) : null
 
   // Tổng tiền hiển thị = Tạm tính + Phí ship GHN (khi đặt hàng BE tự tính lại phí ship)
@@ -173,8 +175,8 @@ export default function CheckoutPage() {
     if (!currentAddressId) {
       showToast({
         type: 'error',
-        title: 'Missing shipping address',
-        message: 'Please select or add a delivery address to complete your order.',
+        title: t('page.toasts.missingAddressTitle'),
+        message: t('page.toasts.missingAddressMessage'),
       })
       return
     }
@@ -182,8 +184,8 @@ export default function CheckoutPage() {
     if (isLegacyAddress) {
       showToast({
         type: 'error',
-        title: 'Address update required',
-        message: 'Please update the province, district, and ward of your address to calculate GHN shipping.',
+        title: t('page.toasts.legacyAddressTitle'),
+        message: t('page.toasts.legacyAddressMessage'),
       })
       return
     }
@@ -191,8 +193,8 @@ export default function CheckoutPage() {
     if (isCalculatingFee || shippingFeeError) {
       showToast({
         type: 'error',
-        title: 'Shipping fee unavailable',
-        message: 'Please wait for GHN shipping fee calculation or retry before placing your order.',
+        title: t('page.toasts.shippingUnavailableTitle'),
+        message: t('page.toasts.shippingUnavailableMessage'),
       })
       return
     }
@@ -200,8 +202,8 @@ export default function CheckoutPage() {
     if (checkoutItems.length === 0) {
       showToast({
         type: 'error',
-        title: 'Cart is empty',
-        message: 'Please add items to your cart before proceeding to checkout.',
+        title: t('page.toasts.cartEmptyTitle'),
+        message: t('page.toasts.cartEmptyMessage'),
       })
       return
     }
@@ -223,19 +225,22 @@ export default function CheckoutPage() {
       if (result.coinDiscountAmount && result.coinDiscountAmount > 0 && result.orders.length === 1) {
         showToast({
           type: 'success',
-          title: 'Nexus Coins applied',
-          message: `Saved ${formatVND(result.coinDiscountAmount)}. Total payable: ${formatVND(result.payableAmount ?? result.totalAmount)}.`,
+          title: t('page.toasts.coinsAppliedTitle'),
+          message: t('page.toasts.coinsAppliedMessage', {
+            saved: formatVND(result.coinDiscountAmount),
+            payable: formatVND(result.payableAmount ?? result.totalAmount),
+          }),
         })
       }
       if (result.orders.length > 1) {
         // Giỏ có hàng của nhiều shop → BE tách mỗi shop 1 đơn, mỗi đơn thanh toán riêng
         showToast({
           type: 'success',
-          title: `${result.orders.length} orders placed`,
+          title: t('page.toasts.multiOrdersTitle', { count: result.orders.length }),
           message:
             paymentMethod === 'PAYOS'
-              ? 'Your items come from different shops, so each shop has its own order. Pay each one below.'
-              : 'Your items come from different shops, so each shop has its own order.',
+              ? t('page.toasts.multiOrdersPayos')
+              : t('page.toasts.multiOrdersCod'),
         })
         const status = paymentMethod === 'PAYOS' ? '?status=PENDING_PAYMENT' : ''
         navigate(`${ROUTES.account.orders}${status}`, { replace: true })
@@ -253,14 +258,14 @@ export default function CheckoutPage() {
       if (apiError.errorCode === 'CART_ITEM_RESERVED') {
         showToast({
           type: 'error',
-          title: 'Items already in a pending order',
-          message: 'Some items are held for an order waiting for payment. Pay or cancel that order in My orders.',
+          title: t('page.toasts.reservedTitle'),
+          message: t('page.toasts.reservedMessage'),
         })
         await refreshCart()
       } else if (apiError.errorCode === 'COIN_INSUFFICIENT_BALANCE' || apiError.errorCode === 'COIN_DISCOUNT_LIMIT_EXCEEDED') {
         showToast({
           type: 'error',
-          title: 'Cannot apply Nexus Coins',
+          title: t('page.toasts.coinsErrorTitle'),
           message: apiError.message,
         })
         void walletQuery.reload()
@@ -268,14 +273,14 @@ export default function CheckoutPage() {
         setFlashDealError(apiError.message)
         showToast({
           type: 'error',
-          title: 'Flash Deal updated',
+          title: t('page.toasts.flashUpdatedTitle'),
           message: apiError.message,
         })
       } else if (apiError.statusCode === 409) {
         showToast({
           type: 'error',
-          title: 'Stock or Price Changed',
-          message: 'Some items in your cart had stock or price updates. Please review your cart.',
+          title: t('page.toasts.stockOrPriceTitle'),
+          message: t('page.toasts.stockOrPriceMessage'),
         })
         await refreshCart()
         setUseCoinsEnabled(false)
@@ -283,8 +288,8 @@ export default function CheckoutPage() {
       } else {
         showToast({
           type: 'error',
-          title: 'Checkout Failed',
-          message: apiError.message || 'Could not place order. Please try again.',
+          title: t('page.toasts.checkoutFailedTitle'),
+          message: apiError.message || t('page.toasts.checkoutFailedFallback'),
         })
       }
     }
@@ -304,13 +309,13 @@ export default function CheckoutPage() {
         <div className="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center mx-auto text-text-secondary mb-4">
           <Icon name="shopping_cart" className="text-3xl" />
         </div>
-        <h1 className="text-xl font-bold text-text mb-2">No items to checkout</h1>
+        <h1 className="text-xl font-bold text-text mb-2">{t('page.emptyTitle')}</h1>
         <p className="text-sm text-text-secondary mb-6 leading-relaxed">
-          Your selected checkout items are no longer available or your cart is empty.
+          {t('page.emptyDescription')}
         </p>
         <Link to={ROUTES.cart}>
           <Button className="bg-brand hover:bg-brand/90 text-white font-semibold text-xs">
-            Return to Shopping Cart
+            {t('page.returnToCart')}
           </Button>
         </Link>
       </main>
@@ -320,20 +325,20 @@ export default function CheckoutPage() {
   return (
     <main className="page-container py-6 sm:py-8">
       {/* Breadcrumb Navigation */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-text-secondary mb-4">
+      <nav aria-label={t('breadcrumb.aria')} className="flex items-center gap-1.5 text-xs text-text-secondary mb-4">
         <Link to={ROUTES.home} className="hover:text-action transition-colors">
-          Home
+          {t('nav.home', { ns: 'common' })}
         </Link>
         <Icon name="chevron_right" className="text-[14px]" />
         <Link to={ROUTES.cart} className="hover:text-action transition-colors">
-          Cart
+          {t('breadcrumb.cart')}
         </Link>
         <Icon name="chevron_right" className="text-[14px]" />
-        <span className="text-text font-semibold">Checkout & Review</span>
+        <span className="text-text font-semibold">{t('breadcrumb.checkoutReview')}</span>
       </nav>
 
       {/* Stepper */}
-      <CheckoutSteps currentStep="shipping" back={{ to: ROUTES.cart, label: 'Back to cart' }} />
+      <CheckoutSteps currentStep="shipping" back={{ to: ROUTES.cart, label: t('page.backToCart') }} />
 
       {flashDealError && (
         <div
@@ -343,17 +348,17 @@ export default function CheckoutPage() {
           <div className="flex items-start gap-2.5">
             <Icon name="bolt" className="mt-0.5 shrink-0 text-[20px] text-amber-700" />
             <div>
-              <p className="m-0 font-semibold">Flash Deal status changed</p>
+              <p className="m-0 font-semibold">{t('page.flashStatusChanged')}</p>
               <p className="m-0 mt-0.5 text-xs text-amber-900">{flashDealError}</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Button type="button" size="sm" onClick={handleReloadCart} disabled={isReloadingCart}>
               <Icon name="refresh" className="text-[16px]" />
-              {isReloadingCart ? 'Reloading…' : 'Reload cart'}
+              {isReloadingCart ? t('page.reloading') : t('page.reloadCart')}
             </Button>
             <Button asChild type="button" size="sm" variant="secondary">
-              <Link to={ROUTES.cart}>Back to cart</Link>
+              <Link to={ROUTES.cart}>{t('page.backToCart')}</Link>
             </Button>
           </div>
         </div>

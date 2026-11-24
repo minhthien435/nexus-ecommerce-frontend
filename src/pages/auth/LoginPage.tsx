@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate, useLocation } from 'react-router'
 import { useAuth } from '@/hooks/useAuth'
 import { ROUTES } from '@/constants/routes'
@@ -29,6 +30,7 @@ function resolveRedirectPath(from: unknown, roles: readonly Role[] = []): string
 }
 
 export default function LoginPage() {
+  const { t } = useTranslation('auth')
   const { status, user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -43,7 +45,7 @@ export default function LoginPage() {
   if (status === 'loading') {
     return (
       <div className="my-12 text-center text-text-secondary">
-        <p>Checking session...</p>
+        <p>{t('common.checkingSession')}</p>
       </div>
     )
   }

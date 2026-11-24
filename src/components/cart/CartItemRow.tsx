@@ -1,10 +1,11 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import Icon from '@/components/common/Icon'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
 import { ROUTES } from '@/constants/routes'
 import type { CartItem } from '@/types'
-import { cartFlashDealIncreaseMax, flashDiscountPercent } from '@/utils/flashDeal'
+import { cartFlashDealIncreaseMax, cartFlashDealWarningI18n, flashDiscountPercent } from '@/utils/flashDeal'
 import { formatVND } from '@/utils/format'
 
 interface CartItemRowProps {
@@ -24,6 +25,7 @@ export default function CartItemRow({
   onUpdateQuantity,
   onRemove,
 }: CartItemRowProps) {
+  const { t } = useTranslation('cart')
   const [isRemoving, setIsRemoving] = useState(false)
   const isOutOfStock = Boolean(item.isOutOfStock)
   const isPriceChanged = Boolean(item.isPriceChanged)
@@ -34,6 +36,14 @@ export default function CartItemRow({
   const flashDiscount = flashDeal ? flashDiscountPercent(flashDeal.flashPrice, flashDeal.regularPrice) : 0
   const flashIncreaseMax = cartFlashDealIncreaseMax(flashDeal)
   const atFlashLimit = flashIncreaseMax !== null && item.quantity >= flashIncreaseMax
+  const warningI18n = cartFlashDealWarningI18n(item)
+  const flashWarningText = !warningI18n
+    ? item.flashDealWarning
+    : warningI18n.key === 'warnings.mockLimitPerBuyer'
+      ? t(warningI18n.key, warningI18n.params)
+      : warningI18n.key === 'warnings.mockRemainingQuota'
+        ? t(warningI18n.key, warningI18n.params)
+        : t(warningI18n.key)
 
   const handleDecrease = async () => {
     if (isUpdating || isLocked || item.quantity <= 1) return
@@ -62,12 +72,15 @@ export default function CartItemRow({
       } ${isUpdating ? 'opacity-50 pointer-events-none' : ''}`}
     >
       {/* Price changed warning banner (ẩn khi đã có flashDealWarning giải thích giá Flash chuyển về giá thường) */}
-      {isPriceChanged && !item.flashDealWarning && (
+      {isPriceChanged && !flashWarningText && (
         <div className="mb-3 ml-7 flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-300 text-amber-900 rounded text-xs font-medium">
           <Icon name="warning" className="text-[16px] text-amber-600 shrink-0" />
           <span>
-            <strong>Price changed</strong>
-            {item.previousPrice ? ` from ${formatVND(item.previousPrice)} to ${formatVND(item.unitPrice)}` : ''} according to seller update.
+            <strong>{t('row.priceChangedTitle')}</strong>
+            {item.previousPrice
+              ? ` ${t('row.priceChangedRange', { from: formatVND(item.previousPrice), to: formatVND(item.unitPrice) })}`
+              : ''}{' '}
+            {t('row.priceChangedSuffix')}
           </span>
         </div>
       )}
@@ -76,20 +89,20 @@ export default function CartItemRow({
       {isReserved && (
         <div className="mb-3 ml-7 flex flex-wrap items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-300 text-amber-900 rounded text-xs font-medium">
           <Icon name="lock_clock" className="text-[16px] text-amber-600 shrink-0" />
-          <span>This item is held for an order waiting for payment. Pay or cancel that order to change it.</span>
+          <span>{t('row.reservedBanner')}</span>
           {item.reservedOrderId && (
             <Link to={ROUTES.account.order(item.reservedOrderId)} className="font-semibold text-action hover:underline">
-              View order
+              {t('row.viewOrder')}
             </Link>
           )}
         </div>
       )}
 
       {/* Flash Deal warning from BE / mock */}
-      {item.flashDealWarning && (
+      {flashWarningText && (
         <div role="status" className="mb-3 ml-7 flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-300 text-amber-900 rounded text-xs font-medium">
           <Icon name="warning" className="text-[16px] text-amber-600 shrink-0" />
-          <span>{item.flashDealWarning}</span>
+          <span>{flashWarningText}</span>
         </div>
       )}
 
@@ -97,7 +110,7 @@ export default function CartItemRow({
       {isOutOfStock && (
         <div className="mb-3 ml-7 flex items-center gap-1.5 px-3 py-1.5 bg-red-50 border border-red-200 text-red-900 rounded text-xs font-medium">
           <Icon name="error" className="text-[16px] text-danger shrink-0" />
-          <span>This item is currently out of stock and cannot be purchased.</span>
+          <span>{t('row.outOfStockBanner')}</span>
         </div>
       )}
 
@@ -110,7 +123,7 @@ export default function CartItemRow({
             disabled={isLocked}
             onChange={() => onToggleSelect(item.skuId)}
             className="w-4 h-4 rounded text-brand border-line focus:ring-0 cursor-pointer mt-1 disabled:opacity-40 disabled:cursor-not-allowed"
-            aria-label={`Select ${item.productName}`}
+            aria-label={t('row.selectItem', { name: item.productName })}
           />
 
           {/* Thumbnail */}
@@ -131,7 +144,7 @@ export default function CartItemRow({
             />
             {isOutOfStock && (
               <span className="absolute inset-0 bg-black/40 flex items-center justify-center text-[10px] font-bold text-white uppercase tracking-wider">
-                Sold Out
+                {t('row.soldOut')}
               </span>
             )}
           </Link>
@@ -156,11 +169,11 @@ export default function CartItemRow({
                 <>
                   <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-danger/10 text-danger font-bold rounded text-[11px] border border-danger/25">
                     <Icon name="bolt" className="text-[13px]" />
-                    FLASH DEAL{flashDiscount > 0 ? ` -${flashDiscount}%` : ''}
+                    {t('row.flashDealBadge')}{flashDiscount > 0 ? ` -${flashDiscount}%` : ''}
                   </span>
                   {flashDeal.maxPerBuyer > 0 && (
                     <span className="text-[11px] font-medium text-text-secondary">
-                      Max {flashDeal.maxPerBuyer} per buyer
+                      {t('row.maxPerBuyer', { max: flashDeal.maxPerBuyer })}
                     </span>
                   )}
                 </>
@@ -168,22 +181,22 @@ export default function CartItemRow({
               {isReserved ? (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-amber-100 text-amber-800 font-semibold rounded text-[11px] border border-amber-300">
                   <Icon name="lock_clock" className="text-[13px]" />
-                  Awaiting payment
+                  {t('row.awaitingPayment')}
                 </span>
               ) : isOutOfStock ? (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-danger/10 text-danger font-semibold rounded text-[11px] border border-danger/30">
                   <Icon name="error" className="text-[13px]" />
-                  Out of stock
+                  {t('row.outOfStock')}
                 </span>
               ) : isPriceChanged ? (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-amber-100 text-amber-800 font-semibold rounded text-[11px] border border-amber-300">
                   <Icon name="warning" className="text-[13px]" />
-                  Price Updated
+                  {t('row.priceUpdated')}
                 </span>
               ) : (
                 <span className="text-success font-medium flex items-center gap-0.5 text-xs">
                   <Icon name="check_circle" className="text-[13px]" />
-                  In Stock
+                  {t('row.inStock')}
                 </span>
               )}
             </div>
@@ -218,8 +231,8 @@ export default function CartItemRow({
               onClick={handleDecrease}
               disabled={isUpdating || item.quantity <= 1 || isLocked}
               className="w-7 h-7 flex items-center justify-center text-text-secondary hover:text-text hover:bg-surface-container transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              aria-label="Decrease quantity"
-              title="Decrease quantity"
+              aria-label={t('row.decreaseQty')}
+              title={t('row.decreaseQty')}
             >
               <Icon name="remove" className="text-[14px]" />
             </button>
@@ -231,8 +244,8 @@ export default function CartItemRow({
               onClick={handleIncrease}
               disabled={isUpdating || isLocked || atFlashLimit}
               className="w-7 h-7 flex items-center justify-center text-text-secondary hover:text-text hover:bg-surface-container transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              aria-label="Increase quantity"
-              title={atFlashLimit ? `Max ${flashIncreaseMax} per buyer` : 'Increase quantity'}
+              aria-label={t('row.increaseQty')}
+              title={atFlashLimit && flashIncreaseMax !== null ? t('row.maxPerBuyer', { max: flashIncreaseMax }) : t('row.increaseQty')}
             >
               <Icon name="add" className="text-[14px]" />
             </button>
@@ -251,8 +264,8 @@ export default function CartItemRow({
             onClick={handleRemove}
             disabled={isRemoving || isReserved}
             className="text-text-secondary hover:text-danger p-1.5 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-            title="Remove item"
-            aria-label={`Remove ${item.productName} from cart`}
+            title={t('row.removeItem')}
+            aria-label={t('row.removeItemAria', { name: item.productName })}
           >
             <Icon name="delete" className="text-[18px]" />
           </button>

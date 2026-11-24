@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Formik, Form, Field, ErrorMessage, type FormikHelpers } from 'formik'
 import * as Yup from 'yup'
 import { authApi, toApiError } from '@/api'
 import { useAuthModal } from '@/hooks/useAuthModal'
+import { useLanguage } from '@/hooks/useLanguage'
 import { useToast } from '@/hooks/useToast'
 import { useCountdown } from '@/hooks/useCountdown'
 import { getEmailDomainError, PATTERNS } from '@/utils/validators'
@@ -21,6 +23,8 @@ interface ResetStepValues {
 }
 
 export default function ModalForgotPassword() {
+  const { t } = useTranslation('auth')
+  const { language } = useLanguage()
   const { view, setView, authData, updateAuthData } = useAuthModal()
   const { showToast } = useToast()
 
@@ -53,15 +57,15 @@ export default function ModalForgotPassword() {
       showToast({
         type: 'success',
         icon: 'mail',
-        title: 'Verification Code Sent',
-        message: 'A verification code has been sent to your email.',
+        title: t('forgot.codeSentTitle'),
+        message: t('forgot.codeSentMessage'),
       })
     } catch (e) {
       const error = toApiError(e)
       if (Object.keys(error?.fieldErrors ?? {}).length > 0) {
         setErrors(error.fieldErrors)
       } else {
-        setAlertError(error?.message || 'Could not send verification code. Please check your email address.')
+        setAlertError(error?.message || t('errors.sendCodeError'))
       }
     } finally {
       setSubmitting(false)
@@ -80,12 +84,12 @@ export default function ModalForgotPassword() {
       showToast({
         type: 'success',
         icon: 'mail',
-        title: 'New Code Sent',
-        message: 'A new verification code has been sent to your email.',
+        title: t('forgot.newCodeSentTitle'),
+        message: t('forgot.newCodeSentMessage'),
       })
     } catch (e) {
       const error = toApiError(e)
-      setAlertError(error?.message || 'Could not resend code. Please try again later.')
+      setAlertError(error?.message || t('errors.resendCodeError'))
     } finally {
       setIsResending(false)
     }
@@ -101,7 +105,7 @@ export default function ModalForgotPassword() {
       let activeToken = resetToken
       if (!activeToken) {
         if (!email) {
-          setAlertError('Registered email is missing. Please start from Step 1.')
+          setAlertError(t('errors.missingEmailStep1'))
           return
         }
         const verifyRes = await authApi.verifyResetOtp({
@@ -120,13 +124,13 @@ export default function ModalForgotPassword() {
 
       showToast({
         type: 'success',
-        title: 'Password Updated',
-        message: 'Your password has been successfully reset. Please login with your new password.',
+        title: t('forgot.passwordUpdatedTitle'),
+        message: t('forgot.passwordUpdatedMessage'),
       })
       setView('login')
     } catch (e) {
       const error = toApiError(e)
-      setAlertError(error?.message || 'Verification failed. Please check your verification code.')
+      setAlertError(error?.message || t('errors.verifyFailed'))
     } finally {
       setSubmitting(false)
     }
@@ -134,15 +138,13 @@ export default function ModalForgotPassword() {
 
   return (
     <div className="w-full">
-      {/* ─────────────────────────────────────────────────────────────
-          STEP 1: FORGOT PASSWORD (Matches Screenshot 3)
-         ───────────────────────────────────────────────────────────── */}
+      {/* STEP 1: FORGOT PASSWORD */}
       {!isStep2 && (
         <>
           <div className="text-center">
-            <h2 className="text-2xl font-bold tracking-tight text-text">Forgot Password</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-text">{t('forgot.modalTitle')}</h2>
             <p className="mt-1 text-xs sm:text-sm text-text-secondary">
-              Enter your email to receive a verification code
+              {t('forgot.modalSubtitle')}
             </p>
           </div>
 
@@ -180,13 +182,13 @@ export default function ModalForgotPassword() {
             validationSchema={Yup.object().shape({
               email: Yup.string()
                 .trim()
-                .email('Please enter a valid email address')
+                .email(t('validation.emailInvalid'))
                 .test('valid-email-domain', function (val) {
-                  const err = getEmailDomainError(val, 'en')
+                  const err = getEmailDomainError(val, language)
                   if (err) return this.createError({ message: err })
                   return true
                 })
-                .required('Email is required'),
+                .required(t('validation.emailRequired')),
             })}
             onSubmit={handleEmailSubmit}
           >
@@ -194,7 +196,7 @@ export default function ModalForgotPassword() {
               <Form className="space-y-4" noValidate>
                 <div>
                   <label htmlFor="fp-registered-email" className="block text-xs font-semibold tracking-wider text-text-secondary uppercase mb-1.5">
-                    REGISTERED EMAIL
+                    {t('forgot.registeredEmailUpper')}
                   </label>
                   <div className="relative">
                     <svg
@@ -219,12 +221,13 @@ export default function ModalForgotPassword() {
                       className={`w-full h-11 pl-10 pr-3.5 border rounded-xl text-sm bg-surface text-text placeholder:text-text-secondary/50 transition-all outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand ${
                         touched.email && errors.email ? 'border-danger' : 'border-border'
                       }`}
-                      placeholder="email@gmail.com"
+                      placeholder={t('forgot.emailModalPlaceholder')}
                     />
                   </div>
                   <EmailSuggestions
                     value={values.email}
                     onChange={(val) => setFieldValue('email', val)}
+                    lang={language}
                   />
                   <ErrorMessage name="email" component="div" className="mt-1 text-xs text-danger font-medium" />
                 </div>
@@ -235,36 +238,34 @@ export default function ModalForgotPassword() {
                   className="w-full h-11 sm:h-12 bg-action hover:bg-action-hover text-white font-bold text-sm tracking-wider uppercase rounded-xl shadow-xs cursor-pointer mt-2 transition-colors flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? 'SENDING CODE...' : 'SEND VERIFICATION CODE'}
+                  {isSubmitting ? t('forgot.sendingCodeUpper') : t('forgot.sendCodeUpper')}
                 </button>
-
               </Form>
             )}
           </Formik>
 
           {/* Divider Line */}
           <div className="mt-5 pt-4 border-t border-border/60 text-center text-xs sm:text-sm text-text-secondary">
-            Remember your password?{' '}
+            {t('forgot.remember')}{' '}
             <button
               type="button"
               onClick={() => setView('login')}
               className="text-brand font-semibold hover:underline cursor-pointer ml-1 bg-transparent border-0 p-0"
             >
-              Login now
+              {t('forgot.loginNow')}
             </button>
           </div>
         </>
       )}
 
-      {/* ─────────────────────────────────────────────────────────────
-          STEP 2: RESET PASSWORD (Matches Screenshot 4)
-         ───────────────────────────────────────────────────────────── */}
+      {/* STEP 2: RESET PASSWORD */}
       {isStep2 && (
         <>
           <div className="text-center">
-            <h2 className="text-2xl font-bold tracking-tight text-text">Reset Password</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-text">{t('forgot.resetTitle')}</h2>
             <p className="mt-1 text-xs sm:text-sm text-text-secondary">
-              Code sent to <span className="font-medium text-text">{email || 'your email'}</span> · valid for 15 minutes
+              {t('forgot.modalResetSubtitlePrefix')}{' '}
+              <span className="font-medium text-text">{email || t('forgot.yourEmail')}</span> · {t('forgot.validFor15m')}
             </p>
           </div>
 
@@ -279,7 +280,7 @@ export default function ModalForgotPassword() {
             </div>
           </div>
 
-          {/* Alert Error Box (Matches screenshot 4: red/danger box with icon) */}
+          {/* Alert Error Box */}
           {alertError && (
             <div
               role="alert"
@@ -302,7 +303,9 @@ export default function ModalForgotPassword() {
                     disabled={resendRemaining > 0 || isResending}
                     className="mt-1 text-xs font-semibold underline hover:no-underline cursor-pointer disabled:opacity-50"
                   >
-                    {resendRemaining > 0 ? `Resend code in ${resendRemaining}s` : 'Resend verification code'}
+                    {resendRemaining > 0
+                      ? t('forgot.resendCodeIn', { seconds: resendRemaining })
+                      : t('forgot.resendVerificationCode')}
                   </button>
                 )}
               </div>
@@ -318,15 +321,15 @@ export default function ModalForgotPassword() {
             validationSchema={Yup.object().shape({
               otp: Yup.string()
                 .trim()
-                .matches(PATTERNS.otp, 'Verification code must be 6 digits')
-                .required('Verification code is required'),
+                .matches(PATTERNS.otp, t('validation.verificationCodeDigits'))
+                .required(t('validation.verificationCodeRequired')),
               // BR-01: cùng quy tắc mật khẩu với đăng ký và Backend
               newPassword: Yup.string()
-                .matches(PATTERNS.password, 'Min 8 characters, with uppercase, lowercase, number and special character (!@#$%^&*)')
-                .required('New password is required'),
+                .matches(PATTERNS.password, t('validation.passwordStrongLong'))
+                .required(t('validation.newPasswordFieldRequired')),
               confirmPassword: Yup.string()
-                .oneOf([Yup.ref('newPassword')], 'Passwords do not match')
-                .required('Please confirm your new password'),
+                .oneOf([Yup.ref('newPassword')], t('validation.passwordsMismatch'))
+                .required(t('validation.confirmNewPasswordRequired')),
             })}
             onSubmit={handleResetSubmit}
           >
@@ -336,7 +339,7 @@ export default function ModalForgotPassword() {
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label htmlFor="rp-otp" className="text-xs font-semibold tracking-wider text-text-secondary uppercase">
-                      VERIFICATION CODE
+                      {t('forgot.verificationCodeUpper')}
                     </label>
                     {email && (
                       <button
@@ -345,7 +348,7 @@ export default function ModalForgotPassword() {
                         disabled={resendRemaining > 0 || isResending}
                         className="text-xs font-medium text-brand hover:underline cursor-pointer bg-transparent border-0 p-0 disabled:opacity-50"
                       >
-                        {resendRemaining > 0 ? `Resend (${resendRemaining}s)` : 'Resend code'}
+                        {resendRemaining > 0 ? t('forgot.resendIn', { seconds: resendRemaining }) : t('forgot.resendCode')}
                       </button>
                     )}
                   </div>
@@ -374,7 +377,7 @@ export default function ModalForgotPassword() {
                       className={`w-full h-11 pl-10 pr-3.5 border rounded-xl text-sm bg-surface text-text placeholder:text-text-secondary/50 transition-all outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand ${
                         touched.otp && errors.otp ? 'border-danger' : 'border-border'
                       }`}
-                      placeholder="Enter the code from email..."
+                      placeholder={t('forgot.verificationCodePlaceholder')}
                     />
                   </div>
                   <ErrorMessage name="otp" component="div" className="mt-1 text-xs text-danger font-medium" />
@@ -383,7 +386,7 @@ export default function ModalForgotPassword() {
                 {/* Field 2: NEW PASSWORD with Lock icon & Eye toggle */}
                 <div>
                   <label htmlFor="rp-newPassword" className="block text-xs font-semibold tracking-wider text-text-secondary uppercase mb-1.5">
-                    NEW PASSWORD
+                    {t('forgot.newPasswordUpper')}
                   </label>
                   <div className="relative">
                     <svg
@@ -408,13 +411,13 @@ export default function ModalForgotPassword() {
                       className={`w-full h-11 pl-10 pr-10 border rounded-xl text-sm bg-surface text-text placeholder:text-text-secondary/50 transition-all outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand ${
                         touched.newPassword && errors.newPassword ? 'border-danger' : 'border-border'
                       }`}
-                      placeholder="At least 6 characters"
+                      placeholder={t('forgot.newPasswordModalPlaceholder')}
                     />
                     <button
                       type="button"
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text cursor-pointer p-1 bg-transparent border-0 flex items-center justify-center"
                       onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-label={showPassword ? t('common.hidePassword') : t('common.showPassword')}
                     >
                       {showPassword ? (
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -435,7 +438,7 @@ export default function ModalForgotPassword() {
                 {/* Field 3: CONFIRM PASSWORD with Lock icon */}
                 <div>
                   <label htmlFor="rp-confirmPassword" className="block text-xs font-semibold tracking-wider text-text-secondary uppercase mb-1.5">
-                    CONFIRM PASSWORD
+                    {t('forgot.confirmPasswordUpper')}
                   </label>
                   <div className="relative">
                     <svg
@@ -460,13 +463,13 @@ export default function ModalForgotPassword() {
                       className={`w-full h-11 pl-10 pr-10 border rounded-xl text-sm bg-surface text-text placeholder:text-text-secondary/50 transition-all outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand ${
                         touched.confirmPassword && errors.confirmPassword ? 'border-danger' : 'border-border'
                       }`}
-                      placeholder="Re-enter new password"
+                      placeholder={t('forgot.reenterNewPasswordPlaceholder')}
                     />
                     <button
                       type="button"
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text cursor-pointer p-1 bg-transparent border-0 flex items-center justify-center"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                      aria-label={showConfirmPassword ? t('common.hidePassword') : t('common.showPassword')}
                     >
                       {showConfirmPassword ? (
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -490,7 +493,7 @@ export default function ModalForgotPassword() {
                   className="w-full h-11 sm:h-12 bg-action hover:bg-action-hover text-white font-bold text-sm tracking-wider uppercase rounded-xl shadow-xs cursor-pointer mt-3 transition-colors flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? 'RESETTING PASSWORD...' : 'RESET PASSWORD'}
+                  {isSubmitting ? t('forgot.resettingUpper') : t('forgot.resetBtnUpper')}
                 </button>
 
                 {/* Back to Email button */}
@@ -516,7 +519,7 @@ export default function ModalForgotPassword() {
                       d="M10 19l-7-7m0 0l7-7m-7 7h18"
                     />
                   </svg>
-                  <span>Back to Email</span>
+                  <span>{t('forgot.backToEmail')}</span>
                 </button>
               </Form>
             )}
@@ -524,13 +527,13 @@ export default function ModalForgotPassword() {
 
           {/* Divider Line */}
           <div className="mt-5 pt-4 border-t border-border/60 text-center text-xs sm:text-sm text-text-secondary">
-            Remember your password?{' '}
+            {t('forgot.remember')}{' '}
             <button
               type="button"
               onClick={() => setView('login')}
               className="text-brand font-semibold hover:underline cursor-pointer ml-1 bg-transparent border-0 p-0"
             >
-              Login now
+              {t('forgot.loginNow')}
             </button>
           </div>
         </>

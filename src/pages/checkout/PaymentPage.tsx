@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ordersApi, paymentsApi, toApiError } from '@/api'
 import CheckoutSteps from '@/components/checkout/CheckoutSteps'
@@ -17,16 +18,13 @@ import type { CheckoutLocationState } from '@/types'
 import { formatCountdown, formatVND } from '@/utils/format'
 import { hasPayosOrderLink, rememberPayosOrder } from '@/utils/payosReturn'
 
-const PAY_STEPS = [
-  'Open your banking app and choose Scan QR.',
-  'Scan this code. The amount and the transfer note are filled in for you.',
-  'Keep this page open. It moves on by itself once the bank confirms.',
-]
+const PAY_STEP_KEYS = ['step1', 'step2', 'step3'] as const
 
 // Đơn chỉ thành PAID khi webhook PayOS tới BE: trong lúc hiện mã, hỏi lại đơn mỗi 3 giây
 const PAYMENT_POLL_MS = 3000
 
 export default function PaymentPage() {
+  const { t } = useTranslation('checkout')
   const { showToast } = useToast()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -47,8 +45,8 @@ export default function PaymentPage() {
       await refreshCart()
       showToast({
         type: 'success',
-        title: 'Order cancelled',
-        message: 'Your items are back in checkout. Make your changes and place the order again.',
+        title: t('payment.toasts.cancelledTitle'),
+        message: t('payment.toasts.cancelledMessage'),
       })
       const state: CheckoutLocationState = {
         selectedItemIds: order.items.map((item) => item.skuId),
@@ -58,7 +56,7 @@ export default function PaymentPage() {
       setIsCancelling(false)
       showToast({
         type: 'error',
-        title: 'Could not return to checkout',
+        title: t('payment.toasts.returnFailedTitle'),
         message: toApiError(e).message,
       })
     }
@@ -98,7 +96,7 @@ export default function PaymentPage() {
       if (shouldApplyCoins && apiErr.errorCode === 'COIN_SELECTION_LOCKED') {
         showToast({
           type: 'warning',
-          title: 'Coin selection locked',
+          title: t('payment.toasts.coinLockedTitle'),
           message: apiErr.message,
         })
         const existingLink = await paymentsApi.createPayosLink({ orderId })
@@ -154,22 +152,20 @@ export default function PaymentPage() {
           <Icon name={isPaid ? 'check_circle' : 'timer'} className="text-3xl" />
         </div>
         <h1 className="text-xl font-bold text-text mb-2">
-          {isPaid ? 'This order is already paid' : 'This order can no longer be paid'}
+          {isPaid ? t('payment.alreadyPaidTitle') : t('payment.cannotPayTitle')}
         </h1>
         <p className="text-sm text-text-secondary mb-6 leading-relaxed">
-          {isPaid
-            ? 'There is nothing left to pay for this order.'
-            : 'It was cancelled or not paid within 15 minutes. The items are back in your cart, so you can check out again.'}
+          {isPaid ? t('payment.alreadyPaidDesc') : t('payment.cannotPayDesc')}
         </p>
         <div className="flex justify-center gap-3">
           <Link to={ROUTES.account.order(order.orderCode)}>
             <Button variant="secondary" size="sm" className="text-xs">
-              View order
+              {t('payment.viewOrder')}
             </Button>
           </Link>
           <Link to={ROUTES.cart}>
             <Button size="sm" className="bg-brand hover:bg-brand/90 text-white text-xs">
-              Back to Cart
+              {t('payment.backToCart')}
             </Button>
           </Link>
         </div>
@@ -183,21 +179,19 @@ export default function PaymentPage() {
         <div className="w-16 h-16 rounded-full bg-danger/10 text-danger flex items-center justify-center mx-auto mb-4">
           <Icon name="error" className="text-3xl" />
         </div>
-        <h1 className="text-xl font-bold text-text mb-2">Unable to load payment</h1>
+        <h1 className="text-xl font-bold text-text mb-2">{t('payment.unableLoadTitle')}</h1>
         <p className="text-sm text-text-secondary mb-6 leading-relaxed">
-          {!orderId
-            ? 'We could not find which order to pay. Open it from My orders to pay.'
-            : 'We could not load this order. Please try again.'}
+          {!orderId ? t('payment.noOrderDesc') : t('payment.loadFailedDesc')}
         </p>
         <div className="flex justify-center gap-3">
           <Link to={ROUTES.account.orders}>
             <Button variant="secondary" size="sm" className="text-xs">
-              View My Orders
+              {t('payment.viewMyOrders')}
             </Button>
           </Link>
           {orderId && (
             <Button size="sm" className="bg-brand hover:bg-brand/90 text-white text-xs" onClick={orderQuery.reload}>
-              Try again
+              {t('actions.retry', { ns: 'common' })}
             </Button>
           )}
         </div>
@@ -208,9 +202,9 @@ export default function PaymentPage() {
   return (
     <main className="page-container py-6 sm:py-8">
       {/* Breadcrumb Navigation */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-text-secondary mb-4">
+      <nav aria-label={t('breadcrumb.aria')} className="flex items-center gap-1.5 text-xs text-text-secondary mb-4">
         <Link to={ROUTES.home} className="hover:text-action transition-colors">
-          Home
+          {t('nav.home', { ns: 'common' })}
         </Link>
         <Icon name="chevron_right" className="text-[14px]" />
         <button
@@ -218,17 +212,17 @@ export default function PaymentPage() {
           onClick={() => setConfirmCancel(true)}
           className="cursor-pointer border-0 bg-transparent p-0 text-xs text-text-secondary hover:text-action transition-colors"
         >
-          Checkout
+          {t('breadcrumb.checkout')}
         </button>
         <Icon name="chevron_right" className="text-[14px]" />
-        <span className="text-text font-semibold">Payment</span>
+        <span className="text-text font-semibold">{t('breadcrumb.payment')}</span>
       </nav>
 
       {/* Stepper: click quay lại bước Review & Shipping hoặc nút back sẽ huỷ đơn tạm và đưa món về form Checkout */}
       <CheckoutSteps
         currentStep="payment"
         back={{
-          label: 'Back to review & shipping',
+          label: t('payment.backToReview'),
           onClick: () => setConfirmCancel(true),
         }}
         onStepClick={{
@@ -248,51 +242,51 @@ export default function PaymentPage() {
               </div>
               <div>
                 <h2 id="payos-title" className="m-0 text-base font-bold text-text">
-                  Scan to pay with VietQR
+                  {t('payment.scanTitle')}
                 </h2>
-                <p className="m-0 text-xs text-text-secondary">Works with every Vietnamese banking app, through PayOS. No card needed.</p>
+                <p className="m-0 text-xs text-text-secondary">{t('payment.scanSubtitle')}</p>
               </div>
             </div>
 
             {link ? (
               <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
                 <div className="flex flex-col items-center gap-3">
-                  <PayosQrCode value={link.qrCode} label={`VietQR code to pay ${formatVND(link.amount)}`} />
+                  <PayosQrCode value={link.qrCode} label={t('payment.qrAlt', { amount: formatVND(link.amount) })} />
                   <div
                     role="timer"
-                    aria-label="Time left to pay"
+                    aria-label={t('payment.timeLeftAria')}
                     className={`flex items-center gap-1.5 rounded border px-3 py-1.5 text-sm ${
                       remainingSeconds <= 120 ? 'border-danger/30 bg-danger/5 text-danger' : 'border-amber-500/20 bg-amber-500/10 text-amber-800'
                     }`}
                   >
                     <Icon name="timer" className="text-[18px]" />
-                    <span>Expires in</span>
+                    <span>{t('payment.expiresIn')}</span>
                     <span className="tabular-nums font-bold tracking-wider">{formatCountdown(remainingSeconds)}</span>
                   </div>
                 </div>
 
                 <div className="flex min-w-0 flex-1 flex-col gap-4">
                   <p className="m-0 flex items-baseline justify-between gap-3 border-b border-line pb-3">
-                    <span className="text-sm text-text-secondary">Amount</span>
+                    <span className="text-sm text-text-secondary">{t('payment.amount')}</span>
                     <span className="text-2xl font-bold text-price-red tabular-nums">{formatVND(link.amount)}</span>
                   </p>
                   <ol className="m-0 space-y-2 pl-0 list-none text-sm text-text-secondary">
-                    {PAY_STEPS.map((step, i) => (
-                      <li key={step} className="flex gap-2.5">
+                    {PAY_STEP_KEYS.map((stepKey, i) => (
+                      <li key={stepKey} className="flex gap-2.5">
                         <span className="w-5 h-5 rounded-full bg-surface-container text-text text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
                           {i + 1}
                         </span>
-                        <span>{step}</span>
+                        <span>{t(`payment.steps.${stepKey}`)}</span>
                       </li>
                     ))}
                   </ol>
                   <p role="status" className="m-0 flex items-center gap-1.5 text-xs text-text-secondary">
                     <Icon name="autorenew" className="text-[16px] animate-spin" />
-                    Waiting for your transfer…
+                    {t('payment.waitingTransfer')}
                   </p>
                   <Button type="button" variant="secondary" className="w-full sm:w-auto" disabled={leaving} onClick={openPayosPage}>
                     <Icon name="open_in_new" className="text-[18px]" />
-                    {leaving ? 'Opening PayOS…' : 'Open the PayOS page instead'}
+                    {leaving ? t('payment.openingPayos') : t('payment.openPayosPage')}
                   </Button>
                 </div>
               </div>
@@ -300,16 +294,16 @@ export default function PaymentPage() {
               <div role="alert" className="flex flex-col items-center gap-3 py-6 text-center">
                 <Icon name="error" className="text-[32px] text-danger" />
                 <p className="m-0 max-w-sm text-sm text-text-secondary">
-                  We could not get the QR code from PayOS. {toApiError(linkQuery.error).message}
+                  {t('payment.qrLoadErrorPrefix')} {toApiError(linkQuery.error).message}
                 </p>
                 <Button type="button" size="sm" onClick={linkQuery.reload}>
-                  Try again
+                  {t('actions.retry', { ns: 'common' })}
                 </Button>
               </div>
             ) : (
               <div role="status" className="flex flex-col items-center gap-3 py-6 text-sm text-text-secondary">
                 <div aria-hidden className="size-[220px] animate-pulse rounded bg-canvas" />
-                Preparing your QR code…
+                {t('payment.preparingQr')}
               </div>
             )}
           </section>
@@ -319,7 +313,7 @@ export default function PaymentPage() {
         <div className="lg:col-span-4">
           <aside className="sticky top-20 rounded border border-line bg-surface p-5 shadow-2xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-line">
-              <h2 className="text-base font-bold text-text">Payment Details</h2>
+              <h2 className="text-base font-bold text-text">{t('payment.detailsTitle')}</h2>
               <span className="text-xs text-text-secondary tabular-nums">
                 {order?.orderCode}
               </span>
@@ -327,19 +321,19 @@ export default function PaymentPage() {
 
             <p className="m-0 flex items-center gap-1.5 text-xs text-text-secondary">
               <Icon name="lock_clock" className="text-[16px] text-amber-600" />
-              Price and stock are held for you until the timer under the QR code ends.
+              {t('payment.holdNote')}
             </p>
 
             {order?.source === 'AUCTION' && (
               <p className="m-0 flex items-center gap-1.5 text-xs text-text-secondary">
                 <Icon name="lock" className="text-[16px] text-amber-600 shrink-0" />
-                Coin selection is locked once the PayOS payment link is created.
+                {t('payment.auctionCoinLocked')}
               </p>
             )}
 
             {coinDiscountAmount > 0 && (
               <div className="flex justify-between items-center text-xs text-success pt-1">
-                <span>Coin discount</span>
+                <span>{t('payment.coinDiscount')}</span>
                 <span className="font-semibold tabular-nums">−{formatVND(coinDiscountAmount)}</span>
               </div>
             )}
@@ -347,8 +341,8 @@ export default function PaymentPage() {
             {/* Total Display */}
             <div className="py-2 border-b border-line flex justify-between items-baseline">
               <div>
-                <span className="text-sm font-bold text-text block">Total to Pay:</span>
-                <span className="text-[11px] text-text-secondary">Including all taxes & fees</span>
+                <span className="text-sm font-bold text-text block">{t('payment.totalToPay')}</span>
+                <span className="text-[11px] text-text-secondary">{t('payment.includingTaxes')}</span>
               </div>
               <span className="text-2xl font-bold text-price-red tabular-nums">
                 {formatVND(payableAmount)}
@@ -358,18 +352,18 @@ export default function PaymentPage() {
             {/* Đơn đã tạo: để thanh toán sau ở trang đơn (vẫn giữ hàng tới hết 15 phút) */}
             <Link to={ROUTES.account.order(order?.orderCode ?? orderId)} className="flex items-center justify-center gap-1 text-xs font-semibold text-text-secondary hover:text-action">
               <Icon name="schedule" className="text-[16px]" />
-              Pay later from My orders
+              {t('payment.payLater')}
             </Link>
 
             {/* Trust Badges */}
             <div className="pt-2 space-y-2 text-[11px] text-text-secondary">
               <div className="flex items-center gap-2">
                 <Icon name="lock" className="text-success text-[14px]" />
-                <span>Paid on PayOS: Nexus never sees your bank details</span>
+                <span>{t('payment.paidOnPayos')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Icon name="security" className="text-brand text-[14px]" />
-                <span>Nexus Escrow: 100% Protection Guaranteed</span>
+                <span>{t('payment.escrowGuaranteed')}</span>
               </div>
             </div>
           </aside>
@@ -379,9 +373,9 @@ export default function PaymentPage() {
       <ConfirmDialog
         open={confirmCancel}
         onOpenChange={setConfirmCancel}
-        title="Cancel order and return to Review & Shipping?"
-        description="This temporary pending order will be cancelled and your items returned to checkout, where you can change the address or items and place the order again."
-        confirmLabel={isCancelling ? 'Returning...' : 'Cancel order & edit'}
+        title={t('payment.confirmCancelTitle')}
+        description={t('payment.confirmCancelDesc')}
+        confirmLabel={isCancelling ? t('payment.returning') : t('payment.cancelAndEdit')}
         onConfirm={cancelAndReturnToCheckout}
       />
     </main>

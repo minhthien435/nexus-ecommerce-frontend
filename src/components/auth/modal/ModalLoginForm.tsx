@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Formik, Form, Field, ErrorMessage, type FormikHelpers } from 'formik'
 import * as Yup from 'yup'
 import { GoogleLogin } from '@react-oauth/google'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
+import { useLanguage } from '@/hooks/useLanguage'
 import { toApiError } from '@/api'
 import type { AccountLockedData, User } from '@/types'
 import { getEmailDomainError } from '@/utils/validators'
@@ -27,15 +29,15 @@ function formatCountdown(seconds: number) {
 }
 
 export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
+  const { t } = useTranslation('auth')
+  const { language } = useLanguage()
   const { setView, authData } = useAuthModal()
-  // ✅ Gộp lại: lấy cả login và loginWithGoogle
   const { login, loginWithGoogle } = useAuth()
 
   const [showPassword, setShowPassword] = useState(false)
   const [alertError, setAlertError] = useState<string | null>(null)
   const [lockoutRemaining, setLockoutRemaining] = useState<number | null>(null)
 
-  // ✅ Giữ lại Google Login Handler của đồng đội
   const handleGoogleSuccess = async (credentialResponse: { credential?: string }) => {
     if (!credentialResponse.credential) return
     setAlertError(null)
@@ -45,11 +47,11 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
     } catch (e) {
       const error = toApiError(e)
       if (error?.errorCode === 'ACCOUNT_DELETED') {
-        setAlertError(error.message || 'This account has been deleted or does not exist.')
+        setAlertError(error.message || t('errors.accountDeleted'))
       } else if (error?.errorCode === 'ACCOUNT_LOCKED' || error?.errorCode === 'ACCOUNT_SUSPENDED') {
-        setAlertError(error.message || 'Your account has been locked. Please contact support for assistance.')
+        setAlertError(error.message || t('errors.accountLocked'))
       } else {
-        setAlertError(error?.message || 'Failed to sign in with Google.')
+        setAlertError(error?.message || t('errors.googleFailed'))
       }
     }
   }
@@ -74,14 +76,14 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
   const validationSchema = Yup.object().shape({
     email: Yup.string()
       .trim()
-      .email('Please enter a valid email address')
+      .email(t('validation.emailInvalid'))
       .test('valid-email-domain', function (val) {
-        const err = getEmailDomainError(val, 'en')
+        const err = getEmailDomainError(val, language)
         if (err) return this.createError({ message: err })
         return true
       })
-      .required('Email is required'),
-    password: Yup.string().required('Password is required'),
+      .required(t('validation.emailRequired')),
+    password: Yup.string().required(t('validation.passwordRequired')),
   })
 
   const initialValues: LoginValues = {
@@ -114,21 +116,20 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
         }
         setLockoutRemaining(seconds)
         setAlertError(
-          error.message ||
-          'Account is temporarily locked due to too many failed attempts. Please try again later.'
+          error.message || t('errors.tempLockedManyAttempts')
         )
       } else if (error?.errorCode === 'ACCOUNT_DELETED') {
-        setAlertError(error.message || 'This account has been deleted or does not exist.')
+        setAlertError(error.message || t('errors.accountDeleted'))
       } else if (error?.errorCode === 'ACCOUNT_LOCKED' || error?.errorCode === 'ACCOUNT_SUSPENDED') {
-        setAlertError(error.message || 'Your account has been locked. Please contact support for assistance.')
+        setAlertError(error.message || t('errors.accountLocked'))
       } else if (error?.statusCode === 403 || error?.errorCode === 'FORBIDDEN') {
-        setAlertError('Your account has been suspended. Please contact support.')
+        setAlertError(t('errors.accountSuspended'))
       } else if (error?.statusCode === 401 || error?.errorCode === 'UNAUTHORIZED') {
-        setAlertError('Invalid email or password.')
+        setAlertError(t('errors.invalidCredentials'))
       } else if (Object.keys(error?.fieldErrors ?? {}).length > 0) {
         setErrors(error.fieldErrors)
       } else {
-        setAlertError(error?.message || 'Invalid email or password.')
+        setAlertError(error?.message || t('errors.invalidCredentials'))
       }
     } finally {
       setSubmitting(false)
@@ -138,9 +139,9 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
   return (
     <div className="w-full">
       <div className="mb-5 text-center">
-        <h2 className="text-2xl font-bold tracking-tight text-text">Login</h2>
+        <h2 className="text-2xl font-bold tracking-tight text-text">{t('login.title')}</h2>
         <p className="mt-1 text-xs sm:text-sm text-text-secondary">
-          Welcome back! Enter your credentials to continue.
+          {t('login.subtitle')}
         </p>
       </div>
 
@@ -161,7 +162,7 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
             <p className="m-0 font-medium">{alertError}</p>
             {lockoutRemaining != null && lockoutRemaining > 0 && (
               <p className="m-0 mt-0.5 text-xs opacity-90">
-                Time remaining: <strong>{formatCountdown(lockoutRemaining ?? 0)}</strong>
+                {t('login.timeRemainingLabel')} <strong>{formatCountdown(lockoutRemaining ?? 0)}</strong>
               </p>
             )}
           </div>
@@ -177,7 +178,7 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
           <Form className="space-y-4" noValidate>
             <div>
               <label htmlFor="modal-email" className="block text-xs font-semibold tracking-wider text-text-secondary uppercase mb-1.5">
-                EMAIL
+                {t('login.emailLabel')}
               </label>
               <div className="relative">
                 <svg
@@ -200,13 +201,14 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
                   name="email"
                   className={`w-full h-11 pl-10 pr-3.5 border rounded-xl text-sm bg-surface text-text placeholder:text-text-secondary/50 transition-all outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand ${touched.email && errors.email ? 'border-danger' : 'border-border'
                     }`}
-                  placeholder="email@gmail.com"
+                  placeholder={t('login.emailPlaceholder')}
                   autoComplete="email"
                 />
               </div>
               <EmailSuggestions
                 value={values.email}
                 onChange={(val) => setFieldValue('email', val)}
+                lang={language}
               />
               <ErrorMessage name="email" component="div" className="mt-1 text-xs text-danger font-medium" />
             </div>
@@ -214,14 +216,14 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label htmlFor="modal-password" className="text-xs font-semibold tracking-wider text-text-secondary uppercase">
-                  PASSWORD
+                  {t('login.passwordLabel')}
                 </label>
                 <button
                   type="button"
                   onClick={() => setView('forgot-password')}
                   className="text-xs font-semibold text-brand hover:underline cursor-pointer bg-transparent border-0 p-0"
                 >
-                  Forgot Password?
+                  {t('login.forgotPassword')}
                 </button>
               </div>
               <div className="relative">
@@ -252,7 +254,7 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
                   type="button"
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text cursor-pointer p-1 bg-transparent border-0 flex items-center justify-center"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? t('common.hidePassword') : t('common.showPassword')}
                 >
                   {showPassword ? (
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -279,7 +281,7 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
                 className="h-4 w-4 rounded border-border text-brand accent-brand focus:ring-brand/20 cursor-pointer"
               />
               <label htmlFor="modal-rememberMe" className="text-xs sm:text-sm text-text-secondary cursor-pointer select-none hover:text-text">
-                Keep me signed in
+                {t('login.keepSignedIn')}
               </label>
             </div>
 
@@ -293,10 +295,10 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
               disabled={isSubmitting || (lockoutRemaining ?? 0) > 0}
             >
               {(lockoutRemaining ?? 0) > 0
-                ? `Try again in ${formatCountdown(lockoutRemaining ?? 0)}`
+                ? t('login.tryAgainIn', { time: formatCountdown(lockoutRemaining ?? 0) })
                 : isSubmitting
-                  ? 'Signing in...'
-                  : 'LOGIN'}
+                  ? t('login.submitting')
+                  : t('login.submit')}
             </button>
           </Form>
         )}
@@ -306,15 +308,15 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
       <div className="relative my-4 flex items-center justify-center">
         <div className="border-t border-border w-full" />
         <span className="bg-surface px-3 text-[11px] font-semibold tracking-wider text-text-secondary uppercase absolute">
-          OR
+          {t('common.or')}
         </span>
       </div>
 
-      {/* ✅ Google OAuth Login Button của đồng đội */}
+      {/* Google OAuth Login Button */}
       <div className="flex justify-center w-full [&>div]:w-full [&_iframe]:!w-full [&_iframe]:!max-w-full">
         <GoogleLogin
           onSuccess={handleGoogleSuccess}
-          onError={() => setAlertError('Google sign in failed. Please try again.')}
+          onError={() => setAlertError(t('errors.googleSignInFailed'))}
           shape="pill"
           theme="outline"
           width="100%"
@@ -323,13 +325,13 @@ export default function ModalLoginForm({ onSuccess }: ModalLoginFormProps) {
 
       {/* Footer: Register Link */}
       <div className="mt-5 pt-4 border-t border-border/60 text-center text-xs sm:text-sm text-text-secondary">
-        No account yet?{' '}
+        {t('login.noAccount')}{' '}
         <button
           type="button"
           onClick={() => setView('register')}
           className="text-brand font-semibold hover:underline cursor-pointer ml-1 bg-transparent border-0 p-0"
         >
-          Register Now
+          {t('login.registerNow')}
         </button>
       </div>
     </div>

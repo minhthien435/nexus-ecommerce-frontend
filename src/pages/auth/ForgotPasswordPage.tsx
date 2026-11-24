@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { Formik, Form, Field, ErrorMessage, type FormikHelpers } from 'formik'
 import * as Yup from 'yup'
 import { authApi, toApiError } from '@/api'
 import { ROUTES } from '@/constants/routes'
+import { useLanguage } from '@/hooks/useLanguage'
 import { useToast } from '@/hooks/useToast'
 import Logo from '@/components/common/Logo'
 import { getEmailDomainError, PATTERNS } from '@/utils/validators'
@@ -15,12 +17,14 @@ type OtpValues = { otp: string }
 type ResetValues = { newPassword: string; confirmPassword: string }
 
 export default function ForgotPasswordPage() {
+  const { t } = useTranslation('auth')
+  const { language } = useLanguage()
   const [step, setStep] = useState(1)
   const [email, setEmail] = useState('')
   const [resetToken, setResetToken] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [alertError, setAlertError] = useState<string | null>(null)
-  
+
   const navigate = useNavigate()
   const { showToast } = useToast()
 
@@ -33,15 +37,15 @@ export default function ForgotPasswordPage() {
       showToast({
         type: 'success',
         icon: 'mail',
-        title: 'OTP code sent',
-        message: 'Please check your email for the verification code (or check console if in mock mode).',
+        title: t('forgot.otpSentTitle'),
+        message: t('forgot.otpSentMessage'),
       })
     } catch (e) {
       const error = toApiError(e)
       if (Object.keys(error?.fieldErrors ?? {}).length > 0) {
         setErrors(error.fieldErrors)
       } else {
-        setAlertError(error?.message || 'An error occurred. Please try again.')
+        setAlertError(error?.message || t('errors.genericError'))
       }
     } finally {
       setSubmitting(false)
@@ -59,7 +63,7 @@ export default function ForgotPasswordPage() {
       if (Object.keys(error?.fieldErrors ?? {}).length > 0) {
         setErrors(error.fieldErrors)
       } else {
-        setAlertError(error?.message || 'Invalid or expired OTP code.')
+        setAlertError(error?.message || t('errors.invalidOtp'))
       }
     } finally {
       setSubmitting(false)
@@ -76,8 +80,8 @@ export default function ForgotPasswordPage() {
       })
       showToast({
         type: 'success',
-        title: 'Success',
-        message: 'Your password has been reset successfully. Please log in.',
+        title: t('forgot.resetSuccessTitle'),
+        message: t('forgot.resetSuccessMessage'),
       })
       navigate(ROUTES.login)
     } catch (e) {
@@ -85,7 +89,7 @@ export default function ForgotPasswordPage() {
       if (Object.keys(error?.fieldErrors ?? {}).length > 0) {
         setErrors(error.fieldErrors)
       } else {
-        setAlertError(error?.message || 'An error occurred. Please try again.')
+        setAlertError(error?.message || t('errors.genericError'))
       }
     } finally {
       setSubmitting(false)
@@ -101,7 +105,7 @@ export default function ForgotPasswordPage() {
           type="button"
           className="text-lg leading-none text-red-700 hover:text-red-900 cursor-pointer"
           onClick={() => setAlertError(null)}
-          aria-label="Dismiss error"
+          aria-label={t('common.dismissError')}
         >
           ×
         </button>
@@ -116,9 +120,9 @@ export default function ForgotPasswordPage() {
         <div className="w-full max-w-[400px]">
           {step === 1 && (
             <>
-              <h1 className="text-2xl font-bold text-text mb-2">Forgot password?</h1>
+              <h1 className="text-2xl font-bold text-text mb-2">{t('forgot.pageTitle')}</h1>
               <p className="text-sm text-text-secondary mb-6">
-                Don&apos;t worry! Enter your email address and we&apos;ll send you an OTP to reset your password.
+                {t('forgot.pageSubtitle')}
               </p>
               {renderAlert()}
               <Formik
@@ -126,20 +130,20 @@ export default function ForgotPasswordPage() {
                 validationSchema={Yup.object({
                   email: Yup.string()
                     .trim()
-                    .email('Please enter a valid email address')
+                    .email(t('validation.emailInvalid'))
                     .test('valid-email-domain', function (val) {
-                      const err = getEmailDomainError(val, 'en')
+                      const err = getEmailDomainError(val, language)
                       if (err) return this.createError({ message: err })
                       return true
                     })
-                    .required('Please enter your email address'),
+                    .required(t('validation.emailAddressRequired')),
                 })}
                 onSubmit={handleStep1}
               >
                 {({ isSubmitting, touched, errors, values, setFieldValue }) => (
                   <Form className="flex flex-col gap-4">
                     <div className="flex flex-col gap-1.5">
-                      <label htmlFor="email" className="text-sm font-semibold text-text">Email address</label>
+                      <label htmlFor="email" className="text-sm font-semibold text-text">{t('forgot.emailLabel')}</label>
                       <Field
                         type="email"
                         id="email"
@@ -148,19 +152,19 @@ export default function ForgotPasswordPage() {
                         className={`w-full h-10 px-3 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action ${
                           touched.email && errors.email ? 'border-danger' : 'border-border'
                         }`}
-                        placeholder="name@example.com"
+                        placeholder={t('forgot.emailPlaceholder')}
                         autoComplete="email"
                       />
                       <EmailSuggestions
                         value={values.email}
                         onChange={(val) => setFieldValue('email', val)}
                         datalistId="forgot-email-suggestions"
-                        lang="en"
+                        lang={language}
                       />
                       <ErrorMessage name="email" component="div" className="text-xs text-danger font-medium" />
                     </div>
                     <Button className="w-full mt-2" type="submit" disabled={isSubmitting}>
-                      {isSubmitting ? 'Sending...' : 'Send OTP'}
+                      {isSubmitting ? t('forgot.sending') : t('forgot.sendOtp')}
                     </Button>
                   </Form>
                 )}
@@ -170,9 +174,9 @@ export default function ForgotPasswordPage() {
 
           {step === 2 && (
             <>
-              <h1 className="text-2xl font-bold text-text mb-2">Verify OTP</h1>
+              <h1 className="text-2xl font-bold text-text mb-2">{t('forgot.verifyTitle')}</h1>
               <p className="text-sm text-text-secondary mb-6">
-                Enter the 6-digit code sent to <strong>{email}</strong>
+                {t('forgot.verifySubtitle')} <strong>{email}</strong>
               </p>
               {renderAlert()}
               <Formik
@@ -180,15 +184,15 @@ export default function ForgotPasswordPage() {
                 validationSchema={Yup.object({
                   otp: Yup.string()
                     .trim()
-                    .matches(PATTERNS.otp, 'OTP code must be 6 digits')
-                    .required('Please enter the OTP code'),
+                    .matches(PATTERNS.otp, t('validation.otpDigits'))
+                    .required(t('validation.otpRequired')),
                 })}
                 onSubmit={handleStep2}
               >
                 {({ isSubmitting, touched, errors }) => (
                   <Form className="flex flex-col gap-4">
                     <div className="flex flex-col gap-1.5">
-                      <label htmlFor="otp" className="text-sm font-semibold text-text">OTP Code</label>
+                      <label htmlFor="otp" className="text-sm font-semibold text-text">{t('forgot.otpLabel')}</label>
                       <Field
                         type="text"
                         id="otp"
@@ -196,12 +200,12 @@ export default function ForgotPasswordPage() {
                         className={`w-full h-10 px-3 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action ${
                           touched.otp && errors.otp ? 'border-danger' : 'border-border'
                         }`}
-                        placeholder="Enter 6-digit code"
+                        placeholder={t('forgot.otpPlaceholder')}
                       />
                       <ErrorMessage name="otp" component="div" className="text-xs text-danger font-medium" />
                     </div>
                     <Button className="w-full mt-2" type="submit" disabled={isSubmitting}>
-                      {isSubmitting ? 'Verifying...' : 'Verify OTP'}
+                      {isSubmitting ? t('forgot.verifying') : t('forgot.verifyBtn')}
                     </Button>
                   </Form>
                 )}
@@ -211,9 +215,9 @@ export default function ForgotPasswordPage() {
 
           {step === 3 && (
             <>
-              <h1 className="text-2xl font-bold text-text mb-2">Reset Password</h1>
+              <h1 className="text-2xl font-bold text-text mb-2">{t('forgot.resetTitle')}</h1>
               <p className="text-sm text-text-secondary mb-6">
-                Please create a new password for your account.
+                {t('forgot.resetSubtitle')}
               </p>
               {renderAlert()}
               <Formik
@@ -221,11 +225,11 @@ export default function ForgotPasswordPage() {
                 validationSchema={Yup.object({
                   newPassword: Yup.string()
                     // BR-01: cùng quy tắc mật khẩu với đăng ký và Backend
-                    .matches(PATTERNS.password, 'Min 8 characters, with uppercase, lowercase, number and special character (!@#$%^&*)')
-                    .required('Please enter a new password'),
+                    .matches(PATTERNS.password, t('validation.passwordStrongLong'))
+                    .required(t('validation.newPasswordRequired')),
                   confirmPassword: Yup.string()
-                    .oneOf([Yup.ref('newPassword')], 'Passwords do not match')
-                    .required('Please confirm your new password'),
+                    .oneOf([Yup.ref('newPassword')], t('validation.passwordsMismatch'))
+                    .required(t('validation.confirmNewPasswordRequired')),
                 })}
                 onSubmit={handleStep3}
               >
@@ -233,7 +237,7 @@ export default function ForgotPasswordPage() {
                   <Form className="flex flex-col gap-4">
                     <div className="flex flex-col gap-1.5">
                       <div className="flex items-center justify-between">
-                        <label htmlFor="newPassword" className="text-sm font-semibold text-text">New Password</label>
+                        <label htmlFor="newPassword" className="text-sm font-semibold text-text">{t('forgot.newPasswordLabel')}</label>
                       </div>
                       <div className="relative">
                         <Field
@@ -243,14 +247,14 @@ export default function ForgotPasswordPage() {
                           className={`w-full h-10 pl-3 pr-10 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action ${
                             touched.newPassword && errors.newPassword ? 'border-danger' : 'border-border'
                           }`}
-                          placeholder="New password"
+                          placeholder={t('forgot.newPasswordPlaceholder')}
                         />
                         <button
                           type="button"
                           className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-text-secondary hover:text-text cursor-pointer"
                           onClick={() => setShowPassword(!showPassword)}
                         >
-                          {showPassword ? 'Hide' : 'Show'}
+                          {showPassword ? t('common.hide') : t('common.show')}
                         </button>
                       </div>
                       <ErrorMessage name="newPassword" component="div" className="text-xs text-danger font-medium" />
@@ -258,7 +262,7 @@ export default function ForgotPasswordPage() {
 
                     <div className="flex flex-col gap-1.5">
                       <div className="flex items-center justify-between">
-                        <label htmlFor="confirmPassword" className="text-sm font-semibold text-text">Confirm New Password</label>
+                        <label htmlFor="confirmPassword" className="text-sm font-semibold text-text">{t('forgot.confirmNewPasswordLabel')}</label>
                       </div>
                       <div className="relative">
                         <Field
@@ -268,14 +272,14 @@ export default function ForgotPasswordPage() {
                           className={`w-full h-10 pl-3 pr-10 border rounded text-sm bg-surface text-text transition-colors outline-hidden focus:border-action ${
                             touched.confirmPassword && errors.confirmPassword ? 'border-danger' : 'border-border'
                           }`}
-                          placeholder="Confirm new password"
+                          placeholder={t('forgot.confirmNewPasswordPlaceholder')}
                         />
                       </div>
                       <ErrorMessage name="confirmPassword" component="div" className="text-xs text-danger font-medium" />
                     </div>
 
                     <Button className="w-full mt-2" type="submit" disabled={isSubmitting}>
-                      {isSubmitting ? 'Updating...' : 'Reset Password'}
+                      {isSubmitting ? t('forgot.updating') : t('forgot.resetBtn')}
                     </Button>
                   </Form>
                 )}
@@ -285,9 +289,9 @@ export default function ForgotPasswordPage() {
 
           <div className="mt-6 pt-5 border-t border-border text-center text-sm text-text-secondary">
             <p className="m-0">
-              Remembered your password?{' '}
+              {t('forgot.remembered')}{' '}
               <Link to={ROUTES.login} className="text-action font-semibold hover:underline">
-                Log in
+                {t('forgot.logIn')}
               </Link>
             </p>
           </div>

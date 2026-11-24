@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { toApiError } from '@/api'
 import CheckoutSteps from '@/components/checkout/CheckoutSteps'
@@ -15,6 +16,7 @@ import { formatVND } from '@/utils/format'
 const FREE_SHIPPING_THRESHOLD = 1000000 // 1.000.000₫
 
 export default function CartPage() {
+  const { t } = useTranslation('cart')
   const { cart, isLoading, updateQuantity, removeItem, refresh } = useCart()
 
   useEffect(() => {
@@ -59,9 +61,9 @@ export default function CartPage() {
     setUpdatingId(skuId)
     try {
       await updateQuantity(skuId, nextQty)
-      showToast({ type: 'success', title: 'Cart updated', message: 'Item quantity updated.' })
+      showToast({ type: 'success', title: t('toast.updatedTitle'), message: t('toast.updatedMessage') })
     } catch (err) {
-      showToast({ type: 'error', title: 'Update failed', message: toApiError(err).message })
+      showToast({ type: 'error', title: t('toast.updateFailedTitle'), message: toApiError(err).message })
     } finally {
       setUpdatingId(null)
     }
@@ -71,9 +73,9 @@ export default function CartPage() {
     setUpdatingId(skuId)
     try {
       await removeItem(skuId)
-      showToast({ type: 'success', title: 'Item removed', message: 'Item was removed from your cart.' })
+      showToast({ type: 'success', title: t('toast.removedTitle'), message: t('toast.removedMessage') })
     } catch (err) {
-      showToast({ type: 'error', title: 'Removal failed', message: toApiError(err).message })
+      showToast({ type: 'error', title: t('toast.removalFailedTitle'), message: toApiError(err).message })
     } finally {
       setUpdatingId(null)
     }
@@ -88,9 +90,9 @@ export default function CartPage() {
         await removeItem(id)
       }
       setDeselectedIds(new Set())
-      showToast({ type: 'success', title: 'Items removed', message: 'Selected items were removed.' })
+      showToast({ type: 'success', title: t('toast.bulkRemovedTitle'), message: t('toast.bulkRemovedMessage') })
     } catch (err) {
-      showToast({ type: 'error', title: 'Error', message: toApiError(err).message })
+      showToast({ type: 'error', title: t('toast.errorTitle'), message: toApiError(err).message })
     } finally {
       setUpdatingId(null)
     }
@@ -124,12 +126,12 @@ export default function CartPage() {
   return (
     <main className="page-container py-6 sm:py-8">
       {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-text-secondary mb-3">
+      <nav aria-label={t('page.breadcrumbAria')} className="flex items-center gap-1.5 text-xs text-text-secondary mb-3">
         <Link to={ROUTES.home} className="hover:text-action transition-colors">
-          Home
+          {t('nav.home', { ns: 'common' })}
         </Link>
         <Icon name="chevron_right" className="text-[14px]" />
-        <span className="text-text font-semibold">Shopping Cart</span>
+        <span className="text-text font-semibold">{t('page.title')}</span>
       </nav>
 
       {/* Stepper */}
@@ -138,20 +140,20 @@ export default function CartPage() {
       {/* Page Header */}
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
         <h1 className="text-2xl font-bold text-text flex items-center gap-2">
-          <span>Shopping Cart</span>
+          <span>{t('page.title')}</span>
           <span className="text-sm font-normal text-text-secondary">
-            ({cart.totalItems} item{cart.totalItems === 1 ? '' : 's'})
+            {t('page.itemCount', { count: cart.totalItems })}
           </span>
         </h1>
         <div className="flex items-center gap-4 text-xs text-text-secondary">
           <span className="flex items-center gap-1 text-success">
             <Icon name="lock" className="text-[15px]" />
-            256-bit SSL Escrow Encrypted
+            {t('page.sslEncrypted')}
           </span>
           <span className="hidden sm:inline text-line">|</span>
           <span className="hidden sm:flex items-center gap-1">
             <Icon name="schedule" className="text-[15px]" />
-            Prices locked for 30 minutes
+            {t('page.pricesLocked')}
           </span>
         </div>
       </div>
@@ -166,15 +168,17 @@ export default function CartPage() {
             <div className="font-semibold text-xs sm:text-sm text-text">
               {remainingForFreeShipping > 0 ? (
                 <>
-                  Add <span className="text-price-red font-bold tabular-nums">{formatVND(remainingForFreeShipping)}</span> more to unlock{' '}
-                  <span className="text-success font-bold">Free 24h Express Shipping!</span>
+                  {t('page.freeShippingAddPrefix')}{' '}
+                  <span className="text-price-red font-bold tabular-nums">{formatVND(remainingForFreeShipping)}</span>{' '}
+                  {t('page.freeShippingAddMiddle')}{' '}
+                  <span className="text-success font-bold">{t('page.freeShippingAddHighlight')}</span>
                 </>
               ) : (
-                <span className="text-success font-bold">🎉 Congratulations! You have unlocked Free 24h Express Shipping!</span>
+                <span className="text-success font-bold">{t('page.freeShippingUnlocked')}</span>
               )}
             </div>
             <p className="text-xs text-text-secondary mt-0.5">
-              Eligible on all Nexus Mall and Escrow Verified storefront orders.
+              {t('page.freeShippingEligible')}
             </p>
           </div>
         </div>
@@ -182,7 +186,7 @@ export default function CartPage() {
         {/* Progress bar */}
         <div className="w-full md:w-64 flex flex-col justify-center gap-1">
           <div className="flex justify-between text-xs">
-            <span className="text-text-secondary">Progress: {shippingProgress}%</span>
+            <span className="text-text-secondary">{t('page.progress', { percent: shippingProgress })}</span>
             <span className="font-semibold text-text tabular-nums">
               {formatVND(selectedSubtotal)} / {formatVND(FREE_SHIPPING_THRESHOLD)}
             </span>
@@ -209,7 +213,7 @@ export default function CartPage() {
                 onChange={handleToggleSelectAll}
                 className="w-4 h-4 rounded text-brand border-line focus:ring-0 cursor-pointer"
               />
-              <span>Select All ({allAvailableItems.length} available items)</span>
+              <span>{t('page.selectAll', { count: allAvailableItems.length })}</span>
             </label>
 
             <div className="flex items-center gap-3 text-xs">
@@ -220,7 +224,7 @@ export default function CartPage() {
                 className="text-text-secondary hover:text-danger flex items-center gap-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 <Icon name="delete" className="text-[16px]" />
-                <span>Delete selected ({selectedItems.length})</span>
+                <span>{t('page.deleteSelected', { count: selectedItems.length })}</span>
               </button>
             </div>
           </div>

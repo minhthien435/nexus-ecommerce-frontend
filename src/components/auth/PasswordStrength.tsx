@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 type RuleKey = 'hasMinLength' | 'hasUpperCase' | 'hasLowerCase' | 'hasNumber' | 'hasSpecialChar'
 
 const checkRules: Record<RuleKey, (pw: string) => boolean> = {
@@ -8,16 +10,11 @@ const checkRules: Record<RuleKey, (pw: string) => boolean> = {
   hasSpecialChar: (pw) => /[!@#$%^&*]/.test(pw || ''),
 }
 
-const RULES: { key: RuleKey; label: string }[] = [
-  { key: 'hasMinLength', label: 'Tối thiểu 8 ký tự' },
-  { key: 'hasUpperCase', label: 'Ít nhất 1 chữ hoa (A-Z)' },
-  { key: 'hasLowerCase', label: 'Ít nhất 1 chữ thường (a-z)' },
-  { key: 'hasNumber', label: 'Ít nhất 1 chữ số (0-9)' },
-  { key: 'hasSpecialChar', label: 'Ít nhất 1 ký tự đặc biệt (!@#$%^&*)' },
-]
+const RULE_KEYS: RuleKey[] = ['hasMinLength', 'hasUpperCase', 'hasLowerCase', 'hasNumber', 'hasSpecialChar']
 
 export default function PasswordStrength({ value = '' }: { value?: string }) {
-  const passedCount = RULES.reduce((acc, rule) => (checkRules[rule.key](value) ? acc + 1 : acc), 0)
+  const { t } = useTranslation('auth')
+  const passedCount = RULE_KEYS.reduce((acc, key) => (checkRules[key](value) ? acc + 1 : acc), 0)
 
   let level = 0
   let label = ''
@@ -29,17 +26,17 @@ export default function PasswordStrength({ value = '' }: { value?: string }) {
     label = ''
   } else if (passedCount <= 2) {
     level = 1
-    label = 'Yếu'
+    label = t('passwordStrength.weak')
     textClass = 'text-danger'
     barClass = 'bg-danger'
   } else if (passedCount <= 4) {
     level = 2
-    label = 'Trung bình'
+    label = t('passwordStrength.medium')
     textClass = 'text-amber-on-white'
     barClass = 'bg-amber-on-white'
   } else {
     level = 3
-    label = 'Mạnh'
+    label = t('passwordStrength.strong')
     textClass = 'text-success'
     barClass = 'bg-success'
   }
@@ -49,7 +46,7 @@ export default function PasswordStrength({ value = '' }: { value?: string }) {
       {Boolean(value) && (
         <div className="mb-2">
           <div className="flex items-center justify-between text-xs mb-1">
-            <span className="text-muted">Độ mạnh mật khẩu:</span>
+            <span className="text-muted">{t('passwordStrength.label')}</span>
             <span className={`font-semibold ${textClass}`}>{label}</span>
           </div>
           <div className="grid grid-cols-3 gap-1 h-1" aria-hidden="true">
@@ -60,12 +57,12 @@ export default function PasswordStrength({ value = '' }: { value?: string }) {
         </div>
       )}
 
-      <ul className="list-none p-2.5 m-0 flex flex-col gap-1 bg-surface border border-line rounded text-xs leading-tight" aria-label="Yêu cầu mật khẩu">
-        {RULES.map((rule) => {
-          const isMet = checkRules[rule.key](value)
+      <ul className="list-none p-2.5 m-0 flex flex-col gap-1 bg-surface border border-line rounded text-xs leading-tight" aria-label={t('passwordStrength.ariaRequirements')}>
+        {RULE_KEYS.map((key) => {
+          const isMet = checkRules[key](value)
           return (
             <li
-              key={rule.key}
+              key={key}
               className={`flex items-center gap-1.5 transition-colors duration-200 ${
                 isMet ? 'text-success font-medium' : 'text-muted'
               }`}
@@ -73,7 +70,7 @@ export default function PasswordStrength({ value = '' }: { value?: string }) {
               <span className="w-3 inline-flex justify-center font-bold" aria-hidden="true">
                 {isMet ? '✓' : '•'}
               </span>
-              <span>{rule.label}</span>
+              <span>{t(`passwordStrength.rules.${key}`)}</span>
             </li>
           )
         })}

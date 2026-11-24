@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router'
 import { supportApi } from '@/api'
 import EmptyState from '@/components/common/EmptyState'
@@ -20,20 +21,15 @@ import { formatMoney } from '@/utils/format'
 import { supportErrorText } from '@/utils/supportErrors'
 
 const LIMIT = 20
-const TABS: { status: OrderRefundStatus | null; label: string }[] = [
-  { status: null, label: 'All' },
-  { status: 'REQUESTED', label: 'Requested' },
-  { status: 'COMPLETED', label: 'Refunded' },
-  { status: 'REJECTED', label: 'Rejected' },
-]
-const REJECT_REASONS = ['Buyer was already refunded', 'Payment never reached Nexus', 'Duplicate refund request']
+type RefundTabKey = 'ALL' | 'REQUESTED' | 'COMPLETED' | 'REJECTED'
+const TAB_STATUSES: (OrderRefundStatus | null)[] = [null, 'REQUESTED', 'COMPLETED', 'REJECTED']
+const REJECT_PRESET_KEYS = ['p1', 'p2', 'p3'] as const
 
 // /support/refunds (FE-03): quy trình hoàn tiền của BE (OrderRefundService, Khoa). Đơn đã trả tiền bị huỷ → yêu cầu REQUESTED.
 // Chuyển khoản xong thì Mark as transferred (mã giao dịch → COMPLETED, đơn REFUNDED), hoặc Reject (lý do → REJECTED).
-// Bỏ nút Start (→ PROCESSING): BE chốt thẳng từ REQUESTED được và PROCESSING không khoá gì, nên chỉ thêm 1 lần bấm.
-// Yêu cầu cũ đang PROCESSING vẫn hiện ở tab All và vẫn chốt / reject được.
-// Mỗi thao tác 1 request, dùng luôn bản ghi BE trả để sửa đúng dòng đó.
 export default function SupportRefundsPage() {
+  const { t } = useTranslation('support')
+  const { t: tOrders } = useTranslation('orders')
   const { showToast } = useToast()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -84,8 +80,8 @@ export default function SupportRefundsPage() {
       ? run(
           transferring,
           () => supportApi.confirmRefund(transferring.id, body),
-          'Refund completed',
-          'Could not complete the refund',
+          t('refunds.toasts.completed'),
+          t('refunds.toasts.completeFailed'),
         )
       : Promise.resolve()
   const reject = (reason: string) =>
@@ -93,8 +89,8 @@ export default function SupportRefundsPage() {
       ? run(
           rejecting,
           () => supportApi.rejectRefund(rejecting.id, { reason }),
-          'Refund rejected',
-          'Could not reject the refund',
+          t('refunds.toasts.rejected'),
+          t('refunds.toasts.rejectFailed'),
         )
       : Promise.resolve()
 
@@ -106,7 +102,7 @@ export default function SupportRefundsPage() {
       const order = await supportApi.getOrder(refund.orderId)
       navigate(ROUTES.supportOrder(order.orderNumber), { state: { id: order.id } })
     } catch (error) {
-      showToast({ type: 'error', title: 'Could not open the order', message: supportErrorText(error) })
+      showToast({ type: 'error', title: t('refunds.toasts.openOrderFailed'), message: supportErrorText(error) })
       setBusyId(null)
     }
   }
@@ -117,29 +113,29 @@ export default function SupportRefundsPage() {
   return (
     <div className="flex flex-col gap-4">
       <header>
-        <p className="m-0 text-xs text-muted">Support desk</p>
-        <h1 className="m-0 text-2xl font-semibold">Refunds</h1>
+        <p className="m-0 text-xs text-muted">{t('refunds.eyebrow')}</p>
+        <h1 className="m-0 text-2xl font-semibold">{t('refunds.title')}</h1>
         <p className="m-0 mt-0.5 text-sm text-muted">
-          Refund requests are created when a paid order is cancelled or a dispute is approved. Transfer the money to the
-          buyer&apos;s account shown on each request, then record the bank reference.
+          {t('refunds.subtitle')}
         </p>
       </header>
 
-      <nav aria-label="Refund status" className="flex gap-1 overflow-x-auto border-b border-line">
-        {TABS.map((tab) => {
-          const active = tab.status === status
+      <nav aria-label={t('refunds.statusNavAria')} className="flex gap-1 overflow-x-auto border-b border-line">
+        {TAB_STATUSES.map((tabStatus) => {
+          const active = tabStatus === status
+          const tabKey = (tabStatus ?? 'ALL') as RefundTabKey
           return (
             <button
-              key={tab.label}
+              key={tabKey}
               type="button"
-              onClick={() => setQuery({ status: tab.status, page: 1 })}
+              onClick={() => setQuery({ status: tabStatus, page: 1 })}
               aria-current={active ? 'page' : undefined}
               className={cn(
                 '-mb-px cursor-pointer border-0 border-b-2 bg-transparent px-3 py-2 text-sm font-medium whitespace-nowrap',
                 active ? 'border-action text-action' : 'border-transparent text-muted hover:text-ink',
               )}
             >
-              {tab.label}
+              {t(`refunds.tabs.${tabKey}`)}
             </button>
           )
         })}
@@ -156,8 +152,12 @@ export default function SupportRefundsPage() {
       ) : items.length === 0 ? (
         <EmptyState
           icon="payments"
-          title={status ? `No ${REFUND_STATUS[status].label.toLowerCase()} refunds` : 'No refund requests'}
-          description="Refund requests appear here when a paid order is cancelled."
+          title={
+            status
+              ? t('refunds.emptyFilteredTitle', { status: tOrders(`refundStatus.${status}`).toLowerCase() })
+              : t('refunds.emptyAllTitle')
+          }
+          description={t('refunds.emptyDesc')}
         />
       ) : (
         <>
@@ -177,14 +177,14 @@ export default function SupportRefundsPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-sm font-semibold text-ink">{refund.refundCode}</span>
                       <span className={cn('rounded-full border px-2 py-0.5 text-xs font-semibold', info.pill)}>
-                        {info.label}
+                        {tOrders(`refundStatus.${refund.status}`)}
                       </span>
                       <span className="text-base font-semibold tabular-nums">
                         {formatMoney(refund.amount, refund.currency)}
                       </span>
                       {refund.source && (
                         <span className="rounded border border-line bg-canvas px-1.5 py-0.5 text-[11px] font-semibold text-muted">
-                          {refund.source === 'DISPUTE' ? 'From dispute' : 'From cancellation'}
+                          {refund.source === 'DISPUTE' ? t('refunds.fromDispute') : t('refunds.fromCancellation')}
                         </span>
                       )}
                     </div>
@@ -199,24 +199,27 @@ export default function SupportRefundsPage() {
                     )}
                     <p className="m-0 text-sm break-words text-ink">{refund.reason}</p>
                     <p className="m-0 text-xs text-muted">
-                      Requested {formatOrderDate(refund.createdAt)} · Paid via {refund.paymentCarrier}
-                      {refund.processedAt && ` · Updated ${formatOrderDate(refund.processedAt)}`}
+                      {t('refunds.requestedMeta', {
+                        created: formatOrderDate(refund.createdAt),
+                        carrier: refund.paymentCarrier,
+                      })}
+                      {refund.processedAt && t('refunds.updatedMeta', { updated: formatOrderDate(refund.processedAt) })}
                     </p>
                     {/* Còn phải chuyển tiền: hiện tài khoản người mua (hoặc đang chờ người mua nhập) */}
                     {open && <RefundPayee refund={refund} className="mt-1 max-w-md" />}
                     {refund.status === 'COMPLETED' && (
                       <p className="m-0 text-xs text-ink">
-                        Bank reference <span className="font-mono font-semibold">{refund.bankReferenceCode}</span>
+                        {t('refunds.bankReference')} <span className="font-mono font-semibold">{refund.bankReferenceCode}</span>
                         {refund.notes && <span className="text-muted"> · {refund.notes}</span>}
                       </p>
                     )}
                     {refund.status === 'REJECTED' && refund.notes && (
-                      <p className="m-0 text-xs text-danger">Rejected: {refund.notes}</p>
+                      <p className="m-0 text-xs text-danger">{t('refunds.rejectedNote', { notes: refund.notes })}</p>
                     )}
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-2">
                     <Button variant="ghost" size="sm" onClick={() => openOrder(refund)} disabled={busy}>
-                      View order
+                      {t('refunds.viewOrder')}
                     </Button>
                     {open && (
                       <>
@@ -229,12 +232,12 @@ export default function SupportRefundsPage() {
                             disabled={busy}
                             className="text-danger hover:not-disabled:border-danger hover:not-disabled:text-danger"
                           >
-                            Reject
+                            {t('refunds.reject')}
                           </Button>
                         )}
                         <Button size="sm" onClick={() => setTransferring(refund)} disabled={busy}>
                           <Icon name="check_circle" className="text-[18px]" />
-                          Mark as transferred
+                          {t('refunds.markTransferred')}
                         </Button>
                       </>
                     )}
@@ -255,13 +258,13 @@ export default function SupportRefundsPage() {
       <ReasonDialog
         open={Boolean(rejecting)}
         onOpenChange={(open) => !open && setRejecting(null)}
-        title={`Reject refund ${rejecting?.refundCode ?? ''}?`}
-        description="The buyer will not receive this refund. Only reject when the money has already been returned or was never paid."
-        label="Reason"
-        presets={REJECT_REASONS}
+        title={t('refunds.rejectDialog.title', { code: rejecting?.refundCode ?? '' })}
+        description={t('refunds.rejectDialog.description')}
+        label={t('refunds.rejectDialog.label')}
+        presets={REJECT_PRESET_KEYS.map((k) => t(`refunds.rejectDialog.presets.${k}`))}
         maxLength={500}
-        confirmLabel="Reject refund"
-        busyLabel="Rejecting…"
+        confirmLabel={t('refunds.rejectDialog.confirm')}
+        busyLabel={t('refunds.rejectDialog.busy')}
         icon="cancel"
         destructive
         onSubmit={reject}

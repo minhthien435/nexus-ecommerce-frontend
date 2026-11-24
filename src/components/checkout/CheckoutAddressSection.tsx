@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { toApiError, usersApi } from '@/api'
 import { loadLocations, type Locations } from '@/api/locations'
@@ -33,6 +34,7 @@ export default function CheckoutAddressSection({
   onAddressCreated,
   onAddressUpdated,
 }: CheckoutAddressSectionProps) {
+  const { t } = useTranslation('checkout')
   const { showToast } = useToast()
   const gsoLocations = useAsync<Locations>(() => loadLocations(), [])
   const [isAddingNew, setIsAddingNew] = useState(false)
@@ -41,18 +43,17 @@ export default function CheckoutAddressSection({
 
   const selectedAddress = addresses.find((addr) => addr.id === selectedAddressId) ?? addresses[0] ?? null
 
-
   const handleCreateAddress = async (body: AddressBody) => {
     try {
       const created = await usersApi.createAddress(body)
-      showToast({ type: 'success', title: 'Address added', message: 'Delivery address created successfully.' })
+      showToast({ type: 'success', title: t('address.toasts.addedTitle'), message: t('address.toasts.addedMessage') })
       onAddressCreated(created)
       onSelectAddress(created.id)
       setIsAddingNew(false)
     } catch (err) {
       showToast({
         type: 'error',
-        title: 'Could not add address',
+        title: t('address.toasts.addFailedTitle'),
         message: toApiError(err).message,
       })
       throw err
@@ -65,8 +66,8 @@ export default function CheckoutAddressSection({
       const updated = await usersApi.updateAddress(editingAddress.id, body)
       showToast({
         type: 'success',
-        title: 'Address updated',
-        message: 'Delivery address updated with GHN area codes.',
+        title: t('address.toasts.updatedTitle'),
+        message: t('address.toasts.updatedMessage'),
       })
       onAddressUpdated?.(updated)
       onSelectAddress(updated.id)
@@ -74,7 +75,7 @@ export default function CheckoutAddressSection({
     } catch (err) {
       showToast({
         type: 'error',
-        title: 'Could not update address',
+        title: t('address.toasts.updateFailedTitle'),
         message: toApiError(err).message,
       })
       throw err
@@ -94,7 +95,7 @@ export default function CheckoutAddressSection({
           <span className="w-6 h-6 rounded-full bg-text text-surface flex items-center justify-center text-xs font-bold">
             1
           </span>
-          <h2 className="text-base font-bold text-text">Delivery Address</h2>
+          <h2 className="text-base font-bold text-text">{t('address.title')}</h2>
         </div>
 
         {addresses.length > 0 && (
@@ -106,7 +107,7 @@ export default function CheckoutAddressSection({
             className="text-action hover:text-action/90 text-xs font-semibold gap-1"
           >
             <Icon name="edit" className="text-[14px]" />
-            <span>Change</span>
+            <span>{t('address.change')}</span>
           </Button>
         )}
       </div>
@@ -118,9 +119,9 @@ export default function CheckoutAddressSection({
           <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center mx-auto text-text-secondary mb-2">
             <Icon name="location_on" className="text-xl" />
           </div>
-          <p className="text-sm font-semibold text-text mb-1">No shipping addresses found</p>
+          <p className="text-sm font-semibold text-text mb-1">{t('address.emptyTitle')}</p>
           <p className="text-xs text-text-secondary mb-4">
-            Please add a delivery address to complete your checkout.
+            {t('address.emptyDescription')}
           </p>
           <Button
             type="button"
@@ -129,7 +130,7 @@ export default function CheckoutAddressSection({
             className="bg-brand hover:bg-brand/90 text-white font-semibold text-xs"
           >
             <Icon name="add" className="text-[14px] mr-1" />
-            Add Delivery Address
+            {t('address.addAddress')}
           </Button>
         </div>
       ) : (
@@ -141,12 +142,12 @@ export default function CheckoutAddressSection({
                 <span className="text-xs text-text-secondary">({selectedAddress?.recipientPhone})</span>
                 {selectedAddress?.isDefault && (
                   <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-brand/10 text-action">
-                    Default
+                    {t('address.defaultBadge')}
                   </span>
                 )}
                 {selectedAddress && !isLegacyAddress && isGhnAddress(selectedAddress) && (
                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700">
-                    GHN Express
+                    {t('address.ghnBadge')}
                   </span>
                 )}
               </div>
@@ -165,7 +166,7 @@ export default function CheckoutAddressSection({
                   className="text-xs shrink-0"
                 >
                   <Icon name="edit" className="text-[14px] mr-1" />
-                  Edit
+                  {t('address.edit')}
                 </Button>
               )}
               <Button
@@ -176,7 +177,7 @@ export default function CheckoutAddressSection({
                 className="text-xs shrink-0"
               >
                 <Icon name="add" className="text-[14px] mr-1" />
-                New Address
+                {t('address.newAddress')}
               </Button>
             </div>
           </div>
@@ -190,9 +191,9 @@ export default function CheckoutAddressSection({
               <div className="flex items-start gap-2">
                 <Icon name="warning" className="text-[18px] text-amber-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="m-0 font-semibold">This address uses the old format</p>
+                  <p className="m-0 font-semibold">{t('address.legacyTitle')}</p>
                   <p className="m-0 mt-0.5 text-amber-800/90">
-                    Vietnam now uses province and ward only. Please choose the province and ward again so we can calculate the GHN shipping fee.
+                    {t('address.legacyDescription')}
                   </p>
                 </div>
               </div>
@@ -204,10 +205,10 @@ export default function CheckoutAddressSection({
                   className="bg-action hover:bg-action/90 text-white text-xs font-semibold"
                 >
                   <Icon name="edit" className="text-[14px] mr-1" />
-                  Update Address
+                  {t('address.updateAddress')}
                 </Button>
                 <Button asChild variant="secondary" size="sm" className="text-xs">
-                  <Link to={ROUTES.account.profile}>Address Book</Link>
+                  <Link to={ROUTES.account.profile}>{t('address.addressBook')}</Link>
                 </Button>
               </div>
             </div>
@@ -219,9 +220,9 @@ export default function CheckoutAddressSection({
       <Dialog open={isChangingAddress} onOpenChange={setIsChangingAddress}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Select Delivery Address</DialogTitle>
+            <DialogTitle>{t('address.selectTitle')}</DialogTitle>
             <DialogDescription>
-              Choose where you want your order to be delivered.
+              {t('address.selectDescription')}
             </DialogDescription>
           </DialogHeader>
 
@@ -254,12 +255,12 @@ export default function CheckoutAddressSection({
                       <span className="text-xs text-text-secondary">({address.recipientPhone})</span>
                       {address.isDefault && (
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand/10 text-action">
-                          Default
+                          {t('address.defaultBadge')}
                         </span>
                       )}
                       {!ghnReady && (
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800">
-                          Needs GHN update
+                          {t('address.needsGhnUpdate')}
                         </span>
                       )}
                     </div>
@@ -284,7 +285,7 @@ export default function CheckoutAddressSection({
               className="text-xs"
             >
               <Icon name="add" className="text-[14px] mr-1" />
-              Add New Address
+              {t('address.addNewAddress')}
             </Button>
             <Button
               type="button"
@@ -292,7 +293,7 @@ export default function CheckoutAddressSection({
               onClick={() => setIsChangingAddress(false)}
               className="text-xs"
             >
-              Done
+              {t('address.done')}
             </Button>
           </div>
         </DialogContent>
@@ -302,9 +303,9 @@ export default function CheckoutAddressSection({
       <Dialog open={isAddingNew} onOpenChange={setIsAddingNew}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Add Delivery Address</DialogTitle>
+            <DialogTitle>{t('address.addDialogTitle')}</DialogTitle>
             <DialogDescription>
-              Choose the province and ward so GHN can calculate the shipping fee.
+              {t('address.addDialogDescription')}
             </DialogDescription>
           </DialogHeader>
 
@@ -316,9 +317,9 @@ export default function CheckoutAddressSection({
       <Dialog open={Boolean(editingAddress)} onOpenChange={(open) => !open && setEditingAddress(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Update Delivery Address (GHN)</DialogTitle>
+            <DialogTitle>{t('address.editDialogTitle')}</DialogTitle>
             <DialogDescription>
-              Choose the province and ward of this address so GHN can calculate the shipping fee.
+              {t('address.editDialogDescription')}
             </DialogDescription>
           </DialogHeader>
 

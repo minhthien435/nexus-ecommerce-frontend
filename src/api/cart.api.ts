@@ -110,6 +110,7 @@ function toCart(raw: RawBackendCart): Cart {
       reservedOrderId: isReserved ? (it.reservedOrderId ?? null) : null,
       reservationExpiresAt: isReserved ? (it.reservationExpiresAt ?? null) : null,
       flashDeal,
+      flashDealWarningCode: it.flashDealWarningCode ?? null,
       flashDealWarning,
     }
   })

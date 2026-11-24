@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import type { OrderStatus } from '@/types'
 
 // Hiển thị trạng thái đơn hàng (máy trạng thái NEX-301.2 / BR-04). Màu theo DESIGN.md: chờ trả tiền dùng amber,
@@ -63,6 +64,14 @@ export const SELLER_ORDER_TABS: { status: OrderStatus | null; label: string }[] 
 
 export const isOrderStatus = (value: string | null): value is OrderStatus => value !== null && value in ORDER_STATUS
 
-/** "24 Oct 2026, 14:15" */
-export const formatOrderDate = (iso: string) =>
-  iso ? new Date(iso).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
+/** "24 Oct 2026, 14:15" (vi: theo định dạng vi-VN) */
+export const formatOrderDate = (iso: string, locale?: string) =>
+  iso
+    ? new Date(iso).toLocaleString((locale ?? i18n.language) === 'vi' ? 'vi-VN' : 'en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : ''

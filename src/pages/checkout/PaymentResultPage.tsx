@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { ordersApi } from '@/api'
 import CheckoutSteps from '@/components/checkout/CheckoutSteps'
 import Icon from '@/components/common/Icon'
 import NexusLoader from '@/components/common/NexusLoader'
 import { Button } from '@/components/ui/button'
-import { PAYMENT_METHOD_LABELS } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import type { Order } from '@/types'
@@ -27,6 +27,8 @@ function resultOf(order: Order, payosCancelled: boolean): ResultStatus {
 // 2 cách tới trang này: COD (?paymentMethod=COD&orderId=…) và PayOS quay về
 // (/checkout/payment-result?code=00&id=…&cancel=false|true&status=PAID|CANCELLED|PENDING|PROCESSING&orderCode=…)
 export default function PaymentResultPage() {
+  const { t } = useTranslation('checkout')
+  const { t: tOrders } = useTranslation('orders')
   const [searchParams] = useSearchParams()
 
   const payosCode = searchParams.get('orderCode')
@@ -82,16 +84,16 @@ export default function PaymentResultPage() {
   return (
     <main className="page-container py-6 sm:py-8 max-w-4xl mx-auto">
       {/* Breadcrumb Navigation */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-text-secondary mb-4">
+      <nav aria-label={t('breadcrumb.aria')} className="flex items-center gap-1.5 text-xs text-text-secondary mb-4">
         <Link to={ROUTES.home} className="hover:text-action transition-colors">
-          Home
+          {t('nav.home', { ns: 'common' })}
         </Link>
         <Icon name="chevron_right" className="text-[14px]" />
         <Link to={ROUTES.checkout} className="hover:text-action transition-colors">
-          Checkout
+          {t('breadcrumb.checkout')}
         </Link>
         <Icon name="chevron_right" className="text-[14px]" />
-        <span className="text-text font-semibold">Payment Result</span>
+        <span className="text-text font-semibold">{t('breadcrumb.paymentResult')}</span>
       </nav>
 
       {/* Stepper */}
@@ -107,32 +109,30 @@ export default function PaymentResultPage() {
             </div>
 
             <h1 className="text-xl sm:text-2xl font-bold text-text">
-              {isCOD ? 'Order Placed Successfully!' : 'Payment Verified & Escrow Locked!'}
+              {isCOD ? t('result.codSuccessTitle') : t('result.payosSuccessTitle')}
             </h1>
 
             <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
-              {isCOD
-                ? 'Your order has been recorded. Our seller is preparing your package. Please prepare cash upon delivery.'
-                : 'Thank you! Your payment is securely held in Nexus Escrow. The seller will be notified to dispatch within 24 hours.'}
+              {isCOD ? t('result.codSuccessDesc') : t('result.payosSuccessDesc')}
             </p>
 
             {/* Details Table */}
             <div className="p-4 rounded bg-surface-container-low border border-line text-left text-xs space-y-2">
               <div className="flex justify-between items-center py-1 border-b border-line">
-                <span className="text-text-secondary">Payment Method:</span>
-                <span className="font-semibold text-text">{PAYMENT_METHOD_LABELS[paymentMethod]}</span>
+                <span className="text-text-secondary">{t('result.paymentMethod')}</span>
+                <span className="font-semibold text-text">{tOrders(`paymentMethod.${paymentMethod}`)}</span>
               </div>
               <div className="flex justify-between items-center py-1 border-b border-line">
-                <span className="text-text-secondary">Reference Code:</span>
+                <span className="text-text-secondary">{t('result.referenceCode')}</span>
                 <span className="tabular-nums font-semibold text-text">
                   {order?.orderCode || orderId}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1">
-                <span className="text-text-secondary">Nexus Escrow Status:</span>
+                <span className="text-text-secondary">{t('result.escrowStatus')}</span>
                 <span className="text-success font-semibold flex items-center gap-1">
                   <Icon name="verified_user" className="text-[14px]" />
-                  Protected
+                  {t('result.protected')}
                 </span>
               </div>
             </div>
@@ -141,12 +141,12 @@ export default function PaymentResultPage() {
             <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link to={ROUTES.account.orders} className="w-full sm:w-auto">
                 <Button className="w-full sm:w-auto px-6 py-2.5 bg-action hover:bg-action/90 text-white font-semibold text-xs tracking-wide uppercase">
-                  View My Orders
+                  {t('result.viewMyOrders')}
                 </Button>
               </Link>
               <Link to={ROUTES.home} className="w-full sm:w-auto">
                 <Button variant="secondary" className="w-full sm:w-auto px-6 py-2.5 text-xs font-semibold">
-                  Continue Shopping
+                  {t('result.continueShopping')}
                 </Button>
               </Link>
             </div>
@@ -161,17 +161,15 @@ export default function PaymentResultPage() {
             </div>
 
             <h1 className="text-xl sm:text-2xl font-bold text-text">
-              {canRetry ? 'Payment Cancelled' : 'Payment Not Completed'}
+              {canRetry ? t('result.cancelledTitle') : t('result.notCompletedTitle')}
             </h1>
 
             <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
-              {canRetry
-                ? 'You left the PayOS page before paying. Nothing was charged, and your items are still held for this order until the hold ends.'
-                : 'This order was cancelled or not paid in time, so nothing was charged. The items are back in your cart.'}
+              {canRetry ? t('result.cancelledDesc') : t('result.notCompletedDesc')}
             </p>
 
             <div className="p-3.5 rounded bg-danger/5 border border-danger/20 text-xs text-danger text-left">
-              <strong>Tip:</strong> {canRetry ? 'Pay again now, or cancel the order from My orders.' : 'Check out again, or choose Cash on Delivery (COD).'}
+              <strong>{t('result.tipLabel')}</strong> {canRetry ? t('result.tipRetry') : t('result.tipCheckoutAgain')}
             </div>
 
             {/* Action Buttons */}
@@ -179,13 +177,13 @@ export default function PaymentResultPage() {
               {canRetry && (
                 <Link to={`${ROUTES.checkoutPayment}?orderId=${encodeURIComponent(orderId)}`} className="w-full sm:w-auto">
                   <Button className="w-full sm:w-auto px-6 py-2.5 bg-action hover:bg-action/90 text-white font-semibold text-xs tracking-wide uppercase">
-                    Retry Payment
+                    {t('result.retryPayment')}
                   </Button>
                 </Link>
               )}
               <Link to={ROUTES.cart} className="w-full sm:w-auto">
                 <Button variant="secondary" className="w-full sm:w-auto px-6 py-2.5 text-xs font-semibold">
-                  Return to Cart
+                  {t('result.returnToCart')}
                 </Button>
               </Link>
             </div>
@@ -200,29 +198,28 @@ export default function PaymentResultPage() {
             </div>
 
             <h1 className="text-xl sm:text-2xl font-bold text-text">
-              Payment Pending Confirmation
+              {t('result.pendingTitle')}
             </h1>
 
             <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
-              {order
-                ? 'We are waiting for the bank to confirm your transfer through PayOS. This usually takes under a minute.'
-                : 'Open My orders to see whether the payment went through.'}
+              {order ? t('result.pendingWithOrder') : t('result.pendingWithoutOrder')}
             </p>
 
             {shouldPoll && (
               <p role="status" className="m-0 flex items-center justify-center gap-1.5 text-xs text-text-secondary">
                 <Icon name="autorenew" className="text-[16px] animate-spin" />
-                Checking with the bank…
+                {t('result.checkingBank')}
               </p>
             )}
 
             {/* Hết lượt tự hỏi: dặn không chuyển lần 2 (webhook có thể tới trễ) */}
             {stillWaiting && (
               <div role="status" className="p-3.5 rounded bg-amber-500/10 border border-amber-500/30 text-xs text-ink text-left space-y-1">
-                <p className="m-0 font-semibold">It is taking longer than usual.</p>
+                <p className="m-0 font-semibold">{t('result.takingLongerTitle')}</p>
                 <p className="m-0 leading-relaxed">
-                  If you have already transferred the money, please do not pay again. The bank confirmation can take a few minutes. Your order
-                  number is <strong className="tabular-nums">{order?.orderCode}</strong>; contact support with it if the order is still pending later.
+                  {t('result.takingLongerPrefix')}{' '}
+                  <strong className="tabular-nums">{order?.orderCode}</strong>
+                  {t('result.takingLongerSuffix')}
                 </p>
               </div>
             )}
@@ -231,19 +228,19 @@ export default function PaymentResultPage() {
               {canRetry && !isPayosReturn && (
                 <Link to={`${ROUTES.checkoutPayment}?orderId=${encodeURIComponent(orderId)}`}>
                   <Button variant="secondary" className="px-6 py-2.5 text-xs font-semibold">
-                    Go to Payment
+                    {t('result.goToPayment')}
                   </Button>
                 </Link>
               )}
               {stillWaiting && (
                 <Button variant="secondary" className="px-6 py-2.5 text-xs font-semibold" disabled={orderQuery.loading} onClick={refreshStatus}>
                   <Icon name="autorenew" className="text-[16px]" />
-                  Refresh status
+                  {t('result.refreshStatus')}
                 </Button>
               )}
               <Link to={order?.orderCode || orderId ? ROUTES.account.order(order?.orderCode ?? orderId!) : ROUTES.account.orders}>
                 <Button className="px-6 py-2.5 bg-brand hover:bg-brand/90 text-white font-semibold text-xs tracking-wide uppercase">
-                  Check Order Status
+                  {t('result.checkOrderStatus')}
                 </Button>
               </Link>
             </div>
@@ -255,34 +252,24 @@ export default function PaymentResultPage() {
       <section className="rounded border border-line bg-surface p-6 shadow-2xs">
         <h2 className="text-sm font-bold text-text flex items-center gap-2 mb-4 pb-2 border-b border-line">
           <Icon name="help" className="text-brand text-base" />
-          <span>Frequently Asked Questions Regarding Payment Processing</span>
+          <span>{t('result.faqTitle')}</span>
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-text-secondary">
           <div>
-            <h3 className="font-semibold text-text mb-1">What happens if my payment was deducted but shows failed?</h3>
-            <p className="leading-relaxed">
-              In rare inter-bank latency cases, funds deducted are automatically reconciled within 15 minutes
-              or returned to your original payment source via automated reversal.
-            </p>
+            <h3 className="font-semibold text-text mb-1">{t('result.faq1Q')}</h3>
+            <p className="leading-relaxed">{t('result.faq1A')}</p>
           </div>
           <div>
-            <h3 className="font-semibold text-text mb-1">How does Nexus Escrow protect my order?</h3>
-            <p className="leading-relaxed">
-              Your money is held in our compliant escrow vault and is only released to the seller 3 days
-              after tracking confirms successful physical delivery and buyer inspection.
-            </p>
+            <h3 className="font-semibold text-text mb-1">{t('result.faq2Q')}</h3>
+            <p className="leading-relaxed">{t('result.faq2A')}</p>
           </div>
           <div>
-            <h3 className="font-semibold text-text mb-1">Can I cancel my order after paying?</h3>
-            <p className="leading-relaxed">
-              You can cancel pending orders directly in your account before the seller dispatches the items.
-              A full refund will be credited back to your original payment method.
-            </p>
+            <h3 className="font-semibold text-text mb-1">{t('result.faq3Q')}</h3>
+            <p className="leading-relaxed">{t('result.faq3A')}</p>
           </div>
         </div>
       </section>
     </main>
   )
 }
-

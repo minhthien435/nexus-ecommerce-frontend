@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Formik, Form, Field, ErrorMessage, type FormikHelpers } from 'formik'
 import * as Yup from 'yup'
 import { GoogleLogin } from '@react-oauth/google'
 import { authApi, toApiError } from '@/api'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
+import { useLanguage } from '@/hooks/useLanguage'
 import { useToast } from '@/hooks/useToast'
 import { getEmailDomainError } from '@/utils/validators'
 import type { User } from '@/types'
@@ -20,6 +22,8 @@ interface RegisterValues {
 }
 
 export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: User) => void }) {
+  const { t } = useTranslation('auth')
+  const { language } = useLanguage()
   const { loginWithGoogle } = useAuth()
   const { setView, updateAuthData } = useAuthModal()
   const { showToast } = useToast()
@@ -35,34 +39,34 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
       if (onSuccess) onSuccess(user)
     } catch (e) {
       const error = toApiError(e)
-      setApiError(error?.message || 'Failed to sign in with Google.')
+      setApiError(error?.message || t('errors.googleFailed'))
     }
   }
 
   const validationSchema = Yup.object().shape({
-    username: Yup.string().trim().required('Username is required'),
+    username: Yup.string().trim().required(t('validation.usernameRequired')),
     fullName: Yup.string()
       .trim()
-      .min(2, 'Full name must be at least 2 characters')
-      .required('Please enter your full name'),
+      .min(2, t('validation.fullNameMin'))
+      .required(t('validation.fullNameRequired')),
     email: Yup.string()
       .trim()
-      .email('Please enter a valid email address')
+      .email(t('validation.emailInvalid'))
       .test('valid-email-domain', function (val) {
-        const err = getEmailDomainError(val, 'en')
+        const err = getEmailDomainError(val, language)
         if (err) return this.createError({ message: err })
         return true
       })
-      .required('Please enter your email'),
+      .required(t('validation.enterEmail')),
     phoneNumber: Yup.string()
-      .matches(/^(0|\+84)(3|5|7|8|9)\d{8}$/, 'Please enter a valid phone number')
-      .required('Please enter your phone number'),
+      .matches(/^(0|\+84)(3|5|7|8|9)\d{8}$/, t('validation.phoneInvalid'))
+      .required(t('validation.phoneRequired')),
     password: Yup.string()
-      .min(6, 'Password must be at least 6 characters')
-      .required('Please enter your password'),
+      .min(6, t('validation.passwordMin6'))
+      .required(t('validation.enterPassword')),
     confirmPassword: Yup.string()
-      .oneOf([Yup.ref('password')], 'Passwords do not match')
-      .required('Please confirm your password'),
+      .oneOf([Yup.ref('password')], t('validation.passwordsMismatch'))
+      .required(t('validation.confirmPasswordRequired')),
   })
 
   const initialValues: RegisterValues = {
@@ -86,8 +90,8 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
       })
       showToast({
         type: 'success',
-        title: 'Account created successfully',
-        message: 'Please sign in to continue.',
+        title: t('register.modalToastTitle'),
+        message: t('register.modalToastMessage'),
       })
       // Không tự đăng nhập: BE bắt buộc captcha khi đăng nhập. Chuyển sang màn đăng nhập, điền sẵn email.
       updateAuthData({ email: values.email.trim() })
@@ -97,7 +101,7 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
       if (Object.keys(error?.fieldErrors ?? {}).length > 0) {
         setErrors(error.fieldErrors)
       } else {
-        setApiError(error?.message || 'Registration failed. Please try again.')
+        setApiError(error?.message || t('errors.registrationFailed'))
       }
     } finally {
       setSubmitting(false)
@@ -107,9 +111,9 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
   return (
     <div className="w-full">
       <div className="mb-5 text-center">
-        <h2 className="text-2xl font-bold tracking-tight text-text">Create Account</h2>
+        <h2 className="text-2xl font-bold tracking-tight text-text">{t('register.modalTitle')}</h2>
         <p className="mt-1 text-xs sm:text-sm text-text-secondary">
-          Fill in your information to get started
+          {t('register.modalSubtitle')}
         </p>
       </div>
 
@@ -141,7 +145,7 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label htmlFor="reg-username" className="block text-xs font-semibold tracking-wider text-text-secondary uppercase mb-1.5">
-                  USERNAME
+                  {t('register.usernameLabel')}
                 </label>
                 <div className="relative">
                   <svg
@@ -165,7 +169,7 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
                     className={`w-full h-11 pl-10 pr-3.5 border rounded-xl text-sm bg-surface text-text placeholder:text-text-secondary/50 transition-all outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand ${
                       touched.username && errors.username ? 'border-danger' : 'border-border'
                     }`}
-                    placeholder="username"
+                    placeholder={t('register.usernamePlaceholder')}
                   />
                 </div>
                 <ErrorMessage name="username" component="div" className="mt-1 text-xs text-danger font-medium" />
@@ -173,7 +177,7 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
 
               <div>
                 <label htmlFor="reg-fullName" className="block text-xs font-semibold tracking-wider text-text-secondary uppercase mb-1.5">
-                  FULL NAME
+                  {t('register.fullNameUpper')}
                 </label>
                 <div className="relative">
                   <svg
@@ -198,7 +202,7 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
                     className={`w-full h-11 pl-10 pr-3.5 border rounded-xl text-sm bg-surface text-text placeholder:text-text-secondary/50 transition-all outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand ${
                       touched.fullName && errors.fullName ? 'border-danger' : 'border-border'
                     }`}
-                    placeholder="John Doe"
+                    placeholder={t('register.fullNameModalPlaceholder')}
                   />
                 </div>
                 <ErrorMessage name="fullName" component="div" className="mt-1 text-xs text-danger font-medium" />
@@ -209,7 +213,7 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label htmlFor="reg-email" className="block text-xs font-semibold tracking-wider text-text-secondary uppercase mb-1.5">
-                  EMAIL
+                  {t('register.emailUpper')}
                 </label>
                 <div className="relative">
                   <svg
@@ -233,19 +237,20 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
                     className={`w-full h-11 pl-10 pr-3.5 border rounded-xl text-sm bg-surface text-text placeholder:text-text-secondary/50 transition-all outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand ${
                       touched.email && errors.email ? 'border-danger' : 'border-border'
                     }`}
-                    placeholder="email@gmail.com"
+                    placeholder={t('register.emailModalPlaceholder')}
                   />
                 </div>
                 <EmailSuggestions
                   value={values.email}
                   onChange={(val) => setFieldValue('email', val)}
+                  lang={language}
                 />
                 <ErrorMessage name="email" component="div" className="mt-1 text-xs text-danger font-medium" />
               </div>
 
               <div>
                 <label htmlFor="reg-phoneNumber" className="block text-xs font-semibold tracking-wider text-text-secondary uppercase mb-1.5">
-                  PHONE NUMBER
+                  {t('register.phoneUpper')}
                 </label>
                 <div className="relative">
                   <svg
@@ -268,7 +273,7 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
                     className={`w-full h-11 pl-10 pr-3.5 border rounded-xl text-sm bg-surface text-text placeholder:text-text-secondary/50 transition-all outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand ${
                       touched.phoneNumber && errors.phoneNumber ? 'border-danger' : 'border-border'
                     }`}
-                    placeholder="0901234567"
+                    placeholder={t('register.phoneModalPlaceholder')}
                   />
                 </div>
                 <ErrorMessage name="phoneNumber" component="div" className="mt-1 text-xs text-danger font-medium" />
@@ -279,7 +284,7 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label htmlFor="reg-password" className="block text-xs font-semibold tracking-wider text-text-secondary uppercase mb-1.5">
-                  PASSWORD
+                  {t('register.passwordUpper')}
                 </label>
                 <div className="relative">
                   <svg
@@ -309,7 +314,7 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
                     type="button"
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text cursor-pointer p-1 bg-transparent border-0 flex items-center justify-center"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? t('common.hidePassword') : t('common.showPassword')}
                   >
                     {showPassword ? (
                       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -329,7 +334,7 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
 
               <div>
                 <label htmlFor="reg-confirmPassword" className="block text-xs font-semibold tracking-wider text-text-secondary uppercase mb-1.5">
-                  CONFIRM PASSWORD
+                  {t('register.confirmPasswordUpper')}
                 </label>
                 <div className="relative">
                   <svg
@@ -359,7 +364,7 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
                     type="button"
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text cursor-pointer p-1 bg-transparent border-0 flex items-center justify-center"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showConfirmPassword ? t('common.hidePassword') : t('common.showPassword')}
                   >
                     {showConfirmPassword ? (
                       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -384,7 +389,7 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
               className="w-full h-11 sm:h-12 bg-action hover:bg-action-hover text-white font-bold text-sm tracking-wider uppercase rounded-xl shadow-xs cursor-pointer mt-3 transition-colors flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed"
               disabled={isSubmitting}
             >
-              {isSubmitting ? 'Creating account...' : 'CREATE ACCOUNT'}
+              {isSubmitting ? t('register.submitting') : t('register.submitUpper')}
             </button>
           </Form>
         )}
@@ -394,7 +399,7 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
       <div className="relative my-4 flex items-center justify-center">
         <div className="border-t border-border w-full" />
         <span className="bg-surface px-3 text-[11px] font-semibold tracking-wider text-text-secondary uppercase absolute">
-          OR
+          {t('common.or')}
         </span>
       </div>
 
@@ -402,7 +407,7 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
       <div className="flex justify-center w-full [&>div]:w-full [&_iframe]:!w-full [&_iframe]:!max-w-full">
         <GoogleLogin
           onSuccess={handleGoogleSuccess}
-          onError={() => setApiError('Google sign in failed. Please try again.')}
+          onError={() => setApiError(t('errors.googleSignInFailed'))}
           shape="pill"
           theme="outline"
           width="100%"
@@ -411,13 +416,13 @@ export default function ModalRegisterForm({ onSuccess }: { onSuccess?: (user: Us
 
       {/* Footer: Login Link */}
       <div className="mt-5 pt-4 border-t border-border/60 text-center text-xs sm:text-sm text-text-secondary">
-        Already have an account?{' '}
+        {t('register.haveAccount')}{' '}
         <button
           type="button"
           onClick={() => setView('login')}
           className="text-brand font-semibold hover:underline cursor-pointer ml-1 bg-transparent border-0 p-0"
         >
-          Login now
+          {t('register.loginNow')}
         </button>
       </div>
     </div>

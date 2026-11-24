@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { coinApi, disputesApi, isApiError, isSampleData, ordersApi, paymentsApi, toApiError } from '@/api'
 import Breadcrumb from '@/components/common/Breadcrumb'
@@ -20,10 +21,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { NativeSelect } from '@/components/ui/native-select'
-import { DISPUTE_WINDOW_HOURS, PAYMENT_METHOD_LABELS } from '@/constants/business'
-import { formatOrderDate, ORDER_FLOW } from '@/constants/orders'
+import { DISPUTE_WINDOW_HOURS } from '@/constants/business'
+import { formatOrderDate } from '@/constants/orders'
 import { ROUTES } from '@/constants/routes'
-import { DISPUTE_DESCRIPTION_MAX, DISPUTE_DESCRIPTION_MIN, DISPUTE_REASONS, DISPUTE_STATUS, REFUND_STATUS, disputeReasonLabel } from '@/constants/support'
+import { DISPUTE_DESCRIPTION_MAX, DISPUTE_DESCRIPTION_MIN, DISPUTE_REASONS, DISPUTE_STATUS, REFUND_STATUS } from '@/constants/support'
 import { useAsync } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import { useCart } from '@/hooks/useCart'
@@ -57,6 +58,21 @@ import { shipmentOf } from '@/utils/shipment'
 
 const MAX_EVIDENCE_IMAGES = 5
 
+type RefundApiErrorCode =
+  | 'REFUND_NOT_FOUND'
+  | 'REFUND_ALREADY_COMPLETED'
+  | 'REFUND_REJECTED'
+  | 'REFUND_STATUS_INVALID'
+
+const REFUND_ERROR_CODES = new Set<string>([
+  'REFUND_NOT_FOUND',
+  'REFUND_ALREADY_COMPLETED',
+  'REFUND_REJECTED',
+  'REFUND_STATUS_INVALID',
+])
+
+const isRefundErrorCode = (code: string): code is RefundApiErrorCode => REFUND_ERROR_CODES.has(code)
+
 function getDisputeWindowState(order: Order): {
   deliveredAt: string | null
   withinWindow: boolean
@@ -81,6 +97,7 @@ function getDisputeWindowState(order: Order): {
 // /account/orders/:id (FE-304, FE-04a, FE-05): chi tiết đơn, lộ trình vận đơn 5 bước, huỷ khi chưa thanh toán,
 // và gửi khiếu nại / trả hàng trong vòng 72 giờ kể từ lúc DELIVERED.
 export default function OrderDetailPage() {
+  const { t } = useTranslation('orders')
   // :id là mã đơn (ORD-…) hoặc id cũ: BE nhận cả hai
   const { id = '' } = useParams()
   const [searchParams] = useSearchParams()
@@ -110,9 +127,9 @@ export default function OrderDetailPage() {
       // BE không trả đơn mới: tự đổi trạng thái và thêm 1 dòng lịch sử, không GET lại
       const change: OrderStatusChange = { status: 'CANCELLED', previousStatus: current.status, reason: 'CANCELLED_BY_BUYER', changedAt: new Date().toISOString() }
       order.setData(() => updated ?? { ...current, status: 'CANCELLED', holdExpiresAt: null, history: [...current.history, change] })
-      showToast({ type: 'success', title: 'Order cancelled', message: `Order #${current.orderCode}` })
+      showToast({ type: 'success', title: t('list.toastCancelledTitle'), message: t('list.orderCode', { code: current.orderCode }) })
     } catch (e) {
-      showToast({ type: 'error', title: 'Could not cancel the order', message: toApiError(e).message })
+      showToast({ type: 'error', title: t('list.toastCancelFailedTitle'), message: toApiError(e).message })
       throw e
     }
   }
@@ -137,21 +154,21 @@ export default function OrderDetailPage() {
       }))
       showToast({
         type: 'success',
-        title: 'Order completed',
-        message: `Order #${current.orderCode} has been confirmed. Thank you!`,
+        title: t('detail.toasts.completedTitle'),
+        message: t('detail.toasts.completedMessage', { code: current.orderCode }),
       })
     } catch (e) {
       const apiErr = toApiError(e)
       if (apiErr.errorCode === 'ORDER_HAS_DISPUTE' || apiErr.statusCode === 409) {
         showToast({
           type: 'error',
-          title: 'Cannot complete order',
-          message: 'This order already has an active dispute and cannot be marked as completed.',
+          title: t('detail.toasts.cannotCompleteTitle'),
+          message: t('detail.toasts.cannotCompleteDispute'),
         })
       } else {
         showToast({
           type: 'error',
-          title: 'Could not complete order',
+          title: t('detail.toasts.completeFailedTitle'),
           message: apiErr.message,
         })
       }
@@ -244,7 +261,7 @@ export default function OrderDetailPage() {
       }
       showToast({
         type: 'error',
-        title: 'Could not start PayOS payment',
+        title: t('detail.toasts.payosFailedTitle'),
         message: apiErr.message,
       })
     } finally {
@@ -319,10 +336,10 @@ export default function OrderDetailPage() {
   }
 
   const crumbs = [
-    { label: 'Home', to: ROUTES.home },
-    { label: 'My account', to: ROUTES.account.profile },
-    { label: 'My orders', to: ROUTES.account.orders },
-    { label: data ? `Order #${data.orderCode}` : 'Order' },
+    { label: t('nav.home', { ns: 'common' }), to: ROUTES.home },
+    { label: t('breadcrumb.myAccount', { ns: 'account' }), to: ROUTES.account.profile },
+    { label: t('list.breadcrumb'), to: ROUTES.account.orders },
+    { label: data ? t('detail.orderTitle', { code: data.orderCode }) : t('detail.orderFallback') },
   ]
 
   if (order.error && isApiError(order.error) && order.error.statusCode === 404) {
@@ -331,11 +348,11 @@ export default function OrderDetailPage() {
         <Breadcrumb items={crumbs} />
         <EmptyState
           icon="receipt_long"
-          title="Order not found"
-          description="This order does not exist or belongs to another account."
+          title={t('detail.notFoundTitle')}
+          description={t('detail.notFoundDesc')}
           action={
             <Button asChild>
-              <Link to={ROUTES.account.orders}>Back to my orders</Link>
+              <Link to={ROUTES.account.orders}>{t('detail.backToOrders')}</Link>
             </Button>
           }
         />
@@ -415,9 +432,13 @@ export default function OrderDetailPage() {
       <ConfirmDialog
         open={confirmCancel}
         onOpenChange={setConfirmCancel}
-        title="Cancel this order?"
-        description={data ? `Order #${data.orderCode} (${formatMoney(data.totalAmount)}) will be cancelled and the items released.` : undefined}
-        confirmLabel="Cancel order"
+        title={t('list.confirmCancelTitle')}
+        description={
+          data
+            ? t('list.confirmCancelDesc', { code: data.orderCode, amount: formatMoney(data.totalAmount) })
+            : undefined
+        }
+        confirmLabel={t('detail.cancelOrder')}
         destructive
         onConfirm={cancel}
       />
@@ -425,13 +446,9 @@ export default function OrderDetailPage() {
       <ConfirmDialog
         open={confirmComplete}
         onOpenChange={setConfirmComplete}
-        title="Confirm receipt of this order?"
-        description={
-          data
-            ? `Confirm that you have received Order #${data.orderCode} in good condition. Once confirmed, you will no longer be able to open a dispute.`
-            : undefined
-        }
-        confirmLabel="Confirm receipt"
+        title={t('detail.confirmReceiptTitle')}
+        description={data ? t('detail.confirmReceiptDesc', { code: data.orderCode }) : undefined}
+        confirmLabel={t('detail.confirmReceipt')}
         onConfirm={complete}
       />
     </main>
@@ -465,6 +482,7 @@ function OrderHeader({
   onOpenDispute: () => void
   onOpenComplete: () => void
 }) {
+  const { t } = useTranslation('orders')
   const pending = order.status === 'PENDING_PAYMENT'
   const { user } = useAuth()
   const { openShopChat, widgetEnabled } = useChat()
@@ -478,12 +496,12 @@ function OrderHeader({
     try {
       const shopId = await resolveOrderShopId(order)
       if (!shopId) {
-        showToast({ type: 'error', title: 'Could not open the chat', message: 'This shop is not available for chat right now.' })
+        showToast({ type: 'error', title: t('list.toastChatFailedTitle'), message: t('list.toastShopUnavailable') })
         return
       }
       await openShopChat({ shopId, orderNumber: order.orderCode })
     } catch (error) {
-      showToast({ type: 'error', title: 'Could not open the chat', message: chatErrorText(error) })
+      showToast({ type: 'error', title: t('list.toastChatFailedTitle'), message: chatErrorText(error) })
     } finally {
       setOpeningChat(false)
     }
@@ -494,14 +512,14 @@ function OrderHeader({
       <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:p-6">
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="m-0 text-xl font-semibold sm:text-2xl">Order #{order.orderCode}</h1>
+            <h1 className="m-0 text-xl font-semibold sm:text-2xl">{t('detail.orderTitle', { code: order.orderCode })}</h1>
             <OrderStatusPill status={order.status} />
           </div>
           <p className="m-0 text-[13px] text-muted">
-            Placed <span className="text-ink">{formatOrderDate(order.createdAt)}</span>
+            {t('detail.placed')} <span className="text-ink">{formatOrderDate(order.createdAt)}</span>
             {order.paymentMethod && (
               <>
-                {' · '}Payment <span className="text-ink">{PAYMENT_METHOD_LABELS[order.paymentMethod]}</span>
+                {' · '}{t('detail.payment')} <span className="text-ink">{t(`paymentMethod.${order.paymentMethod}`)}</span>
               </>
             )}
           </p>
@@ -509,7 +527,7 @@ function OrderHeader({
         <div className="flex flex-wrap items-center gap-2">
           {canDispute && (
             <span className="text-xs text-muted tabular-nums">
-              {DISPUTE_WINDOW_HOURS}h buyer protection · {hoursLeft}h left
+              {t('detail.buyerProtection', { window: DISPUTE_WINDOW_HOURS, left: hoursLeft })}
             </span>
           )}
           {widgetEnabled && !isOwnOrder && (
@@ -521,14 +539,14 @@ function OrderHeader({
               className="border-action text-action gap-1.5"
             >
               <Icon name="chat" className="text-[18px]" />
-              Chat with shop
+              {t('detail.chatWithShop')}
             </Button>
           )}
           {pending && (
             <>
               <Button variant="secondary" onClick={onCancel}>
                 <Icon name="cancel" className="text-[18px]" />
-                Cancel order
+                {t('detail.cancelOrder')}
               </Button>
               {order.paymentMethod !== 'COD' &&
                 (isPendingAuction ? (
@@ -537,7 +555,9 @@ function OrderHeader({
                       name={creatingPayosLink ? 'progress_activity' : 'qr_code_2'}
                       className={cn('text-[18px]', creatingPayosLink && 'animate-spin')}
                     />
-                    {creatingPayosLink ? 'Preparing payment…' : `Pay now · ${formatMoney(auctionPayableAmount)}`}
+                    {creatingPayosLink
+                      ? t('detail.preparingPayment')
+                      : t('detail.payNowAmount', { amount: formatMoney(auctionPayableAmount) })}
                   </Button>
                 ) : (
                   <PayNowButton order={order} size="default" />
@@ -547,13 +567,13 @@ function OrderHeader({
           {canDispute && (
             <Button variant="secondary" onClick={onOpenDispute} className="border-amber/50 text-ink hover:border-action hover:text-action">
               <Icon name="gavel" className="text-[18px] text-action" />
-              Return / Dispute
+              {t('detail.returnDispute')}
             </Button>
           )}
           {canComplete && (
             <Button onClick={onOpenComplete} className="bg-action text-white hover:bg-action-hover">
               <Icon name="check_circle" className="text-[18px]" />
-              Confirm receipt
+              {t('detail.confirmReceipt')}
             </Button>
           )}
         </div>
@@ -564,7 +584,9 @@ function OrderHeader({
 }
 
 function DisputeStatusCard({ dispute }: { dispute: BuyerOrderDispute }) {
+  const { t } = useTranslation('orders')
   const badge = DISPUTE_STATUS[dispute.status]
+  const statusLabel = t(`disputeStatus.${dispute.status}`)
   const isResolved = dispute.status !== 'PENDING_STAFF_REVIEW'
   return (
     <section aria-labelledby="dispute-status-title" className={cn(CARD, 'p-4 sm:p-6')}>
@@ -572,13 +594,15 @@ function DisputeStatusCard({ dispute }: { dispute: BuyerOrderDispute }) {
         <div className="flex items-center gap-2">
           <Icon name="gavel" className="text-[20px] text-action" />
           <h2 id="dispute-status-title" className="m-0 text-base font-semibold text-ink">
-            Return / Dispute request
+            {t('dispute.cardTitle')}
           </h2>
           <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold', badge.pill)}>
-            {badge.label}
+            {statusLabel}
           </span>
         </div>
-        <span className="text-xs text-muted tabular-nums">Submitted {formatOrderDate(dispute.createdAt)}</span>
+        <span className="text-xs text-muted tabular-nums">
+          {t('dispute.submittedAt', { date: formatOrderDate(dispute.createdAt) })}
+        </span>
       </div>
 
       {/* Support decision callout when resolved or notes provided */}
@@ -612,10 +636,12 @@ function DisputeStatusCard({ dispute }: { dispute: BuyerOrderDispute }) {
                       : 'text-amber'
                 )}
               />
-              Support decision: {badge.label}
+              {t('dispute.supportDecision', { decision: statusLabel })}
             </span>
             {dispute.resolvedAt && (
-              <span className="text-xs text-muted tabular-nums">Resolved {formatOrderDate(dispute.resolvedAt)}</span>
+              <span className="text-xs text-muted tabular-nums">
+                {t('dispute.resolvedAt', { date: formatOrderDate(dispute.resolvedAt) })}
+              </span>
             )}
           </div>
           {dispute.staffDecisionNote && (
@@ -626,8 +652,8 @@ function DisputeStatusCard({ dispute }: { dispute: BuyerOrderDispute }) {
 
       <div className="mt-3 grid gap-2 text-sm">
         <p className="m-0">
-          <span className="text-muted">Reason: </span>
-          <span className="font-semibold text-ink">{disputeReasonLabel(dispute.reasonCategory)}</span>
+          <span className="text-muted">{t('dispute.reasonLabel')}</span>
+          <span className="font-semibold text-ink">{t(`disputeReasons.${dispute.reasonCategory}`)}</span>
         </p>
         <p className="m-0 whitespace-pre-line text-ink">{dispute.evidenceDescription}</p>
         {dispute.evidenceImages.length > 0 && (
@@ -640,7 +666,7 @@ function DisputeStatusCard({ dispute }: { dispute: BuyerOrderDispute }) {
                 rel="noreferrer"
                 className="block size-16 overflow-hidden rounded border border-line bg-canvas hover:border-action"
               >
-                <img src={url} alt={`Evidence ${idx + 1}`} className="size-full object-cover" />
+                <img src={url} alt={t('dispute.evidenceAlt', { index: idx + 1 })} className="size-full object-cover" />
               </a>
             ))}
           </div>
@@ -648,13 +674,6 @@ function DisputeStatusCard({ dispute }: { dispute: BuyerOrderDispute }) {
       </div>
     </section>
   )
-}
-
-const REFUND_ERROR_MESSAGES: Record<string, string> = {
-  REFUND_NOT_FOUND: 'No refund request was found for this order yet.',
-  REFUND_ALREADY_COMPLETED: 'This refund has already been completed and can no longer be updated.',
-  REFUND_REJECTED: 'This refund request has been rejected and cannot be updated.',
-  REFUND_STATUS_INVALID: 'This refund cannot be updated in its current status.',
 }
 
 // Thông tin hoàn tiền của đơn: COMPLETED (khung xanh + mã giao dịch có nút Copy), REJECTED (dòng đỏ + liên hệ Support),
@@ -666,6 +685,7 @@ function RefundAccountCard({
   order: Order
   onRefundUpdated: (refund: BuyerOrderRefund) => void
 }) {
+  const { t } = useTranslation('orders')
   const { showToast } = useToast()
   const { user } = useAuth()
   const userId = user?.id
@@ -704,14 +724,14 @@ function RefundAccountCard({
         setCopiedRef(true)
         showToast({
           type: 'success',
-          title: 'Copied',
-          message: 'Bank reference code copied to clipboard.',
+          title: t('refund.toasts.copiedTitle'),
+          message: t('refund.toasts.copiedMessage'),
         })
       } catch {
         showToast({
           type: 'error',
-          title: 'Copy failed',
-          message: 'Please select and copy the bank reference code manually.',
+          title: t('refund.toasts.copyFailedTitle'),
+          message: t('refund.toasts.copyFailedMessage'),
         })
       }
     }
@@ -723,33 +743,33 @@ function RefundAccountCard({
             <div className="flex flex-wrap items-center gap-2">
               <Icon name="check_circle" className="text-[20px] text-success" />
               <h2 id="refund-completed-title" className="m-0 text-base font-semibold text-ink">
-                Refund completed
+                {t('refund.completedTitle')}
               </h2>
               <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold', REFUND_STATUS.COMPLETED.pill)}>
-                {REFUND_STATUS.COMPLETED.label}
+                {t('refundStatus.COMPLETED')}
               </span>
             </div>
             <p className="m-0 text-xs text-muted">
-              Refund #{refund.refundCode}. Use the bank reference code below to verify this transfer on your bank statement.
+              {t('refund.completedDesc', { code: refund.refundCode })}
             </p>
           </div>
         </div>
 
         <dl className="m-0 mt-4 grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded border border-success/25 bg-surface px-3 py-2">
-            <dt className="text-muted">Refund amount</dt>
+            <dt className="text-muted">{t('refund.refundAmount')}</dt>
             <dd className="m-0 mt-0.5 font-semibold text-success tabular-nums">
               {formatMoney(refund.amount, refund.currency)}
             </dd>
           </div>
           <div className="rounded border border-success/25 bg-surface px-3 py-2">
-            <dt className="text-muted">Transferred on</dt>
+            <dt className="text-muted">{t('refund.transferredOn')}</dt>
             <dd className="m-0 mt-0.5 font-semibold text-ink tabular-nums">
               {refund.processedAt ? formatOrderDate(refund.processedAt) : '—'}
             </dd>
           </div>
           <div className="rounded border border-success/25 bg-surface px-3 py-2">
-            <dt className="text-muted">Receiving account</dt>
+            <dt className="text-muted">{t('refund.receivingAccount')}</dt>
             <dd className="m-0 mt-0.5 font-semibold text-ink">
               {accountSummary || '—'}
             </dd>
@@ -758,7 +778,7 @@ function RefundAccountCard({
             )}
           </div>
           <div className="rounded border border-success/25 bg-surface px-3 py-2">
-            <dt className="text-muted">Bank reference code</dt>
+            <dt className="text-muted">{t('refund.bankReferenceCode')}</dt>
             <dd className="m-0 mt-1 flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono font-semibold break-all text-ink">
                 {refund.bankReferenceCode ?? '—'}
@@ -766,7 +786,7 @@ function RefundAccountCard({
               {refund.bankReferenceCode && (
                 <Button type="button" variant="secondary" size="sm" onClick={() => void handleCopyReference()} className="h-7 px-2 text-xs">
                   <Icon name={copiedRef ? 'check' : 'content_copy'} className="text-[14px]" />
-                  {copiedRef ? 'Copied' : 'Copy'}
+                  {copiedRef ? t('refund.copied') : t('refund.copy')}
                 </Button>
               )}
             </dd>
@@ -783,22 +803,22 @@ function RefundAccountCard({
           <div className="flex flex-wrap items-center gap-2">
             <Icon name="cancel" className="text-[20px] text-danger" />
             <h2 id="refund-rejected-title" className="m-0 text-base font-semibold text-danger">
-              Refund was rejected
+              {t('refund.rejectedTitle')}
             </h2>
             <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold', REFUND_STATUS.REJECTED.pill)}>
-              {REFUND_STATUS.REJECTED.label}
+              {t('refundStatus.REJECTED')}
             </span>
           </div>
           <span className="text-xs font-mono text-muted">#{refund.refundCode}</span>
         </div>
         <p className="m-0 mt-2 text-sm text-ink">
-          Your refund request for{' '}
-          <strong className="font-semibold tabular-nums">{formatMoney(refund.amount, refund.currency)}</strong> was rejected.
-          Please contact{' '}
+          {t('refund.rejectedPrefix')}{' '}
+          <strong className="font-semibold tabular-nums">{formatMoney(refund.amount, refund.currency)}</strong>{' '}
+          {t('refund.rejectedMiddle')}{' '}
           <Link to={ROUTES.help} className="font-semibold text-action hover:underline">
-            Support
+            {t('refund.supportLink')}
           </Link>{' '}
-          if you need further assistance.
+          {t('refund.rejectedSuffix')}
         </p>
       </section>
     )
@@ -860,19 +880,19 @@ function RefundAccountCard({
     const cleanHolder = accountHolderName.trim().toUpperCase()
 
     if (cleanBank.length < 2 || cleanBank.length > 100) {
-      setFormError('Bank name must be between 2 and 100 characters.')
+      setFormError(t('refund.errors.bankLength'))
       return
     }
     if (cleanAccount.length < 6 || cleanAccount.length > 50) {
-      setFormError('Account number must be between 6 and 50 characters.')
+      setFormError(t('refund.errors.accountLength'))
       return
     }
     if (cleanAccount.includes('*')) {
-      setFormError('Please enter your full account number without asterisks (*).')
+      setFormError(t('refund.errors.noAsterisks'))
       return
     }
     if (cleanHolder.length < 2 || cleanHolder.length > 150) {
-      setFormError('Account holder name must be between 2 and 150 characters.')
+      setFormError(t('refund.errors.holderLength'))
       return
     }
 
@@ -911,16 +931,18 @@ function RefundAccountCard({
       })
       showToast({
         type: 'success',
-        title: 'Refund bank account saved',
-        message: 'Nexus Support will transfer your refund to this bank account.',
+        title: t('refund.toasts.savedTitle'),
+        message: t('refund.toasts.savedMessage'),
       })
     } catch (err) {
       const apiErr = toApiError(err)
-      const msg = REFUND_ERROR_MESSAGES[apiErr.errorCode] ?? apiErr.message
+      const msg = isRefundErrorCode(apiErr.errorCode)
+        ? t(`refund.errors.${apiErr.errorCode}`)
+        : apiErr.message
       setFormError(msg)
       showToast({
         type: 'error',
-        title: 'Could not save bank account',
+        title: t('refund.toasts.saveFailedTitle'),
         message: msg,
       })
     } finally {
@@ -935,16 +957,16 @@ function RefundAccountCard({
           <div className="flex flex-wrap items-center gap-2">
             <Icon name="payments" className="text-[20px] text-action" />
             <h2 id="refund-account-title" className="m-0 text-base font-semibold text-ink">
-              Refund bank account
+              {t('refund.cardTitle')}
             </h2>
-            {refundStatusBadge && (
+            {refund && refundStatusBadge && (
               <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold', refundStatusBadge.pill)}>
-                {refundStatusBadge.label}
+                {t(`refundStatus.${refund.status}`)}
               </span>
             )}
           </div>
           <p className="m-0 text-xs text-muted">
-            Provide the bank account where Nexus Support should transfer your refund of{' '}
+            {t('refund.cardDescPrefix')}{' '}
             <strong className="font-semibold text-ink tabular-nums">
               {formatMoney(refundAmount, refundCurrency)}
             </strong>
@@ -954,7 +976,7 @@ function RefundAccountCard({
         {displayAccount && !editing && (
           <Button type="button" variant="secondary" size="sm" onClick={startEditing}>
             <Icon name="edit" className="text-[16px]" />
-            Edit
+            {t('refund.edit')}
           </Button>
         )}
       </div>
@@ -964,31 +986,31 @@ function RefundAccountCard({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 font-semibold text-ink">
               <Icon name="check_circle" className="text-[18px] text-success" />
-              Bank account saved for refund #{displayAccount.refundCode}
+              {t('refund.savedForCode', { code: displayAccount.refundCode })}
             </span>
             {displayAccount.updatedAt && (
               <span className="text-xs text-muted tabular-nums">
-                Updated {formatOrderDate(displayAccount.updatedAt)}
+                {t('refund.updatedAt', { date: formatOrderDate(displayAccount.updatedAt) })}
               </span>
             )}
           </div>
           <dl className="m-0 mt-3 grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded border border-line bg-surface px-3 py-2">
-              <dt className="text-muted">Bank name</dt>
+              <dt className="text-muted">{t('refund.bankName')}</dt>
               <dd className="m-0 mt-0.5 font-semibold text-ink">{displayAccount.buyerBankName}</dd>
             </div>
             <div className="rounded border border-line bg-surface px-3 py-2">
-              <dt className="text-muted">Account number</dt>
+              <dt className="text-muted">{t('refund.accountNumber')}</dt>
               <dd className="m-0 mt-0.5 font-mono font-semibold text-ink tabular-nums">
                 {displayAccount.buyerAccountNumber}
               </dd>
             </div>
             <div className="rounded border border-line bg-surface px-3 py-2">
-              <dt className="text-muted">Account holder</dt>
+              <dt className="text-muted">{t('refund.accountHolder')}</dt>
               <dd className="m-0 mt-0.5 font-semibold text-ink">{displayAccount.buyerAccountHolderName}</dd>
             </div>
             <div className="rounded border border-line bg-surface px-3 py-2">
-              <dt className="text-muted">Refund amount</dt>
+              <dt className="text-muted">{t('refund.refundAmount')}</dt>
               <dd className="m-0 mt-0.5 font-semibold text-price tabular-nums">
                 {formatMoney(displayAccount.amount, displayAccount.currency)}
               </dd>
@@ -1000,7 +1022,7 @@ function RefundAccountCard({
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="flex flex-col gap-1">
               <label htmlFor="refund-bank-name" className="text-xs font-semibold text-ink">
-                Bank name <span className="text-danger">*</span>
+                {t('refund.bankName')} <span className="text-danger">*</span>
               </label>
               <input
                 id="refund-bank-name"
@@ -1011,14 +1033,14 @@ function RefundAccountCard({
                 disabled={saving}
                 value={bankName}
                 onChange={(e) => setBankName(e.target.value)}
-                placeholder="e.g. Vietcombank, MB Bank"
+                placeholder={t('refund.bankPlaceholder')}
                 className="h-9 rounded border border-line bg-surface px-3 text-sm text-ink focus:border-action focus:outline-none disabled:opacity-60"
               />
             </div>
 
             <div className="flex flex-col gap-1">
               <label htmlFor="refund-account-number" className="text-xs font-semibold text-ink">
-                Account number <span className="text-danger">*</span>
+                {t('refund.accountNumber')} <span className="text-danger">*</span>
               </label>
               <input
                 id="refund-account-number"
@@ -1030,19 +1052,19 @@ function RefundAccountCard({
                 disabled={saving}
                 value={accountNumber}
                 onChange={(e) => setAccountNumber(e.target.value)}
-                placeholder={maskedAccountHint ? `Re-enter full number (${maskedAccountHint})` : '6–50 characters'}
+                placeholder={maskedAccountHint ? t('refund.reenterFullNumber', { masked: maskedAccountHint }) : t('refund.accountChars')}
                 className="h-9 rounded border border-line bg-surface px-3 font-mono text-sm text-ink tabular-nums focus:border-action focus:outline-none disabled:opacity-60"
               />
               {maskedAccountHint && (
                 <span className="text-[11px] text-muted">
-                  Saved as {maskedAccountHint}. Re-enter full account number to update.
+                  {t('refund.savedMaskedHint', { masked: maskedAccountHint })}
                 </span>
               )}
             </div>
 
             <div className="flex flex-col gap-1">
               <label htmlFor="refund-account-holder" className="text-xs font-semibold text-ink">
-                Account holder name <span className="text-danger">*</span>
+                {t('refund.accountHolderName')} <span className="text-danger">*</span>
               </label>
               <input
                 id="refund-account-holder"
@@ -1053,7 +1075,7 @@ function RefundAccountCard({
                 disabled={saving}
                 value={accountHolderName}
                 onChange={(e) => setAccountHolderName(e.target.value.toUpperCase())}
-                placeholder="e.g. NGUYEN VAN A"
+                placeholder={t('refund.holderPlaceholder')}
                 className="h-9 rounded border border-line bg-surface px-3 text-sm uppercase text-ink focus:border-action focus:outline-none disabled:opacity-60"
               />
             </div>
@@ -1063,7 +1085,7 @@ function RefundAccountCard({
           {remembered && (
             <p className="m-0 flex flex-wrap items-center gap-1 text-xs text-muted">
               <Icon name="devices" className="text-[16px] text-action" />
-              Saved on this device: <strong className="font-semibold text-ink">{describeRefundAccount(remembered)}</strong>
+              {t('refund.savedOnDevice')} <strong className="font-semibold text-ink">{describeRefundAccount(remembered)}</strong>
               <span aria-hidden>·</span>
               <button
                 type="button"
@@ -1076,7 +1098,7 @@ function RefundAccountCard({
                 }}
                 className="font-semibold text-action hover:underline disabled:opacity-60"
               >
-                Use it
+                {t('refund.useIt')}
               </button>
               <span aria-hidden>·</span>
               <button
@@ -1085,7 +1107,7 @@ function RefundAccountCard({
                 onClick={forgetSavedAccount}
                 className="font-semibold text-muted hover:text-danger hover:underline disabled:opacity-60"
               >
-                Forget
+                {t('refund.forget')}
               </button>
             </p>
           )}
@@ -1105,27 +1127,27 @@ function RefundAccountCard({
                 onChange={(e) => setRememberAccount(e.target.checked)}
                 className="size-4 accent-[var(--color-action)]"
               />
-              Remember this account on this device for future refunds
+              {t('refund.rememberDevice')}
             </label>
             <div className="ml-auto flex flex-wrap items-center gap-2">
-            {displayAccount && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={saving}
-                onClick={() => {
-                  setFormError(null)
-                  setEditing(false)
-                }}
-              >
-                Cancel
+              {displayAccount && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={saving}
+                  onClick={() => {
+                    setFormError(null)
+                    setEditing(false)
+                  }}
+                >
+                  {t('actions.cancel', { ns: 'common' })}
+                </Button>
+              )}
+              <Button type="submit" size="sm" disabled={saving}>
+                <Icon name={saving ? 'progress_activity' : 'check'} className={cn('text-[16px]', saving && 'animate-spin')} />
+                {saving ? t('refund.saving') : t('refund.saveAccount')}
               </Button>
-            )}
-            <Button type="submit" size="sm" disabled={saving}>
-              <Icon name={saving ? 'progress_activity' : 'check'} className={cn('text-[16px]', saving && 'animate-spin')} />
-              {saving ? 'Saving…' : 'Save bank account'}
-            </Button>
             </div>
           </div>
         </form>
@@ -1147,6 +1169,7 @@ function DisputeDialog({
   onCreated: (dispute: CreatedDispute) => void
   onWindowExpired: () => void
 }) {
+  const { t } = useTranslation('orders')
   const { showToast } = useToast()
   const [reasonCategory, setReasonCategory] = useState<DisputeReason>('DAMAGED')
   const [description, setDescription] = useState('')
@@ -1163,7 +1186,7 @@ function DisputeDialog({
     const clean = manualUrl.trim()
     if (!clean || evidenceImages.length >= MAX_EVIDENCE_IMAGES) return
     if (!/^https?:\/\//i.test(clean)) {
-      setFormError('Please enter a valid http:// or https:// image link.')
+      setFormError(t('dispute.errors.invalidUrl'))
       return
     }
     setFormError(null)
@@ -1175,7 +1198,7 @@ function DisputeDialog({
     e.preventDefault()
     if (submitting) return
     if (trimmedDesc.length < DISPUTE_DESCRIPTION_MIN || trimmedDesc.length > DISPUTE_DESCRIPTION_MAX) {
-      setFormError(`Please describe the issue in at least ${DISPUTE_DESCRIPTION_MIN} characters (up to 2,000 characters).`)
+      setFormError(t('dispute.errors.descriptionLength', { min: DISPUTE_DESCRIPTION_MIN }))
       return
     }
 
@@ -1189,8 +1212,8 @@ function DisputeDialog({
       })
       showToast({
         type: 'success',
-        title: 'Dispute submitted',
-        message: `Your return/dispute request for Order #${order.orderCode} has been sent to Nexus Support.`,
+        title: t('dispute.toasts.submittedTitle'),
+        message: t('dispute.toasts.submittedMessage', { code: order.orderCode }),
       })
       onCreated(created)
     } catch (err) {
@@ -1199,19 +1222,19 @@ function DisputeDialog({
       if (apiErr.errorCode === 'DISPUTE_WINDOW_EXPIRED') {
         showToast({
           type: 'error',
-          title: 'Dispute window expired',
-          message: `Disputes can only be filed within ${DISPUTE_WINDOW_HOURS} hours of delivery.`,
+          title: t('dispute.toasts.expiredTitle'),
+          message: t('dispute.toasts.expiredMessage', { hours: DISPUTE_WINDOW_HOURS }),
         })
         onWindowExpired()
       } else if (apiErr.errorCode === 'DISPUTE_ALREADY_EXISTS') {
         showToast({
           type: 'error',
-          title: 'Already submitted',
-          message: 'A dispute has already been submitted for this order.',
+          title: t('dispute.toasts.alreadySubmittedTitle'),
+          message: t('dispute.toasts.alreadySubmittedMessage'),
         })
         onWindowExpired()
       } else {
-        setFormError('Could not submit your dispute right now. Please check your details and try again.')
+        setFormError(t('dispute.errors.submitFailed'))
       }
     } finally {
       setSubmitting(false)
@@ -1222,16 +1245,16 @@ function DisputeDialog({
     <Dialog open={open} onOpenChange={(next) => !submitting && onOpenChange(next)}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Return / Dispute Order #{order.orderCode}</DialogTitle>
+          <DialogTitle>{t('dispute.dialogTitle', { code: order.orderCode })}</DialogTitle>
           <DialogDescription>
-            Submit your claim within {DISPUTE_WINDOW_HOURS} hours of delivery. Nexus Support will review your evidence and mediate between you and the shop.
+            {t('dispute.dialogDesc', { hours: DISPUTE_WINDOW_HOURS })}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="dispute-reason" className="text-[13px] font-semibold text-ink">
-              Reason for return / dispute <span className="text-danger">*</span>
+              {t('dispute.reasonField')} <span className="text-danger">*</span>
             </label>
             <NativeSelect
               id="dispute-reason"
@@ -1241,7 +1264,7 @@ function DisputeDialog({
             >
               {DISPUTE_REASONS.map((r) => (
                 <option key={r.value} value={r.value}>
-                  {r.label}
+                  {t(`disputeReasons.${r.value}`)}
                 </option>
               ))}
             </NativeSelect>
@@ -1250,7 +1273,7 @@ function DisputeDialog({
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <label htmlFor="dispute-description" className="text-[13px] font-semibold text-ink">
-                Problem description <span className="text-danger">*</span>
+                {t('dispute.descriptionField')} <span className="text-danger">*</span>
               </label>
               <span className="text-xs text-muted tabular-nums">{trimmedDesc.length}/{DISPUTE_DESCRIPTION_MAX}</span>
             </div>
@@ -1260,22 +1283,22 @@ function DisputeDialog({
               value={description}
               disabled={submitting}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder={`Describe what went wrong with the item (at least ${DISPUTE_DESCRIPTION_MIN} characters)…`}
+              placeholder={t('dispute.descriptionPlaceholder', { min: DISPUTE_DESCRIPTION_MIN })}
               aria-describedby="dispute-description-hint"
               className="w-full rounded border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-action focus:outline-none"
             />
             {/* Nút gửi luôn bấm được; còn thiếu chữ thì nói rõ thiếu bao nhiêu thay vì để nút xám */}
             <p id="dispute-description-hint" className="m-0 text-xs text-muted">
               {trimmedDesc.length < DISPUTE_DESCRIPTION_MIN
-                ? `Add ${DISPUTE_DESCRIPTION_MIN - trimmedDesc.length} more character${DISPUTE_DESCRIPTION_MIN - trimmedDesc.length === 1 ? '' : 's'} to describe the problem.`
-                : 'Clear photos of the item and the parcel help Support decide faster.'}
+                ? t('dispute.descriptionMore', { count: DISPUTE_DESCRIPTION_MIN - trimmedDesc.length })
+                : t('dispute.descriptionHintReady')}
             </p>
           </div>
 
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <span className="text-[13px] font-semibold text-ink">
-                Evidence photos ({evidenceImages.length}/{MAX_EVIDENCE_IMAGES})
+                {t('dispute.photosLabel', { count: evidenceImages.length, max: MAX_EVIDENCE_IMAGES })}
               </span>
               {!showUrlField && remainingSlots > 0 && (
                 <button
@@ -1283,7 +1306,7 @@ function DisputeDialog({
                   onClick={() => setShowUrlField(true)}
                   className="cursor-pointer text-xs font-medium text-action hover:underline"
                 >
-                  Or paste image link
+                  {t('dispute.pasteImageLink')}
                 </button>
               )}
             </div>
@@ -1310,7 +1333,7 @@ function DisputeDialog({
                   className="min-w-0 flex-1 rounded border border-line bg-surface px-3 py-1.5 text-xs text-ink focus:border-action focus:outline-none"
                 />
                 <Button type="button" variant="secondary" size="sm" onClick={handleAddManualUrl} disabled={submitting || !manualUrl.trim()}>
-                  Add link
+                  {t('dispute.addLink')}
                 </Button>
               </div>
             )}
@@ -1319,12 +1342,12 @@ function DisputeDialog({
               <div className="flex flex-wrap gap-2 pt-1">
                 {evidenceImages.map((url, idx) => (
                   <div key={`${url}-${idx}`} className="relative size-16 overflow-hidden rounded border border-line bg-canvas">
-                    <img src={url} alt={`Evidence ${idx + 1}`} className="size-full object-cover" />
+                    <img src={url} alt={t('dispute.evidenceAlt', { index: idx + 1 })} className="size-full object-cover" />
                     <button
                       type="button"
                       disabled={submitting}
                       onClick={() => setEvidenceImages((prev) => prev.filter((_, i) => i !== idx))}
-                      aria-label={`Remove evidence photo ${idx + 1}`}
+                      aria-label={t('dispute.removePhotoAria', { index: idx + 1 })}
                       className="absolute top-0.5 right-0.5 flex size-5 cursor-pointer items-center justify-center rounded-full bg-ink/80 text-white hover:bg-danger"
                     >
                       <Icon name="close" className="text-[12px]" />
@@ -1343,10 +1366,10 @@ function DisputeDialog({
 
           <DialogFooter className="pt-2">
             <Button type="button" variant="secondary" disabled={submitting} onClick={() => onOpenChange(false)}>
-              Cancel
+              {t('actions.cancel', { ns: 'common' })}
             </Button>
             <Button type="submit" disabled={submitting}>
-              {submitting ? 'Submitting…' : 'Submit dispute'}
+              {submitting ? t('dispute.submitting') : t('dispute.submit')}
             </Button>
           </DialogFooter>
         </form>
@@ -1355,15 +1378,25 @@ function DisputeDialog({
   )
 }
 
+type TimelineFlowStatus = 'PENDING_PAYMENT' | 'PAID' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'REFUND_REQUESTED' | 'REFUNDED'
+const TIMELINE_BASE_STATUSES: TimelineFlowStatus[] = ['PENDING_PAYMENT', 'PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED']
+
 // Dòng thời gian theo máy trạng thái. Đơn huỷ: hiện các bước đã qua rồi bước "Cancelled" kèm lý do.
 function StatusTimeline({ order }: { order: Order }) {
+  const { t } = useTranslation('orders')
   // COD: BE tạo đơn thẳng ở PROCESSING (không giữ hàng, không có bước thanh toán)
   const baseFlow =
     order.paymentMethod === 'COD'
-      ? ORDER_FLOW.filter((s) => s.status !== 'PAID').map((s) =>
-          s.status === 'PENDING_PAYMENT' ? { ...s, hint: 'You will pay in cash when the parcel arrives.' } : s,
-        )
-      : ORDER_FLOW
+      ? TIMELINE_BASE_STATUSES.filter((s) => s !== 'PAID').map((s) => ({
+          status: s as OrderStatus,
+          title: t(`flow.${s}.title`),
+          hint: s === 'PENDING_PAYMENT' ? t('flow.PENDING_PAYMENT.codHint') : t(`flow.${s}.hint`),
+        }))
+      : TIMELINE_BASE_STATUSES.map((s) => ({
+          status: s as OrderStatus,
+          title: t(`flow.${s}.title`),
+          hint: t(`flow.${s}.hint`),
+        }))
 
   // Chỉ thêm bước hoàn tiền khi lịch sử đơn có DELIVERED (khiếu nại được chấp thuận sau giao)
   const returnedAfterDelivery =
@@ -1376,14 +1409,14 @@ function StatusTimeline({ order }: { order: Order }) {
   const refundStep = isRefundRequested
     ? {
         status: 'REFUND_REQUESTED' as OrderStatus,
-        title: 'Return approved · Refund in progress',
-        hint: 'Nexus Support approved your return and is processing the refund.',
+        title: t('flow.REFUND_REQUESTED.title'),
+        hint: t('flow.REFUND_REQUESTED.hint'),
       }
     : isRefunded
       ? {
           status: 'REFUNDED' as OrderStatus,
-          title: 'Refunded',
-          hint: 'The refund has been completed.',
+          title: t('flow.REFUNDED.title'),
+          hint: t('flow.REFUNDED.hint'),
         }
       : null
 
@@ -1405,12 +1438,12 @@ function StatusTimeline({ order }: { order: Order }) {
 
   const cancelTitle =
     order.status === 'REFUNDED'
-      ? 'Order cancelled · Refunded'
+      ? t('flow.cancelledTitles.REFUNDED')
       : order.status === 'REFUND_REQUESTED'
-        ? 'Order cancelled · Refund requested'
+        ? t('flow.cancelledTitles.REFUND_REQUESTED')
         : order.status === 'PAYMENT_FAILED'
-          ? 'Payment failed'
-          : 'Cancelled'
+          ? t('flow.cancelledTitles.PAYMENT_FAILED')
+          : t('flow.cancelledTitles.CANCELLED')
 
   const cancelEntry = order.history.findLast(
     (h) => h.status === 'CANCELLED' || h.status === 'REFUNDED' || h.status === 'REFUND_REQUESTED' || h.status === 'PAYMENT_FAILED',
@@ -1425,7 +1458,7 @@ function StatusTimeline({ order }: { order: Order }) {
     <section aria-labelledby="timeline-title" className={cn(CARD, 'p-4 sm:p-6')}>
       <h2 id="timeline-title" className="m-0 flex items-center gap-2 text-lg font-semibold">
         <Icon name="local_shipping" className="text-[22px] text-action" />
-        Order status
+        {t('detail.timelineTitle')}
       </h2>
       <ol className="m-0 mt-4 list-none p-0">
         {steps.map((step, i) => {
@@ -1500,13 +1533,14 @@ function TimelineStep({ state, title, time, hint, isLast }: { state: StepState; 
 // FE-05: ShipmentCard 5 bước hiển thị tiến trình Đặt hàng → Đã thanh toán → Đang chuẩn bị → Đang giao (GHN) → Giao thành công,
 // kèm logo GHN + mã vận đơn có nút copy + giờ cập nhật gần nhất.
 function ShippingCard({ order }: { order: Order }) {
+  const { t } = useTranslation('orders')
   const entry = order.history.findLast((h) => h.status === 'SHIPPED')
   const shipment = shipmentOf(order, entry?.reason)
   return (
     <section aria-labelledby="shipping-title" className={cn(CARD, 'p-4 sm:p-6')}>
       <h2 id="shipping-title" className="m-0 flex items-center gap-2 text-base font-semibold">
         <Icon name="local_shipping" className="text-[20px] text-action" />
-        Shipping & Tracking
+        {t('detail.shippingTitle')}
       </h2>
       <ShipmentCard
         shipment={shipment}
@@ -1523,13 +1557,14 @@ function ShippingCard({ order }: { order: Order }) {
 }
 
 function ItemsCard({ order }: { order: Order }) {
+  const { t } = useTranslation('orders')
   return (
     <section aria-labelledby="items-title" className={CARD}>
       <h2 id="items-title" className="m-0 flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 text-base font-semibold sm:px-6">
         <Icon name="storefront" className="text-[20px] text-action" />
-        {order.shopName ? `Seller: ${order.shopName}` : 'Items'}
+        {order.shopName ? t('detail.sellerTitle', { name: order.shopName }) : t('detail.itemsTitle')}
         <span className="text-[13px] font-normal text-muted">
-          · {order.items.length} item{order.items.length === 1 ? '' : 's'}
+          · {t('detail.itemCount', { count: order.items.length })}
         </span>
       </h2>
       <ul className="m-0 list-none divide-y divide-line p-4 sm:px-6">
@@ -1537,7 +1572,7 @@ function ItemsCard({ order }: { order: Order }) {
           <OrderItemRow key={item.id} item={item} />
         ))}
       </ul>
-      <p className="m-0 border-t border-line px-4 py-2.5 text-xs text-muted sm:px-6">Prices are the ones at the time you ordered.</p>
+      <p className="m-0 border-t border-line px-4 py-2.5 text-xs text-muted sm:px-6">{t('detail.pricesSnapshotNote')}</p>
     </section>
   )
 }
@@ -1573,27 +1608,30 @@ function PriceCard({
   creatingPayosLink: boolean
   onAuctionPayNow: () => void
 }) {
+  const { t } = useTranslation('orders')
   const count = order.items.reduce((sum, i) => sum + i.quantity, 0)
   const locked = wallet ? lockedCoins(wallet) : 0
   return (
     <section aria-labelledby="price-title" className={cn(CARD, 'p-4 sm:p-6')}>
       <h2 id="price-title" className="m-0 flex items-center gap-2 text-base font-semibold">
         <Icon name="receipt_long" className="text-[20px] text-action" />
-        Payment summary
+        {t('detail.paymentSummaryTitle')}
       </h2>
       {/* gap-x-0 + pl-4 ở cột tiền: đường kẻ trên dòng Total liền một mạch */}
       <dl className="m-0 mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-y-2 text-sm">
-        <dt className="text-muted">Items subtotal ({count})</dt>
+        <dt className="text-muted">{t('detail.itemsSubtotal', { count })}</dt>
         <dd className="m-0 pl-4 text-right tabular-nums">{formatMoney(order.subtotal)}</dd>
-        <dt className="text-muted">Shipping fee</dt>
-        <dd className="m-0 pl-4 text-right tabular-nums">{order.shippingFee > 0 ? formatMoney(order.shippingFee) : <span className="text-success">Free</span>}</dd>
+        <dt className="text-muted">{t('detail.shippingFee')}</dt>
+        <dd className="m-0 pl-4 text-right tabular-nums">
+          {order.shippingFee > 0 ? formatMoney(order.shippingFee) : <span className="text-success">{t('detail.free')}</span>}
+        </dd>
         {coinDiscountAmount > 0 && (
           <>
-            <dt className="text-success">Coin discount</dt>
+            <dt className="text-success">{t('detail.coinDiscount')}</dt>
             <dd className="m-0 pl-4 text-right font-semibold text-success tabular-nums">−{formatMoney(coinDiscountAmount)}</dd>
           </>
         )}
-        <dt className="border-t border-line pt-3 text-base font-semibold">Total</dt>
+        <dt className="border-t border-line pt-3 text-base font-semibold">{t('detail.total')}</dt>
         <dd className="m-0 border-t border-line pt-3 pl-4 text-right text-xl font-bold text-price tabular-nums">{formatMoney(payableAmount)}</dd>
       </dl>
 
@@ -1602,7 +1640,7 @@ function PriceCard({
           {isCoinLocked ? (
             <p className="m-0 flex items-center gap-1.5 text-muted">
               <Icon name="lock" className="text-[16px] text-amber-600 shrink-0" />
-              <span>Coin selection is locked because a PayOS payment link has already been created for this order.</span>
+              <span>{t('detail.coinLockedNotice')}</span>
             </p>
           ) : walletLoading || wallet ? (
             <>
@@ -1617,27 +1655,28 @@ function PriceCard({
                   />
                   <span className="inline-flex items-center gap-1">
                     <Icon name="monetization_on" className="text-[16px] text-amber-500" />
-                    Use Nexus Coins
+                    {t('detail.useNexusCoins')}
                   </span>
                 </label>
                 {walletLoading ? (
                   <span className="inline-block h-3.5 w-24 animate-pulse rounded bg-line" />
                 ) : wallet ? (
                   <span className="text-muted tabular-nums">
-                    Available: <strong className="text-ink">{formatCoins(wallet.availableBalance)} coins</strong>
+                    {t('detail.available')}{' '}
+                    <strong className="text-ink">{t('detail.coinsUnit', { coins: formatCoins(wallet.availableBalance) })}</strong>
                   </span>
                 ) : null}
               </div>
 
               {wallet && locked > 0 && (
                 <p className="m-0 text-[11px] text-amber-800 dark:text-amber-300">
-                  {formatCoins(locked)} welcome coins unlock after your first paid order.
+                  {t('detail.welcomeCoinsUnlock', { coins: formatCoins(locked) })}
                 </p>
               )}
 
               {wallet && maxCoins === 0 && wallet.availableBalance > 0 && (
                 <p className="m-0 text-[11px] text-muted">
-                  Minimum PayOS payment is {formatMoney(wallet.minCashPayableVnd)}, so Coins cannot be applied to this order.
+                  {t('detail.minPayosCash', { amount: formatMoney(wallet.minCashPayableVnd) })}
                 </p>
               )}
 
@@ -1649,7 +1688,7 @@ function PriceCard({
                       min={0}
                       max={maxCoins}
                       step={1}
-                      aria-label="Coins to use"
+                      aria-label={t('detail.coinsToUseAria')}
                       disabled={creatingPayosLink}
                       value={selectedCoins}
                       onChange={(e) => {
@@ -1666,11 +1705,11 @@ function PriceCard({
                       onClick={() => onChangeCoins(maxCoins)}
                       className="h-8 px-2.5 text-xs shrink-0"
                     >
-                      Max ({formatCoins(maxCoins)})
+                      {t('detail.maxCoins', { coins: formatCoins(maxCoins) })}
                     </Button>
                   </div>
                   <p className="m-0 text-[11px] text-muted">
-                    Select Coins before generating your PayOS link (up to {wallet.maxDiscountPercent}% of item price; min {formatMoney(wallet.minCashPayableVnd)} via PayOS).
+                    {t('detail.auctionCoinHint', { percent: wallet.maxDiscountPercent, min: formatMoney(wallet.minCashPayableVnd) })}
                   </p>
                 </div>
               )}
@@ -1683,7 +1722,9 @@ function PriceCard({
                 name={creatingPayosLink ? 'progress_activity' : 'qr_code_2'}
                 className={cn('text-[16px]', creatingPayosLink && 'animate-spin')}
               />
-              {creatingPayosLink ? 'Preparing payment…' : `Pay now · ${formatMoney(payableAmount)}`}
+              {creatingPayosLink
+                ? t('detail.preparingPayment')
+                : t('detail.payNowAmount', { amount: formatMoney(payableAmount) })}
             </Button>
           </div>
         </div>
@@ -1693,13 +1734,14 @@ function PriceCard({
 }
 
 function DeliveryCard({ order }: { order: Order }) {
+  const { t } = useTranslation('orders')
   const address = order.shippingAddress
   const fullAddress = useShippingAddressText(address)
   return (
     <section aria-labelledby="delivery-title" className={cn(CARD, 'p-4 sm:p-6')}>
       <h2 id="delivery-title" className="m-0 flex items-center gap-2 text-base font-semibold">
         <Icon name="location_on" className="text-[20px] text-action" />
-        Delivery address
+        {t('detail.deliveryAddressTitle')}
       </h2>
       {address ? (
         <div className="mt-3 flex flex-col gap-0.5 text-sm">
@@ -1709,7 +1751,7 @@ function DeliveryCard({ order }: { order: Order }) {
           <p className="m-0 text-ink">{fullAddress}</p>
         </div>
       ) : (
-        <p className="m-0 mt-3 text-sm text-muted">No delivery address on this order.</p>
+        <p className="m-0 mt-3 text-sm text-muted">{t('detail.noDeliveryAddress')}</p>
       )}
     </section>
   )

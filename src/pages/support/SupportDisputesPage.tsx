@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { disputesApi } from '@/api'
 import EmptyState from '@/components/common/EmptyState'
@@ -15,13 +16,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { formatOrderDate, ORDER_STATUS } from '@/constants/orders'
+import { formatOrderDate, isOrderStatus } from '@/constants/orders'
 import { ROUTES } from '@/constants/routes'
-import {
-  DISPUTE_STATUS,
-  DISPUTE_WINDOW_HOURS,
-  disputeReasonLabel,
-} from '@/constants/support'
+import { DISPUTE_STATUS, DISPUTE_WINDOW_HOURS } from '@/constants/support'
 import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
@@ -30,34 +27,8 @@ import { supportErrorText } from '@/utils/supportErrors'
 
 const LIMIT = 15
 
-// Đơn không còn DELIVERED (đã hoàn tất, đã hoàn tiền…): không phân xử được nữa. Hiện tên trạng thái dễ đọc, không hiện mã thô
-const notDeliveredText = (status: string | null | undefined) => {
-  const label = status ? ORDER_STATUS[status as keyof typeof ORDER_STATUS]?.label : undefined
-  return label
-    ? `This order is now ${label.toLowerCase()}, so this dispute can no longer be resolved here.`
-    : 'This order is no longer delivered, so this dispute can no longer be resolved here.'
-}
-
-const TABS: { status: DisputeStatus | null; label: string }[] = [
-  { status: null, label: 'All Cases' },
-  { status: 'PENDING_STAFF_REVIEW', label: 'Waiting for Review' },
-  { status: 'ACCEPTED_REFUND', label: 'Refund Approved' },
-  { status: 'REJECTED_PAY_SELLER', label: 'Rejected (Paid Seller)' },
-]
-
-const APPROVE_PRESETS = [
-  'Customer provided clear photographic proof of damage during transit.',
-  'Product delivered does not match the purchased model or specifications.',
-  'Package arrived with missing critical components or accessories.',
-  'Merchant verified and agreed to full refund for customer.',
-]
-
-const REJECT_PRESETS = [
-  'Seller provided authentic carrier delivery proof and supplier certificate.',
-  'Submitted photos do not demonstrate manufacturing fault or parcel damage.',
-  'Claim was verified as buyer remorse, outside platform return policy.',
-  'Customer did not provide necessary evidence or clarifications.',
-]
+const TAB_KEYS: (DisputeStatus | null)[] = [null, 'PENDING_STAFF_REVIEW', 'ACCEPTED_REFUND', 'REJECTED_PAY_SELLER']
+const PRESET_KEYS = ['p1', 'p2', 'p3', 'p4'] as const
 
 const REASON_ICONS: Record<DisputeReason, string> = {
   DAMAGED: 'broken_image',
@@ -70,7 +41,8 @@ const REASON_ICONS: Record<DisputeReason, string> = {
 
 interface SlaInfo {
   expired: boolean
-  text: string
+  hoursLeft: number
+  minutesLeft: number
   tone: 'danger' | 'warning' | 'normal'
 }
 
@@ -80,37 +52,27 @@ function getSlaInfo(createdAt: string): SlaInfo {
   const remainingMs = deadlineMs - Date.now()
 
   if (remainingMs <= 0) {
-    return { expired: true, text: 'SLA Expired', tone: 'danger' }
+    return { expired: true, hoursLeft: 0, minutesLeft: 0, tone: 'danger' }
   }
 
   const hoursLeft = Math.floor(remainingMs / 3_600_000)
   const minutesLeft = Math.floor((remainingMs % 3_600_000) / 60_000)
 
   if (hoursLeft < 12) {
-    return { expired: false, text: `< ${hoursLeft}h ${minutesLeft}m left`, tone: 'danger' }
+    return { expired: false, hoursLeft, minutesLeft, tone: 'danger' }
   }
   if (hoursLeft < 24) {
-    return { expired: false, text: `${hoursLeft}h left`, tone: 'warning' }
+    return { expired: false, hoursLeft, minutesLeft, tone: 'warning' }
   }
-  return { expired: false, text: `${hoursLeft}h remaining`, tone: 'normal' }
+  return { expired: false, hoursLeft, minutesLeft, tone: 'normal' }
 }
 
 /**
  * FE-04b: Phân hệ Support Staff xử lý và phân xử khiếu nại trong 72h (/support/disputes) (Thảo).
- *
- * Cho phép Support Staff:
- * - Tra cứu danh sách khiếu nại theo trạng thái (All, PENDING, ACCEPTED_REFUND, REJECTED_PAY_SELLER).
- * - Theo dõi đồng hồ đếm ngược 72 giờ SLA với cảnh báo thời gian gấp.
- * - Xem chi tiết hồ sơ: mã đơn hàng, lý do, mô tả bằng chứng của người mua, và thư viện ảnh chứng minh.
- * - Phóng to ảnh chứng minh (Full-size Photo Lightbox).
- * - Quyết định phân xử:
- *     1. Chấp thuận hoàn tiền (APPROVE_REFUND / ACCEPTED_REFUND): chuyển tiền về cho người mua.
- *     2. Bác bỏ khiếu nại (REJECT_DISPUTE / REJECTED_PAY_SELLER): thanh toán tiền cho Shop.
- * - Bắt buộc nhập ghi chú quyết định (decision note) với các gợi ý mẫu (presets).
- * - Cơ chế in-place update: Gửi 1 request duy nhất (PATCH /commerce/support/disputes/:id/resolve),
- *   nhận 200 OK và cập nhật ngay vào state mà không re-fetch lại danh sách.
  */
 export default function SupportDisputesPage() {
+  const { t } = useTranslation('support')
+  const { t: tOrders } = useTranslation('orders')
   const { showToast } = useToast()
   const [params, setParams] = useSearchParams()
 
@@ -121,6 +83,21 @@ export default function SupportDisputesPage() {
       : null
 
   const page = Math.max(1, parseInt(params.get('page') || '1', 10) || 1)
+
+  const formatSlaText = (sla: SlaInfo) => {
+    if (sla.expired) return t('disputes.sla.expired')
+    if (sla.tone === 'danger') return t('disputes.sla.urgent', { hours: sla.hoursLeft, minutes: sla.minutesLeft })
+    if (sla.tone === 'warning') return t('disputes.sla.warning', { hours: sla.hoursLeft })
+    return t('disputes.sla.normal', { hours: sla.hoursLeft })
+  }
+
+  // Đơn không còn DELIVERED (đã hoàn tất, đã hoàn tiền…): không phân xử được nữa. Hiện tên trạng thái dễ đọc, không hiện mã thô
+  const notDeliveredText = (ordStatus: string | null | undefined) => {
+    if (ordStatus && isOrderStatus(ordStatus)) {
+      return t('disputes.notDeliveredWithStatus', { status: tOrders(`status.${ordStatus}`).toLowerCase() })
+    }
+    return t('disputes.notDeliveredGeneric')
+  }
 
   // Gọi GET /commerce/support/disputes?status&page&limit
   const result = useAsync(
@@ -151,10 +128,6 @@ export default function SupportDisputesPage() {
     setParams(search)
   }
 
-  /**
-   * Cập nhật bản ghi khiếu nại tại chỗ (In-place update sau khi nhận 200 OK)
-   * Không gọi lại listDisputes, giữ nguyên mượt mà giao diện.
-   */
   // BE (ResolveDisputeResponse) chỉ trả trạng thái + ghi chú + người / giờ xử lý: ghép vào bản ghi đang có
   const applyUpdate = (resolved: ResolveDisputeResult) => {
     const merge = (item: OrderDispute): OrderDispute => ({
@@ -211,15 +184,15 @@ export default function SupportDisputesPage() {
 
     const trimmed = decisionNote.trim()
     if (!trimmed) {
-      setDecisionNoteError('Please enter a resolution note explaining your decision.')
+      setDecisionNoteError(t('disputes.decision.errors.required'))
       return
     }
     if (trimmed.length < 10) {
-      setDecisionNoteError('Resolution note must be at least 10 characters long.')
+      setDecisionNoteError(t('disputes.decision.errors.min'))
       return
     }
     if (trimmed.length > 2000) {
-      setDecisionNoteError('Resolution note must not exceed 2000 characters.')
+      setDecisionNoteError(t('disputes.decision.errors.max'))
       return
     }
 
@@ -227,7 +200,7 @@ export default function SupportDisputesPage() {
     if (inspectingDispute.order?.status && inspectingDispute.order.status !== 'DELIVERED') {
       const msg = notDeliveredText(inspectingDispute.order.status)
       setDecisionNoteError(msg)
-      showToast({ type: 'error', title: 'Cannot resolve dispute', message: msg })
+      showToast({ type: 'error', title: t('disputes.decision.toasts.cannotResolveTitle'), message: msg })
       return
     }
 
@@ -246,9 +219,9 @@ export default function SupportDisputesPage() {
         type: 'success',
         title:
           decisionAction === 'ACCEPTED_REFUND'
-            ? 'Refund Approved for Customer'
-            : 'Dispute Rejected & Payout Released',
-        message: `Order #${inspectingDispute.orderNumber} dispute has been resolved successfully.`,
+            ? t('disputes.decision.toasts.approvedTitle')
+            : t('disputes.decision.toasts.rejectedTitle'),
+        message: t('disputes.decision.toasts.resolvedMessage', { code: inspectingDispute.orderNumber }),
       })
 
       handleCloseDecision()
@@ -258,7 +231,7 @@ export default function SupportDisputesPage() {
       setDecisionNoteError(message)
       showToast({
         type: 'error',
-        title: 'Could not resolve dispute',
+        title: t('disputes.decision.toasts.resolveFailedTitle'),
         message,
       })
     } finally {
@@ -275,23 +248,25 @@ export default function SupportDisputesPage() {
       {/* Header trang Support */}
       <header className="flex flex-col gap-1">
         <div className="flex items-center gap-2 text-xs font-medium text-muted">
-          <span>Support Desk</span>
+          <span>{t('disputes.breadcrumbDesk')}</span>
           <span>/</span>
-          <span className="text-ink">Dispute Resolution</span>
+          <span className="text-ink">{t('disputes.breadcrumbCurrent')}</span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="m-0 text-xl font-bold tracking-tight text-ink sm:text-2xl flex items-center gap-2">
               <Icon name="support_agent" className="text-action text-[26px]" />
-              Dispute Resolution (72h SLA)
+              {t('disputes.title')}
             </h1>
             <p className="m-0 mt-1 text-xs sm:text-sm text-muted">
-              Review buyer claims submitted within 72 hours of parcel delivery. Inspect photo evidence, then approve refund or reject dispute.
+              {t('disputes.subtitle')}
             </p>
           </div>
           <div className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-muted">
             <Icon name="schedule" className="text-action text-sm" />
-            <span>SLA Policy: <strong>72 Hours</strong> from delivery</span>
+            <span>
+              {t('disputes.slaPolicyPrefix')} <strong>{t('disputes.slaPolicyHours')}</strong> {t('disputes.slaPolicySuffix')}
+            </span>
           </div>
         </div>
       </header>
@@ -299,13 +274,14 @@ export default function SupportDisputesPage() {
       {/* Tabs lọc trạng thái */}
       <div className="border-b border-line">
         <div className="flex gap-2 overflow-x-auto pb-px scrollbar-none">
-          {TABS.map((tab) => {
-            const active = tab.status === status
+          {TAB_KEYS.map((tabStatus) => {
+            const active = tabStatus === status
+            const tabKey = tabStatus ?? 'ALL'
             return (
               <button
-                key={tab.label}
+                key={tabKey}
                 type="button"
-                onClick={() => setQuery({ status: tab.status, page: 1 })}
+                onClick={() => setQuery({ status: tabStatus, page: 1 })}
                 className={cn(
                   'cursor-pointer border-b-2 px-3 py-2 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap flex items-center gap-1.5',
                   active
@@ -313,8 +289,8 @@ export default function SupportDisputesPage() {
                     : 'border-transparent text-muted hover:text-ink',
                 )}
               >
-                {tab.label}
-                {tab.status === 'PENDING_STAFF_REVIEW' && pendingCount > 0 && (
+                {t(`disputes.tabs.${tabKey}`)}
+                {tabStatus === 'PENDING_STAFF_REVIEW' && pendingCount > 0 && (
                   <span className="ml-1 rounded-full bg-amber-500/15 px-1.5 py-0.2 text-[10px] font-bold text-amber-700 dark:text-amber-300">
                     {pendingCount}
                   </span>
@@ -338,16 +314,16 @@ export default function SupportDisputesPage() {
       ) : items.length === 0 ? (
         <EmptyState
           icon="support_agent"
-          title="No disputes found"
+          title={t('disputes.emptyTitle')}
           description={
             status
-              ? `There are no disputes currently marked as "${DISPUTE_STATUS[status]?.label}".`
-              : 'All buyer disputes have been resolved. Good job keeping the platform healthy!'
+              ? t('disputes.emptyFilteredDesc', { status: tOrders(`disputeStatus.${status}`) })
+              : t('disputes.emptyAllDesc')
           }
           action={
             status ? (
               <Button variant="secondary" onClick={() => setQuery({ status: null, page: 1 })}>
-                View all cases
+                {t('disputes.viewAllCases')}
               </Button>
             ) : undefined
           }
@@ -357,7 +333,7 @@ export default function SupportDisputesPage() {
           <div className="grid gap-3">
             {items.map((dispute) => {
               const sla = getSlaInfo(dispute.createdAt)
-              const reasonLabel = disputeReasonLabel(dispute.reasonCategory)
+              const reasonLabel = tOrders(`disputeReasons.${dispute.reasonCategory}`)
               const statusPill = DISPUTE_STATUS[dispute.status]
               const orderStatus = dispute.order?.status
               const isOrderNoLongerDelivered =
@@ -378,7 +354,7 @@ export default function SupportDisputesPage() {
                         <Link
                           to={dispute.orderNumber ? ROUTES.supportOrder(dispute.orderNumber) : ROUTES.supportOrders}
                           className="font-mono font-bold text-action hover:underline text-sm sm:text-base flex items-center gap-1"
-                          title="Open order in Support Desk"
+                          title={t('disputes.openOrderTitle')}
                         >
                           #{dispute.orderNumber}
                           <Icon name="open_in_new" className="text-xs" />
@@ -397,7 +373,7 @@ export default function SupportDisputesPage() {
                             statusPill?.pill ?? 'border-line text-muted',
                           )}
                         >
-                          {statusPill?.label ?? dispute.status}
+                          {tOrders(`disputeStatus.${dispute.status}`)}
                         </span>
 
                         {/* Đồng hồ SLA 72h */}
@@ -413,19 +389,19 @@ export default function SupportDisputesPage() {
                             )}
                           >
                             <Icon name="schedule" className="text-xs" />
-                            {sla.text}
+                            {formatSlaText(sla)}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-[11px] text-muted">
                             <Icon name="check_circle" className="text-xs text-emerald-600" />
-                            Resolved
+                            {t('disputes.sla.resolved')}
                           </span>
                         )}
                       </div>
 
                       {/* Trích đoạn mô tả khiếu nại */}
                       <p className="m-0 text-xs sm:text-sm text-ink line-clamp-2">
-                        <strong className="text-muted font-normal">Buyer claim: </strong>
+                        <strong className="text-muted font-normal">{t('disputes.buyerClaimLabel')}</strong>
                         &ldquo;{dispute.evidenceDescription}&rdquo;
                       </p>
 
@@ -434,7 +410,7 @@ export default function SupportDisputesPage() {
                         <div className="flex items-center gap-2 pt-1">
                           <span className="text-[11px] text-muted flex items-center gap-1">
                             <Icon name="photo_camera" className="text-xs" />
-                            {dispute.evidenceImages.length} photo(s):
+                            {t('disputes.photosCount', { count: dispute.evidenceImages.length })}
                           </span>
                           <div className="flex items-center gap-1.5">
                             {dispute.evidenceImages.slice(0, 4).map((imgUrl, idx) => (
@@ -443,18 +419,18 @@ export default function SupportDisputesPage() {
                                 type="button"
                                 onClick={() => setActivePhoto(imgUrl)}
                                 className="size-10 overflow-hidden rounded border border-line bg-canvas transition-transform hover:scale-105 cursor-pointer"
-                                title="Click to view full photo"
+                                title={t('disputes.viewFullPhotoTitle')}
                               >
                                 <img
                                   src={imgUrl}
-                                  alt={`Evidence ${idx + 1}`}
+                                  alt={t('disputes.evidenceAlt', { index: idx + 1 })}
                                   className="size-full object-cover"
                                 />
                               </button>
                             ))}
                             {dispute.evidenceImages.length > 4 && (
                               <span className="text-[10px] text-muted font-semibold">
-                                +{dispute.evidenceImages.length - 4} more
+                                {t('disputes.morePhotos', { count: dispute.evidenceImages.length - 4 })}
                               </span>
                             )}
                           </div>
@@ -472,13 +448,13 @@ export default function SupportDisputesPage() {
                       {/* Ghi chú phân xử nếu đã xử lý */}
                       {dispute.staffDecisionNote && (
                         <div className="rounded bg-canvas/70 p-2.5 text-xs border border-line/60 text-muted">
-                          <strong className="text-ink">Staff Decision Note: </strong>
+                          <strong className="text-ink">{t('disputes.staffDecisionNote')}</strong>
                           {dispute.staffDecisionNote}
                         </div>
                       )}
 
                       <div className="text-[11px] text-muted">
-                        Submitted: <span className="text-ink tabular-nums">{formatOrderDate(dispute.createdAt)}</span>
+                        {t('disputes.submittedLabel')} <span className="text-ink tabular-nums">{formatOrderDate(dispute.createdAt)}</span>
                       </div>
                     </div>
 
@@ -494,7 +470,7 @@ export default function SupportDisputesPage() {
                           className="gap-1.5 text-xs cursor-pointer w-full sm:w-auto"
                         >
                           <Icon name={isOrderNoLongerDelivered ? 'visibility' : 'gavel'} className="text-xs" />
-                          {isOrderNoLongerDelivered ? 'Review case' : 'Review & resolve'}
+                          {isOrderNoLongerDelivered ? t('disputes.reviewCase') : t('disputes.reviewResolve')}
                         </Button>
                       ) : (
                         <Button
@@ -505,7 +481,7 @@ export default function SupportDisputesPage() {
                           className="gap-1.5 text-xs cursor-pointer w-full sm:w-auto"
                         >
                           <Icon name="visibility" className="text-xs" />
-                          View case
+                          {t('disputes.viewCase')}
                         </Button>
                       )}
                     </div>
@@ -544,10 +520,10 @@ export default function SupportDisputesPage() {
                   </span>
                   <div>
                     <DialogTitle className="text-base sm:text-lg text-ink font-bold">
-                      Dispute Case #{inspectingDispute.orderNumber}
+                      {t('disputes.inspector.title', { code: inspectingDispute.orderNumber })}
                     </DialogTitle>
                     <DialogDescription className="text-xs text-muted">
-                      Created on {formatOrderDate(inspectingDispute.createdAt)} · 72h Buyer Protection
+                      {t('disputes.inspector.subtitle', { date: formatOrderDate(inspectingDispute.createdAt) })}
                     </DialogDescription>
                   </div>
                 </div>
@@ -556,33 +532,33 @@ export default function SupportDisputesPage() {
               {/* Tóm tắt tình trạng & SLA */}
               <div className="rounded-lg border border-line bg-canvas/70 p-3.5 space-y-2 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-muted">Claim Reason</span>
+                  <span className="text-muted">{t('disputes.inspector.claimReason')}</span>
                   <span className="font-semibold text-ink flex items-center gap-1">
                     <Icon name={REASON_ICONS[inspectingDispute.reasonCategory] || 'info'} className="text-xs text-action" />
-                    {disputeReasonLabel(inspectingDispute.reasonCategory)}
+                    {tOrders(`disputeReasons.${inspectingDispute.reasonCategory}`)}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className="text-muted">Current Status</span>
+                  <span className="text-muted">{t('disputes.inspector.currentStatus')}</span>
                   <span
                     className={cn(
                       'inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold',
                       DISPUTE_STATUS[inspectingDispute.status]?.pill,
                     )}
                   >
-                    {DISPUTE_STATUS[inspectingDispute.status]?.label ?? inspectingDispute.status}
+                    {tOrders(`disputeStatus.${inspectingDispute.status}`)}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className="text-muted">72h SLA Deadline</span>
+                  <span className="text-muted">{t('disputes.inspector.slaDeadline')}</span>
                   {inspectingDispute.status === 'PENDING_STAFF_REVIEW' ? (
                     <span className="font-semibold text-amber-600 dark:text-amber-400">
-                      {getSlaInfo(inspectingDispute.createdAt).text}
+                      {formatSlaText(getSlaInfo(inspectingDispute.createdAt))}
                     </span>
                   ) : (
-                    <span className="text-emerald-600 font-semibold">Resolved</span>
+                    <span className="text-emerald-600 font-semibold">{t('disputes.sla.resolved')}</span>
                   )}
                 </div>
               </div>
@@ -590,7 +566,7 @@ export default function SupportDisputesPage() {
               {/* Mô tả từ phía người mua */}
               <div className="space-y-1.5">
                 <h4 className="m-0 text-xs font-semibold text-ink uppercase tracking-wider text-muted">
-                  Buyer Statement &amp; Evidence
+                  {t('disputes.inspector.buyerStatement')}
                 </h4>
                 <div className="rounded-md border border-line bg-surface p-3 text-xs sm:text-sm text-ink leading-relaxed">
                   {inspectingDispute.evidenceDescription}
@@ -601,8 +577,8 @@ export default function SupportDisputesPage() {
               {inspectingDispute.evidenceImages && inspectingDispute.evidenceImages.length > 0 && (
                 <div className="space-y-1.5">
                   <h4 className="m-0 text-xs font-semibold text-ink uppercase tracking-wider text-muted flex items-center justify-between">
-                    <span>Attached Photos ({inspectingDispute.evidenceImages.length})</span>
-                    <span className="text-[11px] font-normal lowercase">Click photo to enlarge</span>
+                    <span>{t('disputes.inspector.attachedPhotos', { count: inspectingDispute.evidenceImages.length })}</span>
+                    <span className="text-[11px] font-normal lowercase">{t('disputes.inspector.clickToEnlarge')}</span>
                   </h4>
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                     {inspectingDispute.evidenceImages.map((imgUrl, i) => (
@@ -614,7 +590,7 @@ export default function SupportDisputesPage() {
                       >
                         <img
                           src={imgUrl}
-                          alt={`Proof ${i + 1}`}
+                          alt={t('disputes.inspector.proofAlt', { index: i + 1 })}
                           className="size-full object-cover transition-transform group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
@@ -629,7 +605,7 @@ export default function SupportDisputesPage() {
               {/* Ghi chú quyết định nếu đã xử lý */}
               {inspectingDispute.staffDecisionNote && (
                 <div className="rounded-lg border border-line bg-canvas/80 p-3 text-xs space-y-1">
-                  <span className="font-semibold text-ink block">Staff Decision Note:</span>
+                  <span className="font-semibold text-ink block">{t('disputes.staffDecisionNote')}</span>
                   <p className="m-0 text-muted">{inspectingDispute.staffDecisionNote}</p>
                 </div>
               )}
@@ -645,7 +621,7 @@ export default function SupportDisputesPage() {
                         {notDeliveredText(inspectingDispute.order.status)}
                       </p>
                       <p className="m-0 mt-1 text-[11px] opacity-80">
-                        Disputes can only be resolved while the order is still in Delivered status.
+                        {t('disputes.inspector.onlyDeliveredHint')}
                       </p>
                     </div>
                   </div>
@@ -658,7 +634,7 @@ export default function SupportDisputesPage() {
                   variant="secondary"
                   onClick={() => setInspectingDispute(null)}
                 >
-                  Close
+                  {t('actions.close', { ns: 'common' })}
                 </Button>
 
                 {inspectingDispute.status === 'PENDING_STAFF_REVIEW' && (() => {
@@ -677,7 +653,7 @@ export default function SupportDisputesPage() {
                         title={isLocked ? lockReason : undefined}
                       >
                         <Icon name="close" className="text-xs" />
-                        Reject Dispute
+                        {t('disputes.inspector.rejectBtn')}
                       </Button>
                       <Button
                         type="button"
@@ -687,7 +663,7 @@ export default function SupportDisputesPage() {
                         title={isLocked ? lockReason : undefined}
                       >
                         <Icon name="check" className="text-xs" />
-                        Approve Refund
+                        {t('disputes.inspector.approveBtn')}
                       </Button>
                     </div>
                   )
@@ -721,11 +697,12 @@ export default function SupportDisputesPage() {
                   <div>
                     <DialogTitle className="text-base text-ink font-bold">
                       {decisionAction === 'ACCEPTED_REFUND'
-                        ? 'Approve Refund to Customer'
-                        : 'Reject Dispute & Pay Seller'}
+                        ? t('disputes.decision.approveTitle')
+                        : t('disputes.decision.rejectTitle')}
                     </DialogTitle>
                     <DialogDescription className="text-xs text-muted">
-                      Order <span className="font-mono font-semibold text-ink">#{inspectingDispute.orderNumber}</span>
+                      {t('disputes.decision.orderPrefix')}{' '}
+                      <span className="font-mono font-semibold text-ink">#{inspectingDispute.orderNumber}</span>
                     </DialogDescription>
                   </div>
                 </div>
@@ -743,22 +720,26 @@ export default function SupportDisputesPage() {
                 <Icon name="warning" className="text-sm shrink-0 mt-0.5" />
                 <p className="m-0 leading-relaxed">
                   {decisionAction === 'ACCEPTED_REFUND'
-                    ? 'A refund request will be initiated to reimburse the buyer. The seller will not receive payment for this claim.'
-                    : 'The buyer dispute will be rejected and the escrow payment will be released to the seller.'}
-                  <strong className="block mt-0.5">This action cannot be undone.</strong>
+                    ? t('disputes.decision.approveWarning')
+                    : t('disputes.decision.rejectWarning')}
+                  <strong className="block mt-0.5">{t('disputes.decision.cannotUndo')}</strong>
                 </p>
               </div>
 
               {/* Các câu mẫu (Presets) để nhân viên chọn nhanh */}
               <div className="space-y-1.5">
                 <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">
-                  Quick Presets
+                  {t('disputes.decision.quickPresets')}
                 </span>
                 <div className="flex flex-col gap-1.5">
-                  {(decisionAction === 'ACCEPTED_REFUND' ? APPROVE_PRESETS : REJECT_PRESETS).map(
-                    (preset) => (
+                  {PRESET_KEYS.map((presetKey) => {
+                    const preset =
+                      decisionAction === 'ACCEPTED_REFUND'
+                        ? t(`disputes.decision.approvePresets.${presetKey}`)
+                        : t(`disputes.decision.rejectPresets.${presetKey}`)
+                    return (
                       <button
-                        key={preset}
+                        key={presetKey}
                         type="button"
                         onClick={() => {
                           setDecisionNote(preset)
@@ -774,8 +755,8 @@ export default function SupportDisputesPage() {
                       >
                         {preset}
                       </button>
-                    ),
-                  )}
+                    )
+                  })}
                 </div>
               </div>
 
@@ -783,7 +764,7 @@ export default function SupportDisputesPage() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label htmlFor="decision-note" className="block text-xs font-semibold text-ink">
-                    Decision Note (Mandatory) <span className="text-rose-500">*</span>
+                    {t('disputes.decision.noteLabel')} <span className="text-rose-500">*</span>
                   </label>
                   <span className="text-[11px] text-muted tabular-nums">
                     {decisionNote.length}/1000
@@ -798,7 +779,7 @@ export default function SupportDisputesPage() {
                     if (decisionNoteError) setDecisionNoteError(null)
                   }}
                   disabled={isSubmitting}
-                  placeholder="Explain why this dispute was approved or rejected..."
+                  placeholder={t('disputes.decision.notePlaceholder')}
                   className={cn(
                     'w-full rounded border bg-surface p-2.5 font-sans text-xs sm:text-sm text-ink outline-none placeholder:text-muted focus-visible:border-action focus-visible:ring-[3px] focus-visible:ring-ring/20 disabled:opacity-50',
                     decisionNoteError ? 'border-destructive focus-visible:ring-destructive/20' : 'border-input',
@@ -820,7 +801,7 @@ export default function SupportDisputesPage() {
                   onClick={handleCloseDecision}
                   disabled={isSubmitting}
                 >
-                  Cancel
+                  {t('actions.cancel', { ns: 'common' })}
                 </Button>
                 <Button
                   type="button"
@@ -841,17 +822,17 @@ export default function SupportDisputesPage() {
                   {isSubmitting ? (
                     <>
                       <Icon name="progress_activity" className="text-sm animate-spin" />
-                      Submitting Decision...
+                      {t('disputes.decision.submitting')}
                     </>
                   ) : decisionAction === 'ACCEPTED_REFUND' ? (
                     <>
                       <Icon name="check" className="text-sm" />
-                      Confirm Refund Approval
+                      {t('disputes.decision.confirmApprove')}
                     </>
                   ) : (
                     <>
                       <Icon name="cancel" className="text-sm" />
-                      Confirm Dispute Rejection
+                      {t('disputes.decision.confirmReject')}
                     </>
                   )}
                 </Button>
@@ -865,16 +846,16 @@ export default function SupportDisputesPage() {
       <Dialog open={Boolean(activePhoto)} onOpenChange={(open) => !open && setActivePhoto(null)}>
         <DialogContent className="max-w-3xl items-center gap-3 p-4">
           <DialogHeader>
-            <DialogTitle className="text-sm font-semibold text-ink">Evidence Photo</DialogTitle>
+            <DialogTitle className="text-sm font-semibold text-ink">{t('disputes.lightbox.title')}</DialogTitle>
             <DialogDescription className="text-xs text-muted">
-              Click outside or press Escape to close.
+              {t('disputes.lightbox.description')}
             </DialogDescription>
           </DialogHeader>
           {activePhoto && (
             <div className="flex justify-center w-full max-h-[75vh] overflow-hidden rounded bg-black/90 p-2">
               <img
                 src={activePhoto}
-                alt="Enlarged evidence"
+                alt={t('disputes.lightbox.alt')}
                 className="max-h-[70vh] w-auto max-w-full rounded object-contain"
               />
             </div>

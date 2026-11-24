@@ -187,6 +187,66 @@ export function cartFlashDealWarningText(warningCode: string | null | undefined,
   return CART_FLASH_WARNING_TEXT[warningCode] ?? fallbackWarning ?? 'Flash Deal is unavailable; regular pricing applies.'
 }
 
+export type CartFlashWarningKey =
+  | 'warnings.FLASH_DEAL_LIMIT_EXCEEDED'
+  | 'warnings.FLASH_DEAL_SOLD_OUT'
+  | 'warnings.FLASH_DEAL_PAUSED'
+  | 'warnings.FLASH_DEAL_ENDED'
+  | 'warnings.FLASH_DEAL_UPCOMING'
+  | 'warnings.FLASH_DEAL_AMBIGUOUS'
+  | 'warnings.FLASH_DEAL_INVALID'
+  | 'warnings.FLASH_DEAL_SIGN_IN_REQUIRED'
+  | 'warnings.FLASH_DEAL_UNAVAILABLE'
+  | 'warnings.mockEnded'
+  | 'warnings.mockSoldOut'
+  | 'warnings.mockLimitPerBuyer'
+  | 'warnings.mockRemainingQuota'
+
+export type CartFlashWarningSimpleKey = Exclude<
+  CartFlashWarningKey,
+  'warnings.mockLimitPerBuyer' | 'warnings.mockRemainingQuota'
+>
+
+export type CartFlashWarningI18n =
+  | { key: CartFlashWarningSimpleKey }
+  | { key: 'warnings.mockLimitPerBuyer'; params: { max: number } }
+  | { key: 'warnings.mockRemainingQuota'; params: { count: number } }
+
+const CART_FLASH_WARNING_I18N_KEY: Record<string, CartFlashWarningSimpleKey> = {
+  FLASH_DEAL_LIMIT_EXCEEDED: 'warnings.FLASH_DEAL_LIMIT_EXCEEDED',
+  FLASH_DEAL_SOLD_OUT: 'warnings.FLASH_DEAL_SOLD_OUT',
+  FLASH_DEAL_PAUSED: 'warnings.FLASH_DEAL_PAUSED',
+  FLASH_DEAL_ENDED: 'warnings.FLASH_DEAL_ENDED',
+  FLASH_DEAL_UPCOMING: 'warnings.FLASH_DEAL_UPCOMING',
+  FLASH_DEAL_AMBIGUOUS: 'warnings.FLASH_DEAL_AMBIGUOUS',
+  FLASH_DEAL_INVALID: 'warnings.FLASH_DEAL_INVALID',
+  FLASH_DEAL_SIGN_IN_REQUIRED: 'warnings.FLASH_DEAL_SIGN_IN_REQUIRED',
+}
+
+/** Trả key dịch trong namespace `cart` cho cảnh báo Flash Deal trên dòng giỏ (cả BE thật lẫn mock) */
+export function cartFlashDealWarningI18n(
+  item: Pick<CartItem, 'quantity' | 'flashDeal' | 'flashDealWarning' | 'flashDealWarningCode'>,
+  nowMs = Date.now(),
+): CartFlashWarningI18n | null {
+  if (item.flashDealWarningCode) {
+    const mapped = CART_FLASH_WARNING_I18N_KEY[item.flashDealWarningCode]
+    if (mapped) return { key: mapped }
+    return item.flashDealWarning ? null : { key: 'warnings.FLASH_DEAL_UNAVAILABLE' }
+  }
+  if (!item.flashDealWarning) return null
+  const deal = item.flashDeal
+  if (deal) {
+    if (Date.parse(deal.endsAt) <= nowMs) return { key: 'warnings.mockEnded' }
+    if (deal.remainingQuota <= 0) return { key: 'warnings.mockSoldOut' }
+    if (item.quantity > deal.maxPerBuyer) return { key: 'warnings.mockLimitPerBuyer', params: { max: deal.maxPerBuyer } }
+    if (item.quantity > deal.remainingQuota) return { key: 'warnings.mockRemainingQuota', params: { count: deal.remainingQuota } }
+  }
+  for (const [code, text] of Object.entries(CART_FLASH_WARNING_TEXT)) {
+    if (item.flashDealWarning === text) return { key: CART_FLASH_WARNING_I18N_KEY[code] }
+  }
+  return null
+}
+
 /** Tạo danh sách expectedFlashDeals cho POST /commerce/orders/checkout (BE-FD-04) để BE chặn fallback ngầm sang giá thường */
 export function buildExpectedFlashDeals(items: readonly Pick<CartItem, 'id' | 'flashDeal'>[]): ExpectedFlashDeal[] {
   const expectations: ExpectedFlashDeal[] = []

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -29,6 +30,7 @@ export default function RefundTransferDialog({ refund, onOpenChange, onSubmit }:
 }
 
 function TransferForm({ refund, onSubmit, onClose }: { refund: OrderRefund; onSubmit: RefundTransferDialogProps['onSubmit']; onClose: () => void }) {
+  const { t } = useTranslation('support')
   const [code, setCode] = useState('')
   const [notes, setNotes] = useState('')
   const [touched, setTouched] = useState(false)
@@ -36,7 +38,13 @@ function TransferForm({ refund, onSubmit, onClose }: { refund: OrderRefund; onSu
   // Người mua chưa nhập tài khoản thì chưa biết chuyển vào đâu: không cho xác nhận (khung Transfer to đã báo đang chờ)
   const payeeReady = hasRefundPayee(refund)
   const codeText = code.trim()
-  const error = !codeText ? 'Enter the bank transaction reference.' : codeText.length > 100 ? 'Up to 100 characters.' : notes.trim().length > 2000 ? 'Notes are up to 2,000 characters.' : null
+  const error = !codeText
+    ? t('components.transferDialog.errors.codeRequired')
+    : codeText.length > 100
+      ? t('components.transferDialog.errors.codeMax')
+      : notes.trim().length > 2000
+        ? t('components.transferDialog.errors.notesMax')
+        : null
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -56,29 +64,30 @@ function TransferForm({ refund, onSubmit, onClose }: { refund: OrderRefund; onSu
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <DialogHeader>
-        <DialogTitle>Mark refund as transferred</DialogTitle>
+        <DialogTitle>{t('components.transferDialog.title')}</DialogTitle>
         <DialogDescription>
-          Confirm only after the bank transfer of <strong className="text-ink">{formatMoney(refund.amount, refund.currency)}</strong> to the buyer has gone
-          through. The order then becomes Refunded.
+          {t('components.transferDialog.descPrefix')}{' '}
+          <strong className="text-ink">{formatMoney(refund.amount, refund.currency)}</strong>{' '}
+          {t('components.transferDialog.descSuffix')}
         </DialogDescription>
       </DialogHeader>
 
       {/* Tài khoản người mua nhập để nhận hoàn tiền (BE 9dfb9e3) */}
       <div className="flex flex-col gap-1.5">
-        <p className="m-0 text-xs font-semibold text-ink">Transfer to</p>
+        <p className="m-0 text-xs font-semibold text-ink">{t('components.transferDialog.transferTo')}</p>
         <RefundPayee refund={refund} />
       </div>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="refund-bank-code" className="text-xs font-semibold text-ink">
-          Bank transaction reference
+          {t('components.transferDialog.bankRefLabel')}
         </label>
         <Input
           id="refund-bank-code"
           value={code}
           onChange={(e) => setCode(e.target.value)}
           onBlur={() => setTouched(true)}
-          placeholder="e.g. FT26311458201"
+          placeholder={t('components.transferDialog.bankRefPlaceholder')}
           disabled={busy || !payeeReady}
           autoFocus
           aria-invalid={Boolean(touched && error)}
@@ -88,7 +97,8 @@ function TransferForm({ refund, onSubmit, onClose }: { refund: OrderRefund; onSu
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="refund-notes" className="text-xs font-semibold text-ink">
-          Notes <span className="font-normal text-muted">(optional)</span>
+          {t('components.transferDialog.notesLabel')}{' '}
+          <span className="font-normal text-muted">{t('components.transferDialog.optional')}</span>
         </label>
         <textarea
           id="refund-notes"
@@ -96,7 +106,7 @@ function TransferForm({ refund, onSubmit, onClose }: { refund: OrderRefund; onSu
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           disabled={busy || !payeeReady}
-          placeholder="e.g. Transferred from the Vietcombank refund account"
+          placeholder={t('components.transferDialog.notesPlaceholder')}
           className="w-full rounded border border-input bg-surface p-2.5 font-sans text-sm text-ink outline-none placeholder:text-muted focus-visible:border-action focus-visible:ring-[3px] focus-visible:ring-ring/20 disabled:opacity-50"
         />
       </div>
@@ -110,11 +120,11 @@ function TransferForm({ refund, onSubmit, onClose }: { refund: OrderRefund; onSu
 
       <DialogFooter className="gap-2">
         <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
-          Back
+          {t('components.transferDialog.back')}
         </Button>
         <Button type="submit" disabled={busy || !payeeReady}>
           <Icon name={busy ? 'progress_activity' : 'check_circle'} className={cn('text-[18px]', busy && 'animate-spin')} />
-          {busy ? 'Saving…' : 'Confirm transfer'}
+          {busy ? t('components.transferDialog.saving') : t('components.transferDialog.confirm')}
         </Button>
       </DialogFooter>
     </form>

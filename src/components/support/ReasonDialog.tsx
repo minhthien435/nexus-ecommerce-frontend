@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -47,16 +48,17 @@ function ReasonForm({
   onSubmit,
   onClose,
 }: Omit<ReasonDialogProps, 'open' | 'onOpenChange'> & { onClose: () => void }) {
+  const { t } = useTranslation('support')
   const [reason, setReason] = useState('')
   const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   const text = reason.trim()
   const error = !text
-    ? 'Please enter a reason.'
+    ? t('components.reasonDialog.errors.required')
     : text.length < minLength
-      ? `At least ${minLength} characters.`
+      ? t('components.reasonDialog.errors.min', { min: minLength })
       : text.length > maxLength
-        ? `Up to ${maxLength.toLocaleString('en-US')} characters.`
+        ? t('components.reasonDialog.errors.max', { max: maxLength.toLocaleString('en-US') })
         : null
 
   const submit = async (event: FormEvent) => {
@@ -82,7 +84,7 @@ function ReasonForm({
       </DialogHeader>
 
       {presets.length > 0 && (
-        <div className="flex flex-wrap gap-1.5" aria-label="Common reasons">
+        <div className="flex flex-wrap gap-1.5" aria-label={t('components.reasonDialog.commonReasonsAria')}>
           {presets.map((preset) => (
             <button
               key={preset}
@@ -121,7 +123,7 @@ function ReasonForm({
         />
         <div id="support-reason-hint" className="flex justify-between gap-2 text-xs">
           <span className={touched && error ? 'font-medium text-danger' : 'text-muted'}>
-            {touched && error ? error : 'Saved in the order history.'}
+            {touched && error ? error : t('components.reasonDialog.savedInHistory')}
           </span>
           <span className={cn('tabular-nums', text.length > maxLength ? 'text-danger' : 'text-muted')}>
             {text.length.toLocaleString('en-US')}/{maxLength.toLocaleString('en-US')}
@@ -131,7 +133,7 @@ function ReasonForm({
 
       <DialogFooter className="gap-2">
         <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
-          Back
+          {t('components.reasonDialog.back')}
         </Button>
         <Button type="submit" variant={destructive ? 'destructive' : 'default'} disabled={busy}>
           <Icon name={busy ? 'progress_activity' : icon} className={cn('text-[18px]', busy && 'animate-spin')} />

@@ -1,4 +1,5 @@
 import QRCode from 'qrcode'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/components/common/Icon'
 import { useAsync } from '@/hooks/useAsync'
 
@@ -13,6 +14,7 @@ const SIZE = 220
 
 // Vẽ chuỗi VietQR thành ảnh mã QR ngay trong trình duyệt (không gửi chuỗi đi đâu). Nền trắng để app ngân hàng quét được
 export default function PayosQrCode({ value, label }: PayosQrCodeProps) {
+  const { t } = useTranslation('checkout')
   const image = useAsync(() => QRCode.toDataURL(value, { margin: 1, width: SIZE * 2, errorCorrectionLevel: 'M' }), [value])
 
   return (
@@ -22,7 +24,7 @@ export default function PayosQrCode({ value, label }: PayosQrCodeProps) {
       ) : image.error ? (
         <div role="alert" className="flex size-[220px] flex-col items-center justify-center gap-1 text-center text-xs text-muted">
           <Icon name="error" className="text-[24px] text-danger" />
-          We could not draw the QR code. Use the PayOS page instead.
+          {t('payment.qrDrawError')}
         </div>
       ) : (
         <div aria-hidden className="size-[220px] animate-pulse rounded bg-canvas" />

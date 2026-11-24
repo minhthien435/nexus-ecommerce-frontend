@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
@@ -21,10 +22,11 @@ export default function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = 'Confirm',
+  confirmLabel,
   destructive,
   onConfirm,
 }: ConfirmDialogProps) {
+  const { t } = useTranslation('orders')
   const [busy, setBusy] = useState(false)
 
   const confirm = async () => {
@@ -48,10 +50,10 @@ export default function ConfirmDialog({
         </DialogHeader>
         <DialogFooter>
           <Button variant="secondary" disabled={busy} onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('actions.cancel', { ns: 'common' })}
           </Button>
           <Button variant={destructive ? 'destructive' : 'default'} disabled={busy} onClick={confirm}>
-            {busy ? 'Please wait…' : confirmLabel}
+            {busy ? t('confirmDialog.pleaseWait') : (confirmLabel ?? t('confirmDialog.confirm'))}
           </Button>
         </DialogFooter>
       </DialogContent>

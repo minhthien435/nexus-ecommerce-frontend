@@ -6,6 +6,7 @@ import {
   campaignTimeLabel,
   cartFlashDealIncreaseMax,
   cartFlashDealMockWarning,
+  cartFlashDealWarningI18n,
   cartFlashDealWarningText,
   dealSoldPercent,
   dealStockLabel,
@@ -233,6 +234,77 @@ describe('dealSoldPercent / cart Flash Deal helpers (FE-FD-02)', () => {
     expect(cartFlashDealWarningText('FLASH_DEAL_SOLD_OUT', 'raw')).toContain('sold out')
     expect(cartFlashDealWarningText('FLASH_DEAL_NEW_CODE', 'Custom BE note')).toBe('Custom BE note')
     expect(cartFlashDealWarningText('FLASH_DEAL_NEW_CODE', null)).toBe('Flash Deal is unavailable; regular pricing applies.')
+  })
+
+  it('cartFlashDealWarningI18n trả đúng key dịch cho cả mã BE lẫn cảnh báo mock', () => {
+    expect(cartFlashDealWarningI18n({ quantity: 1, flashDeal: null, flashDealWarning: null }, NOW)).toBeNull()
+    expect(
+      cartFlashDealWarningI18n({
+        quantity: 3,
+        flashDeal: cartDeal(),
+        flashDealWarningCode: 'FLASH_DEAL_LIMIT_EXCEEDED',
+        flashDealWarning: 'raw',
+      }, NOW),
+    ).toEqual({ key: 'warnings.FLASH_DEAL_LIMIT_EXCEEDED' })
+    expect(
+      cartFlashDealWarningI18n({
+        quantity: 1,
+        flashDeal: null,
+        flashDealWarningCode: 'UNKNOWN_CODE',
+        flashDealWarning: 'Custom warning',
+      }, NOW),
+    ).toBeNull()
+    expect(
+      cartFlashDealWarningI18n({
+        quantity: 1,
+        flashDeal: null,
+        flashDealWarningCode: 'UNKNOWN_CODE',
+        flashDealWarning: null,
+      }, NOW),
+    ).toEqual({ key: 'warnings.FLASH_DEAL_UNAVAILABLE' })
+
+    expect(
+      cartFlashDealWarningI18n({
+        quantity: 1,
+        flashDeal: cartDeal({ endsAt: iso(-1) }),
+        flashDealWarning: 'ended',
+      }, NOW),
+    ).toEqual({ key: 'warnings.mockEnded' })
+    expect(
+      cartFlashDealWarningI18n({
+        quantity: 1,
+        flashDeal: cartDeal({ remainingQuota: 0 }),
+        flashDealWarning: 'sold out',
+      }, NOW),
+    ).toEqual({ key: 'warnings.mockSoldOut' })
+    expect(
+      cartFlashDealWarningI18n({
+        quantity: 3,
+        flashDeal: cartDeal({ maxPerBuyer: 2, remainingQuota: 5 }),
+        flashDealWarning: 'Limit 2 per buyer',
+      }, NOW),
+    ).toEqual({ key: 'warnings.mockLimitPerBuyer', params: { max: 2 } })
+    expect(
+      cartFlashDealWarningI18n({
+        quantity: 3,
+        flashDeal: cartDeal({ maxPerBuyer: 5, remainingQuota: 2 }),
+        flashDealWarning: 'Only 2 Flash Deal unit(s) remain.',
+      }, NOW),
+    ).toEqual({ key: 'warnings.mockRemainingQuota', params: { count: 2 } })
+    expect(
+      cartFlashDealWarningI18n({
+        quantity: 1,
+        flashDeal: null,
+        flashDealWarning: 'Flash Deal quota has sold out; regular pricing applies.',
+      }, NOW),
+    ).toEqual({ key: 'warnings.FLASH_DEAL_SOLD_OUT' })
+    expect(
+      cartFlashDealWarningI18n({
+        quantity: 1,
+        flashDeal: cartDeal(),
+        flashDealWarning: 'Some custom seller warning',
+      }, NOW),
+    ).toBeNull()
   })
 
   it('buildExpectedFlashDeals chỉ lấy dòng có id và flashDeal hợp lệ với chuỗi 2 số lẻ', () => {

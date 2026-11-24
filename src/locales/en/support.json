@@ -1,0 +1,321 @@
+{
+  "errors": {
+    "ORDER_NOT_FOUND": "This order no longer exists.",
+    "ORDER_STATUS_INVALID": "This order is no longer delivered, so the dispute cannot be resolved here.",
+    "CANNOT_CANCEL_ORDER_IN_STATUS": "This order can no longer be cancelled. Only unpaid, paid or preparing orders can be cancelled.",
+    "IDEMPOTENCY_KEY_REUSED": "This cancellation was already sent with a different reason. Close the dialog and try again.",
+    "REFUND_PROVIDER_UNAVAILABLE": "The refund service is unavailable, so the order was not cancelled. Please try again in a moment.",
+    "REFUND_NOT_FOUND": "This refund request no longer exists.",
+    "REFUND_TRANSITION_NOT_ALLOWED": "This refund has already moved to another step. Refresh the list to see its latest status.",
+    "REFUND_BANK_REFERENCE_EXISTS": "This bank reference code is already used by another refund.",
+    "REFUND_REJECT_NOT_ALLOWED": "This refund comes from an approved dispute, so it cannot be rejected. Transfer the money to the buyer instead.",
+    "DISPUTE_NOT_FOUND": "This dispute record no longer exists.",
+    "DISPUTE_ALREADY_RESOLVED": "This dispute has already been resolved.",
+    "DISPUTE_NOT_ALLOWED": "This order cannot be disputed.",
+    "DISPUTE_WINDOW_EXPIRED": "The 72-hour dispute window has expired."
+  },
+  "orders": {
+    "eyebrow": "Support desk",
+    "title": "Orders",
+    "subtitle": "Look up any order on the marketplace, cancel faulty orders and follow refunds.",
+    "totalCount_one": "{{count}} order",
+    "totalCount_other": "{{count}} orders",
+    "filtersAria": "Filters",
+    "searchPlaceholder": "Order code (ORD-…), recipient phone or tracking code",
+    "searchAria": "Search orders",
+    "searchBtnAria": "Search",
+    "statusAria": "Status",
+    "allStatuses": "All statuses",
+    "moreFilters": "More filters",
+    "buyerEmailPlaceholder": "Buyer email (exact)",
+    "buyerEmailAria": "Buyer email",
+    "from": "From",
+    "fromDateAria": "From date",
+    "to": "To",
+    "toDateAria": "To date",
+    "clearFilters": "Clear filters",
+    "emptyTitle": "No orders found",
+    "emptyFilteredDesc": "No order matches these filters. Check the order code or try a wider date range.",
+    "emptyAllDesc": "There are no orders on the marketplace yet.",
+    "table": {
+      "order": "Order",
+      "buyer": "Buyer",
+      "shop": "Shop",
+      "total": "Total",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "deletedAccount": "Deleted account",
+    "closedShop": "Closed shop",
+    "cod": "Cash on delivery",
+    "view": "View",
+    "viewOrderAria": "View order {{code}}"
+  },
+  "orderDetail": {
+    "allOrders": "All orders",
+    "notFoundMessage": "We could not find order {{code}}.",
+    "orderEyebrow": "Order",
+    "placedUpdated": "Placed {{placed}} · Updated {{updated}}",
+    "markDelivered": "Mark as delivered",
+    "cancelOrder": "Cancel order",
+    "refundCreatedNotice": "The buyer had already paid, so a full refund request was created.",
+    "goToRefunds": "Go to refunds",
+    "cards": {
+      "items": "Items",
+      "statusHistory": "Status history",
+      "buyer": "Buyer",
+      "shop": "Shop",
+      "payment": "Payment",
+      "delivery": "Delivery"
+    },
+    "subtotal": "Subtotal",
+    "shipping": "Shipping",
+    "discount": "Discount",
+    "tax": "Tax",
+    "total": "Total",
+    "orderPlaced": "Order placed",
+    "actors": {
+      "staff": "Nexus staff",
+      "system": "System",
+      "buyer": "Buyer",
+      "shop": "Shop"
+    },
+    "reasons": {
+      "PAYMENT_HOLD_EXPIRED": "Not paid within 15 minutes",
+      "CANCELLED_BY_BUYER": "Cancelled by the buyer",
+      "CHECKOUT_CANCELLED_BY_BUYER": "Cancelled by the buyer before paying",
+      "CANCELLED_BY_SELLER": "Cancelled by the shop",
+      "REFUND_COMPLETED": "Refund transferred to the buyer",
+      "DISPUTE_ACCEPTED": "Dispute approved: the buyer will be refunded",
+      "DISPUTE_REJECTED": "Dispute rejected: payment released to the shop"
+    },
+    "noPhone": "No phone number",
+    "accountStatus": "Account {{status}}",
+    "accountDeleted": "This account was deleted.",
+    "shopStatus": "Shop {{status}}",
+    "shopUnavailable": "This shop is no longer available.",
+    "unknownMethod": "Unknown method",
+    "noOnlinePayment": "No online payment",
+    "paymentUpdated": "Updated {{date}}",
+    "noDeliveryAddress": "No delivery address.",
+    "deliverDialog": {
+      "title": "Mark {{code}} as delivered?",
+      "description": "Use this only when the parcel has reached the buyer but GHN did not update the tracking. The 72-hour return window starts now.",
+      "label": "How did you confirm the delivery?",
+      "confirm": "Mark as delivered",
+      "busy": "Saving…",
+      "presets": {
+        "p1": "Buyer confirmed by phone that the parcel arrived",
+        "p2": "GHN driver confirmed delivery, tracking was not updated",
+        "p3": "Proof of delivery photo received from GHN"
+      }
+    },
+    "cancelDialog": {
+      "title": "Cancel order {{code}}?",
+      "descUnpaid": "The items go back on sale. The buyer has not paid yet, so no refund is needed.",
+      "descPaid": "The items go back on sale. If the buyer has paid online, a full refund request is created for the refunds team.",
+      "label": "Reason (the buyer and the shop can see this)",
+      "confirm": "Cancel order",
+      "busy": "Cancelling…",
+      "presets": {
+        "p1": "Shop is out of stock",
+        "p2": "Buyer asked to cancel",
+        "p3": "Item lost or damaged before shipping",
+        "p4": "Suspected fraud",
+        "p5": "Duplicate order"
+      }
+    },
+    "toasts": {
+      "deliveredTitle": "Marked as delivered",
+      "deliveredMessage": "The buyer now has 72 hours to report a problem.",
+      "deliverFailedTitle": "Could not mark the order as delivered",
+      "cancelledTitle": "Order cancelled",
+      "cancelledWithRefund": "Items went back to stock and a refund request was created.",
+      "cancelledNoRefund": "Items went back to stock.",
+      "cancelFailedTitle": "Could not cancel the order"
+    }
+  },
+  "disputes": {
+    "breadcrumbDesk": "Support Desk",
+    "breadcrumbCurrent": "Dispute Resolution",
+    "title": "Dispute Resolution (72h SLA)",
+    "subtitle": "Review buyer claims submitted within 72 hours of parcel delivery. Inspect photo evidence, then approve refund or reject dispute.",
+    "slaPolicyPrefix": "SLA Policy:",
+    "slaPolicyHours": "72 Hours",
+    "slaPolicySuffix": "from delivery",
+    "tabs": {
+      "ALL": "All Cases",
+      "PENDING_STAFF_REVIEW": "Waiting for Review",
+      "ACCEPTED_REFUND": "Refund Approved",
+      "REJECTED_PAY_SELLER": "Rejected (Paid Seller)"
+    },
+    "sla": {
+      "expired": "SLA Expired",
+      "urgent": "< {{hours}}h {{minutes}}m left",
+      "warning": "{{hours}}h left",
+      "normal": "{{hours}}h remaining",
+      "resolved": "Resolved"
+    },
+    "notDeliveredWithStatus": "This order is now {{status}}, so this dispute can no longer be resolved here.",
+    "notDeliveredGeneric": "This order is no longer delivered, so this dispute can no longer be resolved here.",
+    "emptyTitle": "No disputes found",
+    "emptyFilteredDesc": "There are no disputes currently marked as \"{{status}}\".",
+    "emptyAllDesc": "All buyer disputes have been resolved. Good job keeping the platform healthy!",
+    "viewAllCases": "View all cases",
+    "openOrderTitle": "Open order in Support Desk",
+    "buyerClaimLabel": "Buyer claim: ",
+    "photosCount_one": "{{count}} photo:",
+    "photosCount_other": "{{count}} photos:",
+    "viewFullPhotoTitle": "Click to view full photo",
+    "evidenceAlt": "Evidence {{index}}",
+    "morePhotos": "+{{count}} more",
+    "staffDecisionNote": "Staff Decision Note: ",
+    "submittedLabel": "Submitted:",
+    "reviewCase": "Review case",
+    "reviewResolve": "Review & resolve",
+    "viewCase": "View case",
+    "inspector": {
+      "title": "Dispute Case #{{code}}",
+      "subtitle": "Created on {{date}} · 72h Buyer Protection",
+      "claimReason": "Claim Reason",
+      "currentStatus": "Current Status",
+      "slaDeadline": "72h SLA Deadline",
+      "buyerStatement": "Buyer Statement & Evidence",
+      "attachedPhotos": "Attached Photos ({{count}})",
+      "clickToEnlarge": "Click photo to enlarge",
+      "proofAlt": "Proof {{index}}",
+      "onlyDeliveredHint": "Disputes can only be resolved while the order is still in Delivered status.",
+      "rejectBtn": "Reject Dispute",
+      "approveBtn": "Approve Refund"
+    },
+    "decision": {
+      "approveTitle": "Approve Refund to Customer",
+      "rejectTitle": "Reject Dispute & Pay Seller",
+      "orderPrefix": "Order",
+      "approveWarning": "A refund request will be initiated to reimburse the buyer. The seller will not receive payment for this claim.",
+      "rejectWarning": "The buyer dispute will be rejected and the escrow payment will be released to the seller.",
+      "cannotUndo": "This action cannot be undone.",
+      "quickPresets": "Quick Presets",
+      "approvePresets": {
+        "p1": "Customer provided clear photographic proof of damage during transit.",
+        "p2": "Product delivered does not match the purchased model or specifications.",
+        "p3": "Package arrived with missing critical components or accessories.",
+        "p4": "Merchant verified and agreed to full refund for customer."
+      },
+      "rejectPresets": {
+        "p1": "Seller provided authentic carrier delivery proof and supplier certificate.",
+        "p2": "Submitted photos do not demonstrate manufacturing fault or parcel damage.",
+        "p3": "Claim was verified as buyer remorse, outside platform return policy.",
+        "p4": "Customer did not provide necessary evidence or clarifications."
+      },
+      "noteLabel": "Decision Note (Mandatory)",
+      "notePlaceholder": "Explain why this dispute was approved or rejected...",
+      "submitting": "Submitting Decision...",
+      "confirmApprove": "Confirm Refund Approval",
+      "confirmReject": "Confirm Dispute Rejection",
+      "errors": {
+        "required": "Please enter a resolution note explaining your decision.",
+        "min": "Resolution note must be at least 10 characters long.",
+        "max": "Resolution note must not exceed 2000 characters."
+      },
+      "toasts": {
+        "cannotResolveTitle": "Cannot resolve dispute",
+        "approvedTitle": "Refund Approved for Customer",
+        "rejectedTitle": "Dispute Rejected & Payout Released",
+        "resolvedMessage": "Order #{{code}} dispute has been resolved successfully.",
+        "resolveFailedTitle": "Could not resolve dispute"
+      }
+    },
+    "lightbox": {
+      "title": "Evidence Photo",
+      "description": "Click outside or press Escape to close.",
+      "alt": "Enlarged evidence"
+    }
+  },
+  "refunds": {
+    "eyebrow": "Support desk",
+    "title": "Refunds",
+    "subtitle": "Refund requests are created when a paid order is cancelled or a dispute is approved. Transfer the money to the buyer's account shown on each request, then record the bank reference.",
+    "statusNavAria": "Refund status",
+    "tabs": {
+      "ALL": "All",
+      "REQUESTED": "Requested",
+      "COMPLETED": "Refunded",
+      "REJECTED": "Rejected"
+    },
+    "emptyFilteredTitle": "No {{status}} refunds",
+    "emptyAllTitle": "No refund requests",
+    "emptyDesc": "Refund requests appear here when a paid order is cancelled.",
+    "fromDispute": "From dispute",
+    "fromCancellation": "From cancellation",
+    "requestedMeta": "Requested {{created}} · Paid via {{carrier}}",
+    "updatedMeta": " · Updated {{updated}}",
+    "bankReference": "Bank reference",
+    "rejectedNote": "Rejected: {{notes}}",
+    "viewOrder": "View order",
+    "reject": "Reject",
+    "markTransferred": "Mark as transferred",
+    "rejectDialog": {
+      "title": "Reject refund {{code}}?",
+      "description": "The buyer will not receive this refund. Only reject when the money has already been returned or was never paid.",
+      "label": "Reason",
+      "confirm": "Reject refund",
+      "busy": "Rejecting…",
+      "presets": {
+        "p1": "Buyer was already refunded",
+        "p2": "Payment never reached Nexus",
+        "p3": "Duplicate refund request"
+      }
+    },
+    "toasts": {
+      "completed": "Refund completed",
+      "completeFailed": "Could not complete the refund",
+      "rejected": "Refund rejected",
+      "rejectFailed": "Could not reject the refund",
+      "openOrderFailed": "Could not open the order"
+    }
+  },
+  "components": {
+    "reasonDialog": {
+      "commonReasonsAria": "Common reasons",
+      "savedInHistory": "Saved in the order history.",
+      "back": "Back",
+      "errors": {
+        "required": "Please enter a reason.",
+        "min": "At least {{min}} characters.",
+        "max": "Up to {{max}} characters."
+      }
+    },
+    "payee": {
+      "waitingBuyerAccount": "Waiting for the buyer to add their bank account. Transfer only after the account appears here.",
+      "bank": "Bank",
+      "accountNumber": "Account number",
+      "accountHolder": "Account holder",
+      "amount": "Amount",
+      "transferNote": "Transfer note",
+      "copyAria": "Copy {{label}}",
+      "copiedToast": "{{label}} copied",
+      "copyFailedTitle": "Could not copy",
+      "copyFailedMessage": "Select the text and copy it by hand."
+    },
+    "transferDialog": {
+      "title": "Mark refund as transferred",
+      "descPrefix": "Confirm only after the bank transfer of",
+      "descSuffix": "to the buyer has gone through. The order then becomes Refunded.",
+      "transferTo": "Transfer to",
+      "bankRefLabel": "Bank transaction reference",
+      "bankRefPlaceholder": "e.g. FT26311458201",
+      "notesLabel": "Notes",
+      "optional": "(optional)",
+      "notesPlaceholder": "e.g. Transferred from the Vietcombank refund account",
+      "back": "Back",
+      "saving": "Saving…",
+      "confirm": "Confirm transfer",
+      "errors": {
+        "codeRequired": "Enter the bank transaction reference.",
+        "codeMax": "Up to 100 characters.",
+        "notesMax": "Notes are up to 2,000 characters."
+      }
+    }
+  }
+}

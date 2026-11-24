@@ -1,7 +1,12 @@
 // Từ điển tiếng Việt. Gán kiểu Resources (khuôn tiếng Anh) nên thiếu key nào TypeScript báo lỗi ngay.
 import type { Resources } from '../en'
 import account from './account.json'
+import auth from './auth.json'
+import cart from './cart.json'
+import checkout from './checkout.json'
 import common from './common.json'
 import layout from './layout.json'
+import orders from './orders.json'
+import support from './support.json'
 
-export const vi: Resources = { common, layout, account }
+export const vi: Resources = { common, layout, account, auth, cart, checkout, orders, support }

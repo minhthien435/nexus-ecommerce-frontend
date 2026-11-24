@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/components/common/Icon'
 import { formatOrderDate } from '@/constants/orders'
 import { useToast } from '@/hooks/useToast'
@@ -14,27 +15,19 @@ export interface ShipmentHistoryEntry {
   reason?: string | null
 }
 
-interface ShipmentStep {
-  status: OrderStatus
-  title: string
-}
+type ShipmentStepStatus =
+  | 'PENDING_PAYMENT'
+  | 'PAID'
+  | 'PROCESSING'
+  | 'SHIPPED'
+  | 'DELIVERED'
+  | 'REFUND_REQUESTED'
+  | 'REFUNDED'
 
-const FIVE_STEP_FLOW: ShipmentStep[] = [
-  { status: 'PENDING_PAYMENT', title: 'Order placed' },
-  { status: 'PAID', title: 'Paid' },
-  { status: 'PROCESSING', title: 'Preparing' },
-  { status: 'SHIPPED', title: 'Shipping (GHN)' },
-  { status: 'DELIVERED', title: 'Delivered' },
-]
+type CancelledShipmentStatus = 'CANCELLED' | 'REFUND_REQUESTED' | 'REFUNDED' | 'PAYMENT_FAILED'
 
-const CANCELLED_STATUSES: OrderStatus[] = ['CANCELLED', 'REFUND_REQUESTED', 'REFUNDED', 'PAYMENT_FAILED']
-
-const CANCELLED_LABELS: Partial<Record<OrderStatus, string>> = {
-  CANCELLED: 'Order cancelled',
-  REFUND_REQUESTED: 'Order cancelled · Refund requested',
-  REFUNDED: 'Order cancelled · Refunded',
-  PAYMENT_FAILED: 'Payment failed',
-}
+const FIVE_STEP_STATUSES: ShipmentStepStatus[] = ['PENDING_PAYMENT', 'PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED']
+const CANCELLED_STATUSES: CancelledShipmentStatus[] = ['CANCELLED', 'REFUND_REQUESTED', 'REFUNDED', 'PAYMENT_FAILED']
 
 interface ShipmentCardProps {
   /** Thông tin đơn vị vận chuyển & mã vận đơn (có thể null khi đơn chưa bàn giao bưu cục) */
@@ -74,6 +67,7 @@ export default function ShipmentCard({
   hideStepper = false,
   className,
 }: ShipmentCardProps) {
+  const { t } = useTranslation('orders')
   const { showToast } = useToast()
   const [copied, setCopied] = useState(false)
 
@@ -109,23 +103,22 @@ export default function ShipmentCard({
     history.some((h) => entryStatus(h) === 'DELIVERED')
 
   // Đơn COD không có bước "Paid"
-  const baseFlow = paymentMethod === 'COD' ? FIVE_STEP_FLOW.filter((s) => s.status !== 'PAID') : FIVE_STEP_FLOW
+  const baseFlow = paymentMethod === 'COD' ? FIVE_STEP_STATUSES.filter((s) => s !== 'PAID') : FIVE_STEP_STATUSES
 
   // Khi đơn ở REFUND_REQUESTED hoặc REFUNDED VÀ đã từng giao hàng: thêm bước sau Delivered
-  const refundStep: ShipmentStep | null = returnedAfterDelivery
+  const refundStep: ShipmentStepStatus | null = returnedAfterDelivery
     ? effectiveStatus === 'REFUND_REQUESTED'
-      ? { status: 'REFUND_REQUESTED', title: 'Return approved · Refund in progress' }
-      : { status: 'REFUNDED', title: 'Refunded' }
+      ? 'REFUND_REQUESTED'
+      : 'REFUNDED'
     : null
 
-  const flow: ShipmentStep[] = refundStep ? [...baseFlow, refundStep] : baseFlow
-  const isCancelled = Boolean(effectiveStatus && CANCELLED_STATUSES.includes(effectiveStatus) && !returnedAfterDelivery)
-  const currentIndex = effectiveStatus ? flow.findIndex((s) => s.status === effectiveStatus) : -1
+  const flow: ShipmentStepStatus[] = refundStep ? [...baseFlow, refundStep] : baseFlow
+  const isCancelledStatus = (s: OrderStatus | undefined): s is CancelledShipmentStatus =>
+    Boolean(s && CANCELLED_STATUSES.includes(s as CancelledShipmentStatus))
+  const isCancelled = Boolean(isCancelledStatus(effectiveStatus) && !returnedAfterDelivery)
+  const currentIndex = effectiveStatus ? flow.indexOf(effectiveStatus as ShipmentStepStatus) : -1
 
-  const cancelEntry = history.findLast((h) => {
-    const s = entryStatus(h)
-    return Boolean(s && CANCELLED_STATUSES.includes(s))
-  })
+  const cancelEntry = history.findLast((h) => isCancelledStatus(entryStatus(h)))
   const cancelTime = (effectiveStatus && timeOf(effectiveStatus)) ?? (cancelEntry ? entryTime(cancelEntry) : undefined) ?? updatedAt
 
   const isGhn = !carrierName || /ghn|giao\s*h[aà]ng\s*nhanh/i.test(carrierName)
@@ -137,9 +130,9 @@ export default function ShipmentCard({
       await navigator.clipboard.writeText(trackingCode)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
-      showToast({ type: 'success', title: 'Tracking code copied', message: trackingCode })
+      showToast({ type: 'success', title: t('shipment.toastCopiedTitle'), message: trackingCode })
     } catch {
-      showToast({ type: 'error', title: 'Could not copy', message: 'Please select the code and copy it manually.' })
+      showToast({ type: 'error', title: t('shipment.toastCopyFailedTitle'), message: t('shipment.toastCopyFailedMessage') })
     }
   }
 
@@ -155,27 +148,31 @@ export default function ShipmentCard({
             >
               <div className="flex items-center gap-2 font-semibold">
                 <Icon name="cancel" className="text-[18px] shrink-0" />
-                <span>{(effectiveStatus && CANCELLED_LABELS[effectiveStatus]) ?? 'Order cancelled'}</span>
+                <span>
+                  {isCancelledStatus(effectiveStatus)
+                    ? t(`shipment.cancelled.${effectiveStatus}`)
+                    : t('shipment.cancelled.CANCELLED')}
+                </span>
               </div>
               {cancelTime && <span className="text-xs text-danger/80 tabular-nums">{formatOrderDate(cancelTime)}</span>}
             </div>
           ) : (
             <ol
-              aria-label="Shipment progress"
+              aria-label={t('shipment.progressAria')}
               className="m-0 grid list-none gap-y-2 p-0"
               style={{ gridTemplateColumns: `repeat(${flow.length}, minmax(0, 1fr))` }}
             >
-              {flow.map((step, i) => {
-                const isAmberStep = step.status === 'REFUND_REQUESTED'
-                const isRefundedStep = step.status === 'REFUNDED'
+              {flow.map((stepStatus, i) => {
+                const isAmberStep = stepStatus === 'REFUND_REQUESTED'
+                const isRefundedStep = stepStatus === 'REFUNDED'
                 const isAllDone = effectiveStatus === 'DELIVERED' || effectiveStatus === 'REFUNDED'
                 const state: 'done' | 'current' | 'upcoming' =
                   isAllDone || i < currentIndex ? 'done' : i === currentIndex ? 'current' : 'upcoming'
-                const stepTime = state === 'upcoming' ? undefined : timeOf(step.status)
+                const stepTime = state === 'upcoming' ? undefined : timeOf(stepStatus)
 
                 return (
                   <li
-                    key={step.status}
+                    key={stepStatus}
                     className="relative flex flex-col items-center gap-1.5 text-center"
                     aria-current={state === 'current' ? 'step' : undefined}
                   >
@@ -221,7 +218,7 @@ export default function ShipmentCard({
                         isRefundedStep && state === 'done' && 'text-success',
                       )}
                     >
-                      {step.title}
+                      {t(`shipment.steps.${stepStatus}`)}
                     </span>
                     {stepTime && (
                       <span className="hidden text-[10px] text-muted tabular-nums sm:block">
@@ -257,7 +254,7 @@ export default function ShipmentCard({
             <div className="flex min-w-0 flex-col gap-0.5 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="m-0 font-semibold text-ink">
-                  {carrierName ?? (trackingCode ? 'Giao Hàng Nhanh (GHN)' : 'Awaiting carrier handoff')}
+                  {carrierName ?? (trackingCode ? 'Giao Hàng Nhanh (GHN)' : t('shipment.awaitingHandoff'))}
                 </p>
                 {isGhn && (carrierName || trackingCode) && (
                   <span className="rounded bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-action">
@@ -269,7 +266,8 @@ export default function ShipmentCard({
               {trackingCode ? (
                 <div className="m-0 flex flex-wrap items-center gap-2 text-muted">
                   <span className="text-xs sm:text-sm">
-                    Tracking # <span className="font-mono font-semibold text-ink tabular-nums">{trackingCode}</span>
+                    {t('shipment.trackingPrefix')}{' '}
+                    <span className="font-mono font-semibold text-ink tabular-nums">{trackingCode}</span>
                   </span>
                   <button
                     type="button"
@@ -284,25 +282,25 @@ export default function ShipmentCard({
                     {copied ? (
                       <>
                         <Icon name="check" className="text-[13px]" />
-                        Copied
+                        {t('shipment.copied')}
                       </>
                     ) : (
-                      'Copy'
+                      t('shipment.copy')
                     )}
                   </button>
                 </div>
               ) : (
                 <p className="m-0 text-xs text-muted">
-                  Tracking code will be assigned when the seller hands the parcel to GHN.
+                  {t('shipment.trackingPending')}
                 </p>
               )}
 
               <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted tabular-nums">
-                {shippedAt && <span>Shipped: {formatOrderDate(shippedAt)}</span>}
-                {lastUpdatedAt && <span>Last updated: {formatOrderDate(lastUpdatedAt)}</span>}
+                {shippedAt && <span>{t('shipment.shippedAt', { date: formatOrderDate(shippedAt) })}</span>}
+                {lastUpdatedAt && <span>{t('shipment.lastUpdated', { date: formatOrderDate(lastUpdatedAt) })}</span>}
               </div>
 
-              {showNote && note && <p className="m-0 mt-1 text-[13px] text-muted">Note: {note}</p>}
+              {showNote && note && <p className="m-0 mt-1 text-[13px] text-muted">{t('shipment.note', { note })}</p>}
             </div>
           </div>
         </div>

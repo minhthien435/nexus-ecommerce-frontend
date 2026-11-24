@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import Icon from '@/components/common/Icon'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
@@ -12,17 +13,19 @@ import type { Order, OrderItem, OrderStatus } from '@/types'
 // Mảnh giao diện dùng chung cho trang Đơn hàng của tôi (FE-303) và Chi tiết đơn (FE-304).
 
 export function OrderStatusPill({ status, className }: { status: OrderStatus; className?: string }) {
+  const { t } = useTranslation('orders')
   const meta = ORDER_STATUS[status]
   return (
     <span className={cn('inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-semibold whitespace-nowrap', meta.pill, className)}>
       <Icon name={meta.icon} className="text-[15px]" />
-      {meta.label}
+      {t(`status.${status}`)}
     </span>
   )
 }
 
 /** Đơn chờ thanh toán: BE giữ hàng 15 phút (NEX-301.3), quá hạn tự huỷ. Hết giờ thì báo đang chờ BE huỷ */
 export function PaymentHoldBanner({ holdExpiresAt, className }: { holdExpiresAt: string | null; className?: string }) {
+  const { t } = useTranslation('orders')
   const remaining = useCountdown(holdExpiresAt)
   if (!holdExpiresAt) return null
   return (
@@ -31,18 +34,21 @@ export function PaymentHoldBanner({ holdExpiresAt, className }: { holdExpiresAt:
       {remaining > 0 ? (
         <>
           <span>
-            Pay within <b className="font-semibold tabular-nums text-amber-on-white">{formatCountdown(remaining).slice(3)}</b> to keep your items.
+            {t('parts.payWithinPrefix')}{' '}
+            <b className="font-semibold tabular-nums text-amber-on-white">{formatCountdown(remaining).slice(3)}</b>{' '}
+            {t('parts.payWithinSuffix')}
           </span>
-          <span className="text-muted">Unpaid orders are cancelled automatically.</span>
+          <span className="text-muted">{t('parts.unpaidAutoCancel')}</span>
         </>
       ) : (
-        <span>The payment window has ended. This order will be cancelled shortly.</span>
+        <span>{t('parts.paymentWindowEnded')}</span>
       )}
     </p>
   )
 }
 
 export function OrderItemRow({ item, compact = false }: { item: OrderItem; compact?: boolean }) {
+  const { t } = useTranslation('orders')
   return (
     <li className="flex gap-3 py-3 first:pt-0 last:pb-0">
       <img
@@ -58,7 +64,7 @@ export function OrderItemRow({ item, compact = false }: { item: OrderItem; compa
         <p className="m-0 line-clamp-2 text-sm font-medium">{item.productName}</p>
         {item.variant && <p className="m-0 text-xs text-muted">{item.variant}</p>}
         <p className="m-0 text-xs text-muted tabular-nums">
-          Qty {item.quantity} × {formatMoney(item.unitPrice)}
+          {t('parts.qtyTimesPrice', { qty: item.quantity, price: formatMoney(item.unitPrice) })}
         </p>
       </div>
       <p className="m-0 shrink-0 text-sm font-semibold tabular-nums">{formatMoney(item.lineTotal)}</p>
@@ -68,11 +74,12 @@ export function OrderItemRow({ item, compact = false }: { item: OrderItem; compa
 
 /** Nút "Pay now": sang trang thanh toán PayOS (FE-305). Số tiền, hạn giữ hàng trang đó tự lấy từ BE */
 export function PayNowButton({ order, size = 'sm' }: { order: Order; size?: 'sm' | 'default' }) {
+  const { t } = useTranslation('orders')
   return (
     <Button asChild size={size}>
       <Link to={`${ROUTES.checkoutPayment}?orderId=${encodeURIComponent(order.id)}`}>
         <Icon name="qr_code_2" className="text-[18px]" />
-        Pay now · {formatMoney(order.totalAmount)}
+        {t('parts.payNowAmount', { amount: formatMoney(order.totalAmount) })}
       </Link>
     </Button>
   )

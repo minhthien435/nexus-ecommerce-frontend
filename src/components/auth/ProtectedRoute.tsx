@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router'
 import PagePlaceholder, { PlaceholderPage } from '@/components/common/PagePlaceholder'
 import { useAuth } from '@/hooks/useAuth'
@@ -20,6 +21,7 @@ interface ProtectedRouteProps {
 //  - sai role              -> trang 403
 // FE chỉ để trải nghiệm tốt hơn; BE vẫn kiểm tra quyền ở từng API.
 export default function ProtectedRoute({ roles, children }: ProtectedRouteProps) {
+  const { t } = useTranslation('auth')
   const { status, user } = useAuth()
   const { openModal } = useAuthModal()
   const location = useLocation()
@@ -34,7 +36,7 @@ export default function ProtectedRoute({ roles, children }: ProtectedRouteProps)
   if (status === 'loading') {
     return (
       <div className="my-12 text-center text-text-secondary">
-        <p>Checking session...</p>
+        <p>{t('common.checkingSession')}</p>
       </div>
     )
   }
@@ -43,10 +45,10 @@ export default function ProtectedRoute({ roles, children }: ProtectedRouteProps)
     // Hiện khi người dùng đóng popup mà chưa đăng nhập
     return (
       <PlaceholderPage>
-        <PagePlaceholder title="Login required">
-          <p>You need to log in to view this page.</p>
+        <PagePlaceholder title={t('protected.title')}>
+          <p>{t('protected.description')}</p>
           <Button size="sm" className="mt-4" type="button" onClick={() => openModal('login', { redirectTo: location.pathname + location.search })}>
-            Log in
+            {t('protected.logIn')}
           </Button>
         </PagePlaceholder>
       </PlaceholderPage>

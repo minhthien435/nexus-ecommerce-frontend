@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
 import type { CoinWallet, PaymentMethod } from '@/types'
@@ -31,11 +32,11 @@ interface CheckoutSummaryCardProps {
   payableAmount?: number
 }
 
-function formatExpectedDelivery(iso: string | null | undefined): string | null {
+function formatExpectedDelivery(iso: string | null | undefined, locale: string): string | null {
   if (!iso) return null
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return null
-  return date.toLocaleDateString('en-GB', {
+  return date.toLocaleDateString(locale === 'vi' ? 'vi-VN' : 'en-GB', {
     weekday: 'short',
     day: '2-digit',
     month: 'short',
@@ -76,9 +77,10 @@ export default function CheckoutSummaryCard({
   coinDiscountAmount = 0,
   payableAmount,
 }: CheckoutSummaryCardProps) {
+  const { t, i18n } = useTranslation('checkout')
   const ctaButtonText =
-    paymentMethod === 'PAYOS' ? 'Proceed to Payment' : 'Confirm & Place Order'
-  const expectedDateText = formatExpectedDelivery(expectedDeliveryTime)
+    paymentMethod === 'PAYOS' ? t('summary.proceedPayment') : t('summary.confirmPlaceOrder')
+  const expectedDateText = formatExpectedDelivery(expectedDeliveryTime, i18n.language)
   const effectivePayableAmount = payableAmount ?? totalAmount
   const locked = wallet ? lockedCoins(wallet) : 0
   const isPayos = paymentMethod === 'PAYOS'
@@ -87,9 +89,9 @@ export default function CheckoutSummaryCard({
   return (
     <aside className="sticky top-20 rounded border border-line bg-surface p-5 shadow-2xs space-y-4">
       <div className="flex items-center justify-between pb-3 border-b border-line">
-        <h2 className="text-base font-bold text-text">Order Summary</h2>
+        <h2 className="text-base font-bold text-text">{t('summary.title')}</h2>
         <span className="text-xs text-text-secondary">
-          {itemsCount} item{itemsCount === 1 ? '' : 's'}
+          {t('summary.itemCount', { count: itemsCount })}
           {totalWeightGrams > 0 ? ` • ${formatWeight(totalWeightGrams)}` : ''}
         </span>
       </div>
@@ -98,21 +100,21 @@ export default function CheckoutSummaryCard({
       {paymentMethod === 'PAYOS' && (
         <div className="rounded bg-amber-500/10 border border-amber-500/20 p-2.5 flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300">
           <Icon name="timer" className="text-[16px] text-amber-600 shrink-0" />
-          <span>After you place the order, your items are held for 15 minutes while you pay.</span>
+          <span>{t('summary.holdNotice')}</span>
         </div>
       )}
 
       {/* Cost Breakdown */}
       <div className="space-y-2.5 text-xs sm:text-sm text-text-secondary py-2 border-b border-line">
         <div className="flex justify-between items-center">
-          <span>Items Subtotal:</span>
+          <span>{t('summary.itemsSubtotal')}</span>
           <span className="font-semibold text-text tabular-nums">{formatVND(subtotal)}</span>
         </div>
 
         <div className="space-y-1.5">
           <div className="flex justify-between items-center gap-2">
             <span className="inline-flex items-center gap-1.5">
-              <span>GHN Shipping Fee:</span>
+              <span>{t('summary.ghnShippingFee')}</span>
               <span className="rounded bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-action">
                 GHN
               </span>
@@ -120,19 +122,19 @@ export default function CheckoutSummaryCard({
 
             {isCalculatingFee ? (
               <span
-                aria-label="Calculating shipping fee"
+                aria-label={t('summary.calculatingFeeAria')}
                 className="inline-block h-4 w-20 animate-pulse rounded bg-line"
               />
             ) : !hasAddress ? (
-              <span className="text-xs text-text-secondary italic">Select address</span>
+              <span className="text-xs text-text-secondary italic">{t('summary.selectAddress')}</span>
             ) : isLegacyAddress ? (
-              <span className="text-xs font-semibold text-amber-700">Address update required</span>
+              <span className="text-xs font-semibold text-amber-700">{t('summary.addressUpdateRequired')}</span>
             ) : shippingFeeError ? (
-              <span className="text-xs font-semibold text-danger">Unavailable</span>
+              <span className="text-xs font-semibold text-danger">{t('summary.unavailable')}</span>
             ) : (
               <span className="font-semibold text-text tabular-nums">
                 {shippingFee === 0 ? (
-                  <span className="text-success font-bold">FREE</span>
+                  <span className="text-success font-bold">{t('summary.freeUpper')}</span>
                 ) : (
                   formatVND(shippingFee)
                 )}
@@ -153,7 +155,7 @@ export default function CheckoutSummaryCard({
               <div className="flex items-center justify-between text-[11px] text-text-secondary">
                 <span className="inline-flex items-center gap-1">
                   <Icon name="local_shipping" className="text-[14px] text-action" />
-                  <span>Estimated delivery:</span>
+                  <span>{t('summary.estimatedDelivery')}</span>
                 </span>
                 <span className="font-medium text-text">{expectedDateText}</span>
               </div>
@@ -163,7 +165,7 @@ export default function CheckoutSummaryCard({
           {/* Legacy address reminder */}
           {!isCalculatingFee && isLegacyAddress && (
             <div className="rounded border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-900 leading-relaxed">
-              Your selected address uses an older area code. Please update its province, district, and ward in the Delivery Address section to calculate GHN shipping.
+              {t('summary.legacyReminder')}
             </div>
           )}
 
@@ -178,7 +180,7 @@ export default function CheckoutSummaryCard({
                   className="inline-flex items-center gap-1 rounded border border-danger/30 bg-surface px-2 py-0.5 font-semibold text-danger hover:bg-danger/10 shrink-0 cursor-pointer"
                 >
                   <Icon name="refresh" className="text-[13px]" />
-                  <span>Retry</span>
+                  <span>{t('summary.retry')}</span>
                 </button>
               )}
             </div>
@@ -187,7 +189,7 @@ export default function CheckoutSummaryCard({
 
         {coinDiscountAmount > 0 && (
           <div className="flex justify-between items-center text-success">
-            <span>Coin discount ({formatCoins(selectedCoins)} coins):</span>
+            <span>{t('summary.coinDiscount', { coins: formatCoins(selectedCoins) })}</span>
             <span className="font-semibold tabular-nums">−{formatVND(coinDiscountAmount)}</span>
           </div>
         )}
@@ -207,31 +209,32 @@ export default function CheckoutSummaryCard({
               />
               <span className="inline-flex items-center gap-1">
                 <Icon name="monetization_on" className="text-[16px] text-amber-500" />
-                Use coins
+                {t('summary.useCoins')}
               </span>
             </label>
             {walletLoading ? (
               <span className="inline-block h-3.5 w-24 animate-pulse rounded bg-line" />
             ) : wallet ? (
               <span className="text-text-secondary tabular-nums">
-                Available: <strong className="text-text">{formatCoins(wallet.availableBalance)} coins</strong>
+                {t('summary.availableCoins')}{' '}
+                <strong className="text-text">{t('summary.coinsUnit', { coins: formatCoins(wallet.availableBalance) })}</strong>
               </span>
             ) : null}
           </div>
 
           {!isPayos ? (
             <p className="m-0 text-[11px] text-text-secondary">
-              Switch to PayOS online payment to use Nexus Coins.
+              {t('summary.switchPayosForCoins')}
             </p>
           ) : wallet && locked > 0 ? (
             <p className="m-0 text-[11px] text-amber-800 dark:text-amber-300">
-              {formatCoins(locked)} welcome coins unlock after your first paid order.
+              {t('summary.lockedWelcomeCoins', { coins: formatCoins(locked) })}
             </p>
           ) : null}
 
           {isPayos && wallet && maxCoins === 0 && wallet.availableBalance > 0 && (
             <p className="m-0 text-[11px] text-text-secondary">
-              Minimum PayOS payment is {formatVND(wallet.minCashPayableVnd)}, so Coins cannot be applied to this order.
+              {t('summary.minPayosCash', { amount: formatVND(wallet.minCashPayableVnd) })}
             </p>
           )}
 
@@ -243,7 +246,7 @@ export default function CheckoutSummaryCard({
                   min={0}
                   max={maxCoins}
                   step={1}
-                  aria-label="Coins to use"
+                  aria-label={t('summary.coinsToUseAria')}
                   disabled={isSubmitting}
                   value={selectedCoins}
                   onChange={(e) => {
@@ -260,11 +263,11 @@ export default function CheckoutSummaryCard({
                   onClick={() => onChangeCoins?.(maxCoins)}
                   className="h-8 px-2.5 text-xs shrink-0"
                 >
-                  Max ({formatCoins(maxCoins)})
+                  {t('summary.maxCoins', { coins: formatCoins(maxCoins) })}
                 </Button>
               </div>
               <p className="m-0 text-[11px] text-text-secondary">
-                Up to {wallet.maxDiscountPercent}% of items subtotal; min {formatVND(wallet.minCashPayableVnd)} via PayOS.
+                {t('summary.coinPolicyHint', { percent: wallet.maxDiscountPercent, min: formatVND(wallet.minCashPayableVnd) })}
               </p>
             </div>
           )}
@@ -274,8 +277,8 @@ export default function CheckoutSummaryCard({
       {/* Total Amount */}
       <div className="flex justify-between items-baseline pt-1">
         <div>
-          <span className="text-sm font-bold text-text block">Total Amount:</span>
-          <span className="text-[11px] text-text-secondary">(VAT & GHN shipping included)</span>
+          <span className="text-sm font-bold text-text block">{t('summary.totalAmount')}</span>
+          <span className="text-[11px] text-text-secondary">{t('summary.vatAndShipping')}</span>
         </div>
         {isCalculatingFee ? (
           <span className="inline-block h-7 w-28 animate-pulse rounded bg-line" />
@@ -304,12 +307,12 @@ export default function CheckoutSummaryCard({
         {isSubmitting ? (
           <span className="inline-flex items-center gap-2">
             <Icon name="progress_activity" className="animate-spin text-[18px]" />
-            Placing order...
+            {t('summary.placingOrder')}
           </span>
         ) : isCalculatingFee ? (
           <span className="inline-flex items-center gap-2">
             <Icon name="progress_activity" className="animate-spin text-[18px]" />
-            Calculating shipping...
+            {t('summary.calculatingShipping')}
           </span>
         ) : (
           `${ctaButtonText} • ${formatVND(effectivePayableAmount)}`
@@ -320,18 +323,17 @@ export default function CheckoutSummaryCard({
       <div className="pt-2 border-t border-line space-y-2 text-[11px] text-text-secondary">
         <div className="flex items-center gap-2">
           <Icon name="verified" className="text-success text-[14px]" />
-          <span>100% Genuine and authentic merchandise</span>
+          <span>{t('summary.badgeGenuine')}</span>
         </div>
         <div className="flex items-center gap-2">
           <Icon name="shield" className="text-brand text-[14px]" />
-          <span>Nexus Escrow: Funds released only after delivery</span>
+          <span>{t('summary.badgeEscrow')}</span>
         </div>
         <div className="flex items-center gap-2">
           <Icon name="sync" className="text-text-secondary text-[14px]" />
-          <span>7-day free replacement & return policy</span>
+          <span>{t('summary.badgeReturns')}</span>
         </div>
       </div>
     </aside>
   )
 }
-

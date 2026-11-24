@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useAuthModal } from '@/hooks/useAuthModal'
 import { afterLoginPath } from '@/constants/staff'
@@ -9,6 +10,7 @@ import ModalRegisterForm from './ModalRegisterForm'
 import ModalForgotPassword from './ModalForgotPassword'
 
 export default function AuthModal() {
+  const { t } = useTranslation('auth')
   const { isOpen, view, authData, closeModal } = useAuthModal()
   const navigate = useNavigate()
 
@@ -75,7 +77,7 @@ export default function AuthModal() {
             type="button"
             onClick={closeModal}
             className="absolute right-4 top-4 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-surface-secondary text-text-secondary hover:text-text hover:bg-line transition-colors cursor-pointer"
-            aria-label="Close dialog"
+            aria-label={t('common.closeDialog')}
           >
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
               <line x1="18" y1="6" x2="6" y2="18" />

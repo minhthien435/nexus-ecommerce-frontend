@@ -7,7 +7,8 @@ import { summarizeStock } from './inventory'
 import { numberField } from './numberField'
 import { isOutOfStock, isVisibleToBuyers } from './product'
 import { hasRefundPayee } from './refund'
-import { supportErrorText } from './supportErrors'
+import { supportErrorKey, supportErrorText } from './supportErrors'
+import i18n from '@/i18n'
 
 describe('sản phẩm (BR-03)', () => {
   it('hết hàng khi trạng thái OUT_OF_STOCK hoặc tồn khả dụng = 0', () => {
@@ -96,9 +97,14 @@ describe('lỗi chat / AI', () => {
 })
 
 describe('lỗi Support Desk', () => {
-  it('mã quen thuộc có câu riêng cho nhân viên', () => {
+  it('mã quen thuộc có câu riêng cho nhân viên (cả en và vi)', async () => {
     const error = new ApiError({ statusCode: 409, errorCode: 'DISPUTE_WINDOW_EXPIRED', message: 'expired' })
+    expect(supportErrorKey('DISPUTE_WINDOW_EXPIRED')).toBe('errors.DISPUTE_WINDOW_EXPIRED')
+    expect(supportErrorKey('UNKNOWN')).toBeNull()
     expect(supportErrorText(error)).toBe('The 72-hour dispute window has expired.')
+    await i18n.changeLanguage('vi')
+    expect(supportErrorText(error)).toBe('Thời hạn khiếu nại 72 giờ đã kết thúc.')
+    await i18n.changeLanguage('en')
   })
 
   it('mã lạ giữ câu thân thiện của ApiError', () => {

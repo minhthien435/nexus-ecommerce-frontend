@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Icon from '@/components/common/Icon'
 import type { PaymentMethod } from '@/types'
 
@@ -8,29 +9,18 @@ interface CheckoutPaymentMethodProps {
 
 interface PaymentOption {
   id: PaymentMethod
-  title: string
-  description: string
   iconName: string
-  badgeText?: string
+  recommended?: boolean
 }
 
 const PAYMENT_OPTIONS: readonly PaymentOption[] = [
-  {
-    id: 'PAYOS',
-    title: 'Bank transfer / VietQR (PayOS)',
-    description: 'Scan a VietQR code or transfer from any Vietnamese banking app on the secure PayOS page.',
-    iconName: 'qr_code_2',
-    badgeText: 'Recommended',
-  },
-  {
-    id: 'COD',
-    title: 'Cash on Delivery (COD)',
-    description: 'Pay cash directly upon receiving your package.',
-    iconName: 'payments',
-  },
+  { id: 'PAYOS', iconName: 'qr_code_2', recommended: true },
+  { id: 'COD', iconName: 'payments' },
 ] as const
 
 export default function CheckoutPaymentMethod({ selectedMethod, onChangeMethod }: CheckoutPaymentMethodProps) {
+  const { t } = useTranslation('checkout')
+
   return (
     <section className="rounded border border-line bg-surface p-4 sm:p-5 shadow-2xs space-y-4">
       <div className="flex items-center justify-between pb-3 border-b border-line">
@@ -38,12 +28,12 @@ export default function CheckoutPaymentMethod({ selectedMethod, onChangeMethod }
           <span className="w-6 h-6 rounded-full bg-text text-surface flex items-center justify-center text-xs font-bold">
             3
           </span>
-          <h2 className="text-base font-bold text-text">Payment Method</h2>
+          <h2 className="text-base font-bold text-text">{t('paymentMethod.title')}</h2>
         </div>
 
         <div className="flex items-center gap-1 text-xs text-text-secondary">
           <Icon name="lock" className="text-[14px] text-success" />
-          <span>Secure payment</span>
+          <span>{t('paymentMethod.securePayment')}</span>
         </div>
       </div>
 
@@ -70,21 +60,21 @@ export default function CheckoutPaymentMethod({ selectedMethod, onChangeMethod }
               <div className="flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-xs sm:text-sm text-text">
-                    {option.title}
+                    {t(`paymentMethod.methods.${option.id}.title`)}
                   </span>
-                  {option.badgeText && (
+                  {option.recommended && (
                     <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-brand text-white uppercase tracking-wider">
-                      {option.badgeText}
+                      {t('paymentMethod.recommended')}
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-text-secondary leading-relaxed">
-                  {option.description}
+                  {t(`paymentMethod.methods.${option.id}.description`)}
                 </p>
                 {option.id === 'PAYOS' && isSelected && (
                   <p className="m-0 pt-1 flex items-center gap-1 text-[11px] text-text-secondary">
                     <Icon name="open_in_new" className="text-[13px]" />
-                    After you place the order, you go to PayOS to pay, then come back to Nexus.
+                    {t('paymentMethod.payosRedirectHint')}
                   </p>
                 )}
               </div>
@@ -99,4 +89,3 @@ export default function CheckoutPaymentMethod({ selectedMethod, onChangeMethod }
     </section>
   )
 }
-

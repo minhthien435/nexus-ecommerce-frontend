@@ -1,0 +1,351 @@
+{
+  "confirmDialog": {
+    "confirm": "Confirm",
+    "pleaseWait": "Please wait…"
+  },
+  "sampleData": {
+    "note": "Sample data: the {{subject}} API is not ready on the backend yet (shown in development only).",
+    "subjects": {
+      "order": "order",
+      "auction": "auction"
+    }
+  },
+  "status": {
+    "PENDING_PAYMENT": "Pending payment",
+    "PAID": "Paid",
+    "PROCESSING": "Processing",
+    "SHIPPED": "Shipping",
+    "DELIVERED": "Delivered",
+    "COMPLETED": "Completed",
+    "PAYMENT_FAILED": "Payment failed",
+    "CANCELLED": "Cancelled",
+    "REFUND_REQUESTED": "Refund pending",
+    "REFUNDED": "Refunded"
+  },
+  "tabs": {
+    "ALL": "All",
+    "PENDING_PAYMENT": "Pending payment",
+    "PAID": "Paid",
+    "PROCESSING": "Processing",
+    "SHIPPED": "Shipping",
+    "DELIVERED": "Delivered",
+    "CANCELLED": "Cancelled"
+  },
+  "paymentMethod": {
+    "PAYOS": "Bank transfer / VietQR (PayOS)",
+    "COD": "Cash on delivery",
+    "STRIPE": "Card (Stripe)"
+  },
+  "disputeStatus": {
+    "PENDING_STAFF_REVIEW": "Waiting for review",
+    "ACCEPTED_REFUND": "Refund approved",
+    "REJECTED_PAY_SELLER": "Rejected, paid to seller"
+  },
+  "refundStatus": {
+    "REQUESTED": "Requested",
+    "PROCESSING": "Processing",
+    "COMPLETED": "Refunded",
+    "REJECTED": "Rejected"
+  },
+  "disputeReasons": {
+    "DAMAGED": "Item arrived damaged",
+    "WRONG_ITEM": "Wrong item or variant",
+    "COUNTERFEIT": "Item looks counterfeit",
+    "MISSING_PARTS": "Missing items or parts",
+    "NOT_AS_DESCRIBED": "Not as described",
+    "OTHER": "Other"
+  },
+  "flow": {
+    "PENDING_PAYMENT": {
+      "title": "Order placed",
+      "hint": "Items are held for you for 15 minutes.",
+      "codHint": "You will pay in cash when the parcel arrives."
+    },
+    "PAID": {
+      "title": "Payment confirmed",
+      "hint": "The seller has been asked to prepare your order."
+    },
+    "PROCESSING": {
+      "title": "Preparing",
+      "hint": "The seller is packing your items."
+    },
+    "SHIPPED": {
+      "title": "Shipped",
+      "hint": "Your parcel is on the way."
+    },
+    "DELIVERED": {
+      "title": "Delivered",
+      "hint": "Your parcel has been delivered."
+    },
+    "REFUND_REQUESTED": {
+      "title": "Return approved · Refund in progress",
+      "hint": "Nexus Support approved your return and is processing the refund."
+    },
+    "REFUNDED": {
+      "title": "Refunded",
+      "hint": "The refund has been completed."
+    },
+    "cancelledTitles": {
+      "CANCELLED": "Cancelled",
+      "PAYMENT_FAILED": "Payment failed",
+      "REFUND_REQUESTED": "Order cancelled · Refund requested",
+      "REFUNDED": "Order cancelled · Refunded"
+    }
+  },
+  "parts": {
+    "payWithinPrefix": "Pay within",
+    "payWithinSuffix": "to keep your items.",
+    "unpaidAutoCancel": "Unpaid orders are cancelled automatically.",
+    "paymentWindowEnded": "The payment window has ended. This order will be cancelled shortly.",
+    "qtyTimesPrice": "Qty {{qty}} × {{price}}",
+    "payNowAmount": "Pay now · {{amount}}"
+  },
+  "shipment": {
+    "progressAria": "Shipment progress",
+    "steps": {
+      "PENDING_PAYMENT": "Order placed",
+      "PAID": "Paid",
+      "PROCESSING": "Preparing",
+      "SHIPPED": "Shipping (GHN)",
+      "DELIVERED": "Delivered",
+      "REFUND_REQUESTED": "Return approved · Refund in progress",
+      "REFUNDED": "Refunded"
+    },
+    "cancelled": {
+      "CANCELLED": "Order cancelled",
+      "REFUND_REQUESTED": "Order cancelled · Refund requested",
+      "REFUNDED": "Order cancelled · Refunded",
+      "PAYMENT_FAILED": "Payment failed"
+    },
+    "awaitingHandoff": "Awaiting carrier handoff",
+    "trackingPrefix": "Tracking #",
+    "copied": "Copied",
+    "copy": "Copy",
+    "trackingPending": "Tracking code will be assigned when the seller hands the parcel to GHN.",
+    "shippedAt": "Shipped: {{date}}",
+    "lastUpdated": "Last updated: {{date}}",
+    "note": "Note: {{note}}",
+    "toastCopiedTitle": "Tracking code copied",
+    "toastCopyFailedTitle": "Could not copy",
+    "toastCopyFailedMessage": "Please select the code and copy it manually."
+  },
+  "list": {
+    "breadcrumb": "My orders",
+    "title": "My orders",
+    "subtitle": "Track your orders, pay for pending ones and see what has been delivered.",
+    "filterAria": "Filter orders by status",
+    "emptyFilteredTitle": "No orders with this status",
+    "emptyAllTitle": "No orders yet",
+    "emptyFilteredDesc": "Try another tab to see your other orders.",
+    "emptyAllDesc": "Orders you place will show up here.",
+    "showAllOrders": "Show all orders",
+    "startShopping": "Start shopping",
+    "orderCode": "Order #{{code}}",
+    "placedAt": "Placed {{date}}",
+    "seller": "Seller",
+    "itemCount_one": "{{count}} item",
+    "itemCount_other": "{{count}} items",
+    "seeItems": "See items",
+    "moreItems_one": "+ {{count}} more item",
+    "moreItems_other": "+ {{count}} more items",
+    "orderTotal": "Order total",
+    "chatWithShop": "Chat with shop",
+    "viewDetails": "View details",
+    "cancelOrder": "Cancel order",
+    "confirmCancelTitle": "Cancel this order?",
+    "confirmCancelDesc": "Order #{{code}} ({{amount}}) will be cancelled and the items released.",
+    "toastCancelledTitle": "Order cancelled",
+    "toastCancelFailedTitle": "Could not cancel the order",
+    "toastChatFailedTitle": "Could not open the chat",
+    "toastShopUnavailable": "This shop is not available for chat right now."
+  },
+  "detail": {
+    "orderFallback": "Order",
+    "orderTitle": "Order #{{code}}",
+    "notFoundTitle": "Order not found",
+    "notFoundDesc": "This order does not exist or belongs to another account.",
+    "backToOrders": "Back to my orders",
+    "placed": "Placed",
+    "payment": "Payment",
+    "buyerProtection": "{{window}}h buyer protection · {{left}}h left",
+    "chatWithShop": "Chat with shop",
+    "cancelOrder": "Cancel order",
+    "preparingPayment": "Preparing payment…",
+    "payNowAmount": "Pay now · {{amount}}",
+    "returnDispute": "Return / Dispute",
+    "confirmReceipt": "Confirm receipt",
+    "confirmReceiptTitle": "Confirm receipt of this order?",
+    "confirmReceiptDesc": "Confirm that you have received Order #{{code}} in good condition. Once confirmed, you will no longer be able to open a dispute.",
+    "timelineTitle": "Order status",
+    "shippingTitle": "Shipping & Tracking",
+    "sellerTitle": "Seller: {{name}}",
+    "itemsTitle": "Items",
+    "itemCount_one": "{{count}} item",
+    "itemCount_other": "{{count}} items",
+    "pricesSnapshotNote": "Prices are the ones at the time you ordered.",
+    "paymentSummaryTitle": "Payment summary",
+    "itemsSubtotal": "Items subtotal ({{count}})",
+    "shippingFee": "Shipping fee",
+    "free": "Free",
+    "coinDiscount": "Coin discount",
+    "total": "Total",
+    "coinLockedNotice": "Coin selection is locked because a PayOS payment link has already been created for this order.",
+    "useNexusCoins": "Use Nexus Coins",
+    "available": "Available:",
+    "coinsUnit": "{{coins}} coins",
+    "welcomeCoinsUnlock": "{{coins}} welcome coins unlock after your first paid order.",
+    "minPayosCash": "Minimum PayOS payment is {{amount}}, so Coins cannot be applied to this order.",
+    "coinsToUseAria": "Coins to use",
+    "maxCoins": "Max ({{coins}})",
+    "auctionCoinHint": "Select Coins before generating your PayOS link (up to {{percent}}% of item price; min {{min}} via PayOS).",
+    "deliveryAddressTitle": "Delivery address",
+    "noDeliveryAddress": "No delivery address on this order.",
+    "toasts": {
+      "completedTitle": "Order completed",
+      "completedMessage": "Order #{{code}} has been confirmed. Thank you!",
+      "cannotCompleteTitle": "Cannot complete order",
+      "cannotCompleteDispute": "This order already has an active dispute and cannot be marked as completed.",
+      "completeFailedTitle": "Could not complete order",
+      "payosFailedTitle": "Could not start PayOS payment"
+    }
+  },
+  "dispute": {
+    "cardTitle": "Return / Dispute request",
+    "submittedAt": "Submitted {{date}}",
+    "supportDecision": "Support decision: {{decision}}",
+    "resolvedAt": "Resolved {{date}}",
+    "reasonLabel": "Reason: ",
+    "evidenceAlt": "Evidence {{index}}",
+    "dialogTitle": "Return / Dispute Order #{{code}}",
+    "dialogDesc": "Submit your claim within {{hours}} hours of delivery. Nexus Support will review your evidence and mediate between you and the shop.",
+    "reasonField": "Reason for return / dispute",
+    "descriptionField": "Problem description",
+    "descriptionPlaceholder": "Describe what went wrong with the item (at least {{min}} characters)…",
+    "descriptionMore_one": "Add {{count}} more character to describe the problem.",
+    "descriptionMore_other": "Add {{count}} more characters to describe the problem.",
+    "descriptionHintReady": "Clear photos of the item and the parcel help Support decide faster.",
+    "photosLabel": "Evidence photos ({{count}}/{{max}})",
+    "pasteImageLink": "Or paste image link",
+    "addLink": "Add link",
+    "removePhotoAria": "Remove evidence photo {{index}}",
+    "submitting": "Submitting…",
+    "submit": "Submit dispute",
+    "errors": {
+      "invalidUrl": "Please enter a valid http:// or https:// image link.",
+      "descriptionLength": "Please describe the issue in at least {{min}} characters (up to 2,000 characters).",
+      "submitFailed": "Could not submit your dispute right now. Please check your details and try again."
+    },
+    "toasts": {
+      "submittedTitle": "Dispute submitted",
+      "submittedMessage": "Your return/dispute request for Order #{{code}} has been sent to Nexus Support.",
+      "expiredTitle": "Dispute window expired",
+      "expiredMessage": "Disputes can only be filed within {{hours}} hours of delivery.",
+      "alreadySubmittedTitle": "Already submitted",
+      "alreadySubmittedMessage": "A dispute has already been submitted for this order."
+    }
+  },
+  "refund": {
+    "completedTitle": "Refund completed",
+    "completedDesc": "Refund #{{code}}. Use the bank reference code below to verify this transfer on your bank statement.",
+    "refundAmount": "Refund amount",
+    "transferredOn": "Transferred on",
+    "receivingAccount": "Receiving account",
+    "bankReferenceCode": "Bank reference code",
+    "copied": "Copied",
+    "copy": "Copy",
+    "rejectedTitle": "Refund was rejected",
+    "rejectedPrefix": "Your refund request for",
+    "rejectedMiddle": "was rejected. Please contact",
+    "supportLink": "Support",
+    "rejectedSuffix": "if you need further assistance.",
+    "cardTitle": "Refund bank account",
+    "cardDescPrefix": "Provide the bank account where Nexus Support should transfer your refund of",
+    "edit": "Edit",
+    "savedForCode": "Bank account saved for refund #{{code}}",
+    "updatedAt": "Updated {{date}}",
+    "bankName": "Bank name",
+    "bankPlaceholder": "e.g. Vietcombank, MB Bank",
+    "accountNumber": "Account number",
+    "reenterFullNumber": "Re-enter full number ({{masked}})",
+    "accountChars": "6–50 characters",
+    "savedMaskedHint": "Saved as {{masked}}. Re-enter full account number to update.",
+    "accountHolder": "Account holder",
+    "accountHolderName": "Account holder name",
+    "holderPlaceholder": "e.g. NGUYEN VAN A",
+    "savedOnDevice": "Saved on this device:",
+    "useIt": "Use it",
+    "forget": "Forget",
+    "rememberDevice": "Remember this account on this device for future refunds",
+    "saving": "Saving…",
+    "saveAccount": "Save bank account",
+    "errors": {
+      "REFUND_NOT_FOUND": "No refund request was found for this order yet.",
+      "REFUND_ALREADY_COMPLETED": "This refund has already been completed and can no longer be updated.",
+      "REFUND_REJECTED": "This refund request has been rejected and cannot be updated.",
+      "REFUND_STATUS_INVALID": "This refund cannot be updated in its current status.",
+      "bankLength": "Bank name must be between 2 and 100 characters.",
+      "accountLength": "Account number must be between 6 and 50 characters.",
+      "noAsterisks": "Please enter your full account number without asterisks (*).",
+      "holderLength": "Account holder name must be between 2 and 150 characters."
+    },
+    "toasts": {
+      "copiedTitle": "Copied",
+      "copiedMessage": "Bank reference code copied to clipboard.",
+      "copyFailedTitle": "Copy failed",
+      "copyFailedMessage": "Please select and copy the bank reference code manually.",
+      "savedTitle": "Refund bank account saved",
+      "savedMessage": "Nexus Support will transfer your refund to this bank account.",
+      "saveFailedTitle": "Could not save bank account"
+    }
+  },
+  "myAuctions": {
+    "breadcrumb": "My auctions",
+    "title": "My auctions",
+    "subtitle": "Track live auctions you are bidding in and complete payment for auctions you have won.",
+    "filterAria": "Filter my auctions",
+    "tabs": {
+      "BIDDING": "Bidding",
+      "WON": "Won"
+    },
+    "settlement": {
+      "PAID": "Paid",
+      "COMPLETED": "Completed",
+      "PAYMENT_TIMEOUT": "Payment expired",
+      "PENDING_PAYMENT": "Won · Payment required"
+    },
+    "emptyWonTitle": "No won auctions yet",
+    "emptyBiddingTitle": "No active bids right now",
+    "emptyWonDesc": "Auctions you win will show up here with payment details and order links.",
+    "emptyBiddingDesc": "Auctions you place a bid on will appear here while they are live.",
+    "exploreAuctions": "Explore auctions",
+    "browseLiveAuctions": "Browse live auctions",
+    "auctionCode": "Auction #{{code}}",
+    "wonAuction": "Won auction",
+    "liveAuction": "Live auction",
+    "seller": "Seller",
+    "leading": "Leading",
+    "outbid": "Outbid",
+    "winningPrice": "Winning price",
+    "myWinningBid": "My winning bid",
+    "paymentDeadline": "Payment deadline",
+    "paymentConfirmed": "Payment confirmed",
+    "deadlinePassed": "Deadline passed",
+    "awaitingSettlement": "Awaiting settlement",
+    "currentPrice": "Current price",
+    "myHighestBid": "My highest bid",
+    "timeRemaining": "Time remaining",
+    "notes": {
+      "paid": "Your winning order has been paid.",
+      "timeout": "The payment window has expired for this won auction.",
+      "finalizing": "Finalizing your winning auction settlement.",
+      "payBeforeDeadline": "Complete payment before the deadline to secure your item.",
+      "holdingHighest": "You hold the highest bid for this auction.",
+      "outbidNote": "Another bidder placed a higher bid. Enter the room to bid again."
+    },
+    "viewAuction": "View auction",
+    "viewOrder": "View order",
+    "payNow": "Pay now",
+    "preparingOrder": "Preparing your order…",
+    "enterRoom": "Enter auction room"
+  }
+}

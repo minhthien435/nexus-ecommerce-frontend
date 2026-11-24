@@ -518,6 +518,7 @@ export interface CartItem {
   reservationExpiresAt?: string | null
   /** Thông tin Flash Deal đang áp cho dòng giỏ (BE-FD-04, FE-FD-02) */
   flashDeal?: CartItemFlashDeal | null
+  flashDealWarningCode?: string | null
   flashDealWarning?: string | null
 }
 

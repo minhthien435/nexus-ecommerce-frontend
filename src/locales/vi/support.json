@@ -1,0 +1,321 @@
+{
+  "errors": {
+    "ORDER_NOT_FOUND": "Đơn hàng này không còn tồn tại.",
+    "ORDER_STATUS_INVALID": "Đơn hàng không còn ở trạng thái Đã giao nên không thể phân xử tại đây.",
+    "CANNOT_CANCEL_ORDER_IN_STATUS": "Không thể huỷ đơn hàng ở trạng thái này. Chỉ huỷ được đơn chưa thanh toán, đã thanh toán hoặc đang chuẩn bị.",
+    "IDEMPOTENCY_KEY_REUSED": "Yêu cầu huỷ này đã được gửi với một lý do khác. Hãy đóng hộp thoại và thử lại.",
+    "REFUND_PROVIDER_UNAVAILABLE": "Dịch vụ hoàn tiền hiện không khả dụng nên đơn hàng chưa bị huỷ. Vui lòng thử lại sau giây lát.",
+    "REFUND_NOT_FOUND": "Yêu cầu hoàn tiền này không còn tồn tại.",
+    "REFUND_TRANSITION_NOT_ALLOWED": "Yêu cầu hoàn tiền đã chuyển sang bước khác. Hãy làm mới danh sách để xem trạng thái mới nhất.",
+    "REFUND_BANK_REFERENCE_EXISTS": "Mã giao dịch ngân hàng này đã được dùng cho một khoản hoàn tiền khác.",
+    "REFUND_REJECT_NOT_ALLOWED": "Yêu cầu hoàn tiền này được tạo từ khiếu nại đã duyệt nên không thể từ chối. Vui lòng chuyển khoản hoàn tiền cho người mua.",
+    "DISPUTE_NOT_FOUND": "Hồ sơ khiếu nại này không còn tồn tại.",
+    "DISPUTE_ALREADY_RESOLVED": "Khiếu nại này đã được giải quyết trước đó.",
+    "DISPUTE_NOT_ALLOWED": "Đơn hàng này không đủ điều kiện khiếu nại.",
+    "DISPUTE_WINDOW_EXPIRED": "Thời hạn khiếu nại 72 giờ đã kết thúc."
+  },
+  "orders": {
+    "eyebrow": "Bàn hỗ trợ",
+    "title": "Đơn hàng",
+    "subtitle": "Tra cứu mọi đơn hàng trên sàn, huỷ đơn lỗi và theo dõi hoàn tiền.",
+    "totalCount_one": "{{count}} đơn hàng",
+    "totalCount_other": "{{count}} đơn hàng",
+    "filtersAria": "Bộ lọc",
+    "searchPlaceholder": "Mã đơn (ORD-…), SĐT người nhận hoặc mã vận đơn",
+    "searchAria": "Tìm kiếm đơn hàng",
+    "searchBtnAria": "Tìm kiếm",
+    "statusAria": "Trạng thái",
+    "allStatuses": "Tất cả trạng thái",
+    "moreFilters": "Bộ lọc nâng cao",
+    "buyerEmailPlaceholder": "Email người mua (chính xác)",
+    "buyerEmailAria": "Email người mua",
+    "from": "Từ ngày",
+    "fromDateAria": "Từ ngày",
+    "to": "Đến ngày",
+    "toDateAria": "Đến ngày",
+    "clearFilters": "Xoá bộ lọc",
+    "emptyTitle": "Không tìm thấy đơn hàng",
+    "emptyFilteredDesc": "Không có đơn hàng nào khớp bộ lọc. Hãy kiểm tra lại mã đơn hoặc mở rộng khoảng thời gian.",
+    "emptyAllDesc": "Hiện chưa có đơn hàng nào trên hệ thống.",
+    "table": {
+      "order": "Đơn hàng",
+      "buyer": "Người mua",
+      "shop": "Cửa hàng",
+      "total": "Tổng tiền",
+      "status": "Trạng thái",
+      "actions": "Thao tác"
+    },
+    "deletedAccount": "Tài khoản đã xoá",
+    "closedShop": "Cửa hàng đã đóng",
+    "cod": "Thanh toán khi nhận hàng",
+    "view": "Xem",
+    "viewOrderAria": "Xem đơn hàng {{code}}"
+  },
+  "orderDetail": {
+    "allOrders": "Tất cả đơn hàng",
+    "notFoundMessage": "Không tìm thấy đơn hàng {{code}}.",
+    "orderEyebrow": "Đơn hàng",
+    "placedUpdated": "Đặt lúc {{placed}} · Cập nhật {{updated}}",
+    "markDelivered": "Đánh dấu đã giao",
+    "cancelOrder": "Huỷ đơn hàng",
+    "refundCreatedNotice": "Người mua đã thanh toán trước đó nên hệ thống đã tự tạo yêu cầu hoàn tiền toàn phần.",
+    "goToRefunds": "Đến mục hoàn tiền",
+    "cards": {
+      "items": "Sản phẩm",
+      "statusHistory": "Lịch sử trạng thái",
+      "buyer": "Người mua",
+      "shop": "Cửa hàng",
+      "payment": "Thanh toán",
+      "delivery": "Giao nhận"
+    },
+    "subtotal": "Tạm tính",
+    "shipping": "Phí vận chuyển",
+    "discount": "Giảm giá",
+    "tax": "Thuế",
+    "total": "Tổng cộng",
+    "orderPlaced": "Đã đặt đơn",
+    "actors": {
+      "staff": "Nhân viên Nexus",
+      "system": "Hệ thống",
+      "buyer": "Người mua",
+      "shop": "Cửa hàng"
+    },
+    "reasons": {
+      "PAYMENT_HOLD_EXPIRED": "Quá hạn thanh toán 15 phút",
+      "CANCELLED_BY_BUYER": "Người mua đã huỷ đơn",
+      "CHECKOUT_CANCELLED_BY_BUYER": "Người mua huỷ đơn trước khi thanh toán",
+      "CANCELLED_BY_SELLER": "Cửa hàng đã huỷ đơn",
+      "REFUND_COMPLETED": "Đã chuyển khoản hoàn tiền cho người mua",
+      "DISPUTE_ACCEPTED": "Chấp thuận khiếu nại: hoàn tiền cho người mua",
+      "DISPUTE_REJECTED": "Từ chối khiếu nại: giải ngân tiền cho cửa hàng"
+    },
+    "noPhone": "Chưa có số điện thoại",
+    "accountStatus": "Tài khoản {{status}}",
+    "accountDeleted": "Tài khoản này đã bị xoá.",
+    "shopStatus": "Cửa hàng {{status}}",
+    "shopUnavailable": "Cửa hàng này không còn hoạt động.",
+    "unknownMethod": "Chưa rõ phương thức",
+    "noOnlinePayment": "Không có giao dịch trực tuyến",
+    "paymentUpdated": "Cập nhật {{date}}",
+    "noDeliveryAddress": "Không có địa chỉ giao hàng.",
+    "deliverDialog": {
+      "title": "Đánh dấu đơn {{code}} đã giao?",
+      "description": "Chỉ dùng khi kiện hàng đã tới tay người mua nhưng GHN chưa cập nhật trạng thái. Thời hạn 72 giờ khiếu nại sẽ bắt đầu ngay bây giờ.",
+      "label": "Bạn đã xác minh việc giao hàng bằng cách nào?",
+      "confirm": "Đánh dấu đã giao",
+      "busy": "Đang lưu…",
+      "presets": {
+        "p1": "Người mua xác nhận qua điện thoại đã nhận được kiện hàng",
+        "p2": "Tài xế GHN xác nhận đã giao thành công, hệ thống chưa kịp cập nhật",
+        "p3": "Đã nhận ảnh chụp bằng chứng giao hàng từ GHN"
+      }
+    },
+    "cancelDialog": {
+      "title": "Huỷ đơn hàng {{code}}?",
+      "descUnpaid": "Sản phẩm sẽ được mở bán lại. Người mua chưa thanh toán nên không cần hoàn tiền.",
+      "descPaid": "Sản phẩm sẽ được mở bán lại. Nếu người mua đã thanh toán trực tuyến, hệ thống sẽ tạo yêu cầu hoàn tiền toàn phần.",
+      "label": "Lý do (hiển thị cho cả người mua và cửa hàng)",
+      "confirm": "Huỷ đơn hàng",
+      "busy": "Đang huỷ…",
+      "presets": {
+        "p1": "Cửa hàng hết hàng tồn kho",
+        "p2": "Người mua yêu cầu huỷ đơn",
+        "p3": "Hàng bị thất lạc hoặc hư hỏng trước khi gửi",
+        "p4": "Nghi ngờ giao dịch gian lận",
+        "p5": "Đơn hàng bị đặt trùng"
+      }
+    },
+    "toasts": {
+      "deliveredTitle": "Đã đánh dấu giao hàng",
+      "deliveredMessage": "Người mua hiện có 72 giờ để gửi phản hồi hoặc khiếu nại.",
+      "deliverFailedTitle": "Không thể đánh dấu đã giao hàng",
+      "cancelledTitle": "Đã huỷ đơn hàng",
+      "cancelledWithRefund": "Sản phẩm đã hoàn kho và yêu cầu hoàn tiền đã được tạo.",
+      "cancelledNoRefund": "Sản phẩm đã được hoàn lại vào kho.",
+      "cancelFailedTitle": "Không thể huỷ đơn hàng"
+    }
+  },
+  "disputes": {
+    "breadcrumbDesk": "Bàn hỗ trợ",
+    "breadcrumbCurrent": "Phân xử khiếu nại",
+    "title": "Phân xử khiếu nại (SLA 72h)",
+    "subtitle": "Xem xét khiếu nại người mua gửi trong vòng 72 giờ sau khi giao hàng. Kiểm tra bằng chứng hình ảnh rồi duyệt hoàn tiền hoặc bác bỏ khiếu nại.",
+    "slaPolicyPrefix": "Chính sách SLA:",
+    "slaPolicyHours": "72 Giờ",
+    "slaPolicySuffix": "từ lúc giao hàng",
+    "tabs": {
+      "ALL": "Tất cả hồ sơ",
+      "PENDING_STAFF_REVIEW": "Chờ xem xét",
+      "ACCEPTED_REFUND": "Đã duyệt hoàn tiền",
+      "REJECTED_PAY_SELLER": "Đã từ chối (Trả tiền shop)"
+    },
+    "sla": {
+      "expired": "Quá hạn SLA",
+      "urgent": "Còn < {{hours}}g {{minutes}}p",
+      "warning": "Còn {{hours}}g",
+      "normal": "Còn {{hours}} giờ",
+      "resolved": "Đã xử lý"
+    },
+    "notDeliveredWithStatus": "Đơn hàng hiện ở trạng thái {{status}} nên không thể phân xử khiếu nại tại đây.",
+    "notDeliveredGeneric": "Đơn hàng không còn ở trạng thái Đã giao nên không thể phân xử khiếu nại tại đây.",
+    "emptyTitle": "Không có hồ sơ khiếu nại",
+    "emptyFilteredDesc": "Hiện không có khiếu nại nào ở trạng thái \"{{status}}\".",
+    "emptyAllDesc": "Mọi khiếu nại của người mua đều đã được giải quyết!",
+    "viewAllCases": "Xem tất cả hồ sơ",
+    "openOrderTitle": "Mở đơn hàng trong Bàn hỗ trợ",
+    "buyerClaimLabel": "Khiếu nại từ người mua: ",
+    "photosCount_one": "{{count}} ảnh:",
+    "photosCount_other": "{{count}} ảnh:",
+    "viewFullPhotoTitle": "Bấm để xem ảnh kích thước đầy đủ",
+    "evidenceAlt": "Bằng chứng {{index}}",
+    "morePhotos": "+{{count}} ảnh khác",
+    "staffDecisionNote": "Ghi chú quyết định: ",
+    "submittedLabel": "Gửi lúc:",
+    "reviewCase": "Xem hồ sơ",
+    "reviewResolve": "Xem xét & phân xử",
+    "viewCase": "Xem chi tiết",
+    "inspector": {
+      "title": "Hồ sơ khiếu nại #{{code}}",
+      "subtitle": "Tạo lúc {{date}} · Bảo vệ người mua 72h",
+      "claimReason": "Lý do khiếu nại",
+      "currentStatus": "Trạng thái hiện tại",
+      "slaDeadline": "Thời hạn SLA 72h",
+      "buyerStatement": "Trình bày & Bằng chứng của người mua",
+      "attachedPhotos": "Ảnh đính kèm ({{count}})",
+      "clickToEnlarge": "Bấm vào ảnh để phóng to",
+      "proofAlt": "Ảnh chứng minh {{index}}",
+      "onlyDeliveredHint": "Chỉ có thể phân xử khiếu nại khi đơn hàng vẫn đang ở trạng thái Đã giao hàng.",
+      "rejectBtn": "Bác bỏ khiếu nại",
+      "approveBtn": "Duyệt hoàn tiền"
+    },
+    "decision": {
+      "approveTitle": "Duyệt hoàn tiền cho người mua",
+      "rejectTitle": "Bác bỏ khiếu nại & giải ngân cho shop",
+      "orderPrefix": "Đơn hàng",
+      "approveWarning": "Hệ thống sẽ khởi tạo yêu cầu hoàn tiền cho người mua. Người bán sẽ không nhận tiền thanh toán của đơn này.",
+      "rejectWarning": "Khiếu nại của người mua sẽ bị bác bỏ và khoản tiền ký quỹ sẽ được giải ngân cho người bán.",
+      "cannotUndo": "Thao tác này không thể hoàn tác.",
+      "quickPresets": "Mẫu ghi chú nhanh",
+      "approvePresets": {
+        "p1": "Người mua cung cấp bằng chứng hình ảnh rõ ràng về hư hỏng trong quá trình vận chuyển.",
+        "p2": "Sản phẩm thực nhận không đúng mẫu mã hoặc thông số đã đặt mua.",
+        "p3": "Kiện hàng giao thiếu linh kiện hoặc phụ kiện quan trọng.",
+        "p4": "Người bán đã xác nhận và đồng ý hoàn tiền toàn phần cho khách hàng."
+      },
+      "rejectPresets": {
+        "p1": "Người bán cung cấp đầy đủ bằng chứng giao hàng hợp lệ và chứng từ nguồn gốc chính hãng.",
+        "p2": "Hình ảnh gửi lên không thể hiện lỗi sản xuất hoặc hư hỏng kiện hàng.",
+        "p3": "Yêu cầu xuất phát từ việc đổi ý của người mua, nằm ngoài chính sách trả hàng.",
+        "p4": "Người mua không cung cấp đủ bằng chứng hoặc phản hồi xác minh cần thiết."
+      },
+      "noteLabel": "Ghi chú quyết định (Bắt buộc)",
+      "notePlaceholder": "Giải thích rõ lý do duyệt hoàn tiền hoặc bác bỏ khiếu nại...",
+      "submitting": "Đang gửi quyết định...",
+      "confirmApprove": "Xác nhận duyệt hoàn tiền",
+      "confirmReject": "Xác nhận bác bỏ khiếu nại",
+      "errors": {
+        "required": "Vui lòng nhập ghi chú giải thích quyết định phân xử.",
+        "min": "Ghi chú quyết định phải có ít nhất 10 ký tự.",
+        "max": "Ghi chú quyết định không được vượt quá 2000 ký tự."
+      },
+      "toasts": {
+        "cannotResolveTitle": "Không thể phân xử khiếu nại",
+        "approvedTitle": "Đã duyệt hoàn tiền cho người mua",
+        "rejectedTitle": "Đã bác bỏ khiếu nại & giải ngân cho shop",
+        "resolvedMessage": "Khiếu nại của Đơn #{{code}} đã được giải quyết thành công.",
+        "resolveFailedTitle": "Không thể gửi quyết định phân xử"
+      }
+    },
+    "lightbox": {
+      "title": "Ảnh bằng chứng",
+      "description": "Bấm ra ngoài hoặc nhấn phím Escape để đóng.",
+      "alt": "Ảnh bằng chứng phóng to"
+    }
+  },
+  "refunds": {
+    "eyebrow": "Bàn hỗ trợ",
+    "title": "Hoàn tiền",
+    "subtitle": "Yêu cầu hoàn tiền được tạo khi đơn đã thanh toán bị huỷ hoặc khiếu nại được chấp thuận. Hãy chuyển khoản vào tài khoản người mua hiển thị trên từng yêu cầu rồi lưu mã giao dịch ngân hàng.",
+    "statusNavAria": "Trạng thái hoàn tiền",
+    "tabs": {
+      "ALL": "Tất cả",
+      "REQUESTED": "Yêu cầu mới",
+      "COMPLETED": "Đã hoàn tiền",
+      "REJECTED": "Đã từ chối"
+    },
+    "emptyFilteredTitle": "Không có khoản hoàn tiền {{status}}",
+    "emptyAllTitle": "Chưa có yêu cầu hoàn tiền",
+    "emptyDesc": "Yêu cầu hoàn tiền sẽ xuất hiện tại đây khi có đơn đã thanh toán bị huỷ.",
+    "fromDispute": "Từ khiếu nại",
+    "fromCancellation": "Từ huỷ đơn",
+    "requestedMeta": "Tạo lúc {{created}} · Thanh toán qua {{carrier}}",
+    "updatedMeta": " · Cập nhật {{updated}}",
+    "bankReference": "Mã tham chiếu NH",
+    "rejectedNote": "Từ chối: {{notes}}",
+    "viewOrder": "Xem đơn hàng",
+    "reject": "Từ chối",
+    "markTransferred": "Đánh dấu đã chuyển khoản",
+    "rejectDialog": {
+      "title": "Từ chối hoàn tiền {{code}}?",
+      "description": "Người mua sẽ không nhận được khoản hoàn tiền này. Chỉ từ chối khi tiền đã được hoàn trước đó hoặc giao dịch thanh toán chưa từng ghi nhận.",
+      "label": "Lý do",
+      "confirm": "Từ chối hoàn tiền",
+      "busy": "Đang từ chối…",
+      "presets": {
+        "p1": "Người mua đã được hoàn tiền trước đó",
+        "p2": "Khoản thanh toán chưa từng chuyển vào hệ thống Nexus",
+        "p3": "Yêu cầu hoàn tiền bị trùng lặp"
+      }
+    },
+    "toasts": {
+      "completed": "Đã hoàn tất hoàn tiền",
+      "completeFailed": "Không thể xác nhận hoàn tiền",
+      "rejected": "Đã từ chối hoàn tiền",
+      "rejectFailed": "Không thể từ chối hoàn tiền",
+      "openOrderFailed": "Không thể mở đơn hàng"
+    }
+  },
+  "components": {
+    "reasonDialog": {
+      "commonReasonsAria": "Lý do thường gặp",
+      "savedInHistory": "Được lưu vào lịch sử đơn hàng.",
+      "back": "Quay lại",
+      "errors": {
+        "required": "Vui lòng nhập lý do.",
+        "min": "Tối thiểu {{min}} ký tự.",
+        "max": "Tối đa {{max}} ký tự."
+      }
+    },
+    "payee": {
+      "waitingBuyerAccount": "Đang chờ người mua cung cấp tài khoản ngân hàng. Chỉ chuyển khoản sau khi thông tin tài khoản hiện ra tại đây.",
+      "bank": "Ngân hàng",
+      "accountNumber": "Số tài khoản",
+      "accountHolder": "Chủ tài khoản",
+      "amount": "Số tiền",
+      "transferNote": "Nội dung CK",
+      "copyAria": "Sao chép {{label}}",
+      "copiedToast": "Đã sao chép {{label}}",
+      "copyFailedTitle": "Không thể sao chép",
+      "copyFailedMessage": "Vui lòng bôi đen và sao chép thủ công."
+    },
+    "transferDialog": {
+      "title": "Xác nhận đã chuyển khoản hoàn tiền",
+      "descPrefix": "Chỉ xác nhận sau khi giao dịch chuyển khoản",
+      "descSuffix": "cho người mua đã thành công. Đơn hàng sẽ chuyển sang trạng thái Đã hoàn tiền.",
+      "transferTo": "Chuyển đến",
+      "bankRefLabel": "Mã giao dịch ngân hàng",
+      "bankRefPlaceholder": "VD: FT26311458201",
+      "notesLabel": "Ghi chú",
+      "optional": "(không bắt buộc)",
+      "notesPlaceholder": "VD: Đã chuyển từ tài khoản hoàn tiền Vietcombank",
+      "back": "Quay lại",
+      "saving": "Đang lưu…",
+      "confirm": "Xác nhận đã chuyển",
+      "errors": {
+        "codeRequired": "Vui lòng nhập mã giao dịch ngân hàng.",
+        "codeMax": "Tối đa 100 ký tự.",
+        "notesMax": "Ghi chú tối đa 2.000 ký tự."
+      }
+    }
+  }
+}

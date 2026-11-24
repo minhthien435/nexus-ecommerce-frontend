@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import Icon from '@/components/common/Icon'
 import { ROUTES } from '@/constants/routes'
@@ -15,13 +16,7 @@ interface CheckoutStepsProps {
   onStepClick?: Partial<Record<CheckoutStep, () => void>>
 }
 
-// Số bước nằm trong vòng tròn, nhãn không ghi số nữa (tránh "4  4. Confirmation")
-const STEPS: readonly { key: CheckoutStep; label: string }[] = [
-  { key: 'cart', label: 'Shopping Cart' },
-  { key: 'shipping', label: 'Review & Shipping' },
-  { key: 'payment', label: 'Payment' },
-  { key: 'confirmation', label: 'Confirmation' },
-]
+const STEP_KEYS: readonly CheckoutStep[] = ['cart', 'shipping', 'payment', 'confirmation']
 
 // Chỉ cho phép 2 bước đầu click quay lại:
 // 1. Shopping Cart: quay lại trang giỏ hàng (/cart)
@@ -38,10 +33,11 @@ const BACK_CLASS = 'mb-3 inline-flex items-center gap-0.5 text-xs font-semibold 
 
 // Mỗi bước 1 cột bằng nhau, nhãn dưới vòng tròn: các đoạn nối luôn dài bằng nhau dù nhãn dài ngắn khác nhau
 export default function CheckoutSteps({ currentStep, complete = false, back, onStepClick }: CheckoutStepsProps) {
-  const current = STEPS.findIndex((step) => step.key === currentStep)
+  const { t } = useTranslation('checkout')
+  const current = STEP_KEYS.indexOf(currentStep)
 
   return (
-    <nav aria-label="Checkout progress" className="mb-6">
+    <nav aria-label={t('steps.progressAria')} className="mb-6">
       {back &&
         ('to' in back ? (
           <Link to={back.to} className={BACK_CLASS}>
@@ -55,11 +51,12 @@ export default function CheckoutSteps({ currentStep, complete = false, back, onS
           </button>
         ))}
       <ol className="m-0 grid max-w-3xl list-none grid-cols-4 p-0 mx-auto">
-        {STEPS.map((step, index) => {
+        {STEP_KEYS.map((key, index) => {
+          const label = t(`steps.${key}`)
           const isCompleted = index < current || (index === current && complete)
           const isActive = index === current && !complete
-          const customClick = index < current ? onStepClick?.[step.key] : undefined
-          const backLink = index < current && !customClick ? BACK_LINKS[step.key] : undefined
+          const customClick = index < current ? onStepClick?.[key] : undefined
+          const backLink = index < current && !customClick ? BACK_LINKS[key] : undefined
 
           const body = (
             <>
@@ -78,12 +75,12 @@ export default function CheckoutSteps({ currentStep, complete = false, back, onS
                   (backLink || customClick) && 'group-hover:text-action group-hover:underline',
                 )}
               >
-                {step.label}
+                {label}
               </span>
             </>
           )
           return (
-            <li key={step.key} className="relative flex justify-center" aria-current={index === current ? 'step' : undefined}>
+            <li key={key} className="relative flex justify-center" aria-current={index === current ? 'step' : undefined}>
               {/* Đoạn nối từ tâm bước trước tới tâm bước này, xanh khi bước trước đã xong */}
               {index > 0 && (
                 <span
@@ -96,7 +93,7 @@ export default function CheckoutSteps({ currentStep, complete = false, back, onS
                   type="button"
                   onClick={customClick}
                   className={cn(STEP_BODY, 'group rounded transition-opacity hover:opacity-90 cursor-pointer border-0 bg-transparent p-0')}
-                  title={`Back to ${step.label}`}
+                  title={t('steps.backTo', { step: label })}
                 >
                   {body}
                 </button>
@@ -104,7 +101,7 @@ export default function CheckoutSteps({ currentStep, complete = false, back, onS
                 <Link
                   to={backLink}
                   className={cn(STEP_BODY, 'group rounded transition-opacity hover:opacity-90 cursor-pointer')}
-                  title={step.key === 'shipping' ? 'View pending orders and shipping details' : `Back to ${step.label}`}
+                  title={key === 'shipping' ? t('steps.viewPendingOrders') : t('steps.backTo', { step: label })}
                 >
                   {body}
                 </Link>
