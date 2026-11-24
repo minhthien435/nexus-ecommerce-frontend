@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import * as React from 'react'
 import { Slot } from 'radix-ui'
 import Icon from '@/components/common/Icon'
@@ -6,7 +7,8 @@ import { cn } from '@/lib/utils'
 // Breadcrumb của shadcn/ui, đổi icon sang Material Symbols và màu theo DESIGN.md.
 // Trang nên dùng bản gọn hơn: components/common/Breadcrumb.tsx
 function Breadcrumb({ ...props }: React.ComponentProps<'nav'>) {
-  return <nav aria-label="Breadcrumb" data-slot="breadcrumb" {...props} />
+  const { t } = useTranslation()
+  return <nav aria-label={t('breadcrumb')} data-slot="breadcrumb" {...props} />
 }
 
 function BreadcrumbList({ className, ...props }: React.ComponentProps<'ol'>) {

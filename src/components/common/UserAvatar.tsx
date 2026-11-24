@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import Icon from '@/components/common/Icon'
 import { cn } from '@/lib/utils'
@@ -34,6 +35,7 @@ const SIZE_MAP = {
 } as const
 
 export default function UserAvatar({ fullName, avatarUrl, size = 'sm', className }: UserAvatarProps) {
+  const { t } = useTranslation()
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const sizeConfig = SIZE_MAP[size]
   const initials = getInitials(fullName)
@@ -43,7 +45,7 @@ export default function UserAvatar({ fullName, avatarUrl, size = 'sm', className
     return (
       <img
         src={avatarUrl}
-        alt={fullName ? `${fullName}'s avatar` : 'User avatar'}
+        alt={fullName ? t('avatarOf', { name: fullName }) : t('userAvatar')}
         onError={() => setFailedUrl(avatarUrl)}
         className={cn(sizeConfig.container, 'shrink-0 rounded-full border border-line object-cover', className)}
       />

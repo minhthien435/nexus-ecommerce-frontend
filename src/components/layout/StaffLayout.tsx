@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import PageScrollRestoration from '@/components/layout/PageScrollRestoration'
@@ -30,10 +31,12 @@ export default function StaffLayout({ area }: { area: StaffArea }) {
 }
 
 function StaffShell({ area }: { area: StaffArea }) {
+  const { t } = useTranslation('layout')
   const { user } = useAuth()
   const { unreadTotal } = useChat()
   const [menuOpen, setMenuOpen] = useState(false)
   const config = STAFF_AREAS[area]
+  const areaLabel = t(`staffAreas.${area}`)
   const roles = user?.roles ?? []
   const menu = config.menu.filter((item) => !item.roles || item.roles.some((r) => roles.includes(r)))
 
@@ -50,7 +53,7 @@ function StaffShell({ area }: { area: StaffArea }) {
 
       <aside
         id="staff-menu"
-        aria-label={config.label}
+        aria-label={areaLabel}
         // Trên điện thoại: bấm 1 link trong menu (đổi trang) thì đóng menu
         onClick={(e) => {
           if ((e.target as HTMLElement).closest('a')) setMenuOpen(false)
@@ -63,9 +66,9 @@ function StaffShell({ area }: { area: StaffArea }) {
         <div className="flex items-center justify-between gap-3 px-4 py-4">
           <div className="flex items-center gap-2">
             <Logo to={config.home} />
-            <span className="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-white/80">{config.label}</span>
+            <span className="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-white/80">{areaLabel}</span>
           </div>
-          <button type="button" onClick={() => setMenuOpen(false)} className="rounded p-1 text-white/70 hover:bg-white/10 hover:text-white lg:hidden" aria-label="Close menu">
+          <button type="button" onClick={() => setMenuOpen(false)} className="rounded p-1 text-white/70 hover:bg-white/10 hover:text-white lg:hidden" aria-label={t('staffLayout.closeMenu')}>
             <Icon name="close" className="text-[22px]" />
           </button>
         </div>
@@ -77,11 +80,11 @@ function StaffShell({ area }: { area: StaffArea }) {
             className="flex items-center justify-center gap-2 rounded border border-white/25 px-3 py-2 text-sm font-semibold text-white transition-colors hover:border-white/50 hover:bg-white/10"
           >
             <Icon name="storefront" className="text-[18px]" />
-            Back to marketplace
+            {t('staffLayout.backToMarketplace')}
           </Link>
         </div>
 
-        <nav aria-label={config.label} className="flex-1 overflow-y-auto border-t border-white/10 px-2 pt-3">
+        <nav aria-label={areaLabel} className="flex-1 overflow-y-auto border-t border-white/10 px-2 pt-3">
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {menu.map((item) => {
               const isMessages = item.to === ROUTES.sellerMessages
@@ -99,7 +102,7 @@ function StaffShell({ area }: { area: StaffArea }) {
                     }
                   >
                     <Icon name={item.icon} className="text-[20px]" />
-                    <span className="flex-1 truncate">{item.label}</span>
+                    <span className="flex-1 truncate">{t(`staffMenu.${item.labelKey}`)}</span>
                     {isMessages && unreadTotal > 0 && (
                       <span className="rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
                         {unreadTotal > 99 ? '99+' : unreadTotal}
@@ -133,17 +136,17 @@ function StaffShell({ area }: { area: StaffArea }) {
             type="button"
             onClick={() => setMenuOpen(true)}
             className="rounded p-1.5 text-ink hover:bg-canvas"
-            aria-label="Open menu"
+            aria-label={t('staffLayout.openMenu')}
             aria-expanded={menuOpen}
             aria-controls="staff-menu"
           >
             <Icon name="menu" className="text-[24px]" />
           </button>
-          <span className="font-semibold">{config.label}</span>
+          <span className="font-semibold">{areaLabel}</span>
           <NotificationBell className="ml-auto" />
           <Link to={ROUTES.home} className="inline-flex items-center gap-1 rounded border border-line px-2.5 py-1.5 text-xs font-semibold text-ink hover:border-action hover:text-action">
             <Icon name="storefront" className="text-[16px]" />
-            Marketplace
+            {t('staffLayout.marketplace')}
           </Link>
         </header>
         <main className="min-w-0 px-4 py-4 sm:px-6 sm:py-6">

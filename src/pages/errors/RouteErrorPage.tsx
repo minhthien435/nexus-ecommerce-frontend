@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect } from 'react'
 import { useRouteError } from 'react-router'
 import PagePlaceholder, { PlaceholderPage } from '@/components/common/PagePlaceholder'
@@ -6,6 +7,7 @@ import { Button } from '@/components/ui/button'
 // Trang hiện khi một trang bị lỗi lúc chạy (thay màn hình mặc định của React Router, vốn in cả stack trace).
 // Không hiện chi tiết lỗi cho người dùng; lỗi gốc chỉ in ra console khi chạy dev.
 export default function RouteErrorPage() {
+  const { t } = useTranslation()
   const error = useRouteError()
 
   useEffect(() => {
@@ -14,10 +16,10 @@ export default function RouteErrorPage() {
 
   return (
     <PlaceholderPage>
-      <PagePlaceholder title="Something went wrong">
-        <p>This page could not be displayed. Please reload the page or go back to the home page.</p>
+      <PagePlaceholder title={t('pages.error.title')}>
+        <p>{t('pages.error.text')}</p>
         <Button size="sm" className="mt-4" type="button" onClick={() => window.location.reload()}>
-          Reload page
+          {t('pages.error.reload')}
         </Button>
       </PagePlaceholder>
     </PlaceholderPage>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Icon from '@/components/common/Icon'
 import { notificationInfo } from '@/constants/notifications'
 import { cn } from '@/lib/utils'
@@ -7,6 +8,7 @@ import { timeAgo } from '@/utils/notifications'
 // Nội dung 1 thông báo (chuông trên Header và trang /account/notifications): icon theo loại, tiêu đề, nội dung,
 // thời gian tương đối, chấm cam khi chưa đọc. Phần bấm / chuyển trang do nơi dùng lo.
 export default function NotificationRowContent({ item, clampContent = true }: { item: NotificationItem; clampContent?: boolean }) {
+  const { t } = useTranslation('account')
   const info = notificationInfo(item.type)
   return (
     <span className="flex w-full min-w-0 items-start gap-3">
@@ -27,7 +29,7 @@ export default function NotificationRowContent({ item, clampContent = true }: { 
         </span>
       </span>
       {!item.isRead && (
-        <span className="mt-1.5 size-2 shrink-0 rounded-full bg-action" role="img" aria-label="Unread" />
+        <span className="mt-1.5 size-2 shrink-0 rounded-full bg-action" role="img" aria-label={t('notifications.unreadDot')} />
       )}
     </span>
   )

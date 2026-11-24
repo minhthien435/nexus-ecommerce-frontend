@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import * as React from 'react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import Icon from '@/components/common/Icon'
@@ -18,6 +19,7 @@ function DialogClose(props: React.ComponentProps<typeof DialogPrimitive.Close>) 
 }
 
 function DialogContent({ className, children, ...props }: React.ComponentProps<typeof DialogPrimitive.Content>) {
+  const { t } = useTranslation()
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay data-slot="dialog-overlay" className="fixed inset-0 z-50 animate-fade-in bg-ink/50" />
@@ -31,7 +33,7 @@ function DialogContent({ className, children, ...props }: React.ComponentProps<t
       >
         {children}
         <DialogPrimitive.Close
-          aria-label="Close"
+          aria-label={t('actions.close')}
           className="absolute top-3 right-3 flex size-8 items-center justify-center rounded text-muted hover:bg-canvas hover:text-ink"
         >
           <Icon name="close" className="text-[20px]" />

@@ -1,10 +1,12 @@
+import { useTranslation } from 'react-i18next'
 import PagePlaceholder, { PlaceholderPage } from '@/components/common/PagePlaceholder'
 
 export default function NotFoundPage() {
+  const { t } = useTranslation()
   return (
     <PlaceholderPage>
-      <PagePlaceholder title="Page not found">
-        <p>This page does not exist or the link is incorrect.</p>
+      <PagePlaceholder title={t('pages.notFound.title')}>
+        <p>{t('pages.notFound.text')}</p>
       </PagePlaceholder>
     </PlaceholderPage>
   )

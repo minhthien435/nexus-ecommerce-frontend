@@ -56,5 +56,26 @@
     "aboutUs": "About Us",
     "terms": "Terms of Service",
     "privacy": "Privacy Policy"
+  },
+  "staffLayout": {
+    "backToMarketplace": "Back to marketplace",
+    "marketplace": "Marketplace",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
+  },
+  "staffMenu": {
+    "products": "Products",
+    "inventory": "Inventory",
+    "shopProfile": "Shop profile",
+    "auctions": "Auctions",
+    "flashDeals": "Flash deals",
+    "orders": "Orders",
+    "messages": "Messages",
+    "dashboard": "Dashboard",
+    "users": "Users",
+    "shops": "Shops",
+    "categories": "Categories",
+    "refunds": "Refunds",
+    "disputes": "Disputes"
   }
 }

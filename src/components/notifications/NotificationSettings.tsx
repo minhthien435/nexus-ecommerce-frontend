@@ -1,9 +1,10 @@
+import { useTranslation } from 'react-i18next'
 import { notificationApi } from '@/api'
 import { SectionError } from '@/components/common/Section'
 import {
   MANDATORY_NOTIFICATION_TYPES,
-  NOTIFICATION_GROUP_LABEL,
   NOTIFICATION_TYPE_INFO,
+  notificationTypeLabel,
   type NotificationGroup,
 } from '@/constants/notifications'
 import { useAsync } from '@/hooks/useAsync'
@@ -11,9 +12,9 @@ import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { NotificationChannel, NotificationPreference, NotificationType } from '@/types'
 
-const CHANNELS: { channel: NotificationChannel; label: string }[] = [
-  { channel: 'PUSH', label: 'In-app' },
-  { channel: 'EMAIL', label: 'Email' },
+const CHANNELS: { channel: NotificationChannel; label: 'channelPush' | 'channelEmail' }[] = [
+  { channel: 'PUSH', label: 'channelPush' },
+  { channel: 'EMAIL', label: 'channelEmail' },
 ]
 const GROUPS: NotificationGroup[] = ['orders', 'auctions', 'selling', 'account']
 const keyOf = (type: string, channel: string) => `${type}:${channel}`
@@ -21,6 +22,7 @@ const keyOf = (type: string, channel: string) => `${type}:${channel}`
 // Tab Settings của /account/notifications (N3): bật / tắt In-app và Email cho từng loại thông báo.
 // Mỗi công tắc lưu ngay (đổi trước trên màn hình, lỗi thì trả lại). 2 loại bắt buộc (phạt, huỷ đơn) luôn bật.
 export default function NotificationSettings() {
+  const { t } = useTranslation('account')
   const { showToast } = useToast()
   const prefs = useAsync(() => notificationApi.getNotificationPreferences(), [])
   const { setData } = prefs
@@ -52,14 +54,14 @@ export default function NotificationSettings() {
     } catch (error) {
       console.warn('[notifications] Could not save the preference', error)
       setLocal({ notificationType, channel, isEnabled: !isEnabled })
-      showToast({ type: 'error', title: 'Could not save your setting', message: 'Please try again in a moment.' })
+      showToast({ type: 'error', title: t('notifications.saveFailed'), message: t('tryLater', { ns: 'common' }) })
     }
   }
 
   return (
-    <section aria-label="Notification settings" className="flex flex-col gap-4">
+    <section aria-label={t('notifications.settingsLabel')} className="flex flex-col gap-4">
       <p className="m-0 text-sm text-muted">
-        Choose how Nexus tells you about each event. Changes are saved right away.
+        {t('notifications.settingsIntro')}
       </p>
       {GROUPS.map((group) => {
         // Chỉ hiện loại BE có trả cài đặt (BE chưa có loại mới, vd Flash Deal của seller, thì không hiện công tắc
@@ -71,22 +73,22 @@ export default function NotificationSettings() {
         return (
           <div key={group} className="overflow-hidden rounded border border-line bg-surface">
             <div className="grid grid-cols-[minmax(0,1fr)_72px_72px] items-center gap-2 border-b border-line bg-canvas/60 px-4 py-2.5 text-xs font-semibold text-muted">
-              <span className="text-sm text-ink">{NOTIFICATION_GROUP_LABEL[group]}</span>
+              <span className="text-sm text-ink">{t(`notifications.groups.${group}`)}</span>
               {CHANNELS.map((c) => (
                 <span key={c.channel} className="text-center">
-                  {c.label}
+                  {t(`notifications.${c.label}`)}
                 </span>
               ))}
             </div>
             <ul className="m-0 list-none divide-y divide-line p-0">
               {types.map((type) => {
                 const mandatory = MANDATORY_NOTIFICATION_TYPES.includes(type)
-                const label = NOTIFICATION_TYPE_INFO[type].label
+                const label = notificationTypeLabel(type)
                 return (
                   <li key={type} className="grid grid-cols-[minmax(0,1fr)_72px_72px] items-center gap-2 px-4 py-2.5">
                     <span className="flex min-w-0 flex-col">
                       <span className="text-sm text-ink">{label}</span>
-                      {mandatory && <span className="text-[11px] text-muted">Always on for your account safety</span>}
+                      {mandatory && <span className="text-[11px] text-muted">{t('notifications.alwaysOn')}</span>}
                     </span>
                     {CHANNELS.map((c) => {
                       const on = mandatory || (enabled.get(keyOf(type, c.channel)) ?? true)
@@ -95,7 +97,7 @@ export default function NotificationSettings() {
                           <Switch
                             checked={on}
                             disabled={mandatory}
-                            label={`${c.label} notifications: ${label}`}
+                            label={t('notifications.switchLabel', { channel: t(`notifications.${c.label}`), type: label })}
                             onChange={(next) => void toggle(type, c.channel, next)}
                           />
                         </span>

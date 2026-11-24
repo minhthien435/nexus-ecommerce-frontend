@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useRef, useState } from 'react'
 import { useField } from 'formik'
 import Icon from '@/components/common/Icon'
@@ -22,6 +23,7 @@ interface ImageFieldProps {
 // 1 ảnh trong form (logo / bìa shop): xem trước, kéo thả để tải lên, xoá, hoặc dán link (giữ cho tới khi BE có API upload).
 // Field chỉ giữ link; ảnh mặc định chỉ hiện ở khung xem trước.
 export default function ImageField({ name, label, shape = 'square', folder = 'shops', fallbackSrc, hint }: ImageFieldProps) {
+  const { t } = useTranslation()
   const [field, meta, helpers] = useField<string>(name)
   const [broken, setBroken] = useState<string | null>(null)
   // Mở ô dán link vì BE chưa nhận file: focus ngay khi ô đó vừa gắn vào trang
@@ -68,13 +70,13 @@ export default function ImageField({ name, label, shape = 'square', folder = 'sh
             </div>
           )}
           {!showValue && fallbackSrc && (
-            <span className="absolute left-2 top-2 rounded bg-black/55 px-1.5 py-0.5 text-[11px] font-semibold text-white">Default</span>
+            <span className="absolute left-2 top-2 rounded bg-black/55 px-1.5 py-0.5 text-[11px] font-semibold text-white">{t('image.defaultBadge')}</span>
           )}
           {value && (
             <button
               type="button"
               onClick={() => set('')}
-              aria-label={`Remove ${label.toLowerCase()}`}
+              aria-label={t('image.removeLabel', { label: label.toLowerCase() })}
               className="absolute right-1.5 top-1.5 flex size-7 cursor-pointer items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/70"
             >
               <Icon name="close" className="text-[16px]" />
@@ -103,7 +105,7 @@ export default function ImageField({ name, label, shape = 'square', folder = 'sh
               type="url"
               inputMode="url"
               maxLength={2048}
-              placeholder="https://… image link"
+              placeholder={t('image.linkPlaceholder')}
               aria-labelledby={`${id}-label`}
               aria-invalid={invalid}
               aria-describedby={invalid ? `${id}-error` : undefined}
@@ -113,7 +115,7 @@ export default function ImageField({ name, label, shape = 'square', folder = 'sh
             />
           ) : (
             <button type="button" onClick={() => setPasting(true)} className="cursor-pointer self-start text-xs font-semibold text-action hover:underline">
-              Or paste an image link
+              {t('image.pasteLink')}
             </button>
           )}
           {hint && !invalid && <p className="m-0 text-xs text-muted">{hint}</p>}

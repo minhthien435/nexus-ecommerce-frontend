@@ -26,7 +26,7 @@ export default function ConfirmDialog({
   destructive,
   onConfirm,
 }: ConfirmDialogProps) {
-  const { t } = useTranslation('orders')
+  const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
 
   const confirm = async () => {
@@ -50,10 +50,10 @@ export default function ConfirmDialog({
         </DialogHeader>
         <DialogFooter>
           <Button variant="secondary" disabled={busy} onClick={() => onOpenChange(false)}>
-            {t('actions.cancel', { ns: 'common' })}
+            {t('actions.cancel')}
           </Button>
           <Button variant={destructive ? 'destructive' : 'default'} disabled={busy} onClick={confirm}>
-            {busy ? t('confirmDialog.pleaseWait') : (confirmLabel ?? t('confirmDialog.confirm'))}
+            {busy ? t('actions.pleaseWait') : (confirmLabel ?? t('actions.confirm'))}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { usersApi } from '@/api'
 import Icon from '@/components/common/Icon'
 import ImageMenu from '@/components/common/ImageMenu'
@@ -10,6 +11,7 @@ import type { User } from '@/types'
 // Lưu 1 request (PATCH /users/profile { avatarUrl }) rồi cập nhật user trong AuthProvider, nên header, thẻ này và
 // form hồ sơ đổi ảnh ngay, không gọi lại /auth/me.
 export default function AvatarChanger({ user }: { user: User }) {
+  const { t } = useTranslation('account')
   const { updateUser } = useAuth()
 
   return (
@@ -19,7 +21,7 @@ export default function AvatarChanger({ user }: { user: User }) {
       imageUrl={user.avatarUrl}
       folder="avatars"
       onSave={async (avatarUrl) => updateUser(await usersApi.updateProfile({ avatarUrl }))}
-      triggerLabel="Change profile photo"
+      triggerLabel={t('sidebar.changePhoto')}
       triggerClassName="group relative shrink-0 cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-action/40 disabled:cursor-wait"
     >
       {(busy) => (

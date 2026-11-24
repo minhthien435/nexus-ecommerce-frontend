@@ -1,5 +1,7 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { ErrorMessage, Field, Form, Formik, useField, useFormikContext, type FormikHelpers } from 'formik'
+import type { TFunction } from 'i18next'
 import * as Yup from 'yup'
 import { shippingApi, toApiError } from '@/api'
 import FormField from '@/components/common/FormField'
@@ -17,15 +19,16 @@ type Values = Pick<
 >
 
 // Luật giống CreateAddressDto của BE: đủ các trường, SĐT đúng 10 chữ số; Tỉnh → Phường theo GHN 2 cấp
-const schema = Yup.object({
-  recipientName: Yup.string().trim().required('Please enter the recipient name').max(150),
+const schemaFor = (t: TFunction<'account'>) =>
+  Yup.object({
+  recipientName: Yup.string().trim().required(t('addressForm.nameRequired')).max(150),
   recipientPhone: Yup.string()
     .trim()
-    .required('Please enter a phone number')
-    .matches(/^(03|05|07|08|09)\d{8}$/, 'Phone number must start with 03, 05, 07, 08, or 09 (10 digits)'),
-  provinceCode: Yup.string().required('Please choose a province / city'),
-  wardCode: Yup.string().required('Please choose a ward / commune'),
-  addressLine: Yup.string().trim().required('Please enter the house number and street'),
+    .required(t('addressForm.phoneRequired'))
+    .matches(/^(03|05|07|08|09)\d{8}$/, t('addressForm.phoneFormat')),
+  provinceCode: Yup.string().required(t('addressForm.provinceRequired')),
+  wardCode: Yup.string().required(t('addressForm.wardRequired')),
+  addressLine: Yup.string().trim().required(t('addressForm.addressLineRequired')),
 })
 
 interface AddressFormProps {
@@ -41,6 +44,7 @@ interface AddressFormProps {
 // Sửa địa chỉ cũ 3 cấp thì giữ tên / SĐT / số nhà, để trống Tỉnh / Phường cho người dùng chọn lại (BE bắt gửi lại cả 2).
 // Dùng chung ở sổ địa chỉ (Profile) và Checkout.
 export default function AddressForm({ address, forceDefault, onSubmit, onCancel }: AddressFormProps) {
+  const { t } = useTranslation('account')
   const { showToast } = useToast()
   const provinces = useAsync(() => shippingApi.getNewProvinces(), [])
   const upgrading = Boolean(address && !isShippableAddress(address))
@@ -67,12 +71,12 @@ export default function AddressForm({ address, forceDefault, onSubmit, onCancel 
     } catch (e) {
       const error = toApiError(e)
       if (Object.keys(error.fieldErrors).length) setErrors(error.fieldErrors)
-      else showToast({ type: 'error', title: 'Could not save the address', message: error.message })
+      else showToast({ type: 'error', title: t('addressForm.saveFailed'), message: error.message })
     }
   }
 
   return (
-    <Formik initialValues={initial} validationSchema={schema} onSubmit={submit}>
+    <Formik initialValues={initial} validationSchema={schemaFor(t)} onSubmit={submit}>
       {({ isSubmitting }) => (
         <Form className="flex flex-col gap-4" noValidate>
           {upgrading && (
@@ -81,15 +85,14 @@ export default function AddressForm({ address, forceDefault, onSubmit, onCancel 
               className="m-0 flex items-start gap-2 rounded border border-amber/40 bg-amber/10 p-3 text-xs text-ink"
             >
               <Icon name="info" className="text-[18px] text-amber-on-white" />
-              Vietnam now uses province and ward only (no district). Please choose the province and ward of this address
-              again so it can be used for delivery.
+              {t('addressForm.upgradeNote')}
             </p>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField name="recipientName" label="Recipient name" required autoComplete="name" />
+            <FormField name="recipientName" label={t('addressForm.recipientName')} required autoComplete="name" />
             <FormField
               name="recipientPhone"
-              label="Phone number"
+              label={t('addressForm.phone')}
               required
               inputMode="tel"
               autoComplete="tel"
@@ -103,23 +106,23 @@ export default function AddressForm({ address, forceDefault, onSubmit, onCancel 
           />
           <FormField
             name="addressLine"
-            label="House number, street"
+            label={t('addressForm.addressLine')}
             required
             autoComplete="street-address"
-            placeholder="1 Vo Van Ngan"
+            placeholder={t('addressForm.addressLinePlaceholder')}
           />
           {!forceDefault && !address?.isDefault && (
             <label className="flex cursor-pointer items-center gap-2 text-sm">
               <Field type="checkbox" name="isDefault" className="size-4 accent-[var(--color-action)]" />
-              Set as default address
+              {t('addressForm.setDefault')}
             </label>
           )}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onCancel}>
-              Cancel
+              {t('actions.cancel', { ns: 'common' })}
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Saving…' : address ? 'Save address' : 'Add address'}
+              {isSubmitting ? t('actions.saving', { ns: 'common' }) : address ? t('addressForm.save') : t('addressForm.add')}
             </Button>
           </div>
         </Form>
@@ -151,6 +154,7 @@ function LocationFields({
   provincesError: boolean
   onRetry: () => void
 }) {
+  const { t } = useTranslation('account')
   const { values, setFieldValue } = useFormikContext<Values>()
   const [wards, setWards] = useState<{ province: string; list: ShippingLocation[] | null; error: boolean }>({
     province: '',
@@ -176,9 +180,9 @@ function LocationFields({
   if (provincesError) {
     return (
       <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-danger">
-        Could not load the province list.
+        {t('addressForm.provincesFailed')}
         <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
-          Try again
+          {t('actions.retry', { ns: 'common' })}
         </Button>
       </p>
     )
@@ -188,24 +192,24 @@ function LocationFields({
     <div className="grid gap-4 sm:grid-cols-2">
       <LocationSelect
         name="provinceCode"
-        label="Province / City"
+        label={t('addressForm.province')}
         options={provinces ?? []}
-        placeholder={provinces ? 'Choose…' : 'Loading…'}
+        placeholder={provinces ? t('actions.choose', { ns: 'common' }) : t('actions.loading', { ns: 'common' })}
         disabled={!provinces}
         onPicked={() => setFieldValue('wardCode', '')}
       />
       <LocationSelect
         name="wardCode"
-        label="Ward / Commune"
+        label={t('addressForm.ward')}
         options={wardList ?? []}
         placeholder={
           !values.provinceCode
-            ? 'Choose a province first'
+            ? t('addressForm.provinceFirst')
             : loadingWards
-              ? 'Loading…'
+              ? t('actions.loading', { ns: 'common' })
               : wards.error
-                ? 'Could not load wards'
-                : 'Choose…'
+                ? t('addressForm.wardsFailed')
+                : t('actions.choose', { ns: 'common' })
         }
         disabled={!wardList}
       />
@@ -224,6 +228,7 @@ interface LocationSelectProps {
 
 // Ô chọn có tìm kiếm (TP.HCM có 168 phường): gõ không dấu để lọc
 function LocationSelect({ name, label, options, placeholder, disabled, onPicked }: LocationSelectProps) {
+  const { t } = useTranslation('account')
   const [field, meta, helpers] = useField<string>(name)
   const id = `field-${name}`
   const invalid = Boolean(meta.touched && meta.error)
@@ -242,8 +247,8 @@ function LocationSelect({ name, label, options, placeholder, disabled, onPicked 
         invalid={invalid}
         emptyText={
           name === 'wardCode'
-            ? 'No ward matches. Wards were merged in 2025, try the new ward name.'
-            : 'No province matches'
+            ? t('addressForm.noWard')
+            : t('addressForm.noProvince')
         }
         onChange={(code) => {
           if (code === field.value) return

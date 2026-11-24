@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { coinApi } from '@/api'
 import Icon from '@/components/common/Icon'
@@ -13,16 +14,19 @@ import { scrollToSection, scrollToTop } from '@/utils/scroll'
 // Thanh bên trái của khu "My account" (hồ sơ, đơn hàng...). Stitch: nexus_buyer_profile_account_settings,
 // nexus_my_orders_tracking_management.
 
-const MENU: { path: string; hash?: string; icon: string; label: string }[] = [
-  { path: ROUTES.account.profile, icon: 'person', label: 'Profile & settings' },
-  { path: ROUTES.account.profile, hash: '#addresses', icon: 'location_on', label: 'Delivery addresses' },
-  { path: ROUTES.account.orders, icon: 'inventory_2', label: 'My orders' },
-  { path: ROUTES.account.auctions, icon: 'gavel', label: 'My auctions' },
-  { path: ROUTES.account.notifications, icon: 'notifications_active', label: 'Notifications' },
-  { path: ROUTES.account.coins, icon: 'toll', label: 'Nexus Coins' },
+type SidebarKey = 'profile' | 'addresses' | 'orders' | 'auctions' | 'notifications' | 'coins'
+
+const MENU: { path: string; hash?: string; icon: string; labelKey: SidebarKey }[] = [
+  { path: ROUTES.account.profile, icon: 'person', labelKey: 'profile' },
+  { path: ROUTES.account.profile, hash: '#addresses', icon: 'location_on', labelKey: 'addresses' },
+  { path: ROUTES.account.orders, icon: 'inventory_2', labelKey: 'orders' },
+  { path: ROUTES.account.auctions, icon: 'gavel', labelKey: 'auctions' },
+  { path: ROUTES.account.notifications, icon: 'notifications_active', labelKey: 'notifications' },
+  { path: ROUTES.account.coins, icon: 'toll', labelKey: 'coins' },
 ]
 
 export default function AccountSidebar({ user }: { user: User }) {
+  const { t } = useTranslation('account')
   const { pathname, hash } = useLocation()
   // Trên điện thoại Header ẩn link khu nhân viên: hiện ở đây để Seller / Staff / Admin vẫn vào được
   const staffAreas = staffAreasOf(user.roles)
@@ -45,7 +49,7 @@ export default function AccountSidebar({ user }: { user: User }) {
           <p className="m-0 truncate text-xs text-muted">{user.email}</p>
         </div>
       </div>
-      <nav aria-label="My account" className="overflow-hidden rounded border border-line bg-surface">
+      <nav aria-label={t('sidebar.label')} className="overflow-hidden rounded border border-line bg-surface">
         <ul className="m-0 list-none p-0">
           {MENU.map((item) => {
             const active = isActive(item)
@@ -66,9 +70,9 @@ export default function AccountSidebar({ user }: { user: User }) {
                   )}
                 >
                   <Icon name={item.icon} className="text-[20px]" />
-                  {item.label}
+                  {t(`sidebar.${item.labelKey}`)}
                   {item.path === ROUTES.account.coins && wallet.data && (
-                    <span className="ml-auto rounded-full bg-canvas px-2 py-0.5 text-xs font-semibold text-ink tabular-nums" aria-label={`${formatCoins(wallet.data.availableBalance)} coins available`}>
+                    <span className="ml-auto rounded-full bg-canvas px-2 py-0.5 text-xs font-semibold text-ink tabular-nums" aria-label={t('sidebar.coinsAvailable', { coins: formatCoins(wallet.data.availableBalance) })}>
                       {formatCoins(wallet.data.availableBalance)}
                     </span>
                   )}
@@ -79,13 +83,13 @@ export default function AccountSidebar({ user }: { user: User }) {
         </ul>
       </nav>
       {staffAreas.length > 0 && (
-        <nav aria-label="Work areas" className="overflow-hidden rounded border border-line bg-surface">
+        <nav aria-label={t('sidebar.workAreas')} className="overflow-hidden rounded border border-line bg-surface">
           <ul className="m-0 list-none p-0">
             {staffAreas.map((area) => (
               <li key={area} className="border-b border-line last:border-b-0">
                 <Link to={STAFF_AREAS[area].home} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-action transition-colors hover:bg-canvas">
                   <Icon name={STAFF_AREAS[area].icon} className="text-[20px]" />
-                  {STAFF_AREAS[area].label}
+                  {t(`staffAreas.${area}`, { ns: 'layout' })}
                   <Icon name="chevron_right" className="ml-auto text-[18px] text-muted" />
                 </Link>
               </li>

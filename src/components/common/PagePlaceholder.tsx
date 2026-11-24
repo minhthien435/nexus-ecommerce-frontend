@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ROUTES } from '@/constants/routes'
@@ -12,6 +13,7 @@ interface PagePlaceholderProps {
 
 // Khung tạm cho trang chưa làm. Người nhận issue xóa component này và dựng giao diện thật.
 export default function PagePlaceholder({ title, issue, children }: PagePlaceholderProps) {
+  const { t } = useTranslation()
   return (
     <section className="w-full max-w-[480px] rounded border border-dashed border-line bg-surface p-8 text-center">
       {issue && (
@@ -20,9 +22,7 @@ export default function PagePlaceholder({ title, issue, children }: PagePlacehol
       <h1 className="my-2 text-2xl font-bold">{title}</h1>
       <div className="mb-5 text-muted">{children}</div>
       <Button asChild variant="secondary" size="sm">
-        <Link to={ROUTES.home}>
-          Back to home
-        </Link>
+        <Link to={ROUTES.home}>{t('nav.backHome')}</Link>
       </Button>
     </section>
   )

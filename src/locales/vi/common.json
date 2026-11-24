@@ -1,16 +1,120 @@
 {
   "nav": {
-    "home": "Trang chủ"
+    "home": "Trang chủ",
+    "backHome": "Về trang chủ"
   },
   "actions": {
     "save": "Lưu",
     "cancel": "Hủy",
     "close": "Đóng",
     "retry": "Thử lại",
-    "loading": "Đang tải..."
+    "loading": "Đang tải...",
+    "edit": "Sửa",
+    "delete": "Xóa",
+    "add": "Thêm",
+    "confirm": "Xác nhận",
+    "pleaseWait": "Vui lòng chờ…",
+    "saving": "Đang lưu…",
+    "saveChanges": "Lưu thay đổi",
+    "discardChanges": "Hủy thay đổi",
+    "choose": "Chọn…",
+    "viewAll": "Xem tất cả"
   },
   "language": {
     "label": "Ngôn ngữ",
     "switchTo": "Đổi ngôn ngữ sang {{language}}"
-  }
+  },
+  "pages": {
+    "comingSoon": {
+      "title": "Sắp ra mắt",
+      "text": "Trang này chưa sẵn sàng. Bạn quay lại sau nhé."
+    },
+    "forbidden": {
+      "title": "403 - Không có quyền truy cập",
+      "text": "Tài khoản của bạn không có quyền xem trang này."
+    },
+    "notFound": {
+      "title": "Không tìm thấy trang",
+      "text": "Trang này không tồn tại hoặc đường dẫn chưa đúng."
+    },
+    "error": {
+      "title": "Đã có lỗi xảy ra",
+      "text": "Không hiển thị được trang này. Vui lòng tải lại trang hoặc quay về trang chủ.",
+      "reload": "Tải lại trang"
+    }
+  },
+  "state": {
+    "comingSoonTitle": "Sắp ra mắt",
+    "comingSoonText": "Mục này sẽ sớm có.",
+    "loadFailed": "Không tải được dữ liệu.",
+    "noData": "Chưa có dữ liệu",
+    "noMatch": "Không có kết quả phù hợp"
+  },
+  "pagination": {
+    "label": "Phân trang",
+    "page": "Trang {{page}}",
+    "previous": "Trước",
+    "next": "Sau",
+    "goPrevious": "Về trang trước",
+    "goNext": "Sang trang sau"
+  },
+  "breadcrumb": "Đường dẫn trang",
+  "logoHome": "Trang chủ Nexus",
+  "avatarOf": "Ảnh đại diện của {{name}}",
+  "userAvatar": "Ảnh đại diện",
+  "trustLevels": {
+    "VIP": "VIP",
+    "TRUSTED": "Uy tín",
+    "STANDARD": "Tiêu chuẩn",
+    "RESTRICTED": "Hạn chế",
+    "UNTRUSTED": "Chưa tin cậy"
+  },
+  "validation": {
+    "imageLink": "Nhập link đầy đủ, bắt đầu bằng https://"
+  },
+  "image": {
+    "noun": {
+      "photo": "ảnh đại diện",
+      "logo": "logo",
+      "cover": "ảnh bìa"
+    },
+    "nounTitle": {
+      "photo": "ảnh đại diện",
+      "logo": "logo",
+      "cover": "ảnh bìa"
+    },
+    "view": "Xem {{noun}}",
+    "upload": "Tải {{noun}} mới",
+    "remove": "Xóa {{noun}}",
+    "updated": "Đã cập nhật {{title}}",
+    "removed": "Đã xóa {{title}}",
+    "cannotUse": "Không dùng được {{noun}} này",
+    "cannotChange": "Chưa đổi được {{noun}}",
+    "cannotRemove": "Chưa xóa được {{noun}}",
+    "uploadUnavailable": "Hiện chưa tải ảnh lên được. Hãy dán link ảnh thay thế.",
+    "alt": "{{noun}} của {{name}}",
+    "wrongType": "{{name}}: chỉ nhận ảnh JPG, PNG, WebP hoặc GIF.",
+    "tooBig": "{{name}} nặng {{size}}. Giới hạn là {{limit}}.",
+    "dropMany": "Kéo thả ảnh vào đây hoặc bấm để chọn",
+    "dropCompact": "Kéo thả hoặc chọn ảnh",
+    "dropOne": "Kéo thả ảnh vào đây hoặc bấm để chọn",
+    "formats": "JPG, PNG, WebP hoặc GIF, tối đa {{size}}",
+    "uploading": "Đang tải lên…",
+    "uploadingMany": "Đang tải {{count}} ảnh…",
+    "onlyMore_one": "Chỉ thêm được {{count}} ảnh nữa.",
+    "onlyMore_other": "Chỉ thêm được {{count}} ảnh nữa.",
+    "filesUnavailable": "Hiện chưa tải file lên được. Tạm thời hãy dán link ảnh ở ô bên dưới.",
+    "defaultBadge": "Mặc định",
+    "removeLabel": "Xóa {{label}}",
+    "linkPlaceholder": "https://… link ảnh",
+    "pasteLink": "Hoặc dán link ảnh"
+  },
+  "time": {
+    "justNow": "Vừa xong",
+    "minutesAgo": "{{count}} phút trước",
+    "hoursAgo": "{{count}} giờ trước",
+    "yesterday": "Hôm qua",
+    "daysAgo": "{{count}} ngày trước"
+  },
+  "tryLater": "Vui lòng thử lại sau ít phút."
 }

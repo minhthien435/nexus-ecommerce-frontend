@@ -2,6 +2,10 @@ import { afterAll, describe, expect, it } from 'vitest'
 import i18n from '@/i18n'
 import { en } from '@/locales/en'
 import { vi } from '@/locales/vi'
+import { notificationTypeLabel } from '@/constants/notifications'
+import { coinSourceLabel, formatCoins } from '@/utils/coin'
+import { formatDateTime } from '@/utils/format'
+import { timeAgo } from '@/utils/notifications'
 
 // Liệt kê mọi key lá dạng "a.b.c" để so 2 từ điển
 const leafKeys = (value: unknown, prefix = ''): string[] =>
@@ -39,5 +43,22 @@ describe('từ điển i18n', () => {
     expect(i18n.t('header.cartItems', { ns: 'layout', count: 2 })).toBe('Cart, 2 items')
     expect(document.documentElement.lang).toBe('en')
     expect(i18n.options.fallbackLng).toEqual(['en'])
+  })
+
+  it('hàm định dạng ngoài component (ngày giờ, thời gian tương đối, nhãn) theo ngôn ngữ hiện tại', async () => {
+    const now = Date.parse('2026-11-16T10:00:00Z')
+    await i18n.changeLanguage('vi')
+    expect(formatDateTime('2026-11-16T09:30:00Z')).toContain('thg 11')
+    expect(timeAgo('2026-11-16T09:55:00Z', now)).toBe('5 phút trước')
+    expect(timeAgo('2026-11-15T09:00:00Z', now)).toBe('Hôm qua')
+    expect(formatCoins(12990)).toBe('12.990')
+    expect(coinSourceLabel('REGISTER_BONUS')).toBe('Thưởng chào mừng')
+    expect(coinSourceLabel('SOMETHING_NEW')).toBe('Số dư coin đã thay đổi')
+    expect(notificationTypeLabel('ORDER_PAID')).toBe('Đơn hàng đã thanh toán')
+    expect(notificationTypeLabel('SOMETHING_NEW')).toBe('SOMETHING_NEW')
+
+    await i18n.changeLanguage('en')
+    expect(timeAgo('2026-11-16T09:55:00Z', now)).toBe('5 min ago')
+    expect(formatCoins(12990)).toBe('12,990')
   })
 })

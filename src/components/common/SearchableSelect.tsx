@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import Icon from '@/components/common/Icon'
 import { cn } from '@/lib/utils'
@@ -35,8 +36,9 @@ export default function SearchableSelect({
   placeholder,
   disabled,
   invalid,
-  emptyText = 'No match',
+  emptyText,
 }: SearchableSelectProps) {
+  const { t } = useTranslation()
   const listId = useId()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -144,7 +146,7 @@ export default function SearchableSelect({
           className="absolute z-50 mt-1 max-h-60 w-full list-none overflow-y-auto rounded border border-line bg-surface p-1 shadow-md"
         >
           {filtered.length === 0 ? (
-            <li className="px-2.5 py-2 text-sm text-muted">{emptyText}</li>
+            <li className="px-2.5 py-2 text-sm text-muted">{emptyText ?? t('state.noMatch')}</li>
           ) : (
             filtered.map((option, index) => (
               <li

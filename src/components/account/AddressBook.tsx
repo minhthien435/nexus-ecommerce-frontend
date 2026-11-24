@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import { toApiError, usersApi } from '@/api'
 import { loadLocations } from '@/api/locations'
@@ -16,6 +17,7 @@ import AddressForm from './AddressForm'
 // Sổ địa chỉ nhận hàng (CRUD /users/addresses): thêm, sửa, xoá, đặt mặc định. Form theo GHN 2 cấp (Tỉnh → Phường).
 // Địa chỉ cũ 3 cấp hiện nhãn "Needs update": vẫn xem được (ghép tên từ file tĩnh GSO) nhưng phải cập nhật mới đặt hàng được.
 export default function AddressBook() {
+  const { t } = useTranslation('account')
   const { showToast } = useToast()
   const addresses = useAsync(() => usersApi.getAddresses(), [])
   const locations = useAsync(() => loadLocations(), [])
@@ -41,7 +43,7 @@ export default function AddressBook() {
 
   const save = async (body: AddressBody) => {
     const saved = editing === 'new' ? await usersApi.createAddress(body) : editing ? await usersApi.updateAddress(editing.id, body) : null
-    showToast({ type: 'success', title: editing === 'new' ? 'Address added' : 'Address updated' })
+    showToast({ type: 'success', title: editing === 'new' ? t('addressBook.added') : t('addressBook.updated') })
     setEditing(null)
     if (saved) applySaved(saved)
   }
@@ -50,9 +52,9 @@ export default function AddressBook() {
     setBusyId(address.id)
     try {
       applySaved(await usersApi.updateAddress(address.id, { isDefault: true }))
-      showToast({ type: 'success', title: 'Default address changed' })
+      showToast({ type: 'success', title: t('addressBook.defaultChanged') })
     } catch (e) {
-      showToast({ type: 'error', title: 'Could not change the default address', message: toApiError(e).message })
+      showToast({ type: 'error', title: t('addressBook.defaultFailed'), message: toApiError(e).message })
     } finally {
       setBusyId(null)
     }
@@ -62,12 +64,12 @@ export default function AddressBook() {
     if (!deleting) return
     try {
       await usersApi.deleteAddress(deleting.id)
-      showToast({ type: 'success', title: 'Address deleted' })
+      showToast({ type: 'success', title: t('addressBook.deleted') })
       // BE không tự chọn địa chỉ mặc định mới khi xoá: chỉ cần bỏ địa chỉ đó khỏi danh sách
       const removedId = deleting.id
       addresses.setData((current = []) => current.filter((a) => a.id !== removedId))
     } catch (e) {
-      showToast({ type: 'error', title: 'Could not delete the address', message: toApiError(e).message })
+      showToast({ type: 'error', title: t('addressBook.deleteFailed'), message: toApiError(e).message })
       throw e
     }
   }
@@ -90,9 +92,9 @@ export default function AddressBook() {
       ) : list.length === 0 ? (
         <EmptyState
           icon="location_on"
-          title="No saved addresses"
-          description="Add a delivery address to check out faster."
-          action={<Button onClick={() => setEditing('new')}>Add address</Button>}
+          title={t('addressBook.emptyTitle')}
+          description={t('addressBook.emptyText')}
+          action={<Button onClick={() => setEditing('new')}>{t('addressBook.add')}</Button>}
         />
       ) : (
         <>
@@ -104,27 +106,27 @@ export default function AddressBook() {
                   <span className="font-semibold">{address.recipientName}</span>
                   <span className="text-[13px] text-muted">{address.recipientPhone}</span>
                   {address.isDefault && (
-                    <span className="rounded bg-brand-tint px-1.5 py-0.5 text-[11px] font-bold text-action">Default</span>
+                    <span className="rounded bg-brand-tint px-1.5 py-0.5 text-[11px] font-bold text-action">{t('addressBook.default')}</span>
                   )}
                   {!isShippableAddress(address) && (
-                    <span className="rounded bg-amber/15 px-1.5 py-0.5 text-[11px] font-bold text-amber-on-white">Needs update</span>
+                    <span className="rounded bg-amber/15 px-1.5 py-0.5 text-[11px] font-bold text-amber-on-white">{t('addressBook.needsUpdate')}</span>
                   )}
                 </div>
                 <p className="m-0 text-sm text-ink">{addressText(address, locations.data)}</p>
                 {!isShippableAddress(address) && (
-                  <p className="m-0 text-xs text-muted">Old address format. Update it with the new province and ward before checking out.</p>
+                  <p className="m-0 text-xs text-muted">{t('addressBook.oldFormat')}</p>
                 )}
                 <div className="mt-auto flex flex-wrap gap-2 pt-1">
                   <Button variant={isShippableAddress(address) ? 'secondary' : 'default'} size="sm" onClick={() => setEditing(address)}>
-                    {isShippableAddress(address) ? 'Edit' : 'Update address'}
+                    {isShippableAddress(address) ? t('actions.edit', { ns: 'common' }) : t('addressBook.update')}
                   </Button>
                   {!address.isDefault && (
                     <Button variant="secondary" size="sm" disabled={busyId === address.id} onClick={() => makeDefault(address)}>
-                      Set as default
+                      {t('addressBook.setDefault')}
                     </Button>
                   )}
                   <Button variant="ghost" size="sm" className="text-danger" onClick={() => setDeleting(address)}>
-                    Delete
+                    {t('actions.delete', { ns: 'common' })}
                   </Button>
                 </div>
               </li>
@@ -133,7 +135,7 @@ export default function AddressBook() {
           <div>
             <Button variant="secondary" onClick={() => setEditing('new')}>
               <Icon name="add" className="text-[18px]" />
-              Add address
+              {t('addressBook.add')}
             </Button>
           </div>
         </>
@@ -142,8 +144,8 @@ export default function AddressBook() {
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{editing === 'new' ? 'Add address' : 'Edit address'}</DialogTitle>
-            <DialogDescription>Orders are delivered to this address by GHN.</DialogDescription>
+            <DialogTitle>{editing === 'new' ? t('addressBook.add') : t('addressBook.edit')}</DialogTitle>
+            <DialogDescription>{t('addressBook.dialogText')}</DialogDescription>
           </DialogHeader>
           {editing !== null && (
             <AddressForm
@@ -159,9 +161,9 @@ export default function AddressBook() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title="Delete this address?"
+        title={t('addressBook.deleteTitle')}
         description={deleting ? `${deleting.recipientName}, ${addressText(deleting, locations.data)}` : undefined}
-        confirmLabel="Delete"
+        confirmLabel={t('actions.delete', { ns: 'common' })}
         destructive
         onConfirm={remove}
       />

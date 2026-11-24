@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { PaginationMeta } from '@/types'
 import {
   Pagination as PaginationRoot,
@@ -19,6 +20,7 @@ interface PaginationProps {
 
 // Thanh phân trang: <Pagination meta={data.meta} onPageChange={setPage} />. Chỉ có 1 trang thì không hiện.
 export default function Pagination({ meta, onPageChange, className }: PaginationProps) {
+  const { t } = useTranslation()
   const { page, totalPages, hasNextPage } = meta
   const hasPrevPage = meta.hasPrevPage ?? page > 1
   if (totalPages <= 1) return null
@@ -34,7 +36,7 @@ export default function Pagination({ meta, onPageChange, className }: Pagination
             {item === 'ellipsis' ? (
               <PaginationEllipsis />
             ) : (
-              <PaginationButton isActive={item === page} aria-label={`Page ${item}`} onClick={() => onPageChange(item)}>
+              <PaginationButton isActive={item === page} aria-label={t('pagination.page', { page: item })} onClick={() => onPageChange(item)}>
                 {item}
               </PaginationButton>
             )}

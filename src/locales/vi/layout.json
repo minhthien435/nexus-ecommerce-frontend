@@ -56,5 +56,26 @@
     "aboutUs": "Về chúng tôi",
     "terms": "Điều khoản dịch vụ",
     "privacy": "Chính sách bảo mật"
+  },
+  "staffLayout": {
+    "backToMarketplace": "Về trang mua sắm",
+    "marketplace": "Mua sắm",
+    "openMenu": "Mở menu",
+    "closeMenu": "Đóng menu"
+  },
+  "staffMenu": {
+    "products": "Sản phẩm",
+    "inventory": "Kho hàng",
+    "shopProfile": "Hồ sơ shop",
+    "auctions": "Đấu giá",
+    "flashDeals": "Flash deal",
+    "orders": "Đơn hàng",
+    "messages": "Tin nhắn",
+    "dashboard": "Tổng quan",
+    "users": "Người dùng",
+    "shops": "Shop",
+    "categories": "Danh mục",
+    "refunds": "Hoàn tiền",
+    "disputes": "Khiếu nại"
   }
 }

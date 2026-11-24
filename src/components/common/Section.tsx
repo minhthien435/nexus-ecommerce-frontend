@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useContext, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { isComingSoon, toApiError } from '@/api'
@@ -106,12 +107,13 @@ const STATE_BOX = 'flex flex-col items-center gap-2 rounded border border-dashed
 // Thông báo lỗi kèm nút thử lại, dùng khi gọi API thất bại
 // Backend chưa làm API cho mục này thì hiện "Coming soon" thay vì báo lỗi
 export function SectionError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const { t } = useTranslation()
   if (isComingSoon(error)) {
     return (
       <div className={STATE_BOX}>
         <Icon name="schedule" className="text-[32px] text-action" />
-        <p className="m-0 font-semibold text-ink">Coming soon</p>
-        <p className="m-0">This section will be available soon.</p>
+        <p className="m-0 font-semibold text-ink">{t('state.comingSoonTitle')}</p>
+        <p className="m-0">{t('state.comingSoonText')}</p>
       </div>
     )
   }
@@ -119,20 +121,21 @@ export function SectionError({ error, onRetry }: { error: unknown; onRetry: () =
   return (
     <div className={STATE_BOX} role="alert">
       <Icon name="error" className="text-[32px] text-danger" />
-      <p className="m-0">{message || 'Could not load data.'}</p>
+      <p className="m-0">{message || t('state.loadFailed')}</p>
       <Button variant="secondary" size="sm" type="button" onClick={onRetry}>
-        Try again
+        {t('actions.retry')}
       </Button>
     </div>
   )
 }
 
 // Trạng thái không có dữ liệu (SRS: hiển thị "No Data" thay vì danh sách trống)
-export function SectionEmpty({ icon = 'inventory_2', message = 'No data' }: { icon?: string; message?: string }) {
+export function SectionEmpty({ icon = 'inventory_2', message }: { icon?: string; message?: string }) {
+  const { t } = useTranslation()
   return (
     <div className={STATE_BOX}>
       <Icon name={icon} className="text-[32px]" />
-      <p className="m-0">{message}</p>
+      <p className="m-0">{message ?? t('state.noData')}</p>
     </div>
   )
 }

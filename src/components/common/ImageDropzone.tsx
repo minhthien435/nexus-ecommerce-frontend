@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useRef, useState, type DragEvent } from 'react'
 import { mediaApi, toApiError } from '@/api'
 import Icon from '@/components/common/Icon'
@@ -25,6 +26,7 @@ interface ImageDropzoneProps {
 // Ô kéo thả / bấm để chọn ảnh (góp ý mentor). Tải từng ảnh lên BE rồi trả link qua onUploaded.
 // BE chưa có API upload thì báo dán link tạm, không hiện lỗi kỹ thuật.
 export default function ImageDropzone({ onUploaded, onUnavailable, folder = 'products', multiple = false, maxFiles = 1, disabled = false, compact = false, className }: ImageDropzoneProps) {
+  const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [uploading, setUploading] = useState(0)
@@ -37,7 +39,7 @@ export default function ImageDropzone({ onUploaded, onUnavailable, folder = 'pro
     const files = [...list].slice(0, multiple ? Math.max(0, maxFiles) : 1)
     const problems = files.map(checkFile).filter(Boolean) as string[]
     const ok = files.filter((file) => !checkFile(file))
-    setError(problems[0] ?? (list.length > files.length ? `Only ${files.length} more image${files.length === 1 ? '' : 's'} can be added.` : null))
+    setError(problems[0] ?? (list.length > files.length ? t('image.onlyMore', { count: files.length }) : null))
     for (const [i, file] of ok.entries()) {
       setUploading(ok.length - i)
       try {
@@ -46,7 +48,7 @@ export default function ImageDropzone({ onUploaded, onUnavailable, folder = 'pro
       } catch (e) {
         // BE chưa làm API upload (404 / Coming soon): dừng cả lượt, nhắc dán link
         if (isUploadUnavailable(e)) {
-          setError('Uploading files is not available yet. Paste an image link below for now.')
+          setError(t('image.filesUnavailable'))
           onUnavailable?.()
           break
         }
@@ -81,9 +83,13 @@ export default function ImageDropzone({ onUploaded, onUnavailable, folder = 'pro
       >
         <Icon name={busy ? 'autorenew' : 'add_photo_alternate'} className={cn('text-action', compact ? 'text-[24px]' : 'text-[32px]', busy && 'animate-spin')} />
         <span className="text-sm font-semibold">
-          {busy ? `Uploading${uploading > 1 ? ` ${uploading} images` : ''}…` : multiple ? 'Drop images here or click to choose' : compact ? 'Drop or choose an image' : 'Drop an image here or click to choose'}
+          {busy
+            ? uploading > 1
+              ? t('image.uploadingMany', { count: uploading })
+              : t('image.uploading')
+            : t(multiple ? 'image.dropMany' : compact ? 'image.dropCompact' : 'image.dropOne')}
         </span>
-        {!compact && <span className="text-xs text-muted">JPG, PNG, WebP or GIF, up to {formatMb(IMAGE_UPLOAD_MAX_BYTES)}</span>}
+        {!compact && <span className="text-xs text-muted">{t('image.formats', { size: formatMb(IMAGE_UPLOAD_MAX_BYTES) })}</span>}
         <input
           ref={inputRef}
           type="file"

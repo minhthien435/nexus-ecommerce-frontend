@@ -1,21 +1,24 @@
 import { ROUTES } from '@/constants/routes'
+import i18n from '@/i18n'
+import { currentIntlLocale } from '@/utils/format'
 import type { CoinSourceType, CoinTransaction, CoinWallet } from '@/types'
 
-// Tên dễ hiểu cho từng loại biến động Coin (BE gửi mã CoinSourceType)
-export const COIN_SOURCE_LABEL: Record<CoinSourceType, string> = {
-  REGISTER_BONUS: 'Welcome bonus',
-  ORDER_PAYMENT_REWARD: 'Reward for a paid order',
-  AUCTION_PAYMENT_REWARD: 'Reward for a won auction',
-  CHECKOUT_REDEEM: 'Used to pay for an order',
-  CHECKOUT_REFUND: 'Returned from a cancelled order',
-  REWARD_REVOKE: 'Reward taken back after a refund',
-}
+// Tên dễ hiểu cho từng loại biến động Coin (BE gửi mã CoinSourceType): account.json → coins.sources
+export const COIN_SOURCES: readonly CoinSourceType[] = [
+  'REGISTER_BONUS',
+  'ORDER_PAYMENT_REWARD',
+  'AUCTION_PAYMENT_REWARD',
+  'CHECKOUT_REDEEM',
+  'CHECKOUT_REFUND',
+  'REWARD_REVOKE',
+]
 
 /** Loại BE mới mà FE chưa biết thì ghi chung chung */
-export const coinSourceLabel = (sourceType: string) => COIN_SOURCE_LABEL[sourceType as CoinSourceType] ?? 'Coin balance updated'
+export const coinSourceLabel = (sourceType: string) =>
+  i18n.t(`coins.sources.${(COIN_SOURCES as readonly string[]).includes(sourceType) ? (sourceType as CoinSourceType) : 'unknown'}`, { ns: 'account' })
 
-/** 10000 → "10,000" */
-export const formatCoins = (coins: number) => Math.trunc(coins).toLocaleString('en-US')
+/** 10000 → "10,000" (en) / "10.000" (vi) */
+export const formatCoins = (coins: number) => Math.trunc(coins).toLocaleString(currentIntlLocale())
 
 /** +12,990 / −8,000 (dấu trừ thật để đọc rõ) */
 export const formatCoinDelta = (delta: number) =>

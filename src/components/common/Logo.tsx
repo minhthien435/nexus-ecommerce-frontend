@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ROUTES } from '@/constants/routes'
 import { cn } from '@/lib/utils'
@@ -30,11 +31,12 @@ interface LogoProps extends LogoMarkProps {
 }
 
 export default function Logo({ size = 32, to = ROUTES.home, className }: LogoProps) {
+  const { t } = useTranslation()
   return (
     <Link
       to={to}
       className={cn('nexus-logo inline-flex shrink-0 items-center gap-2 text-brand', className)}
-      aria-label="Nexus home"
+      aria-label={t('logoHome')}
     >
       <LogoMark size={size} />
       <span className="nexus-logo__text text-2xl leading-none font-bold tracking-[-0.02em]">Nexus</span>

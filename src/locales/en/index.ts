@@ -5,11 +5,12 @@ import auth from './auth.json'
 import cart from './cart.json'
 import checkout from './checkout.json'
 import common from './common.json'
+import errors from './errors.json'
 import layout from './layout.json'
 import orders from './orders.json'
 import support from './support.json'
 
-export const en = { common, layout, account, auth, cart, checkout, orders, support }
+export const en = { common, layout, account, errors, auth, cart, checkout, orders, support }
 
 export type Resources = typeof en
 export type Namespace = keyof Resources

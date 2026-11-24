@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import Icon from '@/components/common/Icon'
 import {
@@ -28,6 +29,7 @@ interface NotificationBellProps {
 
 export default function NotificationBell({ className, side = 'bottom', align = 'end' }: NotificationBellProps) {
   const { enabled, recent, unreadCount, loading, loadError, refresh, markAsRead, markAllAsRead } = useNotifications()
+  const { t } = useTranslation('account')
   const navigate = useNavigate()
   const { showToast } = useToast()
   if (!enabled) return null
@@ -42,13 +44,13 @@ export default function NotificationBell({ className, side = 'bottom', align = '
   }
   const readAll = async () => {
     if (!(await markAllAsRead()))
-      showToast({ type: 'error', title: 'Could not update notifications', message: 'Please try again in a moment.' })
+      showToast({ type: 'error', title: t('notifications.updateFailed'), message: t('tryLater', { ns: 'common' }) })
   }
 
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
-        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+        aria-label={unreadCount > 0 ? t('notifications.bellUnread', { count: unreadCount }) : t('notifications.bellLabel')}
         className={cn(
           'relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-ink outline-none transition-colors duration-200 hover:text-action focus-visible:ring-2 focus-visible:ring-action/40 data-[state=open]:text-action',
           className,
@@ -67,14 +69,14 @@ export default function NotificationBell({ className, side = 'bottom', align = '
 
       <DropdownMenuContent side={side} align={align} className="flex w-[360px] max-w-[calc(100vw-24px)] flex-col p-0">
         <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5">
-          <p className="m-0 text-sm font-semibold text-ink">Notifications</p>
+          <p className="m-0 text-sm font-semibold text-ink">{t('notifications.title')}</p>
           {unreadCount > 0 && (
             <button
               type="button"
               onClick={() => void readAll()}
               className="cursor-pointer border-0 bg-transparent p-0 text-xs font-semibold text-action hover:underline"
             >
-              Mark all as read
+              {t('notifications.markAllRead')}
             </button>
           )}
         </div>
@@ -89,20 +91,20 @@ export default function NotificationBell({ className, side = 'bottom', align = '
           ) : loadError && items.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
               <Icon name="cloud_off" className="text-[32px] text-muted" />
-              <p className="m-0 text-sm text-ink">Could not load your notifications.</p>
+              <p className="m-0 text-sm text-ink">{t('notifications.loadFailed')}</p>
               <button
                 type="button"
                 onClick={refresh}
                 className="cursor-pointer border-0 bg-transparent p-0 text-xs font-semibold text-action hover:underline"
               >
-                Try again
+                {t('actions.retry', { ns: 'common' })}
               </button>
             </div>
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
               <Icon name="notifications" className="text-[32px] text-muted" />
-              <p className="m-0 text-sm text-ink">You are all caught up.</p>
-              <p className="m-0 text-xs text-muted">Order, auction and account updates will show up here.</p>
+              <p className="m-0 text-sm text-ink">{t('notifications.caughtUp')}</p>
+              <p className="m-0 text-xs text-muted">{t('notifications.emptyText')}</p>
             </div>
           ) : (
             items.map((item) => (
@@ -119,7 +121,7 @@ export default function NotificationBell({ className, side = 'bottom', align = '
 
         <DropdownMenuSeparator className="m-0" />
         <DropdownMenuItem asChild className="justify-center rounded-none py-2.5 text-sm font-semibold text-action">
-          <Link to={ROUTES.account.notifications}>See all notifications</Link>
+          <Link to={ROUTES.account.notifications}>{t('notifications.seeAll')}</Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -1,5 +1,6 @@
 // Lỗi từ BE → câu thân thiện cho người dùng. Câu kỹ thuật chỉ nằm trong error.detail, không bao giờ hiện ra giao diện.
-import { describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import i18n from '@/i18n'
 import { ApiError, isApiError, isComingSoon, toApiError } from './errors'
 
 describe('ApiError', () => {
@@ -154,5 +155,53 @@ describe('toApiError', () => {
     expect(error.message).toBe('Something went wrong. Please try again.')
     expect(error.detail).toBe('Cannot read properties of undefined')
     expect(toApiError('boom').detail).toBe('boom')
+  })
+})
+
+describe('giao diện tiếng Việt (FE-I18N-01)', () => {
+  beforeAll(() => i18n.changeLanguage('vi'))
+  afterAll(() => i18n.changeLanguage('en'))
+
+  it('mã lỗi nghiệp vụ và câu chung theo tiếng Việt', () => {
+    expect(new ApiError({ statusCode: 403, errorCode: 'CANNOT_BID_OWN_AUCTION', message: 'raw' }).message).toBe(
+      'Bạn không thể đặt giá cho phiên đấu giá của chính mình.',
+    )
+    expect(new ApiError({ statusCode: 400, errorCode: 'BID_TOO_LOW', minNextBid: 1500000 }).message).toBe(
+      'Giá đặt phải từ 1.500.000₫ trở lên.',
+    )
+    expect(ApiError.from({ statusCode: 500, message: 'QueryFailedError' }, 500).message).toBe(
+      'Hệ thống đang gặp sự cố. Vui lòng thử lại sau ít phút.',
+    )
+    expect(ApiError.from({ statusCode: 400, message: ['email must be an email'] }, 400).message).toBe(
+      'Một số thông tin chưa hợp lệ. Vui lòng kiểm tra lại và thử lại.',
+    )
+  })
+
+  it('câu BE đã biết thì giữ nguyên, câu có chữ kỹ thuật thì viết lại, câu lạ thì dùng câu chung', () => {
+    expect(ApiError.from({ statusCode: 400, message: 'Mã xác minh OTP không chính xác' }, 400).message).toBe(
+      'Mã xác minh OTP không chính xác',
+    )
+    expect(ApiError.from({ statusCode: 401, message: 'Refresh Token đã hết hạn' }, 401).message).toBe(
+      'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+    )
+    expect(ApiError.from({ statusCode: 400, message: 'Lỗi lạ chưa có trong bảng' }, 400).detail).toBe('Lỗi lạ chưa có trong bảng')
+    expect(ApiError.from({ statusCode: 400, message: 'Lỗi lạ chưa có trong bảng' }, 400).message).toBe(
+      'Một số thông tin chưa hợp lệ. Vui lòng kiểm tra lại và thử lại.',
+    )
+    expect(ApiError.from({ statusCode: 404, message: 'Cannot GET /api/v1/x' }, 404).errorCode).toBe('NOT_IMPLEMENTED')
+  })
+
+  it('lỗi theo field cũng theo tiếng Việt', () => {
+    const error = ApiError.from(
+      {
+        statusCode: 400,
+        errors: [
+          { field: 'email', rule: 'isEmail', message: 'Email không đúng định dạng' },
+          { field: 'age', rule: 'isInt', message: 'age must be an integer number' },
+        ],
+      },
+      400,
+    )
+    expect(error.fieldErrors).toEqual({ email: 'Email không đúng định dạng', age: 'Giá trị này chưa hợp lệ.' })
   })
 })

@@ -121,3 +121,47 @@ export function toEnglish(message: string, fallback: string): string {
   }
   return VIETNAMESE.test(text) ? fallback : message
 }
+
+// Giao diện tiếng Việt: câu BE đã có trong bảng thì hiện luôn, trừ các câu còn chữ kỹ thuật (token, chuỗi, UUID...)
+const VI_REWRITE: Record<string, string> = {
+  'Google credential không được để trống': 'Đăng nhập Google chưa thành công. Vui lòng thử lại.',
+  'Không tìm thấy Refresh Token': 'Vui lòng đăng nhập để tiếp tục.',
+  'Refresh Token không tồn tại': 'Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.',
+  'Refresh Token đã hết hạn': 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+  'Phát hiện token bị đánh cắp. Vui lòng đăng nhập lại': 'Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.',
+  'Mã OTP phải là chuỗi': 'Mã xác minh phải gồm 6 chữ số.',
+  'Mã xác minh captcha không được để trống': 'Vui lòng xác nhận bạn không phải robot.',
+  'Mật khẩu mới phải là chuỗi': 'Vui lòng nhập mật khẩu mới.',
+  'Reset token không được để trống': 'Phiên đặt lại mật khẩu đã hết hạn. Vui lòng yêu cầu mã mới.',
+  'Reset token phải là chuỗi': 'Phiên đặt lại mật khẩu đã hết hạn. Vui lòng yêu cầu mã mới.',
+  'Xác nhận mật khẩu phải là chuỗi': 'Vui lòng nhập lại mật khẩu.',
+  'Mã danh mục cha (parentId) phải là UUID hợp lệ': 'Vui lòng chọn danh mục cha hợp lệ.',
+  'Slug danh mục phải là chuỗi': 'Vui lòng nhập slug hợp lệ.',
+  'Trạng thái hoạt động phải là boolean': 'Vui lòng chọn danh mục có hoạt động hay không.',
+  'Tên danh mục phải là chuỗi': 'Vui lòng nhập tên danh mục.',
+  'Payload cập nhật cửa hàng không được để trống': 'Chưa có thay đổi nào để lưu.',
+  'Vui lòng chọn file hình ảnh (field: file)': 'Vui lòng chọn một file ảnh.',
+  'Dịch vụ lưu trữ chưa được cấu hình đầy đủ': 'Hiện chưa tải ảnh lên được. Hãy dán link ảnh thay thế.',
+}
+
+const VI_PATTERN_REWRITE: [RegExp, string][] = [
+  [/^Chỉ có thể xác nhận đơn hàng đang ở trạng thái PAID/, 'Chỉ xác nhận được đơn đã thanh toán. Tải lại trang để xem trạng thái mới nhất.'],
+  [/^Chỉ có thể giao đơn hàng đang ở trạng thái PROCESSING/, 'Chỉ giao được đơn đã xác nhận. Tải lại trang để xem trạng thái mới nhất.'],
+  [/^Không tìm thấy danh mục/, 'Danh mục này không còn tồn tại. Vui lòng tải lại trang.'],
+]
+
+/**
+ * Bản tiếng Việt của toEnglish: câu BE có trong bảng (đã biết là an toàn) thì giữ hoặc viết lại cho dễ hiểu;
+ * câu tiếng Việt lạ thì trả về `fallback`. Câu không phải tiếng Việt giữ nguyên như toEnglish.
+ */
+export function toVietnamese(message: string, fallback: string): string {
+  const text = message.trim()
+  if (VI_REWRITE[text]) return VI_REWRITE[text]
+  for (const [pattern, rewrite] of VI_PATTERN_REWRITE) if (pattern.test(text)) return rewrite
+  if (EXACT[text] || PATTERNS.some(([pattern]) => pattern.test(text))) return text
+  return VIETNAMESE.test(text) ? fallback : message
+}
+
+/** Câu BE theo ngôn ngữ giao diện hiện tại */
+export const localizeServerMessage = (message: string, fallback: string, language: string) =>
+  language === 'vi' ? toVietnamese(message, fallback) : toEnglish(message, fallback)

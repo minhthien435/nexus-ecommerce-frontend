@@ -1,3 +1,6 @@
+import i18n from '@/i18n'
+import { DEFAULT_LANGUAGE, intlLocaleOf, isAppLanguage } from '@/utils/language'
+
 const vndFormatter = new Intl.NumberFormat('vi-VN')
 
 // 1290000 -> "1.290.000₫"
@@ -36,12 +39,15 @@ export function formatDuration(totalMinutes: number) {
   return parts.length ? parts.join(' ') : '0m'
 }
 
-// ISO -> "16 Nov 2026, 09:30 AM"; trống / sai -> "—"
+/** Locale Intl theo ngôn ngữ giao diện hiện tại: 'en-US' hoặc 'vi-VN' (dùng cho ngày giờ, số đếm) */
+export const currentIntlLocale = () => intlLocaleOf(isAppLanguage(i18n.language) ? i18n.language : DEFAULT_LANGUAGE)
+
+// ISO -> "Nov 16, 2026, 09:30 AM" (en) / "16 thg 11, 2026, 09:30" (vi); trống / sai -> "—"
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return '—'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleString('en-US', {
+  return d.toLocaleString(currentIntlLocale(), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',

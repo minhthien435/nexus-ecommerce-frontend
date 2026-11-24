@@ -1,16 +1,120 @@
 {
   "nav": {
-    "home": "Home"
+    "home": "Home",
+    "backHome": "Back to home"
   },
   "actions": {
     "save": "Save",
     "cancel": "Cancel",
     "close": "Close",
     "retry": "Try again",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "edit": "Edit",
+    "delete": "Delete",
+    "add": "Add",
+    "confirm": "Confirm",
+    "pleaseWait": "Please wait…",
+    "saving": "Saving…",
+    "saveChanges": "Save changes",
+    "discardChanges": "Discard changes",
+    "choose": "Choose…",
+    "viewAll": "View all"
   },
   "language": {
     "label": "Language",
     "switchTo": "Switch language to {{language}}"
-  }
+  },
+  "pages": {
+    "comingSoon": {
+      "title": "Coming soon",
+      "text": "This page is not ready yet. Please check back later."
+    },
+    "forbidden": {
+      "title": "403 - Access denied",
+      "text": "Your account does not have permission to view this page."
+    },
+    "notFound": {
+      "title": "Page not found",
+      "text": "This page does not exist or the link is incorrect."
+    },
+    "error": {
+      "title": "Something went wrong",
+      "text": "This page could not be displayed. Please reload the page or go back to the home page.",
+      "reload": "Reload page"
+    }
+  },
+  "state": {
+    "comingSoonTitle": "Coming soon",
+    "comingSoonText": "This section will be available soon.",
+    "loadFailed": "Could not load data.",
+    "noData": "No data",
+    "noMatch": "No match"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "page": "Page {{page}}",
+    "previous": "Previous",
+    "next": "Next",
+    "goPrevious": "Go to previous page",
+    "goNext": "Go to next page"
+  },
+  "breadcrumb": "Breadcrumb",
+  "logoHome": "Nexus home",
+  "avatarOf": "{{name}}'s avatar",
+  "userAvatar": "User avatar",
+  "trustLevels": {
+    "VIP": "VIP",
+    "TRUSTED": "Trusted",
+    "STANDARD": "Standard",
+    "RESTRICTED": "Restricted",
+    "UNTRUSTED": "Untrusted"
+  },
+  "validation": {
+    "imageLink": "Enter a full link starting with https://"
+  },
+  "image": {
+    "noun": {
+      "photo": "photo",
+      "logo": "logo",
+      "cover": "cover"
+    },
+    "nounTitle": {
+      "photo": "Photo",
+      "logo": "Logo",
+      "cover": "Cover"
+    },
+    "view": "View {{noun}}",
+    "upload": "Upload new {{noun}}",
+    "remove": "Remove {{noun}}",
+    "updated": "{{title}} updated",
+    "removed": "{{title}} removed",
+    "cannotUse": "Could not use this {{noun}}",
+    "cannotChange": "Could not change the {{noun}}",
+    "cannotRemove": "Could not remove the {{noun}}",
+    "uploadUnavailable": "Uploading images is not available yet. Paste an image link instead.",
+    "alt": "{{name}} {{noun}}",
+    "wrongType": "{{name}}: only JPG, PNG, WebP or GIF images.",
+    "tooBig": "{{name}} is {{size}}. The limit is {{limit}}.",
+    "dropMany": "Drop images here or click to choose",
+    "dropCompact": "Drop or choose an image",
+    "dropOne": "Drop an image here or click to choose",
+    "formats": "JPG, PNG, WebP or GIF, up to {{size}}",
+    "uploading": "Uploading…",
+    "uploadingMany": "Uploading {{count}} images…",
+    "onlyMore_one": "Only {{count}} more image can be added.",
+    "onlyMore_other": "Only {{count}} more images can be added.",
+    "filesUnavailable": "Uploading files is not available yet. Paste an image link below for now.",
+    "defaultBadge": "Default",
+    "removeLabel": "Remove {{label}}",
+    "linkPlaceholder": "https://… image link",
+    "pasteLink": "Or paste an image link"
+  },
+  "time": {
+    "justNow": "Just now",
+    "minutesAgo": "{{count}} min ago",
+    "hoursAgo": "{{count}} h ago",
+    "yesterday": "Yesterday",
+    "daysAgo": "{{count}} days ago"
+  },
+  "tryLater": "Please try again in a moment."
 }

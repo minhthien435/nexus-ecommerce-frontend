@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   applyCoinDiscount,
   clampRedeemCoins,
-  COIN_SOURCE_LABEL,
+  COIN_SOURCES,
   coinSourceLabel,
   coinTotalPages,
   coinTransactionOrderPath,
@@ -15,7 +15,7 @@ import {
 
 describe('coinSourceLabel', () => {
   it('đủ tên cho cả 6 loại BE gửi', () => {
-    expect(Object.keys(COIN_SOURCE_LABEL)).toHaveLength(6)
+    expect(COIN_SOURCES).toHaveLength(6)
     expect(coinSourceLabel('REGISTER_BONUS')).toBe('Welcome bonus')
     expect(coinSourceLabel('CHECKOUT_REDEEM')).toBe('Used to pay for an order')
     expect(coinSourceLabel('REWARD_REVOKE')).toBe('Reward taken back after a refund')

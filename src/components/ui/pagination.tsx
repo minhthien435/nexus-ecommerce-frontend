@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import * as React from 'react'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
@@ -6,7 +7,8 @@ import { cn } from '@/lib/utils'
 // Pagination của shadcn/ui, đổi sang nút bấm (onClick) thay vì link và màu theo DESIGN.md.
 // Trang nên dùng bản nhận meta của API: components/common/Pagination.tsx
 function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
-  return <nav aria-label="Pagination" data-slot="pagination" className={cn('flex justify-center', className)} {...props} />
+  const { t } = useTranslation()
+  return <nav aria-label={t('pagination.label')} data-slot="pagination" className={cn('flex justify-center', className)} {...props} />
 }
 
 function PaginationContent({ className, ...props }: React.ComponentProps<'ul'>) {
@@ -37,18 +39,20 @@ function PaginationButton({ isActive, className, ...props }: PaginationButtonPro
 }
 
 function PaginationPrevious({ className, ...props }: React.ComponentProps<'button'>) {
+  const { t } = useTranslation()
   return (
-    <PaginationButton aria-label="Go to previous page" className={cn('gap-1 px-2.5', className)} {...props}>
+    <PaginationButton aria-label={t('pagination.goPrevious')} className={cn('gap-1 px-2.5', className)} {...props}>
       <Icon name="chevron_left" className="text-[18px]" />
-      <span className="max-sm:sr-only">Previous</span>
+      <span className="max-sm:sr-only">{t('pagination.previous')}</span>
     </PaginationButton>
   )
 }
 
 function PaginationNext({ className, ...props }: React.ComponentProps<'button'>) {
+  const { t } = useTranslation()
   return (
-    <PaginationButton aria-label="Go to next page" className={cn('gap-1 px-2.5', className)} {...props}>
-      <span className="max-sm:sr-only">Next</span>
+    <PaginationButton aria-label={t('pagination.goNext')} className={cn('gap-1 px-2.5', className)} {...props}>
+      <span className="max-sm:sr-only">{t('pagination.next')}</span>
       <Icon name="chevron_right" className="text-[18px]" />
     </PaginationButton>
   )

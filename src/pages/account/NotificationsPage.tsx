@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { notificationApi } from '@/api'
@@ -10,7 +11,7 @@ import NotificationRowContent from '@/components/notifications/NotificationRowCo
 import NotificationSettings from '@/components/notifications/NotificationSettings'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
-import { NOTIFICATION_TYPE_INFO } from '@/constants/notifications'
+import { NOTIFICATION_TYPE_INFO, notificationTypeLabel } from '@/constants/notifications'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
@@ -21,13 +22,14 @@ import type { NotificationItem, NotificationType } from '@/types'
 import { toAppPath } from '@/utils/notifications'
 
 const LIMIT = 20
-const TYPE_OPTIONS = Object.entries(NOTIFICATION_TYPE_INFO) as [NotificationType, { label: string }][]
+const TYPE_OPTIONS = Object.keys(NOTIFICATION_TYPE_INFO) as NotificationType[]
 const isNotificationType = (value: string | null): value is NotificationType =>
   value !== null && value in NOTIFICATION_TYPE_INFO
 
 // /account/notifications (N3): tất cả thông báo (lọc chưa đọc / theo loại, phân trang) và tab cài đặt
 // (bật / tắt từng loại, chỉ BUYER / SELLER). Tab, bộ lọc, trang nằm trên URL nên F5 / Back giữ nguyên.
 export default function NotificationsPage() {
+  const { t } = useTranslation('account')
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
   const view = params.get('view') === 'settings' ? 'settings' : 'all'
@@ -45,18 +47,22 @@ export default function NotificationsPage() {
   return (
     <main className="page-container flex flex-col gap-4 py-4 sm:py-6">
       <Breadcrumb
-        items={[{ label: 'Home', to: ROUTES.home }, { label: 'My account', to: ROUTES.account.profile }, { label: 'Notifications' }]}
+        items={[
+          { label: t('nav.home', { ns: 'common' }), to: ROUTES.home },
+          { label: t('breadcrumb.myAccount'), to: ROUTES.account.profile },
+          { label: t('breadcrumb.notifications') },
+        ]}
       />
       <div className="grid items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
         <AccountSidebar user={user} />
         <div className="flex min-w-0 flex-col gap-4">
           <header className="rounded border border-line bg-surface p-4 sm:p-6">
-            <h1 className="m-0 text-xl font-semibold sm:text-2xl">Notifications</h1>
-            <p className="m-0 mt-1 text-sm text-muted">Updates about your orders, auctions and account.</p>
+            <h1 className="m-0 text-xl font-semibold sm:text-2xl">{t('notifications.title')}</h1>
+            <p className="m-0 mt-1 text-sm text-muted">{t('notifications.subtitle')}</p>
           </header>
 
           {canManage && (
-            <nav aria-label="Notification sections" className="flex gap-1 rounded border border-line bg-surface px-2">
+            <nav aria-label={t('notifications.sections')} className="flex gap-1 rounded border border-line bg-surface px-2">
               {(['all', 'settings'] as const).map((tab) => (
                 <button
                   key={tab}
@@ -68,7 +74,7 @@ export default function NotificationsPage() {
                     view === tab ? 'border-action font-semibold text-action' : 'border-transparent text-muted hover:text-ink',
                   )}
                 >
-                  {tab === 'all' ? 'All notifications' : 'Settings'}
+                  {tab === 'all' ? t('notifications.tabAll') : t('notifications.tabSettings')}
                 </button>
               ))}
             </nav>
@@ -82,6 +88,7 @@ export default function NotificationsPage() {
 }
 
 function NotificationList() {
+  const { t } = useTranslation('account')
   const { unreadCount, markAsRead, markAllAsRead, subscribeNew } = useNotifications()
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -134,7 +141,7 @@ function NotificationList() {
     if (!item.isRead) {
       setRead(item.id)
       if (!(await markAsRead(item)) && !path) {
-        showToast({ type: 'error', title: 'Could not update the notification', message: 'Please try again in a moment.' })
+        showToast({ type: 'error', title: t('notifications.updateOneFailed'), message: t('tryLater', { ns: 'common' }) })
         list.reload()
       }
     }
@@ -146,19 +153,19 @@ function NotificationList() {
     const ok = await markAllAsRead()
     setMarkingAll(false)
     if (ok) setRead('all')
-    else showToast({ type: 'error', title: 'Could not update notifications', message: 'Please try again in a moment.' })
+    else showToast({ type: 'error', title: t('notifications.updateFailed'), message: t('tryLater', { ns: 'common' }) })
   }
 
   const data = list.data
   const filtered = unreadOnly || Boolean(type)
 
   return (
-    <section aria-label="All notifications" className="flex flex-col gap-3">
+    <section aria-label={t('notifications.tabAll')} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2 rounded border border-line bg-surface p-3">
-        <div className="flex gap-1" role="group" aria-label="Show">
+        <div className="flex gap-1" role="group" aria-label={t('notifications.show')}>
           {[
-            { label: 'All', value: false },
-            { label: unreadCount > 0 ? `Unread (${unreadCount})` : 'Unread', value: true },
+            { label: t('notifications.all'), value: false },
+            { label: unreadCount > 0 ? t('notifications.unreadCount', { count: unreadCount }) : t('notifications.unread'), value: true },
           ].map((chip) => (
             <button
               key={chip.label}
@@ -175,17 +182,17 @@ function NotificationList() {
           ))}
         </div>
         <label className="flex items-center gap-2 text-xs text-muted">
-          <span className="max-sm:sr-only">Type</span>
+          <span className="max-sm:sr-only">{t('notifications.type')}</span>
           <NativeSelect
             value={type ?? ''}
             onChange={(e) => go({ type: isNotificationType(e.target.value) ? e.target.value : null, page: 1 })}
             className="h-8 w-52 max-w-full text-xs"
-            aria-label="Notification type"
+            aria-label={t('notifications.typeLabel')}
           >
-            <option value="">All types</option>
-            {TYPE_OPTIONS.map(([value, info]) => (
+            <option value="">{t('notifications.allTypes')}</option>
+            {TYPE_OPTIONS.map((value) => (
               <option key={value} value={value}>
-                {info.label}
+                {notificationTypeLabel(value)}
               </option>
             ))}
           </NativeSelect>
@@ -197,7 +204,7 @@ function NotificationList() {
           onClick={() => void readAll()}
           disabled={markingAll || unreadCount === 0}
         >
-          Mark all as read
+          {t('notifications.markAllRead')}
         </Button>
       </div>
 
@@ -212,14 +219,14 @@ function NotificationList() {
       ) : data.items.length === 0 ? (
         <EmptyState
           icon="notifications"
-          title={filtered ? 'No notifications match this filter' : 'No notifications yet'}
+          title={filtered ? t('notifications.emptyFiltered') : t('notifications.empty')}
           description={
-            filtered ? 'Try showing all notifications.' : 'Order, auction and account updates will show up here.'
+            filtered ? t('notifications.emptyFilteredText') : t('notifications.emptyText')
           }
           action={
             filtered ? (
               <Button variant="secondary" onClick={() => go({ unreadOnly: false, type: null, page: 1 })}>
-                Show all notifications
+                {t('notifications.showAll')}
               </Button>
             ) : undefined
           }
