@@ -1,0 +1,111 @@
+{
+  "detail": {
+    "notFoundTitle": "Không tìm thấy cửa hàng",
+    "notFoundDescBefore": "Không tìm thấy gian hàng nào khớp với",
+    "notFoundDescAfter": "Vui lòng kiểm tra lại tên cửa hàng hoặc khám phá các gian hàng uy tín khác trên Nexus.",
+    "exploreHome": "Về trang chủ Nexus",
+    "searchProducts": "Tìm sản phẩm",
+    "navAria": "Thẻ điều hướng cửa hàng",
+    "tabs": {
+      "products": "Sản phẩm",
+      "liveAuctions": "Đấu giá trực tiếp",
+      "aboutShop": "Giới thiệu",
+      "reviews": "Đánh giá"
+    }
+  },
+  "banner": {
+    "trustBadge": {
+      "vip": "GIAN HÀNG VIP",
+      "gold": "GIAN HÀNG VÀNG",
+      "silver": "GIAN HÀNG BẠC",
+      "standard": "GIAN HÀNG TIÊU CHUẨN"
+    },
+    "joinedYearsAgo_one": "Tham gia {{count}} năm trước",
+    "joinedYearsAgo_other": "Tham gia {{count}} năm trước",
+    "joinedMonthsAgo_one": "Tham gia {{count}} tháng trước",
+    "joinedMonthsAgo_other": "Tham gia {{count}} tháng trước",
+    "joinedRecently": "Mới tham gia gần đây",
+    "toast": {
+      "copiedTitle": "Đã sao chép liên kết",
+      "copiedDesc": "Bạn có thể chia sẻ đường dẫn cửa hàng này với mọi người.",
+      "copyErrorTitle": "Không thể sao chép liên kết",
+      "copyErrorDesc": "Vui lòng sao chép thủ công địa chỉ trên trình duyệt."
+    },
+    "coverAlt": "Ảnh bìa của {{name}}",
+    "verifiedStore": "Cửa hàng đã xác thực",
+    "reputationTitle": "Điểm uy tín: {{score}}/100",
+    "chatWithShop": "Chat với shop",
+    "shareTitle": "Chia sẻ liên kết cửa hàng",
+    "shareBtn": "Chia sẻ",
+    "reviewsParens_one": "({{formattedCount}} đánh giá)",
+    "reviewsParens_other": "({{formattedCount}} đánh giá)",
+    "productsLabel": "Sản phẩm",
+    "joinedLabel": "Tham gia:"
+  },
+  "products": {
+    "searchPlaceholder": "Tìm sản phẩm trong cửa hàng này...",
+    "clearSearchTitle": "Xóa tìm kiếm",
+    "findBtn": "Tìm",
+    "allCategories": "Tất cả danh mục",
+    "sort": {
+      "newest": "Mới nhất",
+      "popular": "Bán chạy nhất",
+      "priceAsc": "Giá: Thấp đến Cao",
+      "priceDesc": "Giá: Cao đến Thấp"
+    },
+    "resetBtn": "Đặt lại",
+    "activeFilters": "Đang lọc:",
+    "keywordTag": "Từ khóa: \"{{keyword}}\"",
+    "categoryTag": "Danh mục: {{name}}",
+    "sortTag": "Sắp xếp: {{label}}",
+    "emptyTitle": "Không tìm thấy sản phẩm nào",
+    "emptyDesc": "Chúng tôi không tìm thấy sản phẩm nào khớp với tiêu chí tìm kiếm của bạn trong cửa hàng này.",
+    "clearAllFilters": "Xóa tất cả bộ lọc"
+  },
+  "auctions": {
+    "title": "Đấu giá đang diễn ra & sắp mở",
+    "subtitle": "Tham gia đặt giá cho các sản phẩm độc quyền đã xác thực từ {{name}}",
+    "liveSessions_one": "{{count}} phiên đang mở",
+    "liveSessions_other": "{{count}} phiên đang mở",
+    "emptyTitle": "Chưa có phiên đấu giá nào",
+    "emptyDesc": "Cửa hàng này hiện chưa có phiên đấu giá nào đang diễn ra hoặc đã lên lịch. Hãy quay lại sau hoặc xem các sản phẩm hiện có!"
+  },
+  "about": {
+    "joinedRecently": "Gần đây",
+    "statementEyebrow": "Tuyên ngôn & Triết lý cửa hàng",
+    "aboutTitle": "Giới thiệu {{name}}",
+    "defaultDescription": "Chào mừng đến với gian hàng chính thức của chúng tôi trên Nexus!",
+    "policiesTitle": "Chính sách & Cam kết cửa hàng",
+    "policies": {
+      "authenticTitle": "Chất lượng chính hãng",
+      "authenticDesc": "Mọi sản phẩm đều được kiểm định nguồn gốc, độ hoàn thiện và tình trạng trước khi gửi đi.",
+      "escrowTitle": "Bảo vệ ký quỹ",
+      "escrowDesc": "Tiền thanh toán được Nexus Escrow giữ an toàn cho đến khi bạn kiểm tra và xác nhận nhận hàng.",
+      "shippingTitle": "Vận chuyển có bảo hiểm",
+      "shippingDesc": "Đơn hàng dễ vỡ và giá trị cao được đóng gói dưới camera kèm bảo hiểm mất mát/hư hỏng toàn diện.",
+      "returnTitle": "Đổi trả dễ dàng trong 7 ngày",
+      "returnDesc": "Hoàn tiền hoặc đổi trả 100% trong vòng 7 ngày nếu sản phẩm khác với tình trạng đã mô tả."
+    },
+    "fulfillmentTitle": "Thông tin vận hành & giao hàng",
+    "warehouseLabel": "Kho & Xuất hàng:",
+    "defaultWarehouse": "Trung tâm chính, Việt Nam",
+    "responseRateLabel": "Tỷ lệ phản hồi chat:",
+    "responseRateValue": "99% (trong vài phút)",
+    "trustLevelLabel": "Cấp độ uy tín sàn:",
+    "trustTier": {
+      "VIP": "VIP",
+      "GOLD": "Vàng",
+      "SILVER": "Bạc",
+      "STANDARD": "Tiêu chuẩn"
+    },
+    "trustLevelValue": "Gian hàng {{level}} ({{score}}/100)",
+    "memberSinceLabel": "Thành viên từ:"
+  },
+  "reviews": {
+    "basedOnReviews_one": "Dựa trên {{formattedCount}} đánh giá xác thực từ khách hàng",
+    "basedOnReviews_other": "Dựa trên {{formattedCount}} đánh giá xác thực từ khách hàng",
+    "comingSoonTitle": "Tính năng Đánh giá khách hàng sắp ra mắt",
+    "comingSoonDesc": "Phản hồi chi tiết từ người mua, đánh giá kèm ảnh và chấm điểm cho {{name}} đang được hoàn thiện.",
+    "comingSoonNote": "Trong thời gian chờ đợi, điểm uy tín tổng thể ({{score}}/100) và số lượt đánh giá đều được xác thực qua các giao dịch ký quỹ Nexus."
+  }
+}

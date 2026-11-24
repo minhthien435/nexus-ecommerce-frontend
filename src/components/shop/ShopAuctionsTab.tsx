@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useAsync } from '@/hooks/useAsync'
 import { shopsApi } from '@/api'
 import AuctionCard from '@/components/auction/AuctionCard'
@@ -34,6 +35,7 @@ const toCardAuction = (sa: ShopAuction): Auction => ({
 })
 
 export default function ShopAuctionsTab({ shop }: ShopAuctionsTabProps) {
+  const { t } = useTranslation('shop')
   const { data: rawAuctions = [], loading } = useAsync(() => shopsApi.getShopAuctions(shop.id), [shop.id])
 
   if (loading) {
@@ -55,9 +57,9 @@ export default function ShopAuctionsTab({ shop }: ShopAuctionsTabProps) {
             <Icon name="gavel" className="text-xl" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-ink">Live & Upcoming Auctions</h2>
+            <h2 className="text-base font-semibold text-ink">{t('auctions.title')}</h2>
             <p className="text-xs text-muted">
-              Bid on exclusive, authenticated items hosted by {shop.name}
+              {t('auctions.subtitle', { name: shop.name })}
             </p>
           </div>
         </div>
@@ -65,7 +67,7 @@ export default function ShopAuctionsTab({ shop }: ShopAuctionsTabProps) {
         {list.length > 0 && (
           <div className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 border border-rose-200">
             <span className="size-2 rounded-full bg-rose-500 animate-pulse" />
-            <span>{list.length} Live Session{list.length > 1 ? 's' : ''}</span>
+            <span>{t('auctions.liveSessions', { count: list.length })}</span>
           </div>
         )}
       </div>
@@ -75,8 +77,8 @@ export default function ShopAuctionsTab({ shop }: ShopAuctionsTabProps) {
         <div className="rounded-xl border border-line bg-surface p-8">
           <EmptyState
             icon="gavel"
-            title="No active auctions"
-            description="This shop currently does not have any active or scheduled auction sessions. Please check back later or explore their available products!"
+            title={t('auctions.emptyTitle')}
+            description={t('auctions.emptyDesc')}
           />
         </div>
       ) : (

@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { catalogApi, shopsApi } from '@/api'
 import { useAsync } from '@/hooks/useAsync'
@@ -52,6 +53,7 @@ const toCardProduct = (sp: ShopProduct): Product => {
 }
 
 export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
+  const { t } = useTranslation('shop')
   const [searchParams, setSearchParams] = useSearchParams()
 
   // Read state from URL search params
@@ -161,7 +163,7 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
           <Input
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search products in this shop..."
+            placeholder={t('products.searchPlaceholder')}
             className="pr-16 pl-9 text-sm"
           />
           <Icon
@@ -173,7 +175,7 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
               type="button"
               onClick={handleClearSearch}
               className="absolute top-1/2 right-10 -translate-y-1/2 text-muted hover:text-ink cursor-pointer p-1"
-              title="Clear search"
+              title={t('products.clearSearchTitle')}
             >
               <Icon name="close" className="text-[16px]" />
             </button>
@@ -184,7 +186,7 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
             variant="ghost"
             className="absolute top-1/2 right-1.5 -translate-y-1/2 h-7 px-2 text-xs text-action hover:bg-action/10"
           >
-            Find
+            {t('products.findBtn')}
           </Button>
         </form>
 
@@ -197,7 +199,7 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
               onChange={(e) => updateParams({ categoryId: e.target.value })}
               className="text-xs sm:text-sm"
             >
-              <option value="">All Categories</option>
+              <option value="">{t('products.allCategories')}</option>
               {categories.map((cat) => (
                 <option key={cat.id} value={cat.id}>
                   {cat.name}
@@ -213,10 +215,10 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
               onChange={(e) => updateParams({ sort: e.target.value as ShopProductSort })}
               className="text-xs sm:text-sm"
             >
-              <option value="newest">Newest</option>
-              <option value="popular">Best Selling</option>
-              <option value="price_asc">Price: Low to High</option>
-              <option value="price_desc">Price: High to Low</option>
+              <option value="newest">{t('products.sort.newest')}</option>
+              <option value="popular">{t('products.sort.popular')}</option>
+              <option value="price_asc">{t('products.sort.priceAsc')}</option>
+              <option value="price_desc">{t('products.sort.priceDesc')}</option>
             </NativeSelect>
           </div>
 
@@ -230,7 +232,7 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
               className="text-xs h-9 shrink-0"
             >
               <Icon name="refresh" className="mr-1 text-[16px]" />
-              Reset
+              {t('products.resetBtn')}
             </Button>
           )}
         </div>
@@ -239,10 +241,10 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
       {/* Active Filter Indicators */}
       {hasActiveFilters && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-          <span>Active filters:</span>
+          <span>{t('products.activeFilters')}</span>
           {keyword && (
             <span className="inline-flex items-center gap-1 rounded bg-canvas border border-line px-2 py-0.5 text-ink">
-              Keyword: "{keyword}"
+              {t('products.keywordTag', { keyword })}
               <button
                 type="button"
                 onClick={handleClearSearch}
@@ -254,7 +256,7 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
           )}
           {categoryId && (
             <span className="inline-flex items-center gap-1 rounded bg-canvas border border-line px-2 py-0.5 text-ink">
-              Category: {categories.find((c) => c.id === categoryId)?.name || categoryId}
+              {t('products.categoryTag', { name: categories.find((c) => c.id === categoryId)?.name || categoryId })}
               <button
                 type="button"
                 onClick={() => updateParams({ categoryId: '' })}
@@ -266,7 +268,14 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
           )}
           {sort !== 'newest' && (
             <span className="inline-flex items-center gap-1 rounded bg-canvas border border-line px-2 py-0.5 text-ink">
-              Sort: {sort === 'popular' ? 'Best Selling' : sort === 'price_asc' ? 'Price Low-High' : 'Price High-Low'}
+              {t('products.sortTag', {
+                label:
+                  sort === 'popular'
+                    ? t('products.sort.popular')
+                    : sort === 'price_asc'
+                      ? t('products.sort.priceAsc')
+                      : t('products.sort.priceDesc'),
+              })}
               <button
                 type="button"
                 onClick={() => updateParams({ sort: 'newest' })}
@@ -288,12 +297,12 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
         <div className="rounded-xl border border-line bg-surface p-8">
           <EmptyState
             icon="search_off"
-            title="No products found"
-            description="We could not find any products matching your search criteria in this shop."
+            title={t('products.emptyTitle')}
+            description={t('products.emptyDesc')}
             action={
               hasActiveFilters ? (
                 <Button variant="secondary" size="sm" onClick={handleClearAllFilters}>
-                  Clear all filters
+                  {t('products.clearAllFilters')}
                 </Button>
               ) : undefined
             }

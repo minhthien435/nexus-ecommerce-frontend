@@ -1,0 +1,111 @@
+{
+  "detail": {
+    "notFoundTitle": "Shop Not Found",
+    "notFoundDescBefore": "Could not find any storefront matching",
+    "notFoundDescAfter": "Please check the shop name or explore other verified stores on Nexus.",
+    "exploreHome": "Explore Nexus Home",
+    "searchProducts": "Search Products",
+    "navAria": "Shop Tabs",
+    "tabs": {
+      "products": "Products",
+      "liveAuctions": "Live Auctions",
+      "aboutShop": "About Shop",
+      "reviews": "Reviews"
+    }
+  },
+  "banner": {
+    "trustBadge": {
+      "vip": "VIP STORE",
+      "gold": "GOLD STORE",
+      "silver": "SILVER STORE",
+      "standard": "STANDARD STORE"
+    },
+    "joinedYearsAgo_one": "Joined {{count}} year ago",
+    "joinedYearsAgo_other": "Joined {{count}} years ago",
+    "joinedMonthsAgo_one": "Joined {{count}} month ago",
+    "joinedMonthsAgo_other": "Joined {{count}} months ago",
+    "joinedRecently": "Joined recently",
+    "toast": {
+      "copiedTitle": "Link copied",
+      "copiedDesc": "You can now share this shop URL with others.",
+      "copyErrorTitle": "Could not copy link",
+      "copyErrorDesc": "Please copy the browser URL manually."
+    },
+    "coverAlt": "{{name}} cover banner",
+    "verifiedStore": "Verified Store",
+    "reputationTitle": "Reputation score: {{score}}/100",
+    "chatWithShop": "Chat with shop",
+    "shareTitle": "Share shop link",
+    "shareBtn": "Share",
+    "reviewsParens_one": "({{formattedCount}} review)",
+    "reviewsParens_other": "({{formattedCount}} reviews)",
+    "productsLabel": "Products",
+    "joinedLabel": "Joined:"
+  },
+  "products": {
+    "searchPlaceholder": "Search products in this shop...",
+    "clearSearchTitle": "Clear search",
+    "findBtn": "Find",
+    "allCategories": "All Categories",
+    "sort": {
+      "newest": "Newest",
+      "popular": "Best Selling",
+      "priceAsc": "Price: Low to High",
+      "priceDesc": "Price: High to Low"
+    },
+    "resetBtn": "Reset",
+    "activeFilters": "Active filters:",
+    "keywordTag": "Keyword: \"{{keyword}}\"",
+    "categoryTag": "Category: {{name}}",
+    "sortTag": "Sort: {{label}}",
+    "emptyTitle": "No products found",
+    "emptyDesc": "We could not find any products matching your search criteria in this shop.",
+    "clearAllFilters": "Clear all filters"
+  },
+  "auctions": {
+    "title": "Live & Upcoming Auctions",
+    "subtitle": "Bid on exclusive, authenticated items hosted by {{name}}",
+    "liveSessions_one": "{{count}} Live Session",
+    "liveSessions_other": "{{count}} Live Sessions",
+    "emptyTitle": "No active auctions",
+    "emptyDesc": "This shop currently does not have any active or scheduled auction sessions. Please check back later or explore their available products!"
+  },
+  "about": {
+    "joinedRecently": "Recently",
+    "statementEyebrow": "Shop Statement & Philosophy",
+    "aboutTitle": "About {{name}}",
+    "defaultDescription": "Welcome to our official storefront on Nexus!",
+    "policiesTitle": "Store Policies & Guarantees",
+    "policies": {
+      "authenticTitle": "Authentic Quality",
+      "authenticDesc": "Every piece is verified for authenticity, craftsmanship, and condition before shipment.",
+      "escrowTitle": "Escrow Protection",
+      "escrowDesc": "Payment is held securely by Nexus Escrow until you inspect and approve your delivery.",
+      "shippingTitle": "Insured Shipping",
+      "shippingDesc": "Fragile and high-value orders are packed under camera with full loss/damage insurance.",
+      "returnTitle": "7-Day Hassle-Free Return",
+      "returnDesc": "Full refund or exchange within 7 days if the item differs from described condition."
+    },
+    "fulfillmentTitle": "Fulfillment Details",
+    "warehouseLabel": "Warehouse & Dispatch:",
+    "defaultWarehouse": "Main Hub, Vietnam",
+    "responseRateLabel": "Chat Response Rate:",
+    "responseRateValue": "99% (within minutes)",
+    "trustLevelLabel": "Platform Trust Level:",
+    "trustTier": {
+      "VIP": "VIP",
+      "GOLD": "Gold",
+      "SILVER": "Silver",
+      "STANDARD": "Standard"
+    },
+    "trustLevelValue": "{{level}} Store ({{score}}/100)",
+    "memberSinceLabel": "Member Since:"
+  },
+  "reviews": {
+    "basedOnReviews_one": "Based on {{formattedCount}} verified customer review",
+    "basedOnReviews_other": "Based on {{formattedCount}} verified customer reviews",
+    "comingSoonTitle": "Customer Reviews Coming Soon",
+    "comingSoonDesc": "Detailed buyer feedback, photo reviews, and rating submissions for {{name}} are currently under development.",
+    "comingSoonNote": "In the meantime, the overall reputation score ({{score}}/100) and review counts are verified by Nexus escrow transactions."
+  }
+}

@@ -1,5 +1,7 @@
+import { useTranslation } from 'react-i18next'
 import EmptyState from '@/components/common/EmptyState'
 import Icon from '@/components/common/Icon'
+import { currentIntlLocale } from '@/utils/format'
 import type { ShopProfile } from '@/types'
 
 interface ShopReviewsTabProps {
@@ -7,6 +9,7 @@ interface ShopReviewsTabProps {
 }
 
 export default function ShopReviewsTab({ shop }: ShopReviewsTabProps) {
+  const { t } = useTranslation('shop')
   const displayRating = shop.reviewCount === 0 || !shop.ratingAvg ? 5.0 : shop.ratingAvg
   return (
     <div className="space-y-6">
@@ -25,7 +28,10 @@ export default function ShopReviewsTab({ shop }: ShopReviewsTabProps) {
                 <span className="text-sm text-muted">/ 5.0</span>
               </div>
               <p className="text-xs sm:text-sm text-muted">
-                Based on {shop.reviewCount.toLocaleString()} verified customer reviews
+                {t('reviews.basedOnReviews', {
+                  count: shop.reviewCount,
+                  formattedCount: shop.reviewCount.toLocaleString(currentIntlLocale()),
+                })}
               </p>
             </div>
           </div>
@@ -37,14 +43,14 @@ export default function ShopReviewsTab({ shop }: ShopReviewsTabProps) {
       <div className="rounded-xl border border-line bg-surface p-8 shadow-xs">
         <EmptyState
           icon="star"
-          title="Customer Reviews Coming Soon"
+          title={t('reviews.comingSoonTitle')}
           description={
             <span className="block space-y-1">
               <span>
-                Detailed buyer feedback, photo reviews, and rating submissions for {shop.name} are currently under development.
+                {t('reviews.comingSoonDesc', { name: shop.name })}
               </span>
               <span className="block text-xs text-muted">
-                In the meantime, the overall reputation score ({shop.reputationScore}/100) and review counts are verified by Nexus escrow transactions.
+                {t('reviews.comingSoonNote', { score: shop.reputationScore })}
               </span>
             </span>
           }

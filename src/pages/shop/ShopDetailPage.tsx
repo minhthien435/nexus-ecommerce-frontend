@@ -1,4 +1,5 @@
 import { Link, useParams, useSearchParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { shopsApi } from '@/api'
 import { useAsync } from '@/hooks/useAsync'
 import EmptyState from '@/components/common/EmptyState'
@@ -15,6 +16,7 @@ import { cn } from '@/lib/utils'
 type ShopTabKey = 'products' | 'auctions' | 'about' | 'reviews'
 
 export default function ShopDetailPage() {
+  const { t } = useTranslation('shop')
   const { idOrSlug = '' } = useParams<{ idOrSlug: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -51,21 +53,21 @@ export default function ShopDetailPage() {
         <div className="rounded-2xl border border-line bg-surface p-12 text-center shadow-xs">
           <EmptyState
             icon="storefront"
-            title="Shop Not Found"
+            title={t('detail.notFoundTitle')}
             description={
               <span>
-                Could not find any storefront matching <span className="font-semibold text-ink">"{idOrSlug}"</span>.
-                Please check the shop name or explore other verified stores on Nexus.
+                {t('detail.notFoundDescBefore')} <span className="font-semibold text-ink">"{idOrSlug}"</span>.{' '}
+                {t('detail.notFoundDescAfter')}
               </span>
             }
             action={
               <div className="flex justify-center gap-3">
                 <Link to="/">
-                  <Button size="sm">Explore Nexus Home</Button>
+                  <Button size="sm">{t('detail.exploreHome')}</Button>
                 </Link>
                 <Link to="/search">
                   <Button variant="secondary" size="sm">
-                    Search Products
+                    {t('detail.searchProducts')}
                   </Button>
                 </Link>
               </div>
@@ -83,7 +85,7 @@ export default function ShopDetailPage() {
 
       {/* 2. Navigation Tabs Bar (Synchronized with ?tab= on URL) */}
       <div className="border-b border-line">
-        <nav className="-mb-px flex gap-2 sm:gap-6 overflow-x-auto no-scrollbar" aria-label="Shop Tabs">
+        <nav className="-mb-px flex gap-2 sm:gap-6 overflow-x-auto no-scrollbar" aria-label={t('detail.navAria')}>
           {/* Tab 1: Products */}
           <button
             type="button"
@@ -96,7 +98,7 @@ export default function ShopDetailPage() {
             )}
           >
             <Icon name="inventory_2" className="text-[18px]" />
-            <span>Products</span>
+            <span>{t('detail.tabs.products')}</span>
             <span
               className={cn(
                 'rounded-full px-2 py-0.5 text-xs',
@@ -121,7 +123,7 @@ export default function ShopDetailPage() {
             )}
           >
             <Icon name="gavel" className="text-[18px]" />
-            <span>Live Auctions</span>
+            <span>{t('detail.tabs.liveAuctions')}</span>
             {shop.activeAuctionsCount > 0 ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 text-xs font-semibold text-rose-600 dark:bg-rose-500/20">
                 <span className="size-1.5 rounded-full bg-rose-500 animate-pulse" />
@@ -144,7 +146,7 @@ export default function ShopDetailPage() {
             )}
           >
             <Icon name="info" className="text-[18px]" />
-            <span>About Shop</span>
+            <span>{t('detail.tabs.aboutShop')}</span>
           </button>
 
           {/* Tab 4: Reviews */}
@@ -159,7 +161,7 @@ export default function ShopDetailPage() {
             )}
           >
             <Icon name="star" className="text-[18px]" />
-            <span>Reviews</span>
+            <span>{t('detail.tabs.reviews')}</span>
             <span
               className={cn(
                 'rounded-full px-2 py-0.5 text-xs',

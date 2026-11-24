@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Share2 } from 'lucide-react'
 import { sellerShopApi } from '@/api'
 import { useAsync } from '@/hooks/useAsync'
@@ -9,34 +10,45 @@ import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
 import { DEFAULT_SHOP_BANNER } from '@/constants/shop'
 import { cn } from '@/lib/utils'
+import { currentIntlLocale } from '@/utils/format'
 import type { ShopProfile } from '@/types'
 
 interface ShopHeaderBannerProps {
   shop: ShopProfile
 }
 
-function getTrustLevelConfig(score: number): { label: string; color: string } {
-  if (score >= 90) return { label: 'VIP STORE', color: 'bg-purple-700 text-white' }
-  if (score >= 75) return { label: 'GOLD STORE', color: 'bg-amber-500 text-white' }
-  if (score >= 50) return { label: 'SILVER STORE', color: 'bg-gray-400 text-white' }
-  return { label: 'STANDARD STORE', color: 'bg-gray-300 text-gray-700 dark:bg-gray-700 dark:text-gray-200' }
+type TrustBadgeKey =
+  | 'banner.trustBadge.vip'
+  | 'banner.trustBadge.gold'
+  | 'banner.trustBadge.silver'
+  | 'banner.trustBadge.standard'
+
+function getTrustLevelConfig(score: number): { labelKey: TrustBadgeKey; color: string } {
+  if (score >= 90) return { labelKey: 'banner.trustBadge.vip', color: 'bg-purple-700 text-white' }
+  if (score >= 75) return { labelKey: 'banner.trustBadge.gold', color: 'bg-amber-500 text-white' }
+  if (score >= 50) return { labelKey: 'banner.trustBadge.silver', color: 'bg-gray-400 text-white' }
+  return { labelKey: 'banner.trustBadge.standard', color: 'bg-gray-300 text-gray-700 dark:bg-gray-700 dark:text-gray-200' }
 }
 
-function formatJoinedDate(isoString: string): string {
+function getJoinedDateDescriptor(isoString: string): {
+  key: 'banner.joinedYearsAgo' | 'banner.joinedMonthsAgo' | 'banner.joinedRecently'
+  count?: number
+} {
   try {
     const diffMs = Date.now() - new Date(isoString).getTime()
     const diffMonths = Math.max(1, Math.floor(diffMs / (30 * 24 * 60 * 60 * 1000)))
     if (diffMonths >= 12) {
       const years = Math.floor(diffMonths / 12)
-      return `Joined ${years} year${years > 1 ? 's' : ''} ago`
+      return { key: 'banner.joinedYearsAgo', count: years }
     }
-    return `Joined ${diffMonths} month${diffMonths > 1 ? 's' : ''} ago`
+    return { key: 'banner.joinedMonthsAgo', count: diffMonths }
   } catch {
-    return 'Joined recently'
+    return { key: 'banner.joinedRecently' }
   }
 }
 
 export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
+  const { t } = useTranslation('shop')
   const { user } = useAuth()
   const { openShopChat, widgetEnabled } = useChat()
   const { showToast } = useToast()
@@ -51,6 +63,7 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
   )
   const [logoError, setLogoError] = useState(false)
   const trustConfig = getTrustLevelConfig(shop.reputationScore)
+  const joinedDesc = getJoinedDateDescriptor(shop.createdAt)
   const isVerified = shop.reputationScore >= 75 || shop.trustLevel === 'VIP' || shop.trustLevel === 'GOLD'
   const displayRating = shop.reviewCount === 0 || !shop.ratingAvg ? 5.0 : shop.ratingAvg
 
@@ -69,14 +82,14 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
       showToast({
         type: 'success',
         icon: 'content_copy',
-        title: 'Link copied',
-        message: 'You can now share this shop URL with others.',
+        title: t('banner.toast.copiedTitle'),
+        message: t('banner.toast.copiedDesc'),
       })
     } catch {
       showToast({
         type: 'error',
-        title: 'Could not copy link',
-        message: 'Please copy the browser URL manually.',
+        title: t('banner.toast.copyErrorTitle'),
+        message: t('banner.toast.copyErrorDesc'),
       })
     }
   }
@@ -95,7 +108,7 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
         {/* Chưa có bìa hoặc link hỏng thì hiện bìa mặc định (góp ý mentor), dùng chung với Seller Hub */}
         <img
           src={shop.bannerUrl || DEFAULT_SHOP_BANNER}
-          alt={`${shop.name} cover banner`}
+          alt={t('banner.coverAlt', { name: shop.name })}
           className="size-full object-cover"
           onError={(e) => {
             if (!e.currentTarget.src.endsWith(DEFAULT_SHOP_BANNER)) e.currentTarget.src = DEFAULT_SHOP_BANNER
@@ -144,20 +157,20 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
                     >
                       <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
-                    Verified Store
+                    {t('banner.verifiedStore')}
                   </span>
                 )}
 
                 {/* Trust Level Badge (BR-02 chuẩn màu DESIGN.md) */}
                 <span
-                  title={`Reputation score: ${shop.reputationScore}/100`}
+                  title={t('banner.reputationTitle', { score: shop.reputationScore })}
                   className={cn(
                     'inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-bold uppercase tracking-wider shrink-0 cursor-help shadow-2xs',
                     trustConfig.color,
                   )}
                 >
                   <Icon name="shield" className="text-xs" />
-                  {trustConfig.label}
+                  {t(trustConfig.labelKey)}
                   <span className="text-[10px] opacity-90 font-mono">({shop.reputationScore}/100)</span>
                 </span>
               </div>
@@ -181,7 +194,7 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
                 className="h-8 sm:h-9 text-xs font-semibold bg-action text-white hover:bg-action/90 cursor-pointer gap-1.5"
               >
                 <Icon name="chat" className="size-3.5" />
-                Chat with shop
+                {t('banner.chatWithShop')}
               </Button>
             )}
 
@@ -191,10 +204,10 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
               size="sm"
               onClick={handleShare}
               className="h-8 sm:h-9 text-xs font-semibold gap-1.5"
-              title="Share shop link"
+              title={t('banner.shareTitle')}
             >
               <Share2 className="size-3.5" />
-              Share
+              {t('banner.shareBtn')}
             </Button>
           </div>
         </div>
@@ -206,7 +219,12 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
             <span className="text-amber-500 text-base leading-none">⭐️</span>
             <div className="min-w-0">
               <span className="font-bold text-ink">{displayRating.toFixed(1)}/5.0</span>
-              <span className="text-muted text-xs ml-1">({shop.reviewCount.toLocaleString()} reviews)</span>
+              <span className="text-muted text-xs ml-1">
+                {t('banner.reviewsParens', {
+                  count: shop.reviewCount,
+                  formattedCount: shop.reviewCount.toLocaleString(currentIntlLocale()),
+                })}
+              </span>
             </div>
           </div>
 
@@ -215,7 +233,7 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
             <Icon name="inventory_2" className="text-blue-600 text-base leading-none shrink-0" />
             <div className="min-w-0">
               <span className="font-bold text-ink">{shop.totalProducts}</span>
-              <span className="text-muted text-xs ml-1">Products</span>
+              <span className="text-muted text-xs ml-1">{t('banner.productsLabel')}</span>
             </div>
           </div>
 
@@ -223,8 +241,10 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
           <div className="flex items-center gap-2 py-1">
             <Icon name="event" className="text-purple-600 text-base leading-none shrink-0" />
             <div className="min-w-0">
-              <span className="text-muted text-xs">Joined:</span>
-              <span className="font-bold text-ink ml-1">{formatJoinedDate(shop.createdAt)}</span>
+              <span className="text-muted text-xs">{t('banner.joinedLabel')}</span>
+              <span className="font-bold text-ink ml-1">
+                {joinedDesc.count != null ? t(joinedDesc.key, { count: joinedDesc.count }) : t(joinedDesc.key)}
+              </span>
             </div>
           </div>
         </div>
