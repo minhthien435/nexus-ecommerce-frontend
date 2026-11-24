@@ -1,4 +1,5 @@
 import { lazy, Suspense, useRef, useState, type ChangeEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { mediaApi, sellerProductsApi, toApiError } from '@/api'
 import { MAX_MODEL_3D_BYTES } from '@/api/media.api'
 import Icon from '@/components/common/Icon'
@@ -29,13 +30,14 @@ const mb = (bytes: number) => `${Math.round((bytes / 1024 / 1024) * 10) / 10} MB
 // Không cập nhật sản phẩm của trang (form chính dùng enableReinitialize, đổi sản phẩm là mất chỉnh sửa chưa lưu):
 // khung này tự giữ attributes đã lưu gần nhất.
 export default function ProductMedia360Section({ product }: { product: SellerProduct }) {
+  const { t } = useTranslation('seller')
   const { showToast } = useToast()
   const [attributes, setAttributes] = useState(product.attributes)
   const saved = { model: asString(attributes?.model3dUrl), spin: asStrings(attributes?.spinImages) }
   const [model, setModel] = useState(saved.model)
   const [spin, setSpin] = useState(saved.spin)
   const [busy, setBusy] = useState<'model' | 'spin' | 'save' | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ key: string; params?: Record<string, string | number> } | null>(null)
   const [linkDraft, setLinkDraft] = useState('')
   // Link .glb xem trước bị lỗi (nhớ theo link: đổi file khác thì thử lại)
   const [previewFailed, setPreviewFailed] = useState<string | null>(null)
@@ -47,15 +49,19 @@ export default function ProductMedia360Section({ product }: { product: SellerPro
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    if (!file.name.toLowerCase().endsWith('.glb')) return setError('Choose a .glb file (glTF Binary).')
-    if (file.size > MAX_MODEL_3D_BYTES) return setError(`The 3D file is ${mb(file.size)}. The limit is ${mb(MAX_MODEL_3D_BYTES)}.`)
+    if (!file.name.toLowerCase().endsWith('.glb')) return setError({ key: 'products.media360.invalidGlbFile' })
+    if (file.size > MAX_MODEL_3D_BYTES)
+      return setError({
+        key: 'products.media360.modelTooBig',
+        params: { size: mb(file.size), maxSize: mb(MAX_MODEL_3D_BYTES) },
+      })
     setError(null)
     setBusy('model')
     try {
       setModel((await mediaApi.uploadModel3d(file)).url)
     } catch (e) {
       console.warn('[seller] 3D upload failed', e)
-      setError('Could not upload the 3D file. Please try again.')
+      setError({ key: 'products.media360.uploadModelError' })
     } finally {
       setBusy(null)
     }
@@ -67,8 +73,12 @@ export default function ProductMedia360Section({ product }: { product: SellerPro
     event.target.value = ''
     if (files.length === 0) return
     const bad = files.find((f) => !SPIN_TYPES.includes(f.type) || f.size > IMAGE_UPLOAD_MAX_BYTES)
-    if (bad) return setError(`${bad.name}: use JPG, PNG or WebP photos up to ${mb(IMAGE_UPLOAD_MAX_BYTES)} each.`)
-    if (files.length > MAX_SPIN_FRAMES) return setError(`Choose up to ${MAX_SPIN_FRAMES} photos.`)
+    if (bad)
+      return setError({
+        key: 'products.media360.badSpinFile',
+        params: { name: bad.name, maxSize: mb(IMAGE_UPLOAD_MAX_BYTES) },
+      })
+    if (files.length > MAX_SPIN_FRAMES) return setError({ key: 'products.media360.tooManySpinFiles', params: { max: MAX_SPIN_FRAMES } })
     setError(null)
     setBusy('spin')
     try {
@@ -77,7 +87,7 @@ export default function ProductMedia360Section({ product }: { product: SellerPro
       setSpin(urls)
     } catch (e) {
       console.warn('[seller] 360 photo upload failed', e)
-      setError('Could not upload all photos. Please try again.')
+      setError({ key: 'products.media360.uploadSpinError' })
     } finally {
       setBusy(null)
     }
@@ -94,11 +104,11 @@ export default function ProductMedia360Section({ product }: { product: SellerPro
       else delete next.spinImages
       const updated = await sellerProductsApi.updateProduct(product.id, { attributes: next })
       setAttributes(updated.attributes ?? next)
-      showToast({ type: 'success', title: '3D & 360° view saved', message: product.name })
+      showToast({ type: 'success', title: t('products.media360.saveSuccess'), message: product.name })
     } catch (e) {
       const apiError = toApiError(e)
       console.warn('[seller] Saving 3D / 360 media failed', apiError)
-      setError('Could not save. Please try again.')
+      setError({ key: 'products.media360.saveError' })
     } finally {
       setBusy(null)
     }
@@ -108,11 +118,9 @@ export default function ProductMedia360Section({ product }: { product: SellerPro
     <section className={CARD} aria-labelledby="media360-h">
       <div className="flex flex-col gap-1">
         <h2 id="media360-h" className="m-0 text-base font-semibold">
-          3D &amp; 360° view <span className="text-xs font-normal text-muted">(optional, shown on auction pages)</span>
+          {t('products.media360.title')} <span className="text-xs font-normal text-muted">{t('products.media360.optionalNote')}</span>
         </h2>
-        <p className="m-0 text-xs text-muted">
-          Let bidders turn the item around before they bid. Add a 3D model, or a set of photos taken all the way around it.
-        </p>
+        <p className="m-0 text-xs text-muted">{t('products.media360.subtitle')}</p>
       </div>
 
       {/* File 3D */}
@@ -120,13 +128,13 @@ export default function ProductMedia360Section({ product }: { product: SellerPro
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-2 text-sm font-semibold text-ink">
             <Icon name="view_in_ar" className="text-[20px] text-action" />
-            3D model
+            {t('products.media360.model3d')}
           </span>
           <div className="flex gap-2">
             {model && (
               <Button type="button" variant="ghost" size="sm" onClick={() => setModel(null)} disabled={busy !== null}>
                 <Icon name="delete" className="text-[18px]" />
-                Remove
+                {t('products.media360.remove')}
               </Button>
             )}
             <Button type="button" variant="secondary" size="sm" onClick={() => modelInput.current?.click()} disabled={busy !== null}>
@@ -134,12 +142,12 @@ export default function ProductMedia360Section({ product }: { product: SellerPro
                 name={busy === 'model' ? 'progress_activity' : 'upload_file'}
                 className={busy === 'model' ? 'animate-spin text-[18px]' : 'text-[18px]'}
               />
-              {busy === 'model' ? 'Uploading…' : model ? 'Replace' : 'Upload .glb'}
+              {busy === 'model' ? t('products.media360.uploading') : model ? t('products.media360.replace') : t('products.media360.uploadGlb')}
             </Button>
           </div>
         </div>
         <p className="m-0 text-xs break-all text-muted">
-          {model ? fileName(model) : `No 3D model yet. One .glb file, up to ${mb(MAX_MODEL_3D_BYTES)}.`}
+          {model ? fileName(model) : t('products.media360.noModelYet', { maxSize: mb(MAX_MODEL_3D_BYTES) })}
         </p>
         <input ref={modelInput} type="file" accept=".glb,model/gltf-binary" className="sr-only" tabIndex={-1} onChange={(e) => void pickModel(e)} />
 
@@ -150,7 +158,7 @@ export default function ProductMedia360Section({ product }: { product: SellerPro
             onSubmit={(e) => {
               e.preventDefault()
               const url = linkDraft.trim()
-              if (!/^https:\/\/\S+\.glb(\?\S*)?$/i.test(url)) return setError('Paste an https link that ends with .glb.')
+              if (!/^https:\/\/\S+\.glb(\?\S*)?$/i.test(url)) return setError({ key: 'products.media360.invalidGlbLink' })
               setError(null)
               setModel(url)
               setLinkDraft('')
@@ -159,13 +167,13 @@ export default function ProductMedia360Section({ product }: { product: SellerPro
             <Input
               value={linkDraft}
               onChange={(e) => setLinkDraft(e.target.value)}
-              placeholder="…or paste a link to a .glb file (https://…)"
-              aria-label="Link to a .glb file"
+              placeholder={t('products.media360.pasteGlbPlaceholder')}
+              aria-label={t('products.media360.pasteGlbAria')}
               disabled={busy !== null}
               className="h-9 text-xs"
             />
             <Button type="submit" variant="secondary" size="sm" disabled={busy !== null || !linkDraft.trim()}>
-              Use link
+              {t('products.media360.useLink')}
             </Button>
           </form>
         )}
@@ -176,11 +184,11 @@ export default function ProductMedia360Section({ product }: { product: SellerPro
             {previewFailed === model ? (
               <p role="alert" className="m-0 flex size-full items-center justify-center gap-1 p-4 text-center text-xs text-danger">
                 <Icon name="error" className="text-[16px]" />
-                This 3D file could not be opened. Check that it is a valid .glb file.
+                {t('products.media360.previewError')}
               </p>
             ) : (
               <Suspense fallback={<div className="skeleton size-full" />}>
-                <ModelViewer3D key={model} src={model} alt={`${product.name} 3D preview`} onError={() => setPreviewFailed(model)} />
+                <ModelViewer3D key={model} src={model} alt={t('products.media360.previewAlt', { name: product.name })} onError={() => setPreviewFailed(model)} />
               </Suspense>
             )}
           </div>
@@ -192,13 +200,13 @@ export default function ProductMedia360Section({ product }: { product: SellerPro
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-2 text-sm font-semibold text-ink">
             <Icon name="360" className="text-[20px] text-action" />
-            360° photos
+            {t('products.media360.photos360')}
           </span>
           <div className="flex gap-2">
             {spin.length > 0 && (
               <Button type="button" variant="ghost" size="sm" onClick={() => setSpin([])} disabled={busy !== null}>
                 <Icon name="delete" className="text-[18px]" />
-                Remove
+                {t('products.media360.remove')}
               </Button>
             )}
             <Button type="button" variant="secondary" size="sm" onClick={() => spinInput.current?.click()} disabled={busy !== null}>
@@ -206,22 +214,22 @@ export default function ProductMedia360Section({ product }: { product: SellerPro
                 name={busy === 'spin' ? 'progress_activity' : 'add_photo_alternate'}
                 className={busy === 'spin' ? 'animate-spin text-[18px]' : 'text-[18px]'}
               />
-              {busy === 'spin' ? 'Uploading…' : spin.length ? 'Replace photos' : 'Choose photos'}
+              {busy === 'spin' ? t('products.media360.uploading') : spin.length ? t('products.media360.replacePhotos') : t('products.media360.choosePhotos')}
             </Button>
           </div>
         </div>
         <p className="m-0 text-xs text-muted">
           {spin.length === 0
-            ? `Take ${MIN_SPIN_FRAMES}–36 photos while turning the item, name them in order (01.jpg, 02.jpg…) and choose them all at once.`
+            ? t('products.media360.photosHintEmpty', { min: MIN_SPIN_FRAMES })
             : spin.length < MIN_SPIN_FRAMES
-              ? `${spin.length} photos. Add at least ${MIN_SPIN_FRAMES} so buyers can turn the item.`
-              : `${spin.length} photos, in this order.`}
+              ? t('products.media360.photosHintNeedMore', { count: spin.length, min: MIN_SPIN_FRAMES })
+              : t('products.media360.photosHintReady', { count: spin.length })}
         </p>
         {spin.length > 0 && (
           <ul className="m-0 flex list-none gap-1.5 overflow-x-auto p-0 pb-1">
             {spin.map((url, i) => (
               <li key={`${url}-${i}`} className="size-12 shrink-0 overflow-hidden rounded border border-line bg-canvas">
-                <img src={url} alt={`360° photo ${i + 1}`} className="size-full object-cover" />
+                <img src={url} alt={t('products.media360.photoAlt', { index: i + 1 })} className="size-full object-cover" />
               </li>
             ))}
           </ul>
@@ -240,13 +248,13 @@ export default function ProductMedia360Section({ product }: { product: SellerPro
       {error && (
         <p role="alert" className="m-0 flex items-center gap-1 text-xs font-medium text-danger">
           <Icon name="error" className="text-[16px]" />
-          {error}
+          {error.params ? t(error.key as never, error.params) : t(error.key as never)}
         </p>
       )}
 
       <div className="flex justify-end">
         <Button type="button" onClick={() => void save()} disabled={!dirty || busy !== null}>
-          {busy === 'save' ? 'Saving…' : 'Save 3D & 360° view'}
+          {busy === 'save' ? t('products.media360.saving') : t('products.media360.saveButton')}
         </Button>
       </div>
     </section>

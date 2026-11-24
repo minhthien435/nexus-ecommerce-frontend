@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { isSampleData, sellerApi, sellerShopApi, toApiError } from '@/api'
 import Breadcrumb from '@/components/common/Breadcrumb'
@@ -20,8 +21,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import {
+  MIN_ORDER_NET_SUBTOTAL_FOR_REPUTATION,
   MIN_SELLER_REPUTATION,
-  ORDER_REWARD_RULE,
+  ORDER_COMPLETION_REWARD_POINTS,
+  REPUTATION_BUYER_COOLDOWN_DAYS,
   SHOP_PROFILE_COMPLETION_REWARD_POINTS,
 } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
@@ -29,52 +32,21 @@ import { useAsync } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
-import { formatDateTime, formatMoney } from '@/utils/format'
-import { getShopAuctionBlockReason } from '@/utils/sellerReputation'
+import { formatDateTime, formatMoney, formatVND } from '@/utils/format'
+import { getShopAuctionBlockReasonI18n } from '@/utils/sellerReputation'
 import type { Auction } from '@/types'
 
 type TabKey = 'LIVE' | 'UPCOMING' | 'ENDED' | 'CANCELLED'
 
-interface TabOption {
-  key: TabKey
-  label: string
-  icon: string
-  emptyTitle: string
-  emptyDesc: string
-}
-
-const TABS: TabOption[] = [
-  {
-    key: 'LIVE',
-    label: 'Live',
-    icon: 'play_arrow',
-    emptyTitle: 'No live auctions currently running',
-    emptyDesc: 'Auctions currently accepting bids will appear here.',
-  },
-  {
-    key: 'UPCOMING',
-    label: 'Upcoming',
-    icon: 'schedule',
-    emptyTitle: 'No upcoming auctions scheduled',
-    emptyDesc: 'Schedule auctions in advance to let bidders preview and prepare.',
-  },
-  {
-    key: 'ENDED',
-    label: 'Ended',
-    icon: 'history',
-    emptyTitle: 'No ended auctions yet',
-    emptyDesc: 'Closed or completed auctions will be listed here.',
-  },
-  {
-    key: 'CANCELLED',
-    label: 'Cancelled',
-    icon: 'cancel',
-    emptyTitle: 'No cancelled auctions',
-    emptyDesc: 'Auctions cancelled before completion will appear here.',
-  },
+const TABS: { key: TabKey; icon: string }[] = [
+  { key: 'LIVE', icon: 'play_arrow' },
+  { key: 'UPCOMING', icon: 'schedule' },
+  { key: 'ENDED', icon: 'history' },
+  { key: 'CANCELLED', icon: 'cancel' },
 ]
 
 export default function SellerAuctionListPage() {
+  const { t } = useTranslation('seller')
   const { user } = useAuth()
   const { showToast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -87,8 +59,22 @@ export default function SellerAuctionListPage() {
   // Kiểm tra điểm uy tín thật của shop 1 lần để khóa nút tạo phiên mới (vẫn cho xem & End early / Cancel phiên cũ)
   const myShop = useAsync(() => sellerShopApi.getMyShop(), [])
   const shopLoaded = myShop.data !== undefined
-  const shopBlockReason = shopLoaded ? getShopAuctionBlockReason(myShop.data) : null
+  const blockReasonI18n = shopLoaded ? getShopAuctionBlockReasonI18n(myShop.data) : null
+  const shopBlockReason = blockReasonI18n
+    ? blockReasonI18n.status
+      ? t(blockReasonI18n.key, {
+          status: t(`shop.status.${blockReasonI18n.status}` as 'shop.status.ACTIVE').toLowerCase(),
+        })
+      : blockReasonI18n.params
+        ? t(blockReasonI18n.key as never, blockReasonI18n.params)
+        : t(blockReasonI18n.key as never)
+    : null
   const isCreateBlocked = (myShop.loading && !shopLoaded) || Boolean(shopBlockReason)
+  const orderRule = t('reputation.orderRewardRule', {
+    points: ORDER_COMPLETION_REWARD_POINTS,
+    minSubtotal: formatVND(MIN_ORDER_NET_SUBTOTAL_FOR_REPUTATION),
+    days: REPUTATION_BUYER_COOLDOWN_DAYS,
+  })
 
   // Early end confirmation dialog
   const [endingAuction, setEndingAuction] = useState<Auction | null>(null)
@@ -143,8 +129,8 @@ export default function SellerAuctionListPage() {
       await sellerApi.endAuctionEarly(endingAuction.id)
       showToast({
         type: 'success',
-        title: 'Success',
-        message: `Ended ${endingAuction.product?.name ?? 'the auction'} early.`,
+        title: t('auctions.list.toastEndSuccessTitle'),
+        message: t('auctions.list.toastEndSuccessMsg', { name: endingAuction.product?.name ?? t('auctions.list.auctionFallback') }),
       })
       setItemsOverride((prev) => {
         const base = prev ?? auctions.data?.items ?? []
@@ -154,7 +140,7 @@ export default function SellerAuctionListPage() {
     } catch (err) {
       showToast({
         type: 'error',
-        title: 'Failed to end auction',
+        title: t('auctions.list.toastEndErrorTitle'),
         message: toApiError(err).message,
       })
     } finally {
@@ -169,8 +155,8 @@ export default function SellerAuctionListPage() {
       await sellerApi.cancelAuction(cancellingAuction.id, cancelReason)
       showToast({
         type: 'success',
-        title: 'Auction cancelled',
-        message: `Cancelled ${cancellingAuction.product?.name ?? 'the auction'} successfully.`,
+        title: t('auctions.list.toastCancelSuccessTitle'),
+        message: t('auctions.list.toastCancelSuccessMsg', { name: cancellingAuction.product?.name ?? t('auctions.list.auctionFallback') }),
       })
       setItemsOverride((prev) => {
         const base = prev ?? auctions.data?.items ?? []
@@ -181,7 +167,7 @@ export default function SellerAuctionListPage() {
     } catch (err) {
       showToast({
         type: 'error',
-        title: 'Could not cancel auction',
+        title: t('auctions.list.toastCancelErrorTitle'),
         message: toApiError(err).message,
       })
     } finally {
@@ -197,18 +183,18 @@ export default function SellerAuctionListPage() {
         a.id === updated.id || a.id === editingAuction?.id ? { ...a, ...updated, product: updated.product ?? a.product } : a,
       )
     })
-    showToast({ type: 'success', title: 'Auction updated', message: updated.product?.name ?? editingAuction?.product?.name })
+    showToast({ type: 'success', title: t('auctions.list.toastUpdateSuccessTitle'), message: updated.product?.name ?? editingAuction?.product?.name })
   }
 
-  const activeTabConfig = TABS.find((t) => t.key === currentTab) ?? TABS[0]
+  const activeTabConfig = TABS.find((tabItem) => tabItem.key === currentTab) ?? TABS[0]
 
   return (
     <div className="mx-auto flex max-w-[1180px] flex-col gap-4">
       <Breadcrumb
         items={[
-          { label: 'Home', to: ROUTES.home },
-          { label: 'Seller Hub', to: ROUTES.seller },
-          { label: 'Auctions' },
+          { label: t('common.home'), to: ROUTES.home },
+          { label: t('hubLabel'), to: ROUTES.seller },
+          { label: t('auctions.list.breadcrumb') },
         ]}
       />
 
@@ -217,9 +203,9 @@ export default function SellerAuctionListPage() {
           {/* Header */}
           <header className="flex flex-col gap-4 rounded border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
-              <h1 className="m-0 text-xl font-semibold sm:text-2xl">Auction Management</h1>
+              <h1 className="m-0 text-xl font-semibold sm:text-2xl">{t('auctions.list.title')}</h1>
               <p className="m-0 mt-1 text-sm text-muted">
-                Monitor and manage the status of your product auction sessions.
+                {t('auctions.list.subtitle')}
               </p>
             </div>
 
@@ -230,20 +216,20 @@ export default function SellerAuctionListPage() {
                     disabled
                     variant="secondary"
                     className="cursor-not-allowed opacity-60"
-                    title={shopBlockReason ?? 'Checking shop reputation…'}
+                    title={shopBlockReason ?? t('auctions.blockReason.checkingReputation')}
                   >
                     <Icon name="add" className="text-[18px]" />
-                    Create auction
+                    {t('auctions.list.createBtn')}
                   </Button>
                   <span className="text-xs text-muted sm:text-right">
-                    {shopBlockReason ?? 'Checking shop eligibility…'}
+                    {shopBlockReason ?? t('auctions.blockReason.checkingEligibility')}
                   </span>
                 </>
               ) : (
                 <Button asChild>
                   <Link to={ROUTES.sellerAuctionNew}>
                     <Icon name="add" className="text-[18px]" />
-                    Create auction
+                    {t('auctions.list.createBtn')}
                   </Link>
                 </Button>
               )}
@@ -258,15 +244,19 @@ export default function SellerAuctionListPage() {
               <div className="flex items-start gap-3">
                 <Icon name="warning" className="mt-0.5 shrink-0 text-[20px] text-amber-on-white" />
                 <div className="space-y-1">
-                  <p className="m-0 font-semibold">Creating new auctions is locked ({shopBlockReason})</p>
+                  <p className="m-0 font-semibold">{t('auctions.list.lockedTitle', { reason: shopBlockReason })}</p>
                   <p className="m-0 text-xs text-muted">
-                    Scheduled auctions may not start while your shop is below {MIN_SELLER_REPUTATION}/100 or inactive. You can still monitor, end active auctions early, or cancel scheduled ones below. Complete your shop profile (+{SHOP_PROFILE_COMPLETION_REWARD_POINTS}) and fulfill orders ({ORDER_REWARD_RULE}) to raise your score.
+                    {t('auctions.list.lockedDesc', {
+                      min: MIN_SELLER_REPUTATION,
+                      profilePoints: SHOP_PROFILE_COMPLETION_REWARD_POINTS,
+                      orderRule,
+                    })}
                   </p>
                 </div>
               </div>
               <Button asChild size="sm" variant="secondary" className="shrink-0 self-start sm:self-center">
                 <Link to={myShop.data ? ROUTES.sellerShop : ROUTES.sellerRegister}>
-                  {myShop.data ? 'Go to shop profile' : 'Open your shop'}
+                  {myShop.data ? t('auctions.list.goToShop') : t('auctions.list.openShop')}
                 </Link>
               </Button>
             </aside>
@@ -294,7 +284,7 @@ export default function SellerAuctionListPage() {
                       {tab.key === 'LIVE' && (
                         <span className="size-2 rounded-full bg-rose-500 animate-live-pulse" />
                       )}
-                      <span>{tab.label}</span>
+                      <span>{t(`auctions.list.tabs.${tab.key}.label` as never)}</span>
                     </button>
                   )
                 })}
@@ -320,12 +310,12 @@ export default function SellerAuctionListPage() {
             ) : (!auctions.data && !itemsOverride) || (itemsOverride ?? auctions.data?.items ?? []).length === 0 ? (
               <EmptyState
                 icon={activeTabConfig.icon}
-                title={activeTabConfig.emptyTitle}
-                description={activeTabConfig.emptyDesc}
+                title={t(`auctions.list.tabs.${activeTabConfig.key}.emptyTitle` as never)}
+                description={t(`auctions.list.tabs.${activeTabConfig.key}.emptyDesc` as never)}
                 action={
                   currentTab !== 'ENDED' && currentTab !== 'CANCELLED' ? (
                     <Button asChild>
-                      <Link to={ROUTES.sellerAuctionNew}>Schedule an auction now</Link>
+                      <Link to={ROUTES.sellerAuctionNew}>{t('auctions.list.scheduleNowBtn')}</Link>
                     </Button>
                   ) : undefined
                 }
@@ -338,12 +328,12 @@ export default function SellerAuctionListPage() {
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
                       <tr className="border-b border-line bg-canvas/50 text-xs font-semibold text-muted uppercase tracking-wider">
-                        <th className="py-3 px-4">Product / Lot</th>
-                        <th className="py-3 px-4">Current price</th>
-                        <th className="py-3 px-4 text-center">Bids</th>
-                        <th className="py-3 px-4">Timeline</th>
-                        <th className="py-3 px-4 text-center">Status</th>
-                        <th className="py-3 px-4 text-right">Actions</th>
+                        <th className="py-3 px-4">{t('auctions.list.colProductLot')}</th>
+                        <th className="py-3 px-4">{t('auctions.list.colCurrentPrice')}</th>
+                        <th className="py-3 px-4 text-center">{t('auctions.list.colBids')}</th>
+                        <th className="py-3 px-4">{t('auctions.list.colTimeline')}</th>
+                        <th className="py-3 px-4 text-center">{t('auctions.list.colStatus')}</th>
+                        <th className="py-3 px-4 text-right">{t('auctions.list.colActions')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line">
@@ -361,7 +351,7 @@ export default function SellerAuctionListPage() {
                               <div className="flex items-center gap-3">
                                 <img
                                   src={image}
-                                  alt={product?.name ?? 'Auction item'}
+                                  alt={product?.name ?? t('auctions.list.auctionItemAlt')}
                                   className="size-12 shrink-0 rounded border border-line object-cover bg-canvas"
                                   onError={(e) => {
                                     ;(e.currentTarget as HTMLImageElement).src = FALLBACK_PRODUCT_IMAGE
@@ -371,9 +361,9 @@ export default function SellerAuctionListPage() {
                                   <Link
                                     to={ROUTES.auction(auction.id)}
                                     className="font-medium text-foreground hover:text-action hover:underline line-clamp-1"
-                                    title={product?.name ?? 'Untitled auction'}
+                                    title={product?.name ?? t('auctions.list.untitledAuction')}
                                   >
-                                    {product?.name ?? 'Untitled auction'}
+                                    {product?.name ?? t('auctions.list.untitledAuction')}
                                   </Link>
                                 </div>
                               </div>
@@ -385,7 +375,9 @@ export default function SellerAuctionListPage() {
                                 {formatMoney(auction.currentPrice || auction.startPrice)}
                               </div>
                               <span className="text-xs text-muted block">
-                                {auction.bidCount && auction.bidCount > 0 ? 'Highest bid' : 'Starting price'}
+                                {auction.bidCount && auction.bidCount > 0
+                                  ? t('auctions.list.highestBid')
+                                  : t('auctions.list.startingPrice')}
                               </span>
                             </td>
 
@@ -402,20 +394,20 @@ export default function SellerAuctionListPage() {
                                 <div className="flex flex-col gap-1 items-start">
                                   <CountdownChip endTime={auction.endTime} size="sm" />
                                   <span className="text-xs text-muted">
-                                    Until {formatDateTime(auction.endTime)}
+                                    {t('auctions.list.until', { date: formatDateTime(auction.endTime) })}
                                   </span>
                                 </div>
                               ) : isUpcoming ? (
                                 <div className="flex flex-col gap-1 items-start">
                                   {/* Đếm tới giờ mở phiên, giống tab Live đếm tới giờ kết thúc */}
-                                  <CountdownChip endTime={auction.startTime} size="sm" endedLabel="Starting…" />
+                                  <CountdownChip endTime={auction.startTime} size="sm" endedLabel={t('auctions.list.startingChip')} />
                                   <span className="text-xs text-muted">
-                                    Starts {formatDateTime(auction.startTime)}
+                                    {t('auctions.list.startsAt', { date: formatDateTime(auction.startTime) })}
                                   </span>
                                 </div>
                               ) : (
                                 <div className="text-xs">
-                                  <span className="text-muted block">Ended:</span>
+                                  <span className="text-muted block">{t('auctions.list.endedLabel')}</span>
                                   <span className="font-medium">{formatDateTime(auction.endTime)}</span>
                                 </div>
                               )}
@@ -426,27 +418,27 @@ export default function SellerAuctionListPage() {
                               {isLive ? (
                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
                                   <span className="size-1.5 rounded-full bg-rose-500 animate-pulse" />
-                                  LIVE
+                                  {t('auctions.list.status.LIVE')}
                                 </span>
                               ) : isUpcoming ? (
                                 <span className="inline-flex items-center rounded-full bg-amber/20 px-2.5 py-0.5 text-xs font-semibold text-amber-ink">
-                                  Upcoming
+                                  {t('auctions.list.status.UPCOMING')}
                                 </span>
                               ) : auction.status === 'SETTLED' ? (
                                 <span className="inline-flex items-center rounded-full bg-success/10 px-2.5 py-0.5 text-xs font-semibold text-success">
-                                  Settled
+                                  {t('auctions.list.status.SETTLED')}
                                 </span>
                               ) : auction.status === 'FAILED' ? (
                                 <span className="inline-flex items-center rounded-full bg-amber/10 px-2.5 py-0.5 text-xs font-medium text-amber-on-white">
-                                  Failed
+                                  {t('auctions.list.status.FAILED')}
                                 </span>
                               ) : auction.status === 'CANCELLED' ? (
                                 <span className="inline-flex items-center rounded-full bg-rose-500/10 px-2.5 py-0.5 text-xs font-medium text-danger">
-                                  Cancelled
+                                  {t('auctions.list.status.CANCELLED')}
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-muted">
-                                  Ended
+                                  {t('auctions.list.status.ENDED')}
                                 </span>
                               )}
                             </td>
@@ -455,7 +447,7 @@ export default function SellerAuctionListPage() {
                             <td className="py-3 px-4 text-right whitespace-nowrap">
                               <div className="flex items-center justify-end gap-2">
                                 <Button asChild variant="secondary" size="sm">
-                                  <Link to={ROUTES.auction(auction.id)}>View details</Link>
+                                  <Link to={ROUTES.auction(auction.id)}>{t('auctions.list.viewDetails')}</Link>
                                 </Button>
 
                                 {isLive && (
@@ -465,7 +457,7 @@ export default function SellerAuctionListPage() {
                                     size="sm"
                                     onClick={() => setEndingAuction(auction)}
                                   >
-                                    End early
+                                    {t('auctions.list.endEarly')}
                                   </Button>
                                 )}
 
@@ -478,7 +470,7 @@ export default function SellerAuctionListPage() {
                                     onClick={() => setEditingAuction(auction)}
                                   >
                                     <Icon name="edit" className="text-[16px]" />
-                                    Edit
+                                    {t('auctions.list.edit')}
                                   </Button>
                                 )}
 
@@ -493,7 +485,7 @@ export default function SellerAuctionListPage() {
                                       setCancelReason('')
                                     }}
                                   >
-                                    Cancel
+                                    {t('auctions.list.cancel')}
                                   </Button>
                                 )}
                               </div>
@@ -528,16 +520,16 @@ export default function SellerAuctionListPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-rose-600">
               <Icon name="warning" className="text-[22px]" />
-              Confirm early auction end
+              {t('auctions.list.endModal.title')}
             </DialogTitle>
             <DialogDescription className="pt-2">
-              Are you sure you want to end auction{' '}
+              {t('auctions.list.endModal.descLine1Prefix')}{' '}
               <strong className="text-foreground">
-                {endingAuction?.product?.name ?? 'this auction'}
+                {endingAuction?.product?.name ?? t('auctions.list.endModal.descFallback')}
               </strong>
               ?
               <br />
-              Bidding will stop immediately and the highest bidder will be finalized as the winner.
+              {t('auctions.list.endModal.descLine2')}
             </DialogDescription>
           </DialogHeader>
 
@@ -548,7 +540,7 @@ export default function SellerAuctionListPage() {
               disabled={isEndingSubmitting}
               onClick={() => setEndingAuction(null)}
             >
-              Cancel
+              {t('auctions.list.endModal.cancel')}
             </Button>
             <Button
               type="button"
@@ -556,7 +548,7 @@ export default function SellerAuctionListPage() {
               disabled={isEndingSubmitting}
               onClick={handleEndEarlyConfirm}
             >
-              {isEndingSubmitting ? 'Processing...' : 'Confirm end'}
+              {isEndingSubmitting ? t('auctions.list.endModal.processing') : t('auctions.list.endModal.confirm')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -568,28 +560,28 @@ export default function SellerAuctionListPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-danger">
               <Icon name="cancel" className="text-[22px]" />
-              Cancel auction session
+              {t('auctions.list.cancelModal.title')}
             </DialogTitle>
             <DialogDescription className="pt-2">
-              Are you sure you want to cancel the auction for{' '}
+              {t('auctions.list.cancelModal.descLine1Prefix')}{' '}
               <strong className="text-foreground">
-                {cancellingAuction?.product?.name ?? 'this product'}
+                {cancellingAuction?.product?.name ?? t('auctions.list.cancelModal.descFallback')}
               </strong>
               ?
               <br />
-              This auction has no bids and will be removed immediately.
+              {t('auctions.list.cancelModal.descLine2')}
             </DialogDescription>
           </DialogHeader>
 
           <div className="py-2">
             <label htmlFor="cancel-reason" className="text-xs font-semibold text-ink block mb-1">
-              Cancellation reason (optional, max 500 characters):
+              {t('auctions.list.cancelModal.reasonLabel')}
             </label>
             <textarea
               id="cancel-reason"
               rows={3}
               maxLength={500}
-              placeholder="e.g. Product out of stock, incorrect starting price..."
+              placeholder={t('auctions.list.cancelModal.reasonPlaceholder')}
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
               className="w-full rounded border border-line bg-surface p-2 text-sm text-foreground focus:border-action focus:outline-none"
@@ -604,7 +596,7 @@ export default function SellerAuctionListPage() {
               disabled={isCancelSubmitting}
               onClick={() => setCancellingAuction(null)}
             >
-              Keep auction
+              {t('auctions.list.cancelModal.keep')}
             </Button>
             <Button
               type="button"
@@ -612,7 +604,7 @@ export default function SellerAuctionListPage() {
               disabled={isCancelSubmitting}
               onClick={handleCancelConfirm}
             >
-              {isCancelSubmitting ? 'Cancelling...' : 'Confirm cancel'}
+              {isCancelSubmitting ? t('auctions.list.cancelModal.cancelling') : t('auctions.list.cancelModal.confirm')}
             </Button>
           </DialogFooter>
         </DialogContent>

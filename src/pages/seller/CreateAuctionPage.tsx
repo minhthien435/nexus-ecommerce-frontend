@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Form, Formik, useFormikContext, type FormikHelpers } from 'formik'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import * as Yup from 'yup'
 import { isSampleData, sellerApi, sellerProductsApi, toApiError } from '@/api'
@@ -20,7 +22,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import { isPastDateTimeLocal, minDateTimeLocal, minEndDateTimeLocal, toDateTimeLocal } from '@/utils/dateTimeInput'
-import { formatMoney } from '@/utils/format'
+import { currentIntlLocale, formatMoney } from '@/utils/format'
 import type { CreatedAuction, SellerProduct, SellerSku } from '@/types'
 
 // /seller/auctions/new (FE-307, BE NEX-303.1, A1): Seller chọn sản phẩm + SKU và lên lịch phiên đấu giá theo đúng hợp đồng BE.
@@ -52,19 +54,23 @@ function defaultSchedule() {
   return { startsAt: toDateTimeLocal(start), endsAt: toDateTimeLocal(end) }
 }
 
-function durationLabel(minutes: number) {
+function durationLabel(minutes: number, t: TFunction<'seller'>) {
   if (!Number.isFinite(minutes) || minutes <= 0) return '—'
   const days = Math.floor(minutes / (60 * 24))
   const hours = Math.floor((minutes % (60 * 24)) / 60)
   const mins = Math.round(minutes % 60)
-  return [days && `${days} day${days > 1 ? 's' : ''}`, hours && `${hours} h`, mins && `${mins} min`]
+  return [
+    days && t('auctions.create.durationDays', { count: days }),
+    hours && t('auctions.create.durationHours', { count: hours }),
+    mins && t('auctions.create.durationMinutes', { count: mins }),
+  ]
     .filter(Boolean)
     .join(' ')
 }
 
 const formatSchedule = (local: string) =>
   local
-    ? new Date(local).toLocaleString('en-GB', {
+    ? new Date(local).toLocaleString(currentIntlLocale(), {
         weekday: 'short',
         day: '2-digit',
         month: 'short',
@@ -81,58 +87,58 @@ const formatSkuAttributes = (attrs?: Record<string, string> | null) => {
     .join(', ')
 }
 
-const PAST_TIME_MESSAGE = 'This time has already passed. Choose a time in the future.'
-
-const schemaFor = (openedAt: number) =>
-  Yup.object({
-    productId: Yup.string().required('Choose a product to auction.'),
-    skuId: Yup.string().required('Select a specific SKU variant for this auction.'),
+const schemaFor = (openedAt: number, t: TFunction<'seller'>) => {
+  const pastTimeMessage = t('auctions.create.validation.pastTime')
+  return Yup.object({
+    productId: Yup.string().required(t('auctions.create.validation.productRequired')),
+    skuId: Yup.string().required(t('auctions.create.validation.skuRequired')),
     startPrice: Yup.number()
-      .typeError('Enter a starting price.')
-      .required('Enter a starting price.')
-      .integer('Use a whole number of đồng.')
-      .min(MIN_START_PRICE, `The starting price must be at least ${formatMoney(MIN_START_PRICE)}.`),
+      .typeError(t('auctions.create.validation.startPriceRequired'))
+      .required(t('auctions.create.validation.startPriceRequired'))
+      .integer(t('auctions.create.validation.priceInteger'))
+      .min(MIN_START_PRICE, t('auctions.create.validation.startPriceMin', { min: formatMoney(MIN_START_PRICE) })),
     reservePrice: Yup.number()
-      .typeError('Enter a reserve price.')
-      .required('Enter a reserve price.')
-      .integer('Use a whole number of đồng.')
-      .min(
-        Yup.ref('startPrice'),
-        'The reserve price cannot be lower than the starting price.'
-      ),
+      .typeError(t('auctions.create.validation.reservePriceRequired'))
+      .required(t('auctions.create.validation.reservePriceRequired'))
+      .integer(t('auctions.create.validation.priceInteger'))
+      .min(Yup.ref('startPrice'), t('auctions.create.validation.reservePriceMin')),
     bidIncrement: Yup.number().oneOf(BID_STEPS).required(),
     startsAt: Yup.string()
-      .required('Choose when bidding starts.')
-      .test('not-past', PAST_TIME_MESSAGE, (v) => !v || !isPastDateTimeLocal(v, openedAt))
-      .test('lead', `Start at least ${MIN_LEAD_MIN} minutes from now.`, (v) => !v || new Date(v).getTime() >= openedAt + MIN_LEAD_MIN * 60_000),
+      .required(t('auctions.create.validation.startsAtRequired'))
+      .test('not-past', pastTimeMessage, (v) => !v || !isPastDateTimeLocal(v, openedAt))
+      .test(
+        'lead',
+        t('auctions.create.validation.startLeadMin', { min: MIN_LEAD_MIN }),
+        (v) => !v || new Date(v).getTime() >= openedAt + MIN_LEAD_MIN * 60_000,
+      ),
     endsAt: Yup.string()
-      .required('Choose when bidding ends.')
-      .test('not-past', PAST_TIME_MESSAGE, (v) => !v || !isPastDateTimeLocal(v, openedAt))
-      .test('min', `An auction must run for at least ${MIN_DURATION_MIN} minutes.`, function (v) {
+      .required(t('auctions.create.validation.endsAtRequired'))
+      .test('not-past', pastTimeMessage, (v) => !v || !isPastDateTimeLocal(v, openedAt))
+      .test('min', t('auctions.create.validation.durationMin', { min: MIN_DURATION_MIN }), function (v) {
         return !v || !this.parent.startsAt || minutesBetween(this.parent.startsAt, v) >= MIN_DURATION_MIN
       })
-      .test('max', `An auction can run for at most ${MAX_DURATION_H / 24} days.`, function (v) {
+      .test('max', t('auctions.create.validation.durationMax', { days: MAX_DURATION_H / 24 }), function (v) {
         return !v || !this.parent.startsAt || minutesBetween(this.parent.startsAt, v) <= MAX_DURATION_H * 60
       }),
   })
+}
 
 export default function CreateAuctionPage() {
+  const { t } = useTranslation('seller')
   return (
     <div className="mx-auto flex max-w-[1180px] flex-col gap-4">
       <Breadcrumb
         items={[
-          { label: 'Seller Hub', to: ROUTES.seller },
-          { label: 'Auctions', to: ROUTES.sellerAuctions },
-          { label: 'New auction' },
+          { label: t('hubLabel'), to: ROUTES.seller },
+          { label: t('auctions.create.breadcrumbAuctions'), to: ROUTES.sellerAuctions },
+          { label: t('auctions.create.breadcrumbNew') },
         ]}
       />
       <div className="flex min-w-0 flex-col gap-4">
         <div className="flex min-w-0 flex-col gap-4">
           <header className="rounded border border-line bg-surface p-4 sm:p-6">
-            <h1 className="m-0 text-xl font-semibold sm:text-2xl">Schedule a new auction</h1>
-            <p className="m-0 mt-1 text-sm text-muted">
-              Select one of your products, pick the SKU variant, set the price rules and configure the bidding schedule.
-            </p>
+            <h1 className="m-0 text-xl font-semibold sm:text-2xl">{t('auctions.create.title')}</h1>
+            <p className="m-0 mt-1 text-sm text-muted">{t('auctions.create.subtitle')}</p>
           </header>
 
           {isSampleData('seller') && <SampleDataNote subject="seller" />}
@@ -147,6 +153,7 @@ export default function CreateAuctionPage() {
 }
 
 function CreateAuctionContent() {
+  const { t } = useTranslation('seller')
   const { user } = useAuth()
   const { showToast } = useToast()
 
@@ -158,7 +165,7 @@ function CreateAuctionContent() {
   const [created, setCreated] = useState<{ auction: CreatedAuction; product: SellerProduct; sku?: SellerSku } | null>(null)
   // Mốc "bây giờ" cố định lúc mở form cho min lịch; lúc submit kiểm tra lại với Date.now() (M2)
   const [openedAt] = useState(() => Date.now())
-  const validationSchema = useMemo(() => schemaFor(openedAt), [openedAt])
+  const validationSchema = useMemo(() => schemaFor(openedAt, t), [openedAt, t])
   const initialValues = useMemo<Values>(
     () => ({ productId: '', skuId: '', startPrice: '', reservePrice: '', bidIncrement: BID_STEPS[1], ...defaultSchedule() }),
     []
@@ -169,15 +176,15 @@ function CreateAuctionContent() {
   const submit = async (values: Values, { setErrors, setFieldError }: FormikHelpers<Values>) => {
     const now = Date.now()
     if (isPastDateTimeLocal(values.startsAt, now)) {
-      setFieldError('startsAt', PAST_TIME_MESSAGE)
+      setFieldError('startsAt', t('auctions.create.validation.pastTime'))
       return
     }
     if (new Date(values.startsAt).getTime() < now + MIN_LEAD_MIN * 60_000) {
-      setFieldError('startsAt', `Start at least ${MIN_LEAD_MIN} minutes from now.`)
+      setFieldError('startsAt', t('auctions.create.validation.startLeadMin', { min: MIN_LEAD_MIN }))
       return
     }
     if (isPastDateTimeLocal(values.endsAt, now)) {
-      setFieldError('endsAt', PAST_TIME_MESSAGE)
+      setFieldError('endsAt', t('auctions.create.validation.pastTime'))
       return
     }
     try {
@@ -192,7 +199,7 @@ function CreateAuctionContent() {
       const product = items.find((p) => p.id === values.productId)!
       const sku = product.skus?.find((s) => s.id === values.skuId)
       setCreated({ auction, product, sku })
-      showToast({ type: 'success', title: 'Auction scheduled' })
+      showToast({ type: 'success', title: t('auctions.create.toastSuccess') })
     } catch (e) {
       const error = toApiError(e)
       if (error.errorCode === 'INVALID_RESERVE_PRICE') {
@@ -202,13 +209,13 @@ function CreateAuctionContent() {
       } else if (error.errorCode === 'AUCTION_SKU_INELIGIBLE') {
         setErrors({ skuId: error.message })
       } else if (error.errorCode === 'AUCTION_ALREADY_OPEN') {
-        setErrors({ skuId: 'This product variant already has an active or scheduled auction.' })
+        setErrors({ skuId: t('auctions.create.alreadyOpenError') })
       } else if (error.errorCode === 'AUCTION_SKU_NOT_OWNED_OR_INELIGIBLE') {
         setErrors({ productId: error.message })
       } else if (Object.keys(error.fieldErrors).length) {
         setErrors(error.fieldErrors)
       } else {
-        showToast({ type: 'error', title: 'Could not schedule the auction', message: error.message })
+        showToast({ type: 'error', title: t('auctions.create.toastError'), message: error.message })
       }
     }
   }
@@ -229,11 +236,11 @@ function CreateAuctionContent() {
     return (
       <EmptyState
         icon="inventory_2"
-        title="You have no products yet"
-        description="Add a product first, then you can put it up for auction."
+        title={t('auctions.create.noProductsTitle')}
+        description={t('auctions.create.noProductsDesc')}
         action={
           <Button asChild>
-            <Link to={ROUTES.sellerProducts}>Go to my products</Link>
+            <Link to={ROUTES.sellerProducts}>{t('auctions.create.goToProducts')}</Link>
           </Button>
         }
       />
@@ -247,6 +254,7 @@ function CreateAuctionContent() {
 }
 
 function AuctionForm({ products, openedAt }: { products: SellerProduct[]; openedAt: number }) {
+  const { t } = useTranslation('seller')
   const { values, isSubmitting, setFieldTouched } = useFormikContext<Values>()
   const selected = products.find((p) => p.id === values.productId)
   const selectedSku = selected?.skus?.find((s) => s.id === values.skuId)
@@ -266,11 +274,9 @@ function AuctionForm({ products, openedAt }: { products: SellerProduct[]; opened
         <section aria-labelledby="product-title" className="rounded border border-line bg-surface p-4 sm:p-6 space-y-4">
           <div>
             <h2 id="product-title" className="m-0 text-base font-semibold">
-              1. Product & Variant
+              {t('auctions.create.sec1Title')}
             </h2>
-            <p className="m-0 mt-0.5 text-[13px] text-muted">
-              Only products marked eligible for auction can be selected. Pick the product and the exact SKU to put up for bid.
-            </p>
+            <p className="m-0 mt-0.5 text-[13px] text-muted">{t('auctions.create.sec1Desc')}</p>
           </div>
 
           <ProductPicker products={products} />
@@ -283,24 +289,24 @@ function AuctionForm({ products, openedAt }: { products: SellerProduct[]; opened
         {/* Section 2: Price */}
         <section aria-labelledby="price-title" className="rounded border border-line bg-surface p-4 sm:p-6">
           <h2 id="price-title" className="m-0 mb-3 text-base font-semibold">
-            2. Price Rules
+            {t('auctions.create.sec2Title')}
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField
               name="startPrice"
-              label="Starting price (₫)"
+              label={t('auctions.create.startPriceLabel')}
               type="number"
               inputMode="numeric"
               required
-              hint={`Minimum ${formatMoney(MIN_START_PRICE)}.`}
+              hint={t('auctions.create.startPriceHint', { min: formatMoney(MIN_START_PRICE) })}
             />
             <FormField
               name="reservePrice"
-              label="Reserve price (₫)"
+              label={t('auctions.create.reservePriceLabel')}
               type="number"
               inputMode="numeric"
               required
-              hint="Confidential minimum price. If bidding ends below this amount, the item will not be sold."
+              hint={t('auctions.create.reservePriceHint')}
             />
           </div>
           <div className="mt-4 max-w-sm">
@@ -311,24 +317,24 @@ function AuctionForm({ products, openedAt }: { products: SellerProduct[]; opened
         {/* Section 3: Schedule */}
         <section aria-labelledby="schedule-title" className="rounded border border-line bg-surface p-4 sm:p-6">
           <h2 id="schedule-title" className="m-0 mb-3 text-base font-semibold">
-            3. Schedule
+            {t('auctions.create.sec3Title')}
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField
               name="startsAt"
-              label="Bidding starts"
+              label={t('auctions.create.startsAtLabel')}
               type="datetime-local"
               min={minDateTimeLocal(openedAt, MIN_LEAD_MIN)}
               required
-              hint="Your local time (at least 5 min in advance)."
+              hint={t('auctions.create.startsAtHint')}
             />
             <FormField
               name="endsAt"
-              label="Bidding ends"
+              label={t('auctions.create.endsAtLabel')}
               type="datetime-local"
               min={minEndDateTimeLocal(values.startsAt, MIN_DURATION_MIN, openedAt)}
               required
-              hint={`From 1 hour to ${MAX_DURATION_H / 24} days.`}
+              hint={t('auctions.create.endsAtHint', { days: MAX_DURATION_H / 24 })}
             />
           </div>
         </section>
@@ -337,11 +343,11 @@ function AuctionForm({ products, openedAt }: { products: SellerProduct[]; opened
 
         <div className="flex flex-wrap justify-end gap-2">
           <Button asChild variant="secondary">
-            <Link to={ROUTES.sellerAuctions}>Cancel</Link>
+            <Link to={ROUTES.sellerAuctions}>{t('auctions.create.cancel')}</Link>
           </Button>
           <Button type="submit" disabled={isSubmitting}>
             <Icon name="gavel" className="text-[18px]" />
-            {isSubmitting ? 'Scheduling…' : 'Schedule auction'}
+            {isSubmitting ? t('auctions.create.scheduling') : t('auctions.create.scheduleBtn')}
           </Button>
         </div>
       </div>
@@ -352,6 +358,7 @@ function AuctionForm({ products, openedAt }: { products: SellerProduct[]; opened
 }
 
 function ProductPicker({ products }: { products: SellerProduct[] }) {
+  const { t } = useTranslation('seller')
   const { values, setFieldValue, errors, touched, submitCount } = useFormikContext<Values>()
   const [query, setQuery] = useState('')
 
@@ -381,20 +388,20 @@ function ProductPicker({ products }: { products: SellerProduct[] }) {
   return (
     <div className="flex flex-col gap-2.5">
       <label className="text-[13px] font-semibold text-ink">
-        Choose product <span className="text-danger">*</span>
+        {t('auctions.create.chooseProductLabel')} <span className="text-danger">*</span>
       </label>
       {products.length > 6 && (
         <Input
           type="search"
-          placeholder="Search your active products"
-          aria-label="Search your products"
+          placeholder={t('auctions.create.searchPlaceholder')}
+          aria-label={t('auctions.create.searchAria')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       )}
       <ul
         role="radiogroup"
-        aria-label="Product to auction"
+        aria-label={t('auctions.create.radiogroupAria')}
         aria-invalid={showError}
         className="m-0 grid max-h-[380px] list-none gap-2 overflow-y-auto p-0 sm:grid-cols-2"
       >
@@ -427,7 +434,7 @@ function ProductPicker({ products }: { products: SellerProduct[] }) {
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="line-clamp-2 text-[13px] font-medium text-ink">{product.name}</span>
                   <span className="text-xs text-muted">
-                    {skusCount} variant{skusCount > 1 ? 's' : ''} available
+                    {t('auctions.create.variantsAvailable', { count: skusCount })}
                   </span>
                 </span>
                 {active && <Icon name="check_circle" className="shrink-0 text-[20px] text-action" />}
@@ -438,8 +445,8 @@ function ProductPicker({ products }: { products: SellerProduct[] }) {
         {shown.length === 0 && (
           <li className="text-sm text-muted p-3">
             {eligibleProducts.length === 0
-              ? 'No active products eligible for auction found.'
-              : `No products match "${query}".`}
+              ? t('auctions.create.noEligibleProducts')
+              : t('auctions.create.noSearchMatch', { query })}
           </li>
         )}
       </ul>
@@ -449,6 +456,7 @@ function ProductPicker({ products }: { products: SellerProduct[] }) {
 }
 
 function SkuPicker({ product }: { product: SellerProduct }) {
+  const { t } = useTranslation('seller')
   const { values, setFieldValue, errors, touched, submitCount } = useFormikContext<Values>()
   const skus = (product.skus ?? []).filter((s) => s.isActive !== false)
   const showError = Boolean(errors.skuId && (touched.skuId || submitCount > 0))
@@ -466,9 +474,9 @@ function SkuPicker({ product }: { product: SellerProduct }) {
     <div className="flex flex-col gap-2 rounded border border-line/80 bg-canvas/30 p-3 sm:p-4">
       <div className="flex items-center justify-between">
         <label className="text-[13px] font-semibold text-ink">
-          Select SKU variant to auction <span className="text-danger">*</span>
+          {t('auctions.create.selectSkuLabel')} <span className="text-danger">*</span>
         </label>
-        <span className="text-xs text-muted">{skus.length} SKU option{skus.length > 1 ? 's' : ''}</span>
+        <span className="text-xs text-muted">{t('auctions.create.skuOptions', { count: skus.length })}</span>
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2">
@@ -501,11 +509,12 @@ function SkuPicker({ product }: { product: SellerProduct }) {
 }
 
 function BidStepField() {
+  const { t } = useTranslation('seller')
   const { values, setFieldValue } = useFormikContext<Values>()
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor="field-bidIncrement" className="text-[13px] font-semibold text-ink">
-        Bid increment <span className="text-danger">*</span>
+        {t('auctions.create.bidIncrementLabel')} <span className="text-danger">*</span>
       </label>
       <NativeSelect
         id="field-bidIncrement"
@@ -519,20 +528,21 @@ function BidStepField() {
           </option>
         ))}
       </NativeSelect>
-      <p className="m-0 text-xs text-muted">Each new bid must be higher by at least this amount.</p>
+      <p className="m-0 text-xs text-muted">{t('auctions.create.bidIncrementHint')}</p>
     </div>
   )
 }
 
 function RulesNote() {
+  const { t } = useTranslation('seller')
   return (
-    <aside aria-label="Auction rules" className="flex gap-3 rounded border border-amber/40 bg-amber/10 p-4 text-[13px] text-ink">
+    <aside aria-label={t('auctions.create.rulesAria')} className="flex gap-3 rounded border border-amber/40 bg-amber/10 p-4 text-[13px] text-ink">
       <Icon name="shield" className="shrink-0 text-[20px] text-amber-on-white" />
       <ul className="m-0 flex list-disc flex-col gap-1 pl-4">
-        <li>Anti-snipe rule: bids placed in the final 60 seconds automatically extend the clock by 60 seconds (up to 10 times).</li>
-        <li>Reserve price protection: if the highest bid does not meet your reserve price, no sale occurs.</li>
-        <li>You can have up to {MAX_ACTIVE_AUCTIONS} active or scheduled auctions at once.</li>
-        <li>Once bidding starts, the auction cannot be cancelled if it has bids.</li>
+        <li>{t('auctions.create.rule1')}</li>
+        <li>{t('auctions.create.rule2')}</li>
+        <li>{t('auctions.create.rule3', { max: MAX_ACTIVE_AUCTIONS })}</li>
+        <li>{t('auctions.create.rule4')}</li>
       </ul>
     </aside>
   )
@@ -547,13 +557,14 @@ function AuctionPreview({
   sku?: SellerSku
   values: Values
 }) {
+  const { t } = useTranslation('seller')
   const minutes = minutesBetween(values.startsAt, values.endsAt)
   const primaryImg = product?.images?.[0]?.url || FALLBACK_PRODUCT_IMAGE
   const attrStr = formatSkuAttributes(sku?.attributes)
 
   return (
-    <aside aria-label="Auction preview" className="flex flex-col gap-3 rounded border border-line bg-surface p-4 xl:sticky xl:top-24">
-      <p className="m-0 text-xs font-semibold tracking-[0.08em] text-muted uppercase">Preview</p>
+    <aside aria-label={t('auctions.create.previewAria')} className="flex flex-col gap-3 rounded border border-line bg-surface p-4 xl:sticky xl:top-24">
+      <p className="m-0 text-xs font-semibold tracking-[0.08em] text-muted uppercase">{t('auctions.create.previewTitle')}</p>
       {product ? (
         <div className="flex gap-3">
           <img src={primaryImg} alt="" className="size-16 shrink-0 rounded border border-line bg-white object-cover" />
@@ -569,27 +580,27 @@ function AuctionPreview({
         </div>
       ) : (
         <p className="m-0 rounded border border-dashed border-line p-4 text-center text-[13px] text-muted">
-          Choose a product and variant to see preview.
+          {t('auctions.create.previewEmpty')}
         </p>
       )}
       <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px]">
-        <dt className="text-muted">Starting price</dt>
+        <dt className="text-muted">{t('auctions.create.previewStartPrice')}</dt>
         <dd className="m-0 text-right font-semibold text-price tabular-nums">
           {values.startPrice === '' ? '—' : formatMoney(Number(values.startPrice))}
         </dd>
-        <dt className="text-muted">Reserve price</dt>
+        <dt className="text-muted">{t('auctions.create.previewReservePrice')}</dt>
         <dd className="m-0 text-right font-semibold text-ink tabular-nums">
           {values.reservePrice === '' ? '—' : formatMoney(Number(values.reservePrice))}
-          <span className="text-[11px] text-muted ml-1 font-normal">(Confidential)</span>
+          <span className="text-[11px] text-muted ml-1 font-normal">{t('auctions.create.previewConfidential')}</span>
         </dd>
-        <dt className="text-muted">Bid increment</dt>
+        <dt className="text-muted">{t('auctions.create.previewBidStep')}</dt>
         <dd className="m-0 text-right tabular-nums">+{formatMoney(values.bidIncrement)}</dd>
-        <dt className="text-muted">Opens</dt>
+        <dt className="text-muted">{t('auctions.create.previewOpens')}</dt>
         <dd className="m-0 text-right">{formatSchedule(values.startsAt)}</dd>
-        <dt className="text-muted">Closes</dt>
+        <dt className="text-muted">{t('auctions.create.previewCloses')}</dt>
         <dd className="m-0 text-right">{formatSchedule(values.endsAt)}</dd>
-        <dt className="text-muted">Duration</dt>
-        <dd className="m-0 text-right">{durationLabel(minutes)}</dd>
+        <dt className="text-muted">{t('auctions.create.previewDuration')}</dt>
+        <dd className="m-0 text-right">{durationLabel(minutes, t)}</dd>
       </dl>
     </aside>
   )
@@ -606,6 +617,7 @@ function CreatedPanel({
   sku?: SellerSku
   onAnother: () => void
 }) {
+  const { t } = useTranslation('seller')
   const attrStr = formatSkuAttributes(sku?.attributes)
   const startsStr = auction.startsAt || auction.startTime
   const endsStr = auction.endsAt || auction.endTime
@@ -615,7 +627,7 @@ function CreatedPanel({
       <div className="flex items-center gap-2">
         <Icon name="check_circle" className="text-[28px] text-success" />
         <h2 id="created-title" className="m-0 text-lg font-semibold">
-          Auction successfully scheduled
+          {t('auctions.create.createdTitle')}
         </h2>
       </div>
       <p className="m-0 text-sm text-muted">
@@ -625,18 +637,21 @@ function CreatedPanel({
             {' '}(SKU: <strong>{sku.skuCode}</strong>{attrStr ? ` - ${attrStr}` : ''})
           </span>
         )}
-        {' '}opens for bidding on{' '}
-        {startsStr ? formatSchedule(toDateTimeLocal(startsStr)) : '—'} and closes on{' '}
-        {endsStr ? formatSchedule(toDateTimeLocal(endsStr)) : '—'}.
-        Starting price {formatMoney(auction.startPrice)}, reserve price {formatMoney(auction.reservePrice ?? auction.startPrice)}.
+        {' '}
+        {t('auctions.create.createdDescPrefix', {
+          startsAt: startsStr ? formatSchedule(toDateTimeLocal(startsStr)) : '—',
+          endsAt: endsStr ? formatSchedule(toDateTimeLocal(endsStr)) : '—',
+          startPrice: formatMoney(auction.startPrice),
+          reservePrice: formatMoney(auction.reservePrice ?? auction.startPrice),
+        })}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button onClick={onAnother}>
           <Icon name="add" className="text-[18px]" />
-          Schedule another
+          {t('auctions.create.scheduleAnother')}
         </Button>
         <Button asChild variant="secondary">
-          <Link to={ROUTES.sellerAuctions}>Go to my auctions</Link>
+          <Link to={ROUTES.sellerAuctions}>{t('auctions.create.goToAuctions')}</Link>
         </Button>
       </div>
     </section>

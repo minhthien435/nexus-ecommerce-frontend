@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { sellerOrdersApi, toApiError } from '@/api'
 import EmptyState from '@/components/common/EmptyState'
@@ -43,6 +44,7 @@ function formatAttributes(attrs: Record<string, string> | null): string {
  * - Mỗi thao tác chỉ 1 request, dồn update trực tiếp vào state mà không re-fetch.
  */
 export default function SellerOrdersPage() {
+  const { t } = useTranslation('seller')
   const { showToast } = useToast()
   const [params, setParams] = useSearchParams()
 
@@ -115,8 +117,8 @@ export default function SellerOrdersPage() {
       const result = await sellerOrdersApi.confirmOrder(order.id)
       showToast({
         type: 'success',
-        title: 'Order Confirmed',
-        message: `Order #${order.orderCode} has been confirmed and moved to Processing.`,
+        title: t('orders.toast.confirmSuccessTitle'),
+        message: t('orders.toast.confirmSuccessMsg', { code: order.orderCode }),
       })
       // Cập nhật trạng thái tại chỗ
       handleUpdateOrderStatus(order.id, result.status)
@@ -124,8 +126,8 @@ export default function SellerOrdersPage() {
       const apiErr = toApiError(err)
       showToast({
         type: 'error',
-        title: 'Confirmation failed',
-        message: apiErr.message || 'Could not confirm this order. Please try again.',
+        title: t('orders.toast.confirmErrorTitle'),
+        message: apiErr.message || t('orders.toast.confirmErrorFallback'),
       })
     } finally {
       setBusyConfirmId(null)
@@ -148,10 +150,10 @@ export default function SellerOrdersPage() {
       {/* Header trang */}
       <div className="flex flex-col gap-1">
         <h1 className="m-0 text-xl font-bold tracking-tight text-ink sm:text-2xl">
-          Order Management
+          {t('orders.title')}
         </h1>
         <p className="m-0 text-xs sm:text-sm text-muted">
-          Track customer purchases, confirm orders, and hand over parcels to shipping couriers.
+          {t('orders.subtitle')}
         </p>
       </div>
 
@@ -172,7 +174,7 @@ export default function SellerOrdersPage() {
                     : 'border-transparent text-muted hover:border-line hover:text-ink',
                 )}
               >
-                {tab.label}
+                {t(`orders.tabs.${tab.status ?? 'ALL'}` as never)}
               </button>
             )
           })}
@@ -187,7 +189,7 @@ export default function SellerOrdersPage() {
       ) : error ? (
         <div className="rounded-xl border border-line bg-surface p-8 text-center">
           <Icon name="error" className="mx-auto text-3xl text-destructive" />
-          <p className="mt-2 text-sm font-medium text-destructive">Failed to load orders</p>
+          <p className="mt-2 text-sm font-medium text-destructive">{t('orders.loadFailed')}</p>
           <p className="text-xs text-muted">{toApiError(error).message}</p>
           <Button
             variant="secondary"
@@ -195,18 +197,20 @@ export default function SellerOrdersPage() {
             onClick={() => updateParams({})}
             className="mt-4"
           >
-            Retry
+            {t('orders.retry')}
           </Button>
         </div>
       ) : items.length === 0 ? (
         <div className="rounded-xl border border-line bg-surface p-8">
           <EmptyState
             icon="receipt_long"
-            title="No orders found"
+            title={t('orders.emptyTitle')}
             description={
               activeStatus
-                ? `You have no orders currently in "${SELLER_ORDER_TABS.find((t) => t.status === activeStatus)?.label}" status.`
-                : 'Your shop has not received any orders yet.'
+                ? t('orders.emptyFilteredDesc', {
+                    status: t(`orders.tabs.${activeStatus}` as never),
+                  })
+                : t('orders.emptyAllDesc')
             }
           />
         </div>
@@ -235,7 +239,11 @@ export default function SellerOrdersPage() {
                           name={order.paymentMethod === 'PAYOS' ? 'qr_code_2' : 'payments'}
                           className="text-xs"
                         />
-                        {order.paymentMethod === 'PAYOS' ? 'VietQR (PayOS)' : order.paymentMethod}
+                        {order.paymentMethod === 'PAYOS'
+                          ? 'VietQR (PayOS)'
+                          : t(`orders.paymentMethods.${order.paymentMethod}` as never, {
+                              defaultValue: order.paymentMethod,
+                            })}
                       </span>
                     </>
                   )}
@@ -250,7 +258,7 @@ export default function SellerOrdersPage() {
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted bg-canvas/60 rounded-lg p-2.5 border border-line/40">
                 <div className="flex items-center gap-1.5 text-ink font-medium">
                   <Icon name="person" className="text-[16px] text-muted shrink-0" />
-                  <span>{order.buyerName || 'Buyer (Customer)'}</span>
+                  <span>{order.buyerName || t('orders.buyerFallback')}</span>
                 </div>
                 {order.buyerPhone && (
                   <div className="flex items-center gap-1.5">
@@ -285,7 +293,7 @@ export default function SellerOrdersPage() {
                         </p>
                       )}
                       <p className="m-0 text-xs text-muted tabular-nums">
-                        Qty {line.quantity} × {formatMoney(line.unitPrice)}
+                        {t('orders.qtyPrice', { qty: line.quantity, price: formatMoney(line.unitPrice) })}
                       </p>
                     </div>
                     <div className="self-center text-right shrink-0">
@@ -301,8 +309,8 @@ export default function SellerOrdersPage() {
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line/60 pt-3">
                 <div className="space-y-0.5">
                   <div className="text-xs text-muted">
-                    Total ({order.itemCount} item{order.itemCount > 1 ? 's' : ''})
-                    {order.shippingFee > 0 && ` incl. shipping`}
+                    {t('orders.totalItems', { count: order.itemCount })}
+                    {order.shippingFee > 0 && ` ${t('orders.inclShipping')}`}
                   </div>
                   <div className="text-base sm:text-lg font-bold text-price tabular-nums">
                     {formatMoney(order.totalAmount)}
@@ -313,8 +321,7 @@ export default function SellerOrdersPage() {
                   {/* Nút xem chi tiết đơn hàng */}
                   <Button asChild variant="secondary" size="sm" className="h-8 sm:h-9 text-xs font-semibold">
                     <Link to={ROUTES.sellerOrder(order.orderCode)}>
-
-                      Order detail
+                      {t('orders.orderDetail')}
                     </Link>
                   </Button>
 
@@ -330,12 +337,12 @@ export default function SellerOrdersPage() {
                       {busyConfirmId === order.id ? (
                         <>
                           <Icon name="progress_activity" className="text-[16px] animate-spin" />
-                          Confirming...
+                          {t('orders.confirming')}
                         </>
                       ) : (
                         <>
                           <Icon name="check_circle" className="text-[16px]" />
-                          Confirm order
+                          {t('orders.confirmOrder')}
                         </>
                       )}
                     </Button>
@@ -350,7 +357,7 @@ export default function SellerOrdersPage() {
                       className="h-8 sm:h-9 text-xs font-semibold bg-tertiary hover:bg-tertiary/90 text-white"
                     >
                       <Icon name="local_shipping" className="text-[16px]" />
-                      Ship order
+                      {t('orders.shipOrder')}
                     </Button>
                   )}
                 </div>

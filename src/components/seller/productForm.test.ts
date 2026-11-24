@@ -1,7 +1,8 @@
 // Giá sàn SKU 1.000₫ (anh Minh chốt 23/11): form sản phẩm chặn trước khi gửi, khớp BE CreateSkuDto / UpdateSkuDto
 import { describe, expect, it } from 'vitest'
 import { MIN_SKU_PRICE, ORDER_REWARD_RULE } from '@/constants/business'
-import { emptySku, productSchema, type ProductFormValues } from './productForm'
+import i18n from '@/i18n'
+import { emptySku, productSchema, productSchemaFor, type ProductFormValues } from './productForm'
 
 const form = (price: string, originalPrice = ''): ProductFormValues => ({
   name: 'Bộ ấm chén',
@@ -43,5 +44,19 @@ describe('câu giải thích cộng điểm uy tín theo đơn', () => {
     expect(ORDER_REWARD_RULE).toBe(
       '+5 per order completed without a dispute, when the goods are worth at least 50,000₫ after Coins; each buyer counts once every 30 days; max 100',
     )
+  })
+})
+
+describe('productSchemaFor (i18n)', () => {
+  it('trả câu báo lỗi tiếng Việt khi chuyển sang vi', async () => {
+    await i18n.changeLanguage('vi')
+    try {
+      const schema = productSchemaFor(i18n.getFixedT('vi', 'seller'))
+      await expect(schema.validate(form('0'), { abortEarly: false })).rejects.toMatchObject({
+        errors: expect.arrayContaining([expect.stringContaining('1.000₫')]),
+      })
+    } finally {
+      await i18n.changeLanguage('en')
+    }
   })
 })

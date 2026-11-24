@@ -31,8 +31,10 @@ describe('từ điển i18n', () => {
 
   it('biến {{...}} trong bản dịch giống bản gốc', () => {
     const vars = (text: string) => (text.match(/\{\{\w+\}\}/g) ?? []).sort().join(',')
-    const enFlat = Object.fromEntries(leafKeys(en).map((key, i) => [key, leafValues(en)[i]]))
-    const viFlat = Object.fromEntries(leafKeys(vi).map((key, i) => [key, leafValues(vi)[i]]))
+    const enVals = leafValues(en)
+    const viVals = leafValues(vi)
+    const enFlat = Object.fromEntries(leafKeys(en).map((key, i) => [key, enVals[i]]))
+    const viFlat = Object.fromEntries(leafKeys(vi).map((key, i) => [key, viVals[i]]))
     for (const key of Object.keys(enFlat)) expect(vars(viFlat[key]), key).toBe(vars(enFlat[key]))
   })
 

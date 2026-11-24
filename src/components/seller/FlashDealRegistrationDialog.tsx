@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { isApiError, sellerFlashDealApi, toApiError } from '@/api'
 import Icon from '@/components/common/Icon'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
@@ -9,16 +10,17 @@ import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { FlashDealEligibleSku, FlashDealRegistration, SellerFlashDealCampaign } from '@/types'
-import { FLASH_DEAL_DEFAULT_MAX_PER_BUYER } from '@/utils/adminFlashDeals'
+import { FLASH_DEAL_DEFAULT_MAX_PER_BUYER, FLASH_DEAL_MIN_DISCOUNT_AMOUNT } from '@/utils/adminFlashDeals'
 import { flashDiscountPercent } from '@/utils/flashDeal'
 import {
   FLASH_DEAL_MAX_PER_BUYER_LIMIT,
   maxFlashPriceFor,
-  validateRegistration,
+  validateRegistrationI18n,
   variantLabelOf,
-  type RegistrationFormErrors,
+  type I18nMessage,
+  type RegistrationFormErrorsI18n,
 } from '@/utils/flashDealRegistration'
-import { formatMoney } from '@/utils/format'
+import { currentIntlLocale, formatMoney, formatVND } from '@/utils/format'
 
 const SKU_LIMIT = 20
 /** Đợt không đặt % giảm tối thiểu thì gợi ý sẵn giá giảm 10% */
@@ -79,6 +81,7 @@ function RegistrationForm({
   onSaved: (saved: FlashDealRegistration) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation('seller')
   const { showToast } = useToast()
   const isEdit = Boolean(registration)
   const [chosen, setChosen] = useState<ChosenSku | null>(
@@ -97,7 +100,7 @@ function RegistrationForm({
   const [flashPrice, setFlashPrice] = useState(registration ? String(registration.flashPrice) : '')
   const [quotaQty, setQuotaQty] = useState(registration ? String(registration.quotaQty) : '')
   const [maxPerBuyer, setMaxPerBuyer] = useState(String(registration?.maxPerBuyer ?? FLASH_DEAL_DEFAULT_MAX_PER_BUYER))
-  const [errors, setErrors] = useState<RegistrationFormErrors>({})
+  const [errors, setErrors] = useState<RegistrationFormErrorsI18n>({})
   const [submitting, setSubmitting] = useState(false)
 
   const choose = (sku: FlashDealEligibleSku) => {
@@ -111,12 +114,14 @@ function RegistrationForm({
   const price = Number(flashPrice)
   const off = chosen && flashPrice ? flashDiscountPercent(price, chosen.regularPrice) : 0
   const minOff = campaign.minDiscountPercent
+  const resolveError = (msg?: I18nMessage) =>
+    msg ? (msg.params ? t(msg.key as never, msg.params) : t(msg.key as never)) : undefined
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (submitting) return
     const values = { flashPrice: price, quotaQty: Number(quotaQty), maxPerBuyer: Number(maxPerBuyer) }
-    const nextErrors = validateRegistration({
+    const nextErrors = validateRegistrationI18n({
       skuId: chosen?.skuId ?? null,
       regularPrice: chosen?.regularPrice ?? 0,
       availableQty: chosen?.availableQty ?? 0,
@@ -133,8 +138,8 @@ function RegistrationForm({
         : await sellerFlashDealApi.createFlashDealRegistration(campaign.id, { skuId: chosen.skuId, ...values })
       showToast({
         type: 'success',
-        title: isEdit ? 'Registration updated' : 'SKU registered',
-        message: isEdit ? saved.productName : `${saved.productName} is waiting for review.`,
+        title: isEdit ? t('flashDeals.dialog.toastEditSuccess') : t('flashDeals.dialog.toastCreateSuccess'),
+        message: isEdit ? saved.productName : t('flashDeals.dialog.toastWaitReview', { name: saved.productName }),
       })
       onSaved(saved)
       onClose()
@@ -143,12 +148,19 @@ function RegistrationForm({
       const code = isApiError(err) ? err.errorCode : ''
       if (code === 'INVALID_FLASH_DEAL_PRICE') {
         setErrors({
-          flashPrice: minOff != null ? `This flash sale needs at least ${minOff}% off.` : 'The flash price does not give a big enough discount.',
+          flashPrice:
+            minOff != null
+              ? { key: 'flashDeals.dialog.errInvalidDiscountMin', params: { pct: minOff } }
+              : { key: 'flashDeals.dialog.errInvalidDiscountGeneric' },
         })
       } else if (code === 'INSUFFICIENT_STOCK') {
-        setErrors({ quotaQty: 'The quota is more than the stock you have. Lower it or restock first.' })
+        setErrors({ quotaQty: { key: 'flashDeals.dialog.errInsufficientStock' } })
       } else {
-        showToast({ type: 'error', title: isEdit ? 'Could not update registration' : 'Could not register this SKU', message: toApiError(err).message })
+        showToast({
+          type: 'error',
+          title: isEdit ? t('flashDeals.dialog.toastEditError') : t('flashDeals.dialog.toastCreateError'),
+          message: toApiError(err).message,
+        })
       }
     } finally {
       setSubmitting(false)
@@ -160,31 +172,29 @@ function RegistrationForm({
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
           <Icon name="bolt" className="text-[22px] text-price" />
-          {isEdit ? 'Edit registration' : 'Register a SKU'}
+          {isEdit ? t('flashDeals.dialog.titleEdit') : t('flashDeals.dialog.titleCreate')}
         </DialogTitle>
-        <DialogDescription>
-          {campaign.title}. Nexus reviews your offer before the sale starts. You can change or withdraw it while it is waiting for review.
-        </DialogDescription>
+        <DialogDescription>{t('flashDeals.dialog.desc', { title: campaign.title })}</DialogDescription>
       </DialogHeader>
 
       {isEdit || chosen ? (
         <ChosenSkuCard sku={chosen!} onChange={isEdit ? undefined : () => setChosen(null)} />
       ) : (
-        <SkuPicker campaignId={campaign.id} onPick={choose} error={errors.skuId} />
+        <SkuPicker campaignId={campaign.id} onPick={choose} error={resolveError(errors.skuId)} />
       )}
 
       {chosen && (
         <div className="grid gap-3 sm:grid-cols-3">
           <Field
             id="fdr-price"
-            label="Flash price (₫)"
-            error={errors.flashPrice}
+            label={t('flashDeals.dialog.flashPriceLabel')}
+            error={resolveError(errors.flashPrice)}
             hint={
               flashPrice && Number.isFinite(price) && off > 0
-                ? `${off}% off ${formatMoney(chosen.regularPrice)}`
+                ? t('flashDeals.dialog.discountOffHint', { pct: off, price: formatMoney(chosen.regularPrice) })
                 : minOff != null
-                  ? `At least ${minOff}% off`
-                  : 'At least 5% or 1,000₫ off'
+                  ? t('flashDeals.dialog.minOffHint', { pct: minOff })
+                  : t('flashDeals.dialog.defaultOffHint', { amount: formatVND(FLASH_DEAL_MIN_DISCOUNT_AMOUNT) })
             }
           >
             <Input
@@ -200,7 +210,12 @@ function RegistrationForm({
               className={cn('tabular-nums', errors.flashPrice && 'border-danger')}
             />
           </Field>
-          <Field id="fdr-quota" label="Units for the sale" error={errors.quotaQty} hint={`${chosen.availableQty.toLocaleString('en-US')} in stock`}>
+          <Field
+            id="fdr-quota"
+            label={t('flashDeals.dialog.unitsLabel')}
+            error={resolveError(errors.quotaQty)}
+            hint={t('flashDeals.dialog.inStockHint', { count: chosen.availableQty.toLocaleString(currentIntlLocale()) })}
+          >
             <Input
               id="fdr-quota"
               inputMode="numeric"
@@ -214,7 +229,12 @@ function RegistrationForm({
               className={cn('tabular-nums', errors.quotaQty && 'border-danger')}
             />
           </Field>
-          <Field id="fdr-max" label="Max per buyer" error={errors.maxPerBuyer} hint={`1 to ${FLASH_DEAL_MAX_PER_BUYER_LIMIT}`}>
+          <Field
+            id="fdr-max"
+            label={t('flashDeals.dialog.maxPerBuyerLabel')}
+            error={resolveError(errors.maxPerBuyer)}
+            hint={t('flashDeals.dialog.maxPerBuyerHint', { max: FLASH_DEAL_MAX_PER_BUYER_LIMIT })}
+          >
             <Input
               id="fdr-max"
               inputMode="numeric"
@@ -233,11 +253,11 @@ function RegistrationForm({
 
       <DialogFooter className="pt-1">
         <Button type="button" variant="secondary" disabled={submitting} onClick={onClose}>
-          Cancel
+          {t('flashDeals.dialog.cancel')}
         </Button>
         <Button type="submit" disabled={submitting || !chosen}>
           {submitting ? <Icon name="progress_activity" className="animate-spin text-[18px]" /> : <Icon name="send" className="text-[18px]" />}
-          {submitting ? 'Saving…' : isEdit ? 'Save changes' : 'Send for review'}
+          {submitting ? t('flashDeals.dialog.saving') : isEdit ? t('flashDeals.dialog.saveChanges') : t('flashDeals.dialog.sendForReview')}
         </Button>
       </DialogFooter>
     </form>
@@ -276,6 +296,7 @@ function SkuThumb({ src, alt }: { src: string | null; alt: string }) {
 }
 
 function ChosenSkuCard({ sku, onChange }: { sku: ChosenSku; onChange?: () => void }) {
+  const { t } = useTranslation('seller')
   const variant = variantLabelOf(sku.variantAttributes)
   return (
     <div className="flex items-center gap-3 rounded border border-line bg-canvas/50 p-3">
@@ -287,12 +308,13 @@ function ChosenSkuCard({ sku, onChange }: { sku: ChosenSku; onChange?: () => voi
           <span className="font-mono">{sku.skuCode}</span>
         </p>
         <p className="m-0 text-xs text-muted tabular-nums">
-          Regular price <span className="font-semibold text-ink">{formatMoney(sku.regularPrice)}</span> · {sku.availableQty} in stock
+          {t('flashDeals.dialog.regularPrice')} <span className="font-semibold text-ink">{formatMoney(sku.regularPrice)}</span> ·{' '}
+          {t('flashDeals.dialog.inStock', { count: sku.availableQty })}
         </p>
       </div>
       {onChange && (
         <Button type="button" size="sm" variant="ghost" onClick={onChange}>
-          Change
+          {t('flashDeals.dialog.changeSku')}
         </Button>
       )}
     </div>
@@ -300,13 +322,14 @@ function ChosenSkuCard({ sku, onChange }: { sku: ChosenSku; onChange?: () => voi
 }
 
 function SkuPicker({ campaignId, onPick, error }: { campaignId: string; onPick: (sku: FlashDealEligibleSku) => void; error?: string }) {
+  const { t } = useTranslation('seller')
   const [text, setText] = useState('')
   const [query, setQuery] = useState('')
   const skus = useAsync(() => sellerFlashDealApi.listEligibleFlashDealSkus(campaignId, { q: query, limit: SKU_LIMIT }), [campaignId, query])
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="m-0 text-xs font-semibold text-ink">Choose a SKU</p>
+      <p className="m-0 text-xs font-semibold text-ink">{t('flashDeals.dialog.chooseSku')}</p>
       <div className="flex gap-2" role="search">
         <Input
           value={text}
@@ -317,13 +340,13 @@ function SkuPicker({ campaignId, onPick, error }: { campaignId: string; onPick: 
               setQuery(text.trim())
             }
           }}
-          placeholder="Search your products or SKU code"
-          aria-label="Search your products"
+          placeholder={t('flashDeals.dialog.searchPlaceholder')}
+          aria-label={t('flashDeals.dialog.searchAria')}
           className="h-9"
         />
         <Button type="button" size="sm" variant="secondary" className="h-9" onClick={() => setQuery(text.trim())}>
           <Icon name="search" className="text-[18px]" />
-          Search
+          {t('flashDeals.dialog.searchBtn')}
         </Button>
       </div>
 
@@ -337,9 +360,7 @@ function SkuPicker({ campaignId, onPick, error }: { campaignId: string; onPick: 
         </div>
       ) : skus.data.items.length === 0 ? (
         <p className="m-0 rounded border border-dashed border-line p-4 text-center text-sm text-muted">
-          {query
-            ? `No SKUs match “${query}”.`
-            : 'No SKUs can join this sale. A SKU needs stock, must not be in an auction, and each product can join once.'}
+          {query ? t('flashDeals.dialog.noMatch', { query }) : t('flashDeals.dialog.noEligible')}
         </p>
       ) : (
         <ul className="m-0 flex max-h-72 list-none flex-col gap-1.5 overflow-y-auto p-0">
@@ -362,7 +383,7 @@ function SkuPicker({ campaignId, onPick, error }: { campaignId: string; onPick: 
                   </span>
                   <span className="shrink-0 text-right text-xs tabular-nums">
                     <span className="block font-semibold">{formatMoney(sku.price)}</span>
-                    <span className="text-muted">{sku.availableQty} in stock</span>
+                    <span className="text-muted">{t('flashDeals.dialog.inStock', { count: sku.availableQty })}</span>
                   </span>
                 </button>
               </li>
@@ -371,7 +392,9 @@ function SkuPicker({ campaignId, onPick, error }: { campaignId: string; onPick: 
         </ul>
       )}
       {skus.data && skus.data.meta.totalItems > skus.data.items.length && (
-        <p className="m-0 text-xs text-muted">Showing {skus.data.items.length} of {skus.data.meta.totalItems}. Search to find a specific product.</p>
+        <p className="m-0 text-xs text-muted">
+          {t('flashDeals.dialog.showingOf', { shown: skus.data.items.length, total: skus.data.meta.totalItems })}
+        </p>
       )}
       {error && (
         <p role="alert" className="m-0 text-xs text-danger">

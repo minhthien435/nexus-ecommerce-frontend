@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Field, Form, Formik, useFormikContext, type FormikHelpers } from 'formik'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { catalogApi, isSampleData, sellerProductsApi, toApiError } from '@/api'
 import FormField from '@/components/common/FormField'
@@ -14,7 +15,7 @@ import {
   EMPTY_PRODUCT,
   fromProduct,
   leafCategories,
-  productSchema,
+  productSchemaFor,
   toProductBody,
   toSkuBody,
   toSkuRow,
@@ -66,6 +67,7 @@ function ScrollToFirstError() {
 // /seller/products/new và /seller/products/:id/edit (FE-302). Sản phẩm mới luôn lưu ở DRAFT;
 // "Save & publish" lưu xong thì bật ACTIVE luôn (BE kiểm tra đủ ảnh chính, SKU, danh mục lá).
 export default function SellerProductFormPage() {
+  const { t } = useTranslation('seller')
   // :id là slug (link mới) hoặc id cũ: BE cb3a736 nhận cả hai. Lưu / ẩn / xoá dùng product.id của sản phẩm đã tải
   const { id } = useParams()
   const navigate = useNavigate()
@@ -74,6 +76,7 @@ export default function SellerProductFormPage() {
   const productQuery = useAsync(() => (id ? sellerProductsApi.getProduct(id) : Promise.resolve(null)), [id])
   const product = productQuery.data ?? null
   const leaves = useMemo(() => leafCategories(categories.data ?? []), [categories.data])
+  const validationSchema = useMemo(() => productSchemaFor(t), [t])
   // Nút nào được bấm (lưu nháp / lưu và bán) + khoá chống bấm 2 lần trước khi Formik kịp render nút disabled
   const intent = useRef<'save' | 'publish'>('save')
   const submitting = useRef(false)
@@ -98,8 +101,8 @@ export default function SellerProductFormPage() {
         } catch {
           showToast({
             type: 'error',
-            title: 'Saved, but not published yet',
-            message: 'A live product needs a main image, at least one variant on sale and a lowest-level category.',
+            title: t('products.form.toastNotPublishedTitle'),
+            message: t('products.form.toastNotPublishedMsg'),
           })
           navigate(ROUTES.sellerProducts, { replace: true })
           return
@@ -107,7 +110,12 @@ export default function SellerProductFormPage() {
       }
       showToast({
         type: 'success',
-        title: intent.current === 'publish' ? 'Product is live' : product ? 'Changes saved' : 'Draft saved',
+        title:
+          intent.current === 'publish'
+            ? t('products.form.toastPublished')
+            : product
+              ? t('products.form.toastSaved')
+              : t('products.form.toastDraftSaved'),
         message: values.name.trim(),
       })
       navigate(ROUTES.sellerProducts, { replace: true })
@@ -115,7 +123,7 @@ export default function SellerProductFormPage() {
       submitting.current = false
       const error = toApiError(e)
       if (Object.keys(error.fieldErrors).length) setErrors(error.fieldErrors)
-      showToast({ type: 'error', title: 'Could not save the product', message: error.message })
+      showToast({ type: 'error', title: t('products.form.toastSaveError'), message: error.message })
     }
   }
 
@@ -135,17 +143,17 @@ export default function SellerProductFormPage() {
       <header className="flex flex-col gap-1">
         <Link to={ROUTES.sellerProducts} className="inline-flex w-fit items-center gap-0.5 text-xs font-semibold text-muted hover:text-action">
           <Icon name="chevron_left" className="text-[18px]" />
-          Products
+          {t('products.form.backToProducts')}
         </Link>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="m-0 text-2xl font-semibold">{product ? 'Edit product' : 'Add product'}</h1>
+          <h1 className="m-0 text-2xl font-semibold">{product ? t('products.form.editTitle') : t('products.form.addTitle')}</h1>
           {product && <ProductStatusBadge status={product.status} />}
         </div>
       </header>
 
       {isSampleData('sellerProducts') && <SampleDataNote subject="seller product" />}
 
-      <Formik initialValues={product ? fromProduct(product) : EMPTY_PRODUCT} validationSchema={productSchema} onSubmit={submit} enableReinitialize>
+      <Formik initialValues={product ? fromProduct(product) : EMPTY_PRODUCT} validationSchema={validationSchema} onSubmit={submit} enableReinitialize>
         {({ isSubmitting, values, errors, touched, submitForm }) => {
           const send = (next: 'save' | 'publish') => {
             intent.current = next
@@ -158,16 +166,21 @@ export default function SellerProductFormPage() {
               <div className="flex min-w-0 flex-col gap-4">
                 <section className={CARD} aria-labelledby="basic-h">
                   <h2 id="basic-h" className="m-0 text-base font-semibold">
-                    1. Basic information
+                    {t('products.form.sectionBasic')}
                   </h2>
-                  <FormField name="name" label="Product name" required hint={`${values.name.length}/255 characters`} />
+                  <FormField
+                    name="name"
+                    label={t('products.form.nameLabel')}
+                    required
+                    hint={t('products.form.nameHint', { count: values.name.length })}
+                  />
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="flex flex-col gap-1">
                       <label htmlFor="field-categoryId" className="text-[13px] font-semibold text-ink">
-                        Category <span className="text-danger">*</span>
+                        {t('products.form.categoryLabel')} <span className="text-danger">*</span>
                       </label>
                       <Field as={NativeSelect} id="field-categoryId" name="categoryId" aria-invalid={categoryInvalid} disabled={!categories.data}>
-                        <option value="">{categories.data ? 'Choose a category' : 'Loading categories…'}</option>
+                        <option value="">{categories.data ? t('products.form.chooseCategory') : t('products.form.loadingCategories')}</option>
                         {leaves.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.label}
@@ -176,56 +189,64 @@ export default function SellerProductFormPage() {
                       </Field>
                       {categoryInvalid && <p className="m-0 text-xs font-medium text-danger">{errors.categoryId}</p>}
                     </div>
-                    <FormField name="brand" label="Brand" placeholder="Optional" />
+                    <FormField name="brand" label={t('products.form.brandLabel')} placeholder={t('products.form.brandPlaceholder')} />
                   </div>
                   <div className="flex flex-col gap-1">
                     <label htmlFor="field-description" className="text-[13px] font-semibold text-ink">
-                      Description
+                      {t('products.form.descriptionLabel')}
                     </label>
-                    <Field as="textarea" id="field-description" name="description" className={TEXTAREA} placeholder="Materials, size, condition, what is in the box…" />
+                    <Field
+                      as="textarea"
+                      id="field-description"
+                      name="description"
+                      className={TEXTAREA}
+                      placeholder={t('products.form.descriptionPlaceholder')}
+                    />
                   </div>
                 </section>
 
                 <section className={CARD} aria-labelledby="images-h">
                   <h2 id="images-h" className="m-0 text-base font-semibold">
-                    2. Images <span className="text-danger">*</span>
+                    {t('products.form.sectionImages')} <span className="text-danger">*</span>
                   </h2>
                   <ProductImagesField />
                 </section>
 
                 <section className={CARD} aria-labelledby="variants-h">
                   <h2 id="variants-h" className="m-0 text-base font-semibold">
-                    3. Variants &amp; prices <span className="text-danger">*</span>
+                    {t('products.form.sectionVariants')} <span className="text-danger">*</span>
                   </h2>
                   <SkuFields />
                 </section>
               </div>
 
-              <aside className={cn(CARD, 'lg:sticky lg:top-4')} aria-label="Publish">
-                <h2 className="m-0 text-base font-semibold">Publish</h2>
+              <aside className={cn(CARD, 'lg:sticky lg:top-4')} aria-label={t('products.form.publishAria')}>
+                <h2 className="m-0 text-base font-semibold">{t('products.form.publishTitle')}</h2>
                 <label className="flex cursor-pointer items-start gap-2 text-sm">
                   <Field type="checkbox" name="isAuctionEligible" className="mt-0.5 size-4 accent-[var(--color-action)]" />
                   <span>
-                    <span className="font-semibold">Allow auctions</span>
-                    <span className="block text-xs text-muted">You can start a live auction for this product from Auctions.</span>
+                    <span className="font-semibold">{t('products.form.allowAuctions')}</span>
+                    <span className="block text-xs text-muted">{t('products.form.allowAuctionsHint')}</span>
                   </span>
                 </label>
                 <p className="m-0 text-xs text-muted">
-                  {product?.status === 'ACTIVE'
-                    ? 'This product is live. Changes show to buyers as soon as you save.'
-                    : 'Buyers only see the product once it is published.'}
+                  {product?.status === 'ACTIVE' ? t('products.form.liveHint') : t('products.form.draftHint')}
                 </p>
                 <div className="flex flex-col gap-2">
                   {product?.status !== 'ACTIVE' && (
                     <Button type="button" disabled={isSubmitting} onClick={() => send('publish')}>
-                      {isSubmitting && intent.current === 'publish' ? 'Publishing…' : 'Save & publish'}
+                      {isSubmitting && intent.current === 'publish' ? t('products.form.publishing') : t('products.form.saveAndPublish')}
                     </Button>
                   )}
                   <Button type="button" variant={product?.status === 'ACTIVE' ? 'default' : 'secondary'} disabled={isSubmitting} onClick={() => send('save')}>
-                    {isSubmitting && intent.current === 'save' ? 'Saving…' : product ? 'Save changes' : 'Save as draft'}
+                    {isSubmitting && intent.current === 'save'
+                      ? t('products.form.saving')
+                      : product
+                        ? t('products.form.saveChanges')
+                        : t('products.form.saveAsDraft')}
                   </Button>
                   <Button asChild variant="ghost">
-                    <Link to={ROUTES.sellerProducts}>Cancel</Link>
+                    <Link to={ROUTES.sellerProducts}>{t('products.form.cancel')}</Link>
                   </Button>
                 </div>
               </aside>

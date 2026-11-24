@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ErrorMessage, Field, Form, Formik, useField, useFormikContext, type FormikErrors, type FormikHelpers, type FormikTouched } from 'formik'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate } from 'react-router'
 import * as Yup from 'yup'
 import { sellerShopApi, toApiError } from '@/api'
@@ -12,7 +14,13 @@ import ImageField from '@/components/common/ImageField'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
-import { MIN_SELLER_REPUTATION, ORDER_REWARD_RULE, SHOP_PROFILE_COMPLETION_REWARD_POINTS } from '@/constants/business'
+import {
+  MIN_ORDER_NET_SUBTOTAL_FOR_REPUTATION,
+  MIN_SELLER_REPUTATION,
+  ORDER_COMPLETION_REWARD_POINTS,
+  REPUTATION_BUYER_COOLDOWN_DAYS,
+  SHOP_PROFILE_COMPLETION_REWARD_POINTS,
+} from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { DEFAULT_SHOP_BANNER, NEW_SHOP_REPUTATION, SHOP_TRUST_LEVELS, shopTrustLevelOf } from '@/constants/shop'
 import { isStaffAccount } from '@/constants/staff'
@@ -20,7 +28,8 @@ import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { RegisterShopBody } from '@/types'
-import { IMAGE_LINK_MESSAGE, isImageLink } from '@/utils/imageLink'
+import { formatVND } from '@/utils/format'
+import { isImageLink } from '@/utils/imageLink'
 import { PATTERNS } from '@/utils/validators'
 
 type StepNumber = 1 | 2 | 3
@@ -44,10 +53,10 @@ interface OnboardingValues {
   agreeTerms: boolean
 }
 
-const STEPS: readonly { step: StepNumber; label: string; subtitle: string; icon: string }[] = [
-  { step: 1, label: 'Brand Profile', subtitle: 'Name, slogan & visuals', icon: 'storefront' },
-  { step: 2, label: 'Warehouse & Contact', subtitle: 'Pickup address & hotline', icon: 'local_shipping' },
-  { step: 3, label: 'Tax ID & Terms', subtitle: 'Business Tax ID & policies', icon: 'verified_user' },
+const STEP_META: readonly { step: StepNumber; icon: string }[] = [
+  { step: 1, icon: 'storefront' },
+  { step: 2, icon: 'local_shipping' },
+  { step: 3, icon: 'verified_user' },
 ]
 
 const STEP_FIELDS: Record<StepNumber, (keyof OnboardingValues)[]> = {
@@ -59,42 +68,43 @@ const STEP_FIELDS: Record<StepNumber, (keyof OnboardingValues)[]> = {
 const TEXTAREA_CLASS =
   'min-h-28 w-full rounded border border-input bg-surface px-3 py-2 font-sans text-sm text-ink outline-none placeholder:text-muted focus-visible:border-action focus-visible:ring-[3px] focus-visible:ring-ring/20 aria-invalid:border-destructive'
 
-const optionalUrl = Yup.string()
-  .trim()
-  .max(2048, 'Up to 2,048 characters')
-  .test('https-url', IMAGE_LINK_MESSAGE, (value) => !value || isImageLink(value))
+const buildSchema = (t: TFunction<'seller'>, hasLocations: boolean) => {
+  const optionalUrl = Yup.string()
+    .trim()
+    .max(2048, t('shop.validation.regUrlMax'))
+    .test('https-url', t('products.validation.imageLinkInvalid'), (value) => !value || isImageLink(value))
 
-const buildSchema = (hasLocations: boolean) =>
-  Yup.object({
+  return Yup.object({
     name: Yup.string()
       .trim()
-      .required('Please enter your shop name')
-      .min(3, 'Shop name must be at least 3 characters')
-      .max(150, 'Up to 150 characters'),
-    headline: Yup.string().trim().max(255, 'Up to 255 characters'),
-    description: Yup.string().trim().max(5000, 'Up to 5,000 characters'),
+      .required(t('shop.validation.regNameRequired'))
+      .min(3, t('shop.validation.regNameMin'))
+      .max(150, t('shop.validation.regNameMax')),
+    headline: Yup.string().trim().max(255, t('shop.validation.headlineMax')),
+    description: Yup.string().trim().max(5000, t('shop.validation.descMax')),
     logoUrl: optionalUrl,
     bannerUrl: optionalUrl,
     phone: Yup.string()
       .trim()
-      .required('Please enter the shop hotline')
-      .matches(PATTERNS.phoneNumber, 'Enter a valid Vietnamese phone number (e.g. 0901234567)'),
-    email: Yup.string().trim().email('Please enter a valid email address').max(255, 'Up to 255 characters'),
-    provinceCode: hasLocations ? Yup.string().required('Please choose a province / city') : Yup.string(),
-    districtCode: hasLocations ? Yup.string().required('Please choose a district') : Yup.string(),
-    wardCode: hasLocations ? Yup.string().required('Please choose a ward') : Yup.string(),
+      .required(t('shop.validation.regPhoneRequired'))
+      .matches(PATTERNS.phoneNumber, t('shop.validation.regPhonePattern')),
+    email: Yup.string().trim().email(t('shop.validation.regEmailInvalid')).max(255, t('shop.validation.emailMax')),
+    provinceCode: hasLocations ? Yup.string().required(t('shop.validation.regProvinceRequired')) : Yup.string(),
+    districtCode: hasLocations ? Yup.string().required(t('shop.validation.regDistrictRequired')) : Yup.string(),
+    wardCode: hasLocations ? Yup.string().required(t('shop.validation.regWardRequired')) : Yup.string(),
     addressLine: Yup.string()
       .trim()
-      .required('Please enter the street address')
-      .min(5, 'At least 5 characters')
-      .max(500, 'Up to 500 characters'),
+      .required(t('shop.validation.regAddressRequired'))
+      .min(5, t('shop.validation.regAddressMin'))
+      .max(500, t('shop.validation.regAddressMax')),
     identityNumber: Yup.string()
       .trim()
-      .required('Please enter your Business Tax ID (Mã số thuế)')
-      .matches(/^[0-9]{10}(-[0-9]{3})?$|^[0-9]{10,13}$/, 'Tax ID must be 10 or 13 digits (e.g. 0101234567 or 0101234567-001)')
-      .max(20, 'Up to 20 characters'),
-    agreeTerms: Yup.boolean().oneOf([true], 'Please accept the Nexus Seller Policies to open your shop'),
+      .required(t('shop.validation.regTaxIdRequired'))
+      .matches(/^[0-9]{10}(-[0-9]{3})?$|^[0-9]{10,13}$/, t('shop.validation.regTaxIdPattern'))
+      .max(20, t('shop.validation.regTaxIdMax')),
+    agreeTerms: Yup.boolean().oneOf([true], t('shop.validation.regAgreeTerms')),
   })
+}
 
 /** Giống hàm slugify của BE (seller-shop.service.ts) để xem trước link chính xác */
 function slugifyShopName(value: string): string {
@@ -111,6 +121,7 @@ function slugifyShopName(value: string): string {
 }
 
 export default function SellerRegisterPage() {
+  const { t } = useTranslation('seller')
   const { user, updateUser, refreshUser } = useAuth()
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -122,6 +133,8 @@ export default function SellerRegisterPage() {
   const [alreadyHasShop, setAlreadyHasShop] = useState(false)
   const submittingRef = useRef(false)
   const completedRef = useRef(false)
+  const hasLocations = Boolean(locations)
+  const validationSchema = useMemo(() => buildSchema(t, hasLocations), [t, hasLocations])
 
   useEffect(() => {
     let active = true
@@ -171,11 +184,11 @@ export default function SellerRegisterPage() {
       <main className="page-container py-6">
         <EmptyState
           icon="storefront"
-          title="Staff accounts can't open a shop"
-          description="Admin and support accounts are kept separate from selling. Use a buyer account to open a shop."
+          title={t('shop.register.staffTitle')}
+          description={t('shop.register.staffDesc')}
           action={
             <Button asChild>
-              <Link to={ROUTES.home}>Back to marketplace</Link>
+              <Link to={ROUTES.home}>{t('shop.register.staffBtn')}</Link>
             </Button>
           }
         />
@@ -209,7 +222,11 @@ export default function SellerRegisterPage() {
     agreeTerms: false,
   }
 
-  const hasLocations = Boolean(locations)
+  const orderRule = t('reputation.orderRewardRule', {
+    points: ORDER_COMPLETION_REWARD_POINTS,
+    minSubtotal: formatVND(MIN_ORDER_NET_SUBTOTAL_FOR_REPUTATION),
+    days: REPUTATION_BUYER_COOLDOWN_DAYS,
+  })
 
   const handleNextStep = async (
     targetStep: StepNumber,
@@ -267,8 +284,8 @@ export default function SellerRegisterPage() {
       updateUser({ roles: registered.roles })
       showToast({
         type: 'success',
-        title: 'Congratulations! Your shop is now open',
-        message: `Welcome to Seller Hub, ${registered.name}! You can now list your products.`,
+        title: t('shop.register.toastSuccessTitle'),
+        message: t('shop.register.toastSuccessMsg', { name: registered.name }),
       })
       navigate(ROUTES.sellerProducts, { replace: true })
     } catch (e) {
@@ -281,19 +298,19 @@ export default function SellerRegisterPage() {
           showToast({
             type: 'info',
             icon: 'storefront',
-            title: 'Your shop is already registered',
-            message: 'Redirecting you to Seller Hub…',
+            title: t('shop.register.toastAlreadyTitle'),
+            message: t('shop.register.toastAlreadyMsg'),
           })
           navigate(ROUTES.sellerProducts, { replace: true })
           return
         }
-        const conflictMessage = error.message || 'This shop name is already taken. Please choose another one.'
+        const conflictMessage = error.message || t('shop.register.toastConflictFallback')
         setStep(1)
         setFieldTouched('name', true, false)
         setFieldError('name', conflictMessage)
         showToast({
           type: 'error',
-          title: 'Shop name unavailable',
+          title: t('shop.register.toastConflictTitle'),
           message: conflictMessage,
         })
         window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -315,7 +332,7 @@ export default function SellerRegisterPage() {
 
       showToast({
         type: 'error',
-        title: 'Could not open your shop',
+        title: t('shop.register.toastErrorTitle'),
         message: error.message,
       })
     } finally {
@@ -325,17 +342,15 @@ export default function SellerRegisterPage() {
 
   return (
     <main className="page-container flex flex-col gap-5 py-4 sm:py-6">
-      <Breadcrumb items={[{ label: 'Home', to: ROUTES.home }, { label: 'Sell on Nexus' }]} />
+      <Breadcrumb items={[{ label: t('common.home'), to: ROUTES.home }, { label: t('shop.register.breadcrumb') }]} />
 
       {/* Header Banner */}
       <header className="rounded border border-line bg-surface p-4 sm:p-6">
-        <h1 className="m-0 text-xl font-bold text-ink sm:text-2xl">Start Selling on Nexus Marketplace</h1>
-        <p className="m-0 mt-1 text-sm text-muted">
-          Complete 3 quick steps to launch your official storefront, import products via CSV, and host live auctions.
-        </p>
+        <h1 className="m-0 text-xl font-bold text-ink sm:text-2xl">{t('shop.register.title')}</h1>
+        <p className="m-0 mt-1 text-sm text-muted">{t('shop.register.subtitle')}</p>
       </header>
 
-      <Formik initialValues={initialValues} validationSchema={buildSchema(hasLocations)} onSubmit={handleSubmit}>
+      <Formik initialValues={initialValues} validationSchema={validationSchema} onSubmit={handleSubmit}>
         {({ values, errors, touched, isSubmitting, validateForm, setTouched }) => {
           const previewSlug = slugifyShopName(values.name)
           const formattedWarehouse = locations
@@ -351,9 +366,9 @@ export default function SellerRegisterPage() {
             <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
               <div className="flex min-w-0 flex-col gap-4">
                 {/* 3-Step Progress Stepper */}
-                <nav aria-label="Onboarding steps" className="rounded border border-line bg-surface p-3 sm:p-4">
+                <nav aria-label={t('shop.register.stepsAria')} className="rounded border border-line bg-surface p-3 sm:p-4">
                   <ol className="m-0 grid list-none grid-cols-3 gap-2 p-0">
-                    {STEPS.map((item, idx) => {
+                    {STEP_META.map((item, idx) => {
                       const isCompleted = item.step < step
                       const isActive = item.step === step
                       return (
@@ -387,9 +402,11 @@ export default function SellerRegisterPage() {
                               {isCompleted ? <Icon name="check" className="text-[16px]" /> : item.step}
                             </span>
                             <span className={cn('text-xs font-semibold sm:text-[13px]', isActive ? 'text-action' : isCompleted ? 'text-ink' : 'text-muted')}>
-                              {item.label}
+                              {t(`shop.register.steps.${item.step}.label` as never)}
                             </span>
-                            <span className="hidden text-[11px] text-muted sm:block">{item.subtitle}</span>
+                            <span className="hidden text-[11px] text-muted sm:block">
+                              {t(`shop.register.steps.${item.step}.subtitle` as never)}
+                            </span>
                           </button>
                         </li>
                       )
@@ -403,22 +420,22 @@ export default function SellerRegisterPage() {
                     <section aria-labelledby="step-1-heading" className="flex flex-col gap-4">
                       <header className="border-b border-line pb-3">
                         <h2 id="step-1-heading" className="m-0 text-lg font-semibold text-ink">
-                          Step 1: Brand &amp; Storefront Identity
+                          {t('shop.register.step1.heading')}
                         </h2>
                         <p className="m-0 mt-0.5 text-[13px] text-muted">
-                          Choose a memorable shop name and customize how buyers see your store on Nexus.
+                          {t('shop.register.step1.subtitle')}
                         </p>
                       </header>
 
                       <FormField
                         name="name"
-                        label="Shop name"
+                        label={t('shop.register.step1.nameLabel')}
                         required
                         maxLength={150}
-                        placeholder="e.g. Bat Trang Ceramic Studio"
+                        placeholder={t('shop.register.step1.namePlaceholder')}
                         hint={
                           <span className="inline-flex flex-wrap items-center gap-1 text-xs">
-                            <span>Your shop link:</span>
+                            <span>{t('shop.register.step1.shopLinkPrefix')}</span>
                             <strong className="font-mono text-action">nexus.vn/shop/{previewSlug}</strong>
                           </span>
                         }
@@ -426,14 +443,14 @@ export default function SellerRegisterPage() {
 
                       <FormField
                         name="headline"
-                        label="Slogan / Headline"
+                        label={t('shop.register.step1.headlineLabel')}
                         maxLength={255}
-                        placeholder="One short sentence displayed right under your shop name"
+                        placeholder={t('shop.register.step1.headlinePlaceholder')}
                       />
 
                       <div className="flex flex-col gap-1">
                         <label htmlFor="field-description" className="text-[13px] font-semibold text-ink">
-                          Shop introduction
+                          {t('shop.register.step1.descLabel')}
                         </label>
                         <Field
                           as="textarea"
@@ -442,30 +459,35 @@ export default function SellerRegisterPage() {
                           maxLength={5000}
                           aria-invalid={Boolean(touched.description && errors.description)}
                           className={TEXTAREA_CLASS}
-                          placeholder="Tell buyers about your products, origin, warranty and return policies…"
+                          placeholder={t('shop.register.step1.descPlaceholder')}
                         />
                         <div className="flex items-center justify-between">
                           <ErrorMessage name="description">
                             {(msg) => <p className="m-0 text-xs font-medium text-danger">{msg}</p>}
                           </ErrorMessage>
-                          <p className="m-0 ml-auto text-xs text-muted tabular-nums">{values.description.length}/5000</p>
+                          <p className="m-0 ml-auto text-xs text-muted tabular-nums">{t('shop.charCounter', { count: values.description.length })}</p>
                         </div>
                       </div>
 
                       <div className="grid gap-4">
-                        <ImageField name="logoUrl" label="Logo" shape="round" hint="Square or round image (1:1) recommended" />
+                        <ImageField
+                          name="logoUrl"
+                          label={t('shop.register.step1.logoLabel')}
+                          shape="round"
+                          hint={t('shop.register.step1.logoHint')}
+                        />
                         <ImageField
                           name="bannerUrl"
-                          label="Cover banner"
+                          label={t('shop.register.step1.bannerLabel')}
                           shape="wide"
                           fallbackSrc={DEFAULT_SHOP_BANNER}
-                          hint="Wide image (3:1). Empty: Nexus shows the default banner."
+                          hint={t('shop.register.step1.bannerHint')}
                         />
                       </div>
 
                       <div className="mt-2 flex justify-end border-t border-line pt-4">
                         <Button type="button" onClick={() => handleNextStep(2, validateForm, setTouched, touched)}>
-                          Continue to Warehouse
+                          {t('shop.register.step1.nextBtn')}
                           <Icon name="chevron_right" className="text-[18px]" />
                         </Button>
                       </div>
@@ -476,31 +498,31 @@ export default function SellerRegisterPage() {
                     <section aria-labelledby="step-2-heading" className="flex flex-col gap-4">
                       <header className="border-b border-line pb-3">
                         <h2 id="step-2-heading" className="m-0 text-lg font-semibold text-ink">
-                          Step 2: Warehouse &amp; Contact Information
+                          {t('shop.register.step2.heading')}
                         </h2>
                         <p className="m-0 mt-0.5 text-[13px] text-muted">
-                          Provide your pickup warehouse address so shipping carriers can collect parcels and process returns.
+                          {t('shop.register.step2.subtitle')}
                         </p>
                       </header>
 
                       <div className="grid gap-4 sm:grid-cols-2">
                         <FormField
                           name="phone"
-                          label="Shop hotline"
+                          label={t('shop.register.step2.phoneLabel')}
                           required
                           inputMode="tel"
                           maxLength={12}
                           placeholder="0901234567"
-                          hint="10-digit Vietnamese phone number"
+                          hint={t('shop.register.step2.phoneHint')}
                         />
                         <FormField
                           name="email"
-                          label="Contact email"
+                          label={t('shop.register.step2.emailLabel')}
                           type="email"
                           inputMode="email"
                           maxLength={255}
                           placeholder="orders@yourshop.vn"
-                          hint="For order and dispute notifications"
+                          hint={t('shop.register.step2.emailHint')}
                         />
                       </div>
 
@@ -514,20 +536,20 @@ export default function SellerRegisterPage() {
                         <div className="grid gap-4 sm:grid-cols-3">
                           <OnboardingLocationSelect
                             name="provinceCode"
-                            label="Province / City"
+                            label={t('shop.register.step2.provinceLabel')}
                             options={locations.provinces}
                             resetFields={['districtCode', 'wardCode']}
                           />
                           <OnboardingLocationSelect
                             name="districtCode"
-                            label="District"
+                            label={t('shop.register.step2.districtLabel')}
                             options={values.provinceCode ? locations.districtsOf(values.provinceCode) : []}
                             resetFields={['wardCode']}
                             disabled={!values.provinceCode}
                           />
                           <OnboardingLocationSelect
                             name="wardCode"
-                            label="Ward"
+                            label={t('shop.register.step2.wardLabel')}
                             options={values.districtCode ? locations.wardsOf(values.provinceCode, values.districtCode) : []}
                             disabled={!values.districtCode}
                           />
@@ -536,14 +558,14 @@ export default function SellerRegisterPage() {
 
                       <FormField
                         name="addressLine"
-                        label="Warehouse street address"
+                        label={t('shop.register.step2.addressLabel')}
                         required
                         maxLength={500}
-                        placeholder="House number, street, building or industrial park"
+                        placeholder={t('shop.register.step2.addressPlaceholder')}
                         hint={
                           formattedWarehouse ? (
                             <span>
-                              Full pickup address: <strong className="text-ink">{formattedWarehouse}</strong>
+                              {t('shop.register.step2.fullPickupPrefix')} <strong className="text-ink">{formattedWarehouse}</strong>
                             </span>
                           ) : undefined
                         }
@@ -552,10 +574,10 @@ export default function SellerRegisterPage() {
                       <div className="mt-2 flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-between">
                         <Button type="button" variant="secondary" onClick={() => setStep(1)}>
                           <Icon name="chevron_left" className="text-[18px]" />
-                          Back to Brand
+                          {t('shop.register.step2.backBtn')}
                         </Button>
                         <Button type="button" onClick={() => handleNextStep(3, validateForm, setTouched, touched)}>
-                          Continue to Verification
+                          {t('shop.register.step2.nextBtn')}
                           <Icon name="chevron_right" className="text-[18px]" />
                         </Button>
                       </div>
@@ -566,49 +588,53 @@ export default function SellerRegisterPage() {
                     <section aria-labelledby="step-3-heading" className="flex flex-col gap-4">
                       <header className="border-b border-line pb-3">
                         <h2 id="step-3-heading" className="m-0 text-lg font-semibold text-ink">
-                          Step 3: Tax Identification &amp; Seller Commitment
+                          {t('shop.register.step3.heading')}
                         </h2>
                         <p className="m-0 mt-0.5 text-[13px] text-muted">
-                          Provide your registered business tax identification code (Mã số thuế) and review your shop details before launching.
+                          {t('shop.register.step3.subtitle')}
                         </p>
                       </header>
 
                       <FormField
                         name="identityNumber"
-                        label="Business Tax ID (Mã số thuế)"
+                        label={t('shop.register.step3.taxIdLabel')}
                         required
                         maxLength={20}
-                        placeholder="e.g. 0101234567 or 0101234567-001"
-                        hint="Enter your 10-digit enterprise code or 13-digit branch tax code for invoice and tax compliance."
+                        placeholder={t('shop.register.step3.taxIdPlaceholder')}
+                        hint={t('shop.register.step3.taxIdHint')}
                       />
 
                       {/* Summary Review Box */}
                       <div className="rounded border border-line bg-canvas p-4">
-                        <h3 className="m-0 mb-2.5 text-xs font-bold tracking-wider text-muted uppercase">Registration Summary</h3>
+                        <h3 className="m-0 mb-2.5 text-xs font-bold tracking-wider text-muted uppercase">{t('shop.register.step3.summaryTitle')}</h3>
                         <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[140px_minmax(0,1fr)]">
-                          <dt className="text-muted">Shop name</dt>
+                          <dt className="text-muted">{t('shop.register.step3.summaryName')}</dt>
                           <dd className="m-0 font-semibold text-ink">{values.name || '—'}</dd>
-                          <dt className="text-muted">Public URL</dt>
+                          <dt className="text-muted">{t('shop.register.step3.summaryUrl')}</dt>
                           <dd className="m-0 font-mono text-xs text-action">nexus.vn/shop/{previewSlug}</dd>
-                          <dt className="text-muted">Hotline</dt>
+                          <dt className="text-muted">{t('shop.register.step3.summaryHotline')}</dt>
                           <dd className="m-0 tabular-nums">{values.phone || '—'}</dd>
-                          <dt className="text-muted">Warehouse</dt>
+                          <dt className="text-muted">{t('shop.register.step3.summaryWarehouse')}</dt>
                           <dd className="m-0 break-words">{formattedWarehouse || '—'}</dd>
-                          <dt className="text-muted">Tax ID</dt>
+                          <dt className="text-muted">{t('shop.register.step3.summaryTaxId')}</dt>
                           <dd className="m-0 font-mono text-xs text-ink">{values.identityNumber || '—'}</dd>
                         </dl>
                       </div>
 
                       {/* Marketplace Rules Box */}
                       <div className="rounded border border-line bg-surface p-4">
-                        <h3 className="m-0 mb-2 text-sm font-semibold text-ink">Nexus Marketplace Seller Standards</h3>
+                        <h3 className="m-0 mb-2 text-sm font-semibold text-ink">{t('shop.register.step3.rulesTitle')}</h3>
                         <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-xs text-muted">
-                          <li>All listed products and auction items must be authentic, accurately described, and legally permitted for sale.</li>
-                          <li>Orders must be packed and handed over to shipping carriers within 48 hours of payment confirmation.</li>
-                          <li>Live auction reserve prices and winning bids are binding; sellers must honor all settled auctions.</li>
+                          <li>{t('shop.register.step3.rule1')}</li>
+                          <li>{t('shop.register.step3.rule2')}</li>
+                          <li>{t('shop.register.step3.rule3')}</li>
                           <li>
-                            New shops start with a {NEW_SHOP_REPUTATION}/100 Reputation Score and get +{SHOP_PROFILE_COMPLETION_REWARD_POINTS} once the shop
-                            profile is complete. Creating auctions needs at least {MIN_SELLER_REPUTATION}/100. Orders add points: {ORDER_REWARD_RULE}.
+                            {t('shop.register.step3.rule4', {
+                              startRep: NEW_SHOP_REPUTATION,
+                              profilePoints: SHOP_PROFILE_COMPLETION_REWARD_POINTS,
+                              minRep: MIN_SELLER_REPUTATION,
+                              orderRule,
+                            })}
                           </li>
                         </ul>
 
@@ -620,9 +646,9 @@ export default function SellerRegisterPage() {
                               className="mt-0.5 size-4 shrink-0 cursor-pointer accent-[var(--color-action)]"
                             />
                             <span>
-                              I confirm that the information provided is accurate and I agree to abide by the{' '}
+                              {t('shop.register.step3.agreePrefix')}{' '}
                               <Link to={ROUTES.terms} target="_blank" className="text-action hover:underline">
-                                Nexus Merchant Agreement &amp; Marketplace Rules
+                                {t('shop.register.step3.agreeLink')}
                               </Link>
                               .<span className="text-danger"> *</span>
                             </span>
@@ -636,11 +662,11 @@ export default function SellerRegisterPage() {
                       <div className="mt-2 flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-between">
                         <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => setStep(2)}>
                           <Icon name="chevron_left" className="text-[18px]" />
-                          Back to Warehouse
+                          {t('shop.register.step3.backBtn')}
                         </Button>
                         <Button type="submit" disabled={isSubmitting}>
                           <Icon name="storefront" className="text-[18px]" />
-                          {isSubmitting ? 'Opening your shop…' : 'Complete & Open Shop'}
+                          {isSubmitting ? t('shop.register.step3.submitting') : t('shop.register.step3.submitBtn')}
                         </Button>
                       </div>
                     </section>
@@ -677,6 +703,7 @@ interface LocationSelectProps {
 }
 
 function OnboardingLocationSelect({ name, label, options, resetFields = [], disabled }: LocationSelectProps) {
+  const { t } = useTranslation('seller')
   const [field, meta] = useField<string>(name)
   const { setFieldValue } = useFormikContext<OnboardingValues>()
   const id = `field-${name}`
@@ -697,7 +724,7 @@ function OnboardingLocationSelect({ name, label, options, resetFields = [], disa
           resetFields.forEach((f) => setFieldValue(f, ''))
         }}
       >
-        <option value="">Choose…</option>
+        <option value="">{t('shop.register.step2.choose')}</option>
         {options.map((option) => (
           <option key={option.code} value={option.code}>
             {option.name}
@@ -719,6 +746,7 @@ interface LivePreviewProps {
 }
 
 function LiveStorefrontPreview({ name, slug, headline, logoUrl, bannerUrl, warehouseAddress }: LivePreviewProps) {
+  const { t } = useTranslation('seller')
   const trustKey = shopTrustLevelOf(NEW_SHOP_REPUTATION)
   const trustInfo = SHOP_TRUST_LEVELS.find((l) => l.key === trustKey) ?? SHOP_TRUST_LEVELS[2]
 
@@ -727,11 +755,11 @@ function LiveStorefrontPreview({ name, slug, headline, logoUrl, bannerUrl, wareh
   }
 
   return (
-    <section aria-label="Live storefront preview" className="overflow-hidden rounded border border-line bg-surface">
+    <section aria-label={t('shop.register.preview.ariaLabel')} className="overflow-hidden rounded border border-line bg-surface">
       <div className="flex items-center justify-between border-b border-line bg-canvas px-4 py-2.5">
         <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-ink uppercase">
           <span className="size-2 rounded-full bg-emerald-600" />
-          Live Storefront Preview
+          {t('shop.register.preview.title')}
         </span>
         <span className="font-mono text-[11px] text-muted truncate max-w-[180px]">/shop/{slug}</span>
       </div>
@@ -768,11 +796,11 @@ function LiveStorefrontPreview({ name, slug, headline, logoUrl, bannerUrl, wareh
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <p className="m-0 truncate text-base font-bold text-ink" title={name.trim() || 'Your Shop Name'}>
-                {name.trim() || 'Your Shop Name'}
+              <p className="m-0 truncate text-base font-bold text-ink" title={name.trim() || t('shop.register.preview.defaultName')}>
+                {name.trim() || t('shop.register.preview.defaultName')}
               </p>
               <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums', trustInfo.badgeClass)}>
-                {trustInfo.label} • {NEW_SHOP_REPUTATION}/100
+                {t(`shop.trustLevels.${trustKey}` as never)} • {NEW_SHOP_REPUTATION}/100
               </span>
             </div>
             {headline.trim() && (
@@ -785,22 +813,22 @@ function LiveStorefrontPreview({ name, slug, headline, logoUrl, bannerUrl, wareh
 
         {!headline.trim() && (
           <p className="m-0 text-xs text-muted line-clamp-2">
-            Your shop slogan will appear here to welcome customers.
+            {t('shop.register.preview.defaultSlogan')}
           </p>
         )}
 
         <div className="grid grid-cols-3 gap-2 rounded border border-line bg-canvas p-2.5 text-center text-xs">
           <div>
             <p className="m-0 font-bold text-ink tabular-nums">5.0 ★</p>
-            <p className="m-0 text-[11px] text-muted">Rating</p>
+            <p className="m-0 text-[11px] text-muted">{t('shop.register.preview.rating')}</p>
           </div>
           <div className="border-x border-line">
             <p className="m-0 font-bold text-ink tabular-nums">0</p>
-            <p className="m-0 text-[11px] text-muted">Products</p>
+            <p className="m-0 text-[11px] text-muted">{t('shop.register.preview.products')}</p>
           </div>
           <div>
-            <p className="m-0 font-bold text-ink">Today</p>
-            <p className="m-0 text-[11px] text-muted">Joined</p>
+            <p className="m-0 font-bold text-ink">{t('shop.register.preview.today')}</p>
+            <p className="m-0 text-[11px] text-muted">{t('shop.register.preview.joined')}</p>
           </div>
         </div>
 
@@ -816,42 +844,17 @@ function LiveStorefrontPreview({ name, slug, headline, logoUrl, bannerUrl, wareh
 }
 
 function OnboardingStepTips({ step }: { step: StepNumber }) {
-  const tips: Record<StepNumber, { title: string; items: string[] }> = {
-    1: {
-      title: 'Tips for Step 1: Brand Identity',
-      items: [
-        'Pick a unique, memorable name (3–150 characters). Avoid generic terms or restricted brand names.',
-        'Your public shop URL is automatically generated from your shop name.',
-        'You can update your slogan, description, logo and banner anytime in Seller Hub.',
-      ],
-    },
-    2: {
-      title: 'Tips for Step 2: Warehouse & Pickup',
-      items: [
-        'Couriers (GHN, GHTK) use your warehouse address to collect parcels and return undelivered packages.',
-        'Select your exact Province, District, and Ward so shipping fees are calculated accurately.',
-        'Keep your hotline active during business hours for courier coordination.',
-      ],
-    },
-    3: {
-      title: 'Tips for Step 3: Tax Identification & Launch',
-      items: [
-        'Enter your 10-digit enterprise Tax ID or 13-digit branch code (e.g. 0101234567 or 0101234567-001).',
-        'Once submitted, your account is immediately granted SELLER access without logging in again.',
-        'You can add products one-by-one or bulk import via CSV right after registration.',
-      ],
-    },
-  }
+  const { t } = useTranslation('seller')
+  const items = t(`shop.register.tips.${step}.items` as never, { returnObjects: true }) as string[]
 
-  const current = tips[step]
   return (
     <section className="rounded border border-line bg-surface p-4">
       <div className="flex items-center gap-2">
         <Icon name="info" className="text-[18px] text-action" />
-        <h3 className="m-0 text-sm font-semibold text-ink">{current.title}</h3>
+        <h3 className="m-0 text-sm font-semibold text-ink">{t(`shop.register.tips.${step}.title` as never)}</h3>
       </div>
       <ul className="m-0 mt-2.5 flex list-disc flex-col gap-1.5 pl-4 text-xs text-muted">
-        {current.items.map((tip) => (
+        {items.map((tip) => (
           <li key={tip}>{tip}</li>
         ))}
       </ul>

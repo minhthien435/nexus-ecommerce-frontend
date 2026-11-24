@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { sellerApi, toApiError } from '@/api'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
@@ -39,6 +40,7 @@ export default function EditAuctionDialog({ auction, onOpenChange, onSaved }: Ed
 }
 
 function EditForm({ auction, onClose, onSaved }: { auction: Auction; onClose: () => void; onSaved: (auction: Auction) => void }) {
+  const { t } = useTranslation('seller')
   const initial = {
     startPrice: String(auction.startPrice),
     bidStep: String(auction.bidStep),
@@ -55,23 +57,25 @@ function EditForm({ auction, onClose, onSaved }: { auction: Auction; onClose: ()
   const [serverError, setServerError] = useState<string | null>(null)
   // Mốc "bây giờ" lấy 1 lần khi mở hộp thoại (không gọi Date.now() lúc render); bấm Lưu thì kiểm tra lại với giờ thật
   const [openedAt] = useState(() => Date.now())
-  const steps =BID_STEPS.includes(auction.bidStep) ? BID_STEPS : [...BID_STEPS, auction.bidStep].sort((a, b) => a - b)
+  const steps = BID_STEPS.includes(auction.bidStep) ? BID_STEPS : [...BID_STEPS, auction.bidStep].sort((a, b) => a - b)
 
   const start = Number(startPrice)
   const reserve = reservePrice ? Number(reservePrice) : null
   const startMs = startsAt ? new Date(startsAt).getTime() : NaN
   const endMs = endsAt ? new Date(endsAt).getTime() : NaN
   const errors: Partial<Record<'startPrice' | 'reservePrice' | 'startsAt' | 'endsAt', string>> = {}
-  if (!startPrice || start < MIN_START_PRICE) errors.startPrice = `At least ${formatMoney(MIN_START_PRICE)}.`
-  if (reserve != null && reserve < start) errors.reservePrice = 'Must be at least the starting price.'
-  if (Number.isNaN(startMs)) errors.startsAt = 'Choose a start time.'
-  else if (isPastDateTimeLocal(startsAt, openedAt)) errors.startsAt = 'This time has already passed. Choose a time in the future.'
-  else if (startMs < openedAt + MIN_LEAD_MIN * 60_000) errors.startsAt = `Start at least ${MIN_LEAD_MIN} minutes from now.`
-  if (Number.isNaN(endMs)) errors.endsAt = 'Choose an end time.'
+  if (!startPrice || start < MIN_START_PRICE)
+    errors.startPrice = t('auctions.edit.validation.startPriceMin', { min: formatMoney(MIN_START_PRICE) })
+  if (reserve != null && reserve < start) errors.reservePrice = t('auctions.edit.validation.reservePriceMin')
+  if (Number.isNaN(startMs)) errors.startsAt = t('auctions.edit.validation.startsAtRequired')
+  else if (isPastDateTimeLocal(startsAt, openedAt)) errors.startsAt = t('auctions.edit.validation.pastTime')
+  else if (startMs < openedAt + MIN_LEAD_MIN * 60_000)
+    errors.startsAt = t('auctions.edit.validation.startLeadMin', { min: MIN_LEAD_MIN })
+  if (Number.isNaN(endMs)) errors.endsAt = t('auctions.edit.validation.endsAtRequired')
   else if (!Number.isNaN(startMs)) {
     const minutes = (endMs - startMs) / 60_000
-    if (minutes < MIN_DURATION_MIN) errors.endsAt = `The auction must run for at least ${MIN_DURATION_MIN} minutes.`
-    else if (minutes > MAX_DURATION_H * 60) errors.endsAt = `The auction can run for up to ${MAX_DURATION_H} hours (7 days).`
+    if (minutes < MIN_DURATION_MIN) errors.endsAt = t('auctions.edit.validation.durationMin', { min: MIN_DURATION_MIN })
+    else if (minutes > MAX_DURATION_H * 60) errors.endsAt = t('auctions.edit.validation.durationMax', { hours: MAX_DURATION_H })
   }
   const invalid = Object.keys(errors).length > 0
 
@@ -100,7 +104,7 @@ function EditForm({ auction, onClose, onSaved }: { auction: Auction; onClose: ()
     if (invalid || !changed || busy) return
     // Hộp thoại mở lâu: giờ bắt đầu có thể đã quá sát
     if (startMs < Date.now() + MIN_LEAD_MIN * 60_000) {
-      setServerError(`Start at least ${MIN_LEAD_MIN} minutes from now.`)
+      setServerError(t('auctions.edit.validation.startLeadMin', { min: MIN_LEAD_MIN }))
       return
     }
     setBusy(true)
@@ -125,16 +129,14 @@ function EditForm({ auction, onClose, onSaved }: { auction: Auction; onClose: ()
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <DialogHeader>
-        <DialogTitle>Edit auction</DialogTitle>
-        <DialogDescription>
-          {auction.product.name}. You can change an auction until it starts.
-        </DialogDescription>
+        <DialogTitle>{t('auctions.edit.title')}</DialogTitle>
+        <DialogDescription>{t('auctions.edit.desc', { name: auction.product.name })}</DialogDescription>
       </DialogHeader>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="edit-start-price" className="text-xs font-semibold text-ink">
-            Starting price (₫)
+            {t('auctions.edit.startPriceLabel')}
           </label>
           <Input
             id="edit-start-price"
@@ -149,14 +151,14 @@ function EditForm({ auction, onClose, onSaved }: { auction: Auction; onClose: ()
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="edit-reserve-price" className="text-xs font-semibold text-ink">
-            Reserve price (₫) <span className="font-normal text-muted">(optional)</span>
+            {t('auctions.edit.reservePriceLabel')} <span className="font-normal text-muted">{t('auctions.edit.optional')}</span>
           </label>
           <Input
             id="edit-reserve-price"
             inputMode="numeric"
             value={money(reservePrice)}
             onChange={(e) => setReservePrice(digits(e.target.value))}
-            placeholder="Keep current"
+            placeholder={t('auctions.edit.keepCurrent')}
             disabled={busy}
             aria-invalid={Boolean(touched && errors.reservePrice)}
             aria-describedby="edit-reserve-hint"
@@ -164,13 +166,13 @@ function EditForm({ auction, onClose, onSaved }: { auction: Auction; onClose: ()
           />
           {fieldError('reservePrice') ?? (
             <p id="edit-reserve-hint" className="m-0 text-xs text-muted">
-              Leave empty to keep the current reserve price. Buyers never see it.
+              {t('auctions.edit.reserveHint')}
             </p>
           )}
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="edit-bid-step" className="text-xs font-semibold text-ink">
-            Bid increment
+            {t('auctions.edit.bidIncrementLabel')}
           </label>
           <NativeSelect id="edit-bid-step" value={bidStep} onChange={(e) => setBidStep(e.target.value)} disabled={busy}>
             {steps.map((step) => (
@@ -183,7 +185,7 @@ function EditForm({ auction, onClose, onSaved }: { auction: Auction; onClose: ()
         <div className="hidden sm:block" />
         <div className="flex flex-col gap-1.5">
           <label htmlFor="edit-starts-at" className="text-xs font-semibold text-ink">
-            Starts at
+            {t('auctions.edit.startsAtLabel')}
           </label>
           <Input
             id="edit-starts-at"
@@ -199,7 +201,7 @@ function EditForm({ auction, onClose, onSaved }: { auction: Auction; onClose: ()
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="edit-ends-at" className="text-xs font-semibold text-ink">
-            Ends at
+            {t('auctions.edit.endsAtLabel')}
           </label>
           <Input
             id="edit-ends-at"
@@ -216,8 +218,9 @@ function EditForm({ auction, onClose, onSaved }: { auction: Auction; onClose: ()
         {!Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs > startMs && (
           <p className="m-0 flex items-center gap-1 text-xs text-muted sm:col-span-2">
             <Icon name="schedule" className="text-[16px]" />
-            Duration: <strong className="font-semibold text-ink">{formatDuration((endMs - startMs) / 60_000)}</strong>
-            <span>· changing the start time moves the end time with it.</span>
+            {t('auctions.edit.durationPrefix')}{' '}
+            <strong className="font-semibold text-ink">{formatDuration((endMs - startMs) / 60_000)}</strong>
+            <span>{t('auctions.edit.movesEndHint')}</span>
           </p>
         )}
       </div>
@@ -231,10 +234,10 @@ function EditForm({ auction, onClose, onSaved }: { auction: Auction; onClose: ()
 
       <DialogFooter className="gap-2">
         <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
-          Back
+          {t('auctions.edit.back')}
         </Button>
         <Button type="submit" disabled={busy || !changed}>
-          {busy ? 'Saving…' : 'Save changes'}
+          {busy ? t('auctions.edit.saving') : t('auctions.edit.saveChanges')}
         </Button>
       </DialogFooter>
     </form>

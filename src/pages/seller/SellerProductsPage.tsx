@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { isSampleData, sellerProductsApi, toApiError } from '@/api'
 import EmptyState from '@/components/common/EmptyState'
@@ -34,14 +35,10 @@ function priceOf(product: SellerProduct) {
   return { label: min === max ? formatVND(min) : `${formatVND(min)} – ${formatVND(max)}`, original }
 }
 
-const variantsOf = (product: SellerProduct) => {
-  const count = product.skus.filter((s) => s.isActive).length
-  return `${count} variant${count === 1 ? '' : 's'}`
-}
-
 // /seller/products (FE-302): sản phẩm của shop, lọc trạng thái, tìm theo tên, phân trang.
 // Bộ lọc nằm trên URL (F5 / Back giữ nguyên), mỗi lần đổi chỉ 1 request.
 export default function SellerProductsPage() {
+  const { t } = useTranslation('seller')
   const { showToast } = useToast()
   const [params, setParams] = useSearchParams()
   const [deleting, setDeleting] = useState<SellerProduct | null>(null)
@@ -93,16 +90,17 @@ export default function SellerProductsPage() {
       const updated = await sellerProductsApi.setProductStatus(product.id, next)
       if (query.status && updated.status !== query.status) dropRow(updated.id)
       else result.setData((page) => page && { ...page, items: page.items.map((p) => (p.id === updated.id ? updated : p)) })
-      showToast({ type: 'success', title: next === 'ACTIVE' ? 'Product is live' : 'Product hidden', message: product.name })
+      showToast({
+        type: 'success',
+        title: next === 'ACTIVE' ? t('products.toast.published') : t('products.toast.hidden'),
+        message: product.name,
+      })
     } catch (e) {
       const error = toApiError(e)
       showToast({
         type: 'error',
-        title: next === 'ACTIVE' ? 'Could not publish this product' : 'Could not hide this product',
-        message:
-          next === 'ACTIVE' && error.statusCode === 400
-            ? 'Before going live a product needs a main image, at least one active variant and a lowest-level category.'
-            : error.message,
+        title: next === 'ACTIVE' ? t('products.toast.publishErrorTitle') : t('products.toast.hideErrorTitle'),
+        message: next === 'ACTIVE' && error.statusCode === 400 ? t('products.toast.publishRequirements') : error.message,
       })
     } finally {
       setBusyId(null)
@@ -113,10 +111,10 @@ export default function SellerProductsPage() {
     if (!deleting) return
     try {
       await sellerProductsApi.deleteProduct(deleting.id)
-      showToast({ type: 'success', title: 'Product deleted', message: deleting.name })
+      showToast({ type: 'success', title: t('products.toast.deleted'), message: deleting.name })
       dropRow(deleting.id)
     } catch (e) {
-      showToast({ type: 'error', title: 'Could not delete the product', message: toApiError(e).message })
+      showToast({ type: 'error', title: t('products.toast.deleteErrorTitle'), message: toApiError(e).message })
       throw e
     }
   }
@@ -127,18 +125,18 @@ export default function SellerProductsPage() {
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="m-0 text-xs text-muted">Seller Hub</p>
-          <h1 className="m-0 text-2xl font-semibold">Products</h1>
+          <p className="m-0 text-xs text-muted">{t('hubLabel')}</p>
+          <h1 className="m-0 text-2xl font-semibold">{t('products.title')}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => setImporting(true)}>
             <Icon name="upload_file" className="text-[18px]" />
-            Import CSV
+            {t('products.importCsv')}
           </Button>
           <Button asChild>
             <Link to={ROUTES.sellerProductNew}>
               <Icon name="add" className="text-[18px]" />
-              Add product
+              {t('products.addProduct')}
             </Link>
           </Button>
         </div>
@@ -146,8 +144,8 @@ export default function SellerProductsPage() {
 
       {isSampleData('sellerProducts') && <SampleDataNote subject="seller product" />}
 
-      <section aria-label="Filters" className="flex flex-col gap-3 rounded border border-line bg-surface p-3 md:flex-row md:items-center md:justify-between">
-        <nav aria-label="Filter by status" className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
+      <section aria-label={t('products.filtersAria')} className="flex flex-col gap-3 rounded border border-line bg-surface p-3 md:flex-row md:items-center md:justify-between">
+        <nav aria-label={t('products.filterStatusAria')} className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
           {TABS.map((tab) => {
             const active = tab.value === query.status
             return (
@@ -161,14 +159,21 @@ export default function SellerProductsPage() {
                   active ? 'bg-ink text-white' : 'text-muted hover:bg-canvas hover:text-ink',
                 )}
               >
-                {tab.label}
+                {t(`products.tabs.${tab.value ?? 'ALL'}` as never)}
               </button>
             )
           })}
         </nav>
         <form role="search" onSubmit={submitSearch} className="flex gap-2 md:w-80">
-          <Input key={query.search ?? ''} name="search" type="search" defaultValue={query.search} placeholder="Search by product name" aria-label="Search products" />
-          <Button type="submit" variant="secondary" aria-label="Search">
+          <Input
+            key={query.search ?? ''}
+            name="search"
+            type="search"
+            defaultValue={query.search}
+            placeholder={t('products.searchPlaceholder')}
+            aria-label={t('products.searchAria')}
+          />
+          <Button type="submit" variant="secondary" aria-label={t('products.searchButtonAria')}>
             <Icon name="search" className="text-[18px]" />
           </Button>
         </form>
@@ -185,33 +190,34 @@ export default function SellerProductsPage() {
       ) : data.items.length === 0 ? (
         <EmptyState
           icon="sell"
-          title={hasFilters ? 'No products found' : 'No products yet'}
-          description={hasFilters ? 'No product matches these filters.' : 'Add your first product to start selling on Nexus.'}
+          title={hasFilters ? t('products.emptyFilteredTitle') : t('products.emptyTitle')}
+          description={hasFilters ? t('products.emptyFilteredDesc') : t('products.emptyDesc')}
           action={
             hasFilters ? (
               <Button variant="secondary" onClick={() => setParams(new URLSearchParams())}>
-                Clear filters
+                {t('products.clearFilters')}
               </Button>
             ) : (
               <Button asChild>
-                <Link to={ROUTES.sellerProductNew}>Add product</Link>
+                <Link to={ROUTES.sellerProductNew}>{t('products.addProduct')}</Link>
               </Button>
             )
           }
         />
       ) : (
         <>
-          <ul aria-label="Products" className={cn('m-0 flex list-none flex-col rounded border border-line bg-surface p-0 transition-opacity', result.loading && 'opacity-60')}>
+          <ul aria-label={t('products.listAria')} className={cn('m-0 flex list-none flex-col rounded border border-line bg-surface p-0 transition-opacity', result.loading && 'opacity-60')}>
             <li className="hidden grid-cols-[minmax(0,1fr)_160px_170px_90px_200px] gap-4 border-b border-line bg-canvas px-4 py-3 text-xs font-semibold tracking-wide text-muted uppercase lg:grid">
-              <span>Product</span>
-              <span>Category</span>
-              <span className="text-right">Price</span>
-              <span>Status</span>
-              <span className="sr-only">Actions</span>
+              <span>{t('products.colProduct')}</span>
+              <span>{t('products.colCategory')}</span>
+              <span className="text-right">{t('products.colPrice')}</span>
+              <span>{t('products.colStatus')}</span>
+              <span className="sr-only">{t('products.colActions')}</span>
             </li>
             {data.items.map((product) => {
               const price = priceOf(product)
               const busy = busyId === product.id
+              const activeSkusCount = product.skus.filter((s) => s.isActive).length
               return (
                 <li
                   key={product.id}
@@ -232,7 +238,7 @@ export default function SellerProductsPage() {
                         {product.name}
                       </Link>
                       <p className="m-0 truncate text-xs text-muted" title={product.skus[0]?.skuCode}>
-                        {product.skus[0]?.skuCode ?? 'No SKU'} · {variantsOf(product)}
+                        {product.skus[0]?.skuCode ?? t('products.noSku')} · {t('products.variants', { count: activeSkusCount })}
                       </p>
                     </div>
                   </div>
@@ -247,12 +253,12 @@ export default function SellerProductsPage() {
                     <ProductStatusBadge status={product.status} />
                     <div className="flex justify-end gap-1.5">
                       <Button asChild variant="secondary" size="sm">
-                        <Link to={ROUTES.sellerProductEdit(product.slug)}>Edit</Link>
+                        <Link to={ROUTES.sellerProductEdit(product.slug)}>{t('products.edit')}</Link>
                       </Button>
                       <Button variant="secondary" size="sm" disabled={busy} onClick={() => toggleStatus(product)}>
-                        {busy ? 'Saving…' : product.status === 'ACTIVE' ? 'Hide' : 'Publish'}
+                        {busy ? t('products.saving') : product.status === 'ACTIVE' ? t('products.hide') : t('products.publish')}
                       </Button>
-                      <Button variant="ghost" size="sm" aria-label={`Delete ${product.name}`} onClick={() => setDeleting(product)}>
+                      <Button variant="ghost" size="sm" aria-label={t('products.deleteAria', { name: product.name })} onClick={() => setDeleting(product)}>
                         <Icon name="delete" className="text-[18px]" />
                       </Button>
                     </div>
@@ -271,9 +277,9 @@ export default function SellerProductsPage() {
       <ConfirmDialog
         open={Boolean(deleting)}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title="Delete this product?"
-        description={deleting ? `"${deleting.name}" will be removed from Nexus and its variants turned off. This cannot be undone.` : undefined}
-        confirmLabel="Delete product"
+        title={t('products.deleteConfirmTitle')}
+        description={deleting ? t('products.deleteConfirmDesc', { name: deleting.name }) : undefined}
+        confirmLabel={t('products.deleteConfirmLabel')}
         destructive
         onConfirm={remove}
       />

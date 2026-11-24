@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { sellerFlashDealApi, toApiError } from '@/api'
 import TonePill from '@/components/admin/TonePill'
@@ -20,18 +21,19 @@ import type { FlashDealRegistration, FlashDealRegistrationState, SellerFlashDeal
 import { dealSoldPercent } from '@/utils/flashDeal'
 import {
   canChangeRegistration,
-  ineligibleReasonText,
-  registrationRuleLabels,
-  registrationStateMeta,
+  ineligibleReasonI18n,
+  registrationRuleLabelsI18n,
+  registrationStateI18n,
   registrationStateOf,
-  registrationStatusMeta,
+  registrationStatusI18n,
   variantLabelOf,
 } from '@/utils/flashDealRegistration'
-import { formatDateTime, formatMoney } from '@/utils/format'
+import { currentIntlLocale, formatDateTime, formatMoney } from '@/utils/format'
 
 // /seller/flash-deals/:campaignId (kế hoạch 23/11): luật của đợt, hạn đăng ký, và các SKU seller đã đăng ký
 // (sửa / rút khi còn chờ duyệt, xem lý do khi bị từ chối, xem đã bán bao nhiêu khi đã duyệt).
 export default function SellerFlashDealCampaignPage() {
+  const { t } = useTranslation('seller')
   const { campaignId = '' } = useParams()
   const { showToast } = useToast()
   const detail = useAsync(() => sellerFlashDealApi.getSellerFlashDealCampaign(campaignId), [campaignId])
@@ -54,11 +56,11 @@ export default function SellerFlashDealCampaignPage() {
     setWithdrawBusy(true)
     try {
       await sellerFlashDealApi.withdrawFlashDealRegistration(withdrawing.id)
-      showToast({ type: 'success', title: 'Registration withdrawn', message: withdrawing.productName })
+      showToast({ type: 'success', title: t('flashDeals.campaign.toastWithdrawSuccessTitle'), message: withdrawing.productName })
       setWithdrawing(null)
       detail.reload()
     } catch (err) {
-      showToast({ type: 'error', title: 'Could not withdraw registration', message: toApiError(err).message })
+      showToast({ type: 'error', title: t('flashDeals.campaign.toastWithdrawErrorTitle'), message: toApiError(err).message })
     } finally {
       setWithdrawBusy(false)
     }
@@ -68,10 +70,10 @@ export default function SellerFlashDealCampaignPage() {
     <div className="mx-auto flex max-w-[1180px] flex-col gap-4">
       <Breadcrumb
         items={[
-          { label: 'Home', to: ROUTES.home },
-          { label: 'Seller Hub', to: ROUTES.seller },
-          { label: 'Flash deals', to: ROUTES.sellerFlashDeals },
-          { label: campaign?.title ?? 'Flash sale' },
+          { label: t('common.home'), to: ROUTES.home },
+          { label: t('hubLabel'), to: ROUTES.seller },
+          { label: t('flashDeals.list.breadcrumb'), to: ROUTES.sellerFlashDeals },
+          { label: campaign?.title ?? t('flashDeals.campaign.breadcrumbFallback') },
         ]}
       />
 
@@ -108,18 +110,17 @@ export default function SellerFlashDealCampaignPage() {
       <Dialog open={Boolean(withdrawing)} onOpenChange={(open) => !open && !withdrawBusy && setWithdrawing(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Withdraw this registration?</DialogTitle>
+            <DialogTitle>{t('flashDeals.campaign.withdrawTitle')}</DialogTitle>
             <DialogDescription>
-              <strong className="text-ink">{withdrawing?.productName}</strong> will be removed from review. You can register it again while
-              registration is open.
+              <strong className="text-ink">{withdrawing?.productName}</strong> {t('flashDeals.campaign.withdrawDescAfter')}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="secondary" disabled={withdrawBusy} onClick={() => setWithdrawing(null)}>
-              Keep it
+              {t('flashDeals.campaign.keepIt')}
             </Button>
             <Button type="button" variant="destructive" disabled={withdrawBusy} onClick={confirmWithdraw}>
-              {withdrawBusy ? 'Withdrawing…' : 'Withdraw'}
+              {withdrawBusy ? t('flashDeals.campaign.withdrawing') : t('flashDeals.campaign.withdrawBtn')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -129,10 +130,11 @@ export default function SellerFlashDealCampaignPage() {
 }
 
 function CampaignHeader({ campaign, onRegister }: { campaign: SellerFlashDealCampaignDetail; onRegister: () => void }) {
+  const { t } = useTranslation('seller')
   const state = registrationStateOf(campaign)
-  const meta = registrationStateMeta(state)
+  const meta = registrationStateI18n(state)
   const canRegister = campaign.canRegister && state === 'OPEN'
-  const blocked = state === 'OPEN' && !campaign.canRegister ? ineligibleReasonText(campaign.ineligibleReason, campaign) : null
+  const blocked = state === 'OPEN' && !campaign.canRegister ? ineligibleReasonI18n(campaign.ineligibleReason, campaign) : null
   const used = campaign.myRegistrations.pending + campaign.myRegistrations.approved
 
   return (
@@ -141,29 +143,29 @@ function CampaignHeader({ campaign, onRegister }: { campaign: SellerFlashDealCam
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="m-0 text-xl font-semibold sm:text-2xl">{campaign.title}</h1>
-            <TonePill tone={meta.tone}>{meta.label}</TonePill>
+            <TonePill tone={meta.tone}>{t(meta.key as never)}</TonePill>
           </div>
           <dl className="m-0 grid gap-1.5 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <Icon name="bolt" className="text-[18px] text-price" />
-              <dt className="text-muted">Sale</dt>
+              <dt className="text-muted">{t('flashDeals.list.sale')}</dt>
               <dd className="m-0 tabular-nums">
                 {formatDateTime(campaign.startsAt)} – {formatDateTime(campaign.endsAt)}
               </dd>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Icon name="schedule" className="text-[18px] text-muted" />
-              <dt className="text-muted">Registration</dt>
+              <dt className="text-muted">{t('flashDeals.campaign.registration')}</dt>
               <dd className="m-0 flex flex-wrap items-center gap-2 tabular-nums">
                 {formatDateTime(campaign.registrationOpensAt)} – {formatDateTime(campaign.registrationClosesAt)}
-                {state === 'OPEN' && <CountdownChip endTime={campaign.registrationClosesAt} size="sm" short endedLabel="Closed" />}
+                {state === 'OPEN' && <CountdownChip endTime={campaign.registrationClosesAt} size="sm" short endedLabel={t('flashDeals.campaign.closedChip')} />}
               </dd>
             </div>
           </dl>
-          <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Requirements">
-            {registrationRuleLabels(campaign).map((label) => (
-              <li key={label} className="rounded-full bg-canvas px-2.5 py-0.5 text-xs text-ink">
-                {label}
+          <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label={t('flashDeals.list.requirementsAria')}>
+            {registrationRuleLabelsI18n(campaign).map((rule) => (
+              <li key={`${rule.key}-${JSON.stringify(rule.params ?? {})}`} className="rounded-full bg-canvas px-2.5 py-0.5 text-xs text-ink">
+                {rule.params ? t(rule.key as never, rule.params) : t(rule.key as never)}
               </li>
             ))}
           </ul>
@@ -172,10 +174,10 @@ function CampaignHeader({ campaign, onRegister }: { campaign: SellerFlashDealCam
         <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
           <Button type="button" onClick={onRegister} disabled={!canRegister}>
             <Icon name="add" className="text-[18px]" />
-            Register a SKU
+            {t('flashDeals.campaign.registerSkuBtn')}
           </Button>
           <span className="text-xs text-muted tabular-nums">
-            {used}/{campaign.maxItemsPerSeller} SKUs used
+            {t('flashDeals.campaign.skusUsed', { used, max: campaign.maxItemsPerSeller })}
           </span>
         </div>
       </header>
@@ -184,11 +186,11 @@ function CampaignHeader({ campaign, onRegister }: { campaign: SellerFlashDealCam
         <aside role="status" className="flex items-start gap-3 rounded border border-amber/50 bg-amber/10 p-4 text-sm">
           <Icon name="warning" className="mt-0.5 shrink-0 text-[20px] text-amber-on-white" />
           <div className="flex flex-col gap-1">
-            <p className="m-0 font-semibold">You cannot register for this flash sale</p>
-            <p className="m-0 text-muted">{blocked}</p>
+            <p className="m-0 font-semibold">{t('flashDeals.campaign.blockedTitle')}</p>
+            <p className="m-0 text-muted">{blocked.params ? t(blocked.key as never, blocked.params) : t(blocked.key as never)}</p>
             {campaign.ineligibleReason === 'LOW_REPUTATION' || campaign.ineligibleReason === 'SHOP_NOT_ACTIVE' ? (
               <Link to={ROUTES.sellerShop} className="text-action hover:underline">
-                Go to shop profile
+                {t('flashDeals.campaign.goToShop')}
               </Link>
             ) : null}
           </div>
@@ -211,21 +213,18 @@ function RegistrationsTable({
   onEdit: (reg: FlashDealRegistration) => void
   onWithdraw: (reg: FlashDealRegistration) => void
 }) {
+  const { t } = useTranslation('seller')
   const rows = campaign.registrations
   if (rows.length === 0) {
     return (
       <EmptyState
         icon="sell"
-        title="You have not registered any SKUs yet"
-        description={
-          state === 'OPEN'
-            ? 'Register a SKU with a flash price and quota. Nexus reviews it before the sale starts.'
-            : 'Registration is not open for this flash sale.'
-        }
+        title={t('flashDeals.campaign.emptyTitle')}
+        description={state === 'OPEN' ? t('flashDeals.campaign.emptyDescOpen') : t('flashDeals.campaign.emptyDescClosed')}
         action={
           campaign.canRegister && state === 'OPEN' ? (
             <Button type="button" onClick={onRegister}>
-              Register a SKU
+              {t('flashDeals.campaign.registerSkuBtn')}
             </Button>
           ) : undefined
         }
@@ -235,22 +234,22 @@ function RegistrationsTable({
   }
 
   return (
-    <section aria-label="Your registrations" className="flex flex-col gap-2">
-      <h2 className="m-0 text-base font-semibold">Your registrations</h2>
+    <section aria-label={t('flashDeals.campaign.tableAria')} className="flex flex-col gap-2">
+      <h2 className="m-0 text-base font-semibold">{t('flashDeals.campaign.tableTitle')}</h2>
       <div className="overflow-x-auto rounded border border-line bg-surface">
         <table className="w-full min-w-[760px] border-collapse text-left text-sm">
           <thead className="bg-canvas/60 text-xs font-semibold tracking-wide text-muted uppercase">
             <tr>
-              <th className="px-4 py-3">Product / SKU</th>
-              <th className="px-4 py-3">Flash price</th>
-              <th className="px-4 py-3">Units</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-4 py-3">{t('flashDeals.campaign.colProductSku')}</th>
+              <th className="px-4 py-3">{t('flashDeals.campaign.colFlashPrice')}</th>
+              <th className="px-4 py-3">{t('flashDeals.campaign.colUnits')}</th>
+              <th className="px-4 py-3">{t('flashDeals.campaign.colStatus')}</th>
+              <th className="px-4 py-3 text-right">{t('flashDeals.campaign.colActions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {rows.map((reg) => {
-              const status = registrationStatusMeta(reg.status)
+              const status = registrationStatusI18n(reg.status)
               const variant = variantLabelOf(reg.variantAttributes)
               const changeable = canChangeRegistration(reg, state) && campaign.status === 'SCHEDULED'
               return (
@@ -286,23 +285,23 @@ function RegistrationsTable({
                     {reg.item ? (
                       <SoldProgress sold={reg.item.soldQty} quota={reg.item.quotaQty} />
                     ) : (
-                      <div>{reg.quotaQty.toLocaleString('en-US')} units</div>
+                      <div>{t('flashDeals.campaign.unitsCount', { count: reg.quotaQty.toLocaleString(currentIntlLocale()) as never })}</div>
                     )}
-                    <div className="text-xs text-muted">Max {reg.maxPerBuyer} per buyer</div>
+                    <div className="text-xs text-muted">{t('flashDeals.campaign.maxPerBuyer', { max: reg.maxPerBuyer })}</div>
                   </td>
                   <td className="px-4 py-3">
-                    <TonePill tone={status.tone}>{status.label}</TonePill>
+                    <TonePill tone={status.tone}>{status.key ? t(status.key as never) : status.fallback}</TonePill>
                     {reg.status === 'REJECTED' && reg.rejectReason && (
                       <p className="m-0 mt-1 max-w-[28ch] text-xs text-ink">“{reg.rejectReason}”</p>
                     )}
-                    {reg.status === 'EXPIRED' && <p className="m-0 mt-1 text-xs text-muted">Not reviewed before the sale started.</p>}
+                    {reg.status === 'EXPIRED' && <p className="m-0 mt-1 text-xs text-muted">{t('flashDeals.campaign.expiredNote')}</p>}
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     {changeable ? (
                       <div className="inline-flex gap-1.5">
                         <Button type="button" size="sm" variant="secondary" onClick={() => onEdit(reg)}>
                           <Icon name="edit" className="text-[16px]" />
-                          Edit
+                          {t('flashDeals.campaign.edit')}
                         </Button>
                         <Button
                           type="button"
@@ -311,7 +310,7 @@ function RegistrationsTable({
                           className="text-danger hover:not-disabled:border-danger/60 hover:not-disabled:text-danger"
                           onClick={() => onWithdraw(reg)}
                         >
-                          Withdraw
+                          {t('flashDeals.campaign.withdraw')}
                         </Button>
                       </div>
                     ) : (
@@ -329,12 +328,11 @@ function RegistrationsTable({
 }
 
 function SoldProgress({ sold, quota }: { sold: number; quota: number }) {
+  const { t } = useTranslation('seller')
   const pct = dealSoldPercent(sold, quota)
   return (
     <div className="w-32">
-      <div>
-        {sold}/{quota} sold
-      </div>
+      <div>{t('flashDeals.campaign.soldProgress', { sold, quota })}</div>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-canvas">
         <div className={cn('h-full rounded-full', pct >= 90 ? 'bg-danger' : 'bg-action')} style={{ width: `${pct}%` }} />
       </div>

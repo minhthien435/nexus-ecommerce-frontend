@@ -3,17 +3,22 @@ import {
   canChangeRegistration,
   canReviewRegistration,
   hasRegistration,
+  ineligibleReasonI18n,
   ineligibleReasonText,
   maxFlashPriceFor,
   registrationRuleLabels,
+  registrationRuleLabelsI18n,
   registrationRulesBody,
+  registrationStateI18n,
   registrationStateMeta,
   registrationStateOf,
+  registrationStatusI18n,
   registrationStatusMeta,
   toAdminFlashDealRegistration,
   toFlashDealRegistration,
   toRegistrationRules,
   validateRegistration,
+  validateRegistrationI18n,
   validateRegistrationRules,
   variantLabelOf,
   type RawAdminFlashDealRegistration,
@@ -41,6 +46,9 @@ describe('giai đoạn đăng ký', () => {
     expect(registrationStatusMeta('PENDING').tone).toBe('warn')
     expect(registrationStatusMeta('REJECTED').label).toBe('Declined')
     expect(registrationStatusMeta('SOMETHING' as never)).toEqual({ label: 'SOMETHING', tone: 'muted' })
+    expect(registrationStateI18n('OPEN')).toEqual({ key: 'flashDeals.states.OPEN', tone: 'ok' })
+    expect(registrationStatusI18n('PENDING')).toEqual({ key: 'flashDeals.statuses.PENDING', fallback: 'PENDING', tone: 'warn' })
+    expect(registrationStatusI18n('SOMETHING' as never)).toEqual({ key: '', fallback: 'SOMETHING', tone: 'muted' })
   })
 })
 
@@ -58,6 +66,50 @@ describe('lý do không đăng ký được', () => {
     expect(ineligibleReasonText('LOW_REPUTATION')).toMatch(/reputation is below/)
     expect(ineligibleReasonText('SOMETHING' as never)).toBe('You cannot register for this flash sale.')
     expect(ineligibleReasonText(null)).toBeNull()
+    expect(ineligibleReasonI18n('LOW_REPUTATION', campaign)).toEqual({
+      key: 'flashDeals.ineligible.LOW_REPUTATION_MIN',
+      params: { min: 95 },
+    })
+    expect(ineligibleReasonI18n('LIMIT_REACHED', campaign)).toEqual({
+      key: 'flashDeals.ineligible.LIMIT_REACHED_COUNT',
+      params: { max: 3 },
+    })
+    expect(ineligibleReasonI18n('REGISTRATION_CLOSED', { ...campaign, registrationState: 'UPCOMING' })).toEqual({
+      key: 'flashDeals.ineligible.REGISTRATION_NOT_OPEN',
+    })
+    expect(ineligibleReasonI18n('SHOP_NOT_ACTIVE')).toEqual({ key: 'flashDeals.ineligible.SHOP_NOT_ACTIVE' })
+    expect(ineligibleReasonI18n('SOMETHING' as never)).toEqual({ key: 'flashDeals.ineligible.GENERIC' })
+    expect(ineligibleReasonI18n(null)).toBeNull()
+  })
+
+  it('trả key + params cho luật của đợt và validateRegistrationI18n', () => {
+    expect(registrationRuleLabelsI18n({ minDiscountPercent: 10, minReputation: 70, maxItemsPerSeller: 3 })).toEqual([
+      { key: 'flashDeals.rules.minDiscount', params: { percent: 10 } },
+      { key: 'flashDeals.rules.maxSkus', params: { count: 3 } },
+      { key: 'flashDeals.rules.minReputation', params: { min: 70 } },
+    ])
+    expect(registrationRuleLabelsI18n({ minDiscountPercent: null, minReputation: null, maxItemsPerSeller: 1 })).toEqual([
+      { key: 'flashDeals.rules.defaultDiscount', params: { percent: 5, amount: '1.000₫' } },
+      { key: 'flashDeals.rules.maxSkus', params: { count: 1 } },
+    ])
+
+    const base = { skuId: 'sku-1', flashPrice: 90_000, regularPrice: 100_000, quotaQty: 10, availableQty: 20, maxPerBuyer: 2, minDiscountPercent: null }
+    expect(validateRegistrationI18n(base)).toEqual({})
+    expect(validateRegistrationI18n({ ...base, skuId: null }).skuId).toEqual({ key: 'flashDeals.dialog.validation.skuRequired' })
+    expect(validateRegistrationI18n({ ...base, flashPrice: 0 }).flashPrice?.key).toBe('flashDeals.dialog.validation.flashPricePositive')
+    expect(validateRegistrationI18n({ ...base, flashPrice: 500 }).flashPrice?.key).toBe('flashDeals.dialog.validation.flashPriceMin')
+    expect(validateRegistrationI18n({ ...base, flashPrice: 100_000 }).flashPrice?.key).toBe('flashDeals.dialog.validation.flashPriceLowerThanRegular')
+    expect(validateRegistrationI18n({ ...base, flashPrice: 99_500 }).flashPrice?.key).toBe('flashDeals.dialog.validation.flashPriceDiscountGeneric')
+    expect(validateRegistrationI18n({ ...base, minDiscountPercent: 15 }).flashPrice).toEqual({
+      key: 'flashDeals.dialog.validation.flashPriceDiscountCampaign',
+      params: { pct: 15, maxPrice: '85.000₫' },
+    })
+    expect(validateRegistrationI18n({ ...base, quotaQty: 0 }).quotaQty?.key).toBe('flashDeals.dialog.validation.quotaMin')
+    expect(validateRegistrationI18n({ ...base, quotaQty: 25 }).quotaQty?.key).toBe('flashDeals.dialog.validation.quotaGtStock')
+    expect(validateRegistrationI18n({ ...base, quotaQty: 10_001, availableQty: 20_000 }).quotaQty?.key).toBe('flashDeals.dialog.validation.quotaMax')
+    expect(validateRegistrationI18n({ ...base, maxPerBuyer: 0 }).maxPerBuyer?.key).toBe('flashDeals.dialog.validation.maxPerBuyerMin')
+    expect(validateRegistrationI18n({ ...base, maxPerBuyer: 11, quotaQty: 10 }).maxPerBuyer?.key).toBe('flashDeals.dialog.validation.maxPerBuyerGtQuota')
+    expect(validateRegistrationI18n({ ...base, maxPerBuyer: 11, quotaQty: 15 }).maxPerBuyer?.key).toBe('flashDeals.dialog.validation.maxPerBuyerMax')
   })
 })
 

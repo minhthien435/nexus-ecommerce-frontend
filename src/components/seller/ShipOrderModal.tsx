@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { sellerOrdersApi, toApiError } from '@/api'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
@@ -48,13 +49,13 @@ interface ShipOrderFormProps {
  * Map mã lỗi từ BE GHN sang thông báo chuẩn cho người bán (ee83576).
  * Lỗi gốc kỹ thuật chỉ ghi ra console.
  */
-function mapGhnShipError(err: unknown): string {
+function mapGhnShipErrorKey(err: unknown): { key: string; fallbackMessage?: string } {
   const apiErr = toApiError(err)
   const code = (apiErr.errorCode || '').toUpperCase()
   const raw = `${apiErr.detail ?? ''} ${apiErr.message ?? ''}`.toLowerCase()
 
   if (code === 'GHN_CONFIG_MISSING' || code === 'GHN_ORIGIN_UNAVAILABLE') {
-    return 'Shipping is not set up yet, contact Nexus'
+    return { key: 'orders.shipModal.ghnErrors.configMissing' }
   }
 
   if (
@@ -62,12 +63,12 @@ function mapGhnShipError(err: unknown): string {
     code === 'GHN_REQUEST_FAILED' ||
     code === 'GHN_GATEWAY_TIMEOUT'
   ) {
-    return 'GHN could not create the shipment, try again'
+    return { key: 'orders.shipModal.ghnErrors.createFailed' }
   }
 
   // BE ab82834: GHN từ chối địa chỉ người mua (tên đường không thuộc phường)
   if (code === 'GHN_ADDRESS_INVALID' || raw.includes('to address conflict')) {
-    return "GHN rejected the buyer's address (the street is not in the selected ward). Contact the buyer or Nexus Support."
+    return { key: 'orders.shipModal.ghnErrors.addressInvalid' }
   }
 
   // Đơn của địa chỉ cũ (chưa nâng cấp lên GHN v3 2 cấp Tỉnh -> Phường)
@@ -80,19 +81,22 @@ function mapGhnShipError(err: unknown): string {
     raw.includes('ghn_v3') ||
     apiErr.statusCode === 400
   ) {
-    return 'This order uses an old address and cannot be shipped with GHN'
+    return { key: 'orders.shipModal.ghnErrors.legacyAddress' }
   }
 
-  return apiErr.message || 'GHN could not create the shipment, try again'
+  return apiErr.message
+    ? { key: '', fallbackMessage: apiErr.message }
+    : { key: 'orders.shipModal.ghnErrors.createFailed' }
 }
 
 function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
+  const { t } = useTranslation('seller')
   const { showToast } = useToast()
   const [mode, setMode] = useState<ShipMode>('ghn')
 
   // State cho tạo vận đơn GHN tự động
   const [ghnSubmitting, setGhnSubmitting] = useState(false)
-  const [ghnError, setGhnError] = useState<string | null>(null)
+  const [ghnError, setGhnError] = useState<{ key: string; fallbackMessage?: string } | null>(null)
   const [ghnSuccess, setGhnSuccess] = useState<GhnShipResult | null>(null)
 
   // State cho nhập thủ công
@@ -102,7 +106,7 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
     return `GHN-NEXUS-${suffix}`
   })
   const [note, setNote] = useState('')
-  const [manualError, setManualError] = useState<string | null>(null)
+  const [manualError, setManualError] = useState<{ key: string; fallbackMessage?: string } | null>(null)
   const [manualSubmitting, setManualSubmitting] = useState(false)
 
   // 1. Tạo vận đơn GHN tự động qua POST /commerce/seller/orders/:id/ghn-ship
@@ -116,20 +120,20 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
       setGhnSuccess(result)
       showToast({
         type: 'success',
-        title: 'GHN Waybill Created',
-        message: `Order #${order.orderCode} has been handed over to Giao Hàng Nhanh (GHN).`,
+        title: t('orders.shipModal.ghnSuccessToastTitle'),
+        message: t('orders.shipModal.ghnSuccessToastMsg', { code: order.orderCode }),
       })
       // Cập nhật trạng thái đơn tại chỗ sang SHIPPED (In-place update)
       onShipped(result)
     } catch (err) {
       // Lỗi gốc chỉ ghi console
       console.error('[ShipOrderModal] GHN Ship error:', err)
-      const userMessage = mapGhnShipError(err)
-      setGhnError(userMessage)
+      const mapped = mapGhnShipErrorKey(err)
+      setGhnError(mapped)
       showToast({
         type: 'error',
-        title: 'GHN Handover Failed',
-        message: userMessage,
+        title: t('orders.shipModal.ghnErrorToastTitle'),
+        message: mapped.key ? t(mapped.key as never) : mapped.fallbackMessage,
       })
     } finally {
       setGhnSubmitting(false)
@@ -142,12 +146,12 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
     const trimmedTracking = trackingCode.trim()
 
     if (!trimmedTracking) {
-      setManualError('Please enter a tracking code')
+      setManualError({ key: 'orders.shipModal.manualMissingTracking' })
       return
     }
 
     if (trimmedTracking.length > 100) {
-      setManualError('Tracking code must not exceed 100 characters')
+      setManualError({ key: 'orders.shipModal.manualMaxTracking' })
       return
     }
 
@@ -163,8 +167,12 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
 
       showToast({
         type: 'success',
-        title: 'Order handed over to carrier',
-        message: `Order #${order.orderCode} is now in transit via ${carrierName}. Tracking code: ${trimmedTracking}`,
+        title: t('orders.shipModal.manualSuccessToastTitle'),
+        message: t('orders.shipModal.manualSuccessToastMsg', {
+          code: order.orderCode,
+          carrier: carrierName,
+          tracking: trimmedTracking,
+        }),
       })
 
       onShipped(result)
@@ -172,11 +180,11 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
     } catch (err) {
       console.error('[ShipOrderModal] Manual Ship error:', err)
       const apiErr = toApiError(err)
-      setManualError(apiErr.message || 'Failed to update shipping status')
+      setManualError(apiErr.message ? { key: '', fallbackMessage: apiErr.message } : { key: 'orders.shipModal.manualFallbackErr' })
       showToast({
         type: 'error',
-        title: 'Could not ship order',
-        message: apiErr.message || 'Please check order status and try again.',
+        title: t('orders.shipModal.manualErrorToastTitle'),
+        message: apiErr.message || t('orders.shipModal.manualErrorToastFallback'),
       })
     } finally {
       setManualSubmitting(false)
@@ -193,8 +201,8 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
     void navigator.clipboard.writeText(code)
     showToast({
       type: 'success',
-      title: 'Copied',
-      message: `Tracking code ${code} copied to clipboard`,
+      title: t('orders.shipModal.copiedTitle'),
+      message: t('orders.shipModal.copiedMsg', { code }),
     })
   }
 
@@ -212,10 +220,12 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
             </span>
             <div>
               <DialogTitle className="text-base sm:text-lg text-ink font-bold">
-                Waybill Created Successfully
+                {t('orders.shipModal.successTitle')}
               </DialogTitle>
               <DialogDescription className="text-xs text-muted">
-                Order <span className="font-mono font-semibold text-ink">#{order.orderCode}</span> is now marked as Shipped.
+                {t('orders.shipModal.successDescBefore')}{' '}
+                <span className="font-mono font-semibold text-ink">#{order.orderCode}</span>{' '}
+                {t('orders.shipModal.successDescAfter')}
               </DialogDescription>
             </div>
           </div>
@@ -223,15 +233,15 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
 
         <div className="space-y-3 rounded-lg border border-line bg-canvas/70 p-4 text-xs">
           <div className="flex items-center justify-between border-b border-line/60 pb-2">
-            <span className="text-muted">Carrier</span>
+            <span className="text-muted">{t('orders.shipModal.carrierLabel')}</span>
             <span className="font-semibold text-ink inline-flex items-center gap-1.5">
               <span className="size-2 rounded-full bg-emerald-600" />
-              {ghnSuccess.carrierName || 'Giao Hàng Nhanh (GHN)'}
+              {ghnSuccess.carrierName || t('orders.shipModal.ghnDefaultCarrier')}
             </span>
           </div>
 
           <div className="flex items-center justify-between border-b border-line/60 pb-2">
-            <span className="text-muted">Tracking Code</span>
+            <span className="text-muted">{t('orders.shipModal.trackingCodeLabel')}</span>
             <div className="flex items-center gap-1.5">
               <span className="font-mono font-bold text-action text-sm">
                 {ghnSuccess.trackingCode}
@@ -241,7 +251,7 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
                   type="button"
                   onClick={() => handleCopyTracking(ghnSuccess.trackingCode!)}
                   className="rounded p-1 text-muted hover:bg-surface hover:text-ink cursor-pointer"
-                  title="Copy tracking code"
+                  title={t('orders.shipModal.copyTrackingTitle')}
                 >
                   <Icon name="content_copy" className="text-xs" />
                 </button>
@@ -251,7 +261,7 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
 
           {ghnSuccess.totalFee > 0 && (
             <div className="flex items-center justify-between border-b border-line/60 pb-2">
-              <span className="text-muted">GHN Shipping Fee</span>
+              <span className="text-muted">{t('orders.shipModal.ghnShippingFee')}</span>
               <span className="font-semibold text-ink tabular-nums">
                 {formatMoney(ghnSuccess.totalFee)}
               </span>
@@ -260,7 +270,7 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
 
           {ghnSuccess.expectedDeliveryTime && (
             <div className="flex items-center justify-between">
-              <span className="text-muted">Estimated Delivery</span>
+              <span className="text-muted">{t('orders.shipModal.estDelivery')}</span>
               <span className="font-semibold text-ink">
                 {formatOrderDate(ghnSuccess.expectedDeliveryTime)}
               </span>
@@ -277,11 +287,11 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
               className="gap-1.5"
             >
               <Icon name="print" className="text-sm" />
-              Print A5 Label
+              {t('orders.shipModal.printA5')}
             </Button>
           )}
           <Button type="button" onClick={onClose}>
-            Done
+            {t('orders.shipModal.done')}
           </Button>
         </DialogFooter>
       </div>
@@ -293,11 +303,13 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2 text-ink">
           <Icon name="local_shipping" className="text-action text-[22px]" />
-          Hand Over to Courier
+          {t('orders.shipModal.handOverTitle')}
         </DialogTitle>
         <DialogDescription>
-          Ship order <span className="font-semibold text-ink font-mono">#{order.orderCode}</span>
-          {order.buyerName ? ` to ${order.buyerName}` : ''}. Choose automatic GHN waybill or enter tracking code manually.
+          {t('orders.shipModal.handOverShip')}{' '}
+          <span className="font-semibold text-ink font-mono">#{order.orderCode}</span>
+          {order.buyerName ? ` ${t('orders.shipModal.handOverTo', { name: order.buyerName })}` : ''}.{' '}
+          {t('orders.shipModal.handOverDescBase')}
         </DialogDescription>
       </DialogHeader>
 
@@ -314,7 +326,7 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
               : 'border-transparent text-muted hover:text-ink',
           )}
         >
-          Ship with GHN (Fast)
+          {t('orders.shipModal.tabGhn')}
         </button>
         <button
           type="button"
@@ -327,7 +339,7 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
               : 'border-transparent text-muted hover:text-ink',
           )}
         >
-          Manual Courier
+          {t('orders.shipModal.tabManual')}
         </button>
       </div>
 
@@ -336,15 +348,15 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
         <div className="space-y-4 py-1">
           <div className="rounded-lg border border-line bg-canvas/60 p-3.5 space-y-2.5 text-xs">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-ink">Courier Partner</span>
+              <span className="font-semibold text-ink">{t('orders.shipModal.courierPartner')}</span>
               <span className="inline-flex items-center gap-1 rounded bg-orange-100 dark:bg-orange-950 px-2 py-0.5 font-bold text-orange-700 dark:text-orange-300">
-                Giao Hàng Nhanh (GHN)
+                {t('orders.shipModal.ghnDefaultCarrier')}
               </span>
             </div>
 
             {order.buyerName && (
               <div className="flex items-start justify-between gap-2">
-                <span className="text-muted shrink-0">Recipient:</span>
+                <span className="text-muted shrink-0">{t('orders.shipModal.recipient')}</span>
                 <span className="font-semibold text-ink text-right truncate">
                   {order.buyerName} {phone ? `(${phone})` : ''}
                 </span>
@@ -353,7 +365,7 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
 
             {order.recipientAddress && (
               <div className="flex items-start justify-between gap-2">
-                <span className="text-muted shrink-0">Destination:</span>
+                <span className="text-muted shrink-0">{t('orders.shipModal.destination')}</span>
                 <span className="text-muted text-right line-clamp-2">
                   {order.recipientAddress}
                 </span>
@@ -362,7 +374,7 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
 
             <div className="border-t border-line/50 pt-2 text-[11px] text-muted flex items-center gap-1.5">
               <Icon name="info" className="text-action text-xs shrink-0" />
-              <span>GHN will generate the tracking code and printable A5 waybill label instantly.</span>
+              <span>{t('orders.shipModal.ghnInfoHint')}</span>
             </div>
           </div>
 
@@ -370,10 +382,8 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
             <div className="rounded-md bg-destructive/10 p-3 text-xs text-destructive flex items-start gap-2">
               <Icon name="error" className="text-sm shrink-0 mt-0.5" />
               <div className="flex-1">
-                <p className="m-0 font-medium">{ghnError}</p>
-                <p className="m-0 mt-1 text-[11px] opacity-90">
-                  Tip: You can switch to the &quot;Manual Courier&quot; tab above to enter sample tracking code.
-                </p>
+                <p className="m-0 font-medium">{ghnError.key ? t(ghnError.key as never) : ghnError.fallbackMessage}</p>
+                <p className="m-0 mt-1 text-[11px] opacity-90">{t('orders.shipModal.ghnTip')}</p>
               </div>
             </div>
           )}
@@ -385,7 +395,7 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
               onClick={onClose}
               disabled={isBusy}
             >
-              Cancel
+              {t('orders.shipModal.cancel')}
             </Button>
             <Button
               type="button"
@@ -396,12 +406,12 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
               {ghnSubmitting ? (
                 <>
                   <Icon name="progress_activity" className="text-sm animate-spin" />
-                  Creating GHN Waybill...
+                  {t('orders.shipModal.creatingWaybill')}
                 </>
               ) : (
                 <>
                   <Icon name="local_shipping" className="text-sm" />
-                  Create GHN Waybill &amp; Ship
+                  {t('orders.shipModal.createWaybillAndShip')}
                 </>
               )}
             </Button>
@@ -414,7 +424,7 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
             {/* Chọn đơn vị vận chuyển */}
             <div className="space-y-1.5">
               <label htmlFor="carrier-select" className="block text-xs font-semibold text-ink">
-                Shipping Courier <span className="text-rose-500">*</span>
+                {t('orders.shipModal.shippingCourier')} <span className="text-rose-500">*</span>
               </label>
               <NativeSelect
                 id="carrier-select"
@@ -424,7 +434,7 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
               >
                 {SELLER_CARRIER_OPTIONS.map((c) => (
                   <option key={c.value} value={c.value}>
-                    {c.label}
+                    {t(`orders.carriers.${c.value}` as never, { defaultValue: c.label })}
                   </option>
                 ))}
               </NativeSelect>
@@ -434,7 +444,7 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label htmlFor="tracking-input" className="block text-xs font-semibold text-ink">
-                  Tracking Code (Mã vận đơn) <span className="text-rose-500">*</span>
+                  {t('orders.shipModal.trackingInputLabel')} <span className="text-rose-500">*</span>
                 </label>
                 <button
                   type="button"
@@ -442,7 +452,7 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
                   disabled={isBusy}
                   className="text-[11px] font-medium text-action hover:underline disabled:opacity-50 cursor-pointer"
                 >
-                  Generate sample code
+                  {t('orders.shipModal.generateSample')}
                 </button>
               </div>
               <Input
@@ -453,7 +463,7 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
                   setTrackingCode(e.target.value)
                   if (manualError) setManualError(null)
                 }}
-                placeholder="e.g. GHN-VN-987654321"
+                placeholder={t('orders.shipModal.trackingPlaceholder')}
                 disabled={isBusy}
                 className={manualError ? 'border-destructive focus-visible:ring-destructive/20 font-mono text-sm' : 'font-mono text-sm'}
                 autoFocus
@@ -461,26 +471,24 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
               {manualError ? (
                 <p className="m-0 text-xs text-destructive flex items-center gap-1">
                   <Icon name="error" className="text-xs" />
-                  {manualError}
+                  {manualError.key ? t(manualError.key as never) : manualError.fallbackMessage}
                 </p>
               ) : (
-                <p className="m-0 text-[11px] text-muted">
-                  The buyer will see this tracking code on their order detail page.
-                </p>
+                <p className="m-0 text-[11px] text-muted">{t('orders.shipModal.trackingHint')}</p>
               )}
             </div>
 
             {/* Ghi chú vận chuyển (tuỳ chọn) */}
             <div className="space-y-1.5">
               <label htmlFor="ship-note" className="block text-xs font-semibold text-ink">
-                Note to Courier / Warehouse (Optional)
+                {t('orders.shipModal.noteLabel')}
               </label>
               <textarea
                 id="ship-note"
                 rows={2}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="e.g. Fragile items, deliver during office hours..."
+                placeholder={t('orders.shipModal.notePlaceholder')}
                 disabled={isBusy}
                 className="w-full rounded border border-input bg-surface p-2.5 font-sans text-sm text-ink placeholder:text-muted outline-none focus-visible:border-action focus-visible:ring-[3px] focus-visible:ring-ring/20 disabled:opacity-50"
               />
@@ -494,18 +502,18 @@ function ShipOrderForm({ order, onClose, onShipped }: ShipOrderFormProps) {
               onClick={onClose}
               disabled={isBusy}
             >
-              Cancel
+              {t('orders.shipModal.cancel')}
             </Button>
             <Button type="submit" disabled={isBusy}>
               {manualSubmitting ? (
                 <>
                   <Icon name="progress_activity" className="text-sm animate-spin" />
-                  Shipping...
+                  {t('orders.shipModal.shippingBtn')}
                 </>
               ) : (
                 <>
                   <Icon name="local_shipping" className="text-sm" />
-                  Confirm Handover
+                  {t('orders.shipModal.confirmHandover')}
                 </>
               )}
             </Button>

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { chatApi, sellerShopApi } from '@/api'
 import Icon from '@/components/common/Icon'
@@ -13,7 +15,7 @@ import { cn } from '@/lib/utils'
 import type { ChatConversation, ChatMessage, MyShop } from '@/types'
 import { chatRoleOf } from '@/utils/chat'
 import { chatErrorText } from '@/utils/chatErrors'
-import { formatMoney } from '@/utils/format'
+import { currentIntlLocale, formatMoney } from '@/utils/format'
 
 // BE (8f1c2d9) báo message:new cho cả người gửi: tin có thể tới qua socket trước response REST → không thêm trùng
 const appendUnique = (list: ChatMessage[], message: ChatMessage) =>
@@ -26,19 +28,20 @@ function initialsOf(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
 }
 
-function formatChatTime(isoString: string | null): string {
+function formatChatTime(isoString: string | null, t: TFunction<'seller'>): string {
   if (!isoString) return ''
   const date = new Date(isoString)
   const now = new Date()
   const diffMs = now.getTime() - date.getTime()
   const diffMins = Math.floor(diffMs / 60000)
 
-  if (diffMins < 1) return 'Just now'
-  if (diffMins < 60) return `${diffMins}m ago`
+  if (diffMins < 1) return t('messages.justNow')
+  if (diffMins < 60) return t('messages.minutesAgo', { count: diffMins })
 
+  const locale = currentIntlLocale()
   const diffHours = Math.floor(diffMins / 60)
   if (diffHours < 24 && date.getDate() === now.getDate()) {
-    return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    return date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
   }
 
   const yesterday = new Date(now)
@@ -48,13 +51,13 @@ function formatChatTime(isoString: string | null): string {
     date.getMonth() === yesterday.getMonth() &&
     date.getFullYear() === yesterday.getFullYear()
   ) {
-    return 'Yesterday'
+    return t('messages.yesterday')
   }
 
-  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+  return date.toLocaleDateString(locale, { day: '2-digit', month: 'short' })
 }
 
-function groupDateLabel(isoString: string): string {
+function groupDateLabel(isoString: string, t: TFunction<'seller'>): string {
   const date = new Date(isoString)
   const now = new Date()
   if (
@@ -62,7 +65,7 @@ function groupDateLabel(isoString: string): string {
     date.getMonth() === now.getMonth() &&
     date.getFullYear() === now.getFullYear()
   ) {
-    return 'Today'
+    return t('messages.today')
   }
   const yesterday = new Date(now)
   yesterday.setDate(now.getDate() - 1)
@@ -71,9 +74,9 @@ function groupDateLabel(isoString: string): string {
     date.getMonth() === yesterday.getMonth() &&
     date.getFullYear() === yesterday.getFullYear()
   ) {
-    return 'Yesterday'
+    return t('messages.yesterday')
   }
-  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  return date.toLocaleDateString(currentIntlLocale(), { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 /**
@@ -82,6 +85,7 @@ function groupDateLabel(isoString: string): string {
  * Hỗ trợ URL search param (?c=<id>), gửi tin nhắn chữ & ảnh, socket realtime.
  */
 export default function SellerMessagesPage() {
+  const { t } = useTranslation('seller')
   const { user } = useAuth()
   const { showToast } = useToast()
   const { subscribe, markRead, sendTyping } = useChat()
@@ -140,11 +144,11 @@ export default function SellerMessagesPage() {
       setConversations(sorted)
     } catch (err) {
       console.error('[SellerMessages] Could not load conversations', err)
-      showToast({ type: 'error', title: 'Error', message: 'Could not load conversations.' })
+      showToast({ type: 'error', title: t('messages.loadErrorTitle'), message: t('messages.loadErrorMessage') })
     } finally {
       setConversationsLoaded(true)
     }
-  }, [showToast])
+  }, [showToast, t])
 
   useEffect(() => {
     let active = true
@@ -195,13 +199,13 @@ export default function SellerMessagesPage() {
         if (!isMounted) return
         console.error('[SellerMessages] Could not load messages', err)
         setLoadedId(activeId)
-        showToast({ type: 'error', title: 'Error', message: chatErrorText(err) })
+        showToast({ type: 'error', title: t('messages.loadErrorTitle'), message: chatErrorText(err) })
       })
 
     return () => {
       isMounted = false
     }
-  }, [activeId, markRead, showToast])
+  }, [activeId, markRead, showToast, t])
 
   // Tải thêm tin nhắn cũ hơn khi cuộn lên đầu
   const handleLoadOlder = async () => {
@@ -266,10 +270,10 @@ export default function SellerMessagesPage() {
           msg.type === 'TEXT'
             ? msg.text
             : msg.type === 'IMAGE'
-              ? 'Image'
+              ? t('messages.attachmentImage')
               : msg.type === 'PRODUCT'
-                ? 'Product'
-                : 'Order'
+                ? t('messages.attachmentProduct')
+                : t('messages.attachmentOrder')
 
         if (msg.conversationId === activeId) {
           target.myUnreadCount = 0
@@ -307,7 +311,7 @@ export default function SellerMessagesPage() {
       unsubRead()
       unsubTyping()
     }
-  }, [activeId, user?.id, subscribe, markRead, loadConversations])
+  }, [activeId, user?.id, subscribe, markRead, loadConversations, t])
 
   // Xử lý gửi tin nhắn
   const handleSendMessage = async () => {
@@ -362,7 +366,7 @@ export default function SellerMessagesPage() {
           const target = {
             ...prev[index],
             lastMessageAt: latestMessage.createdAt,
-            lastMessagePreview: latestMessage.type === 'TEXT' ? latestMessage.text : 'Image',
+            lastMessagePreview: latestMessage.type === 'TEXT' ? latestMessage.text : t('messages.attachmentImage'),
             myUnreadCount: 0,
           }
           return [target, ...prev.filter((_, i) => i !== index)]
@@ -370,7 +374,7 @@ export default function SellerMessagesPage() {
       }
     } catch (err) {
       console.error('[SellerMessages] Send failed', err)
-      showToast({ type: 'error', title: 'Could not send', message: chatErrorText(err) })
+      showToast({ type: 'error', title: t('messages.sendErrorTitle'), message: chatErrorText(err) })
     } finally {
       setSending(false)
     }
@@ -424,20 +428,20 @@ export default function SellerMessagesPage() {
     return name.includes(q) || preview.includes(q)
   })
 
+  const shopStatusText = shop ? t(`messages.shopStatuses.${shop.status}` as never) : ''
+
   return (
     <div className="flex flex-col h-[calc(100dvh-64px)] lg:h-dvh bg-canvas">
       {/* Tiêu đề trang & cảnh báo trạng thái Shop */}
       <div className="border-b border-line bg-surface px-4 py-3 shrink-0">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="m-0 text-lg font-bold text-ink">Customer Messages</h1>
-            <p className="m-0 text-xs text-muted">
-              Connect with buyers and provide direct customer support.
-            </p>
+            <h1 className="m-0 text-lg font-bold text-ink">{t('messages.title')}</h1>
+            <p className="m-0 text-xs text-muted">{t('messages.subtitle')}</p>
           </div>
           {isShopDisabled && (
             <span className="rounded bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive">
-              Shop is {shop?.status.toLowerCase()} (Messaging disabled)
+              {t('messages.shopDisabledBadge', { status: shopStatusText })}
             </span>
           )}
         </div>
@@ -447,7 +451,7 @@ export default function SellerMessagesPage() {
       <div className="flex-1 flex overflow-hidden">
         {/* CỘT TRÁI: DANH SÁCH KHÁCH HÀNG (Ẩn trên điện thoại khi đang mở 1 hội thoại) */}
         <aside
-          aria-label="Conversation list"
+          aria-label={t('messages.conversationListAria')}
           className={cn(
             'w-full md:w-80 lg:w-96 border-r border-line bg-surface flex flex-col shrink-0',
             activeId ? 'hidden md:flex' : 'flex',
@@ -464,8 +468,8 @@ export default function SellerMessagesPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search customers or messages…"
-                aria-label="Search conversations"
+                placeholder={t('messages.searchPlaceholder')}
+                aria-label={t('messages.searchAria')}
                 className="w-full rounded border border-line bg-canvas pl-9 pr-3 py-1.5 text-xs text-ink placeholder:text-muted outline-none focus:border-action"
               />
               {search && (
@@ -473,7 +477,7 @@ export default function SellerMessagesPage() {
                   type="button"
                   onClick={() => setSearch('')}
                   className="absolute right-2.5 text-muted hover:text-ink cursor-pointer"
-                  aria-label="Clear search"
+                  aria-label={t('messages.clearSearchAria')}
                 >
                   <Icon name="close" className="text-[16px]" />
                 </button>
@@ -486,28 +490,26 @@ export default function SellerMessagesPage() {
             {loadingConversations ? (
               <div className="flex flex-col items-center justify-center p-8 text-center text-muted text-xs gap-2">
                 <Icon name="progress_activity" className="text-xl animate-spin text-action" />
-                <span>Loading conversations…</span>
+                <span>{t('messages.loadingConversations')}</span>
               </div>
             ) : filteredConversations.length === 0 ? (
               <div className="p-6">
                 {conversations.length === 0 ? (
                   <EmptyState
                     icon="chat"
-                    title="No messages yet"
-                    description="When customers click 'Chat with shop' on your product pages, messages will appear here."
+                    title={t('messages.emptyTitle')}
+                    description={t('messages.emptyDesc')}
                     className="border-0 p-0"
                   />
                 ) : (
-                  <p className="m-0 text-center text-xs text-muted">
-                    No conversations match your search.
-                  </p>
+                  <p className="m-0 text-center text-xs text-muted">{t('messages.noMatch')}</p>
                 )}
               </div>
             ) : (
               filteredConversations.map((c) => {
                 const isSelected = c.id === activeId
                 const unread = c.myUnreadCount
-                const buyerName = c.buyer?.fullName || 'Customer'
+                const buyerName = c.buyer?.fullName || t('messages.customerFallback')
                 const avatar = c.buyer?.avatarUrl
 
                 return (
@@ -550,7 +552,7 @@ export default function SellerMessagesPage() {
                           {buyerName}
                         </span>
                         <span className="text-[10px] text-muted shrink-0 tabular-nums">
-                          {formatChatTime(c.lastMessageAt || c.createdAt)}
+                          {formatChatTime(c.lastMessageAt || c.createdAt, t)}
                         </span>
                       </div>
                       <p
@@ -559,7 +561,7 @@ export default function SellerMessagesPage() {
                           unread > 0 ? 'font-semibold text-ink' : 'text-muted',
                         )}
                       >
-                        {c.lastMessagePreview || 'New inquiry'}
+                        {c.lastMessagePreview || t('messages.newInquiry')}
                       </p>
                     </div>
 
@@ -578,7 +580,7 @@ export default function SellerMessagesPage() {
 
         {/* CỘT PHẢI: KHUNG XEM VÀ SOẠN TIN NHẮN (Ẩn trên điện thoại khi chưa chọn hội thoại) */}
         <main
-          aria-label="Chat conversation thread"
+          aria-label={t('messages.threadAria')}
           className={cn(
             'flex-1 flex flex-col bg-surface min-w-0',
             !activeId ? 'hidden md:flex' : 'flex',
@@ -594,24 +596,24 @@ export default function SellerMessagesPage() {
                     type="button"
                     onClick={handleBack}
                     className="md:hidden rounded p-1 text-muted hover:bg-canvas hover:text-ink cursor-pointer"
-                    aria-label="Back to conversations"
+                    aria-label={t('messages.backAria')}
                   >
                     <Icon name="arrow_back" className="text-[20px]" />
                   </button>
 
                   <div className="size-9 rounded-full bg-line/80 flex items-center justify-center text-xs font-bold text-ink shrink-0">
-                    {initialsOf(activeConversation.buyer?.fullName || 'Customer')}
+                    {initialsOf(activeConversation.buyer?.fullName || t('messages.customerFallback'))}
                   </div>
 
                   <div className="min-w-0">
                     <p className="m-0 truncate text-sm font-semibold text-ink">
-                      {activeConversation.buyer?.fullName || 'Customer'}
+                      {activeConversation.buyer?.fullName || t('messages.customerFallback')}
                     </p>
                     <p className="m-0 text-[11px] text-muted flex items-center gap-1">
                       {customerTyping ? (
-                        <span className="text-action font-medium animate-pulse">Typing…</span>
+                        <span className="text-action font-medium animate-pulse">{t('messages.typing')}</span>
                       ) : (
-                        <span>Customer on Nexus</span>
+                        <span>{t('messages.customerOnNexus')}</span>
                       )}
                     </p>
                   </div>
@@ -632,7 +634,7 @@ export default function SellerMessagesPage() {
                       disabled={loadingOlder}
                       className="text-xs text-action hover:underline disabled:opacity-50 cursor-pointer"
                     >
-                      {loadingOlder ? 'Loading older messages…' : 'Load older messages'}
+                      {loadingOlder ? t('messages.loadingOlder') : t('messages.loadOlder')}
                     </button>
                   </div>
                 )}
@@ -640,27 +642,27 @@ export default function SellerMessagesPage() {
                 {loadingMessages ? (
                   <div className="flex flex-col items-center justify-center p-12 text-center text-muted text-xs gap-2">
                     <Icon name="progress_activity" className="text-xl animate-spin text-action" />
-                    <span>Loading messages…</span>
+                    <span>{t('messages.loadingMessages')}</span>
                   </div>
                 ) : messages.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-full text-center text-muted p-8">
                     <Icon name="forum" className="text-3xl mb-2 text-muted/60" />
-                    <p className="m-0 text-sm font-medium">No messages in this conversation yet</p>
-                    <p className="m-0 text-xs">Send a greeting to assist your customer.</p>
+                    <p className="m-0 text-sm font-medium">{t('messages.emptyThreadTitle')}</p>
+                    <p className="m-0 text-xs">{t('messages.emptyThreadDesc')}</p>
                   </div>
                 ) : (
                   messages.map((m, idx) => {
                     const isMe = m.senderRole === 'SELLER'
                     const showDateHeader =
                       idx === 0 ||
-                      groupDateLabel(m.createdAt) !== groupDateLabel(messages[idx - 1].createdAt)
+                      groupDateLabel(m.createdAt, t) !== groupDateLabel(messages[idx - 1].createdAt, t)
 
                     return (
                       <div key={m.id || m.clientMessageId}>
                         {showDateHeader && (
                           <div className="flex justify-center my-3">
                             <span className="rounded bg-line/60 px-2 py-0.5 text-[10px] font-medium text-muted">
-                              {groupDateLabel(m.createdAt)}
+                              {groupDateLabel(m.createdAt, t)}
                             </span>
                           </div>
                         )}
@@ -688,7 +690,7 @@ export default function SellerMessagesPage() {
                             <div className="relative group">
                               <img
                                 src={m.attachment.url}
-                                alt="Shared photo"
+                                alt={t('messages.sharedPhotoAlt')}
                                 onClick={() => setLightboxUrl(m.attachment.url)}
                                 className="max-h-56 max-w-full rounded border border-line object-cover cursor-pointer hover:opacity-90 transition-opacity"
                               />
@@ -734,7 +736,7 @@ export default function SellerMessagesPage() {
                                 </span>
                               </div>
                               <p className="m-0 text-muted text-[11px]">
-                                Total:{' '}
+                                {t('messages.totalLabel')}{' '}
                                 <strong className="text-ink">
                                   {formatMoney(m.context.totalAmount)}
                                 </strong>
@@ -750,7 +752,7 @@ export default function SellerMessagesPage() {
                             )}
                           >
                             <span>
-                              {new Date(m.createdAt).toLocaleTimeString('en-GB', {
+                              {new Date(m.createdAt).toLocaleTimeString(currentIntlLocale(), {
                                 hour: '2-digit',
                                 minute: '2-digit',
                               })}
@@ -758,9 +760,9 @@ export default function SellerMessagesPage() {
                             {isMe && (
                               <span className="text-[10px]">
                                 {m.readAt ? (
-                                  <span className="text-action">· Seen</span>
+                                  <span className="text-action">· {t('messages.seen')}</span>
                                 ) : (
-                                  <span>· Sent</span>
+                                  <span>· {t('messages.sent')}</span>
                                 )}
                               </span>
                             )}
@@ -774,7 +776,7 @@ export default function SellerMessagesPage() {
                 {customerTyping && (
                   <div
                     className="mr-auto flex w-fit items-center gap-1 rounded border border-line bg-surface px-3 py-2"
-                    aria-label={`${activeConversation.buyer?.fullName || 'Customer'} is typing`}
+                    aria-label={t('messages.isTypingAria', { name: activeConversation.buyer?.fullName || t('messages.customerFallback') })}
                   >
                     {[0, 150, 300].map((delay) => (
                       <span
@@ -799,13 +801,13 @@ export default function SellerMessagesPage() {
                   <div className="relative mb-2 inline-block">
                     <img
                       src={imagePreview.previewUrl}
-                      alt="Attached preview"
+                      alt={t('messages.attachedPreviewAlt')}
                       className="size-16 rounded border border-line object-cover"
                     />
                     <button
                       type="button"
                       onClick={clearImage}
-                      aria-label="Remove attached photo"
+                      aria-label={t('messages.removePhotoAria')}
                       className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-ink text-white hover:bg-black cursor-pointer border-0"
                     >
                       <Icon name="close" className="text-[13px]" />
@@ -815,8 +817,7 @@ export default function SellerMessagesPage() {
 
                 {isShopDisabled ? (
                   <div className="rounded border border-destructive/30 bg-destructive/5 p-3 text-center text-xs text-destructive">
-                    Your shop is currently {shop?.status.toLowerCase()}. You can review past messages,
-                    but new messages cannot be sent.
+                    {t('messages.shopDisabledNotice', { status: shopStatusText })}
                   </div>
                 ) : (
                   <div className="flex items-end gap-2">
@@ -824,8 +825,8 @@ export default function SellerMessagesPage() {
                       type="button"
                       onClick={pickImage}
                       disabled={uploadingImage || sending}
-                      title="Attach photo"
-                      aria-label="Attach photo"
+                      title={t('messages.attachPhoto')}
+                      aria-label={t('messages.attachPhoto')}
                       className="inline-flex size-9 shrink-0 items-center justify-center rounded text-muted hover:bg-canvas hover:text-ink disabled:opacity-50 cursor-pointer border-0"
                     >
                       <Icon
@@ -840,8 +841,8 @@ export default function SellerMessagesPage() {
                       onKeyDown={handleKeyDown}
                       onPaste={handlePaste}
                       rows={1}
-                      placeholder="Type a message… (Enter to send, Shift+Enter for new line)"
-                      aria-label="Type message"
+                      placeholder={t('messages.placeholder')}
+                      aria-label={t('messages.inputAria')}
                       className="max-h-28 min-h-9 flex-1 resize-none rounded border border-line bg-canvas px-3 py-2 text-xs text-ink outline-none [field-sizing:content] focus:border-action"
                     />
 
@@ -849,7 +850,7 @@ export default function SellerMessagesPage() {
                       type="button"
                       onClick={() => void handleSendMessage()}
                       disabled={(!draft.trim() && !imagePreview) || sending || uploadingImage}
-                      aria-label="Send message"
+                      aria-label={t('messages.sendAria')}
                       className="inline-flex size-9 shrink-0 items-center justify-center rounded bg-action text-white hover:bg-action/90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer border-0"
                     >
                       <Icon name="send" className="text-[18px]" />
@@ -861,11 +862,8 @@ export default function SellerMessagesPage() {
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-muted">
               <Icon name="forum" className="text-4xl text-muted/50 mb-3" />
-              <h2 className="m-0 text-base font-bold text-ink">Select a conversation</h2>
-              <p className="m-0 text-xs text-muted max-w-sm mt-1">
-                Choose a customer from the left list to view their inquiry, answer questions and send
-                product recommendations.
-              </p>
+              <h2 className="m-0 text-base font-bold text-ink">{t('messages.selectTitle')}</h2>
+              <p className="m-0 text-xs text-muted max-w-sm mt-1">{t('messages.selectDesc')}</p>
             </div>
           )}
         </main>

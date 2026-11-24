@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
 import { isApiError, sellerOrdersApi, toApiError } from '@/api'
@@ -17,7 +18,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { useShippingAddressText } from '@/hooks/useShippingAddressText'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
-import type { OrderStatus, SellerOrderDetail, SellerOrderHistoryEntry, SellerOrderItem, SellerOrderStatusUpdate } from '@/types'
+import type { SellerOrderDetail, SellerOrderHistoryEntry, SellerOrderItem, SellerOrderStatusUpdate } from '@/types'
 import { formatMoney } from '@/utils/format'
 import { buildShipmentReason, parseShipmentReason, shipmentOf } from '@/utils/shipment'
 
@@ -33,6 +34,7 @@ const CARD = 'rounded border border-line bg-surface'
  * Sau Confirm / Ship dùng luôn response để sửa đơn đang hiện (setData của useAsync), không GET lại.
  */
 export default function SellerOrderDetailPage() {
+  const { t } = useTranslation('seller')
   // :id là mã đơn (ORD-…) hoặc id cũ: BE nhận cả hai
   const { id = '' } = useParams()
   const { showToast } = useToast()
@@ -63,9 +65,13 @@ export default function SellerOrderDetailPage() {
     try {
       const result = await sellerOrdersApi.confirmOrder(current.id)
       applyUpdate(result, null)
-      showToast({ type: 'success', title: 'Order confirmed', message: `Order #${current.orderCode} moved to Processing. Pack the items next.` })
+      showToast({
+        type: 'success',
+        title: t('orders.detail.confirmSuccessTitle'),
+        message: t('orders.detail.confirmSuccessMsg', { code: current.orderCode }),
+      })
     } catch (e) {
-      showToast({ type: 'error', title: 'Could not confirm the order', message: toApiError(e).message })
+      showToast({ type: 'error', title: t('orders.detail.confirmErrorTitle'), message: toApiError(e).message })
     } finally {
       setConfirming(false)
     }
@@ -85,18 +91,18 @@ export default function SellerOrderDetailPage() {
         className="inline-flex w-fit items-center gap-1.5 text-xs sm:text-sm font-medium text-muted transition-colors hover:text-action cursor-pointer"
       >
         <ArrowLeft className="size-4" />
-        Back to orders
+        {t('orders.detail.backToOrders')}
       </Link>
 
       {notFound ? (
         <div className={cn(CARD, 'p-8')}>
           <EmptyState
             icon="receipt_long"
-            title="Order not found"
-            description="This order does not exist or belongs to another shop."
+            title={t('orders.detail.notFoundTitle')}
+            description={t('orders.detail.notFoundDesc')}
             action={
               <Button asChild>
-                <Link to={ROUTES.sellerOrders}>Back to orders</Link>
+                <Link to={ROUTES.sellerOrders}>{t('orders.detail.backToOrders')}</Link>
               </Button>
             }
           />
@@ -149,11 +155,12 @@ interface ActionProps {
 
 /** Nút chính theo trạng thái: PAID → Confirm, PROCESSING → Ship. Trạng thái khác không có nút */
 function PrimaryAction({ order, confirming, onConfirm, onShip, className }: ActionProps & { className?: string }) {
+  const { t } = useTranslation('seller')
   if (order.status === 'PAID') {
     return (
       <Button onClick={onConfirm} disabled={confirming} className={className}>
         <Icon name={confirming ? 'progress_activity' : 'task_alt'} className={cn('text-[18px]', confirming && 'animate-spin')} />
-        {confirming ? 'Confirming...' : 'Confirm order'}
+        {confirming ? t('orders.confirming') : t('orders.confirmOrder')}
       </Button>
     )
   }
@@ -161,7 +168,7 @@ function PrimaryAction({ order, confirming, onConfirm, onShip, className }: Acti
     return (
       <Button onClick={onShip} className={className}>
         <Icon name="local_shipping" className="text-[18px]" />
-        Ship order
+        {t('orders.shipOrder')}
       </Button>
     )
   }
@@ -169,19 +176,26 @@ function PrimaryAction({ order, confirming, onConfirm, onShip, className }: Acti
 }
 
 function OrderHeader({ order }: { order: SellerOrderDetail }) {
+  const { t } = useTranslation('seller')
   return (
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="m-0 font-mono text-xl font-bold tracking-tight text-ink sm:text-2xl">Order #{order.orderCode}</h1>
+          <h1 className="m-0 font-mono text-xl font-bold tracking-tight text-ink sm:text-2xl">
+            {t('orders.detail.orderHeading', { code: order.orderCode })}
+          </h1>
           <OrderStatusPill status={order.status} />
         </div>
         <p className="m-0 text-[13px] text-muted">
-          Placed <span className="text-ink tabular-nums">{formatOrderDate(order.createdAt)}</span>
+          {t('orders.detail.placedAt')} <span className="text-ink tabular-nums">{formatOrderDate(order.createdAt)}</span>
           {order.paymentMethod && (
             <>
               {' · '}
-              <span className="text-ink">{PAYMENT_METHOD_LABELS[order.paymentMethod]}</span>
+              <span className="text-ink">
+                {t(`orders.paymentMethods.${order.paymentMethod}` as never, {
+                  defaultValue: PAYMENT_METHOD_LABELS[order.paymentMethod],
+                })}
+              </span>
             </>
           )}
         </p>
@@ -192,23 +206,10 @@ function OrderHeader({ order }: { order: SellerOrderDetail }) {
 
 // ---- Tiến trình (stepper ngang 5 bước dùng chung ShipmentCard) + ô vận chuyển ----
 
-/** Câu hướng dẫn seller ở từng trạng thái */
-const NEXT_STEP: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: 'Waiting for the buyer to pay. You can confirm once the payment arrives.',
-  PAID: 'Payment received. Confirm the order to start packing.',
-  PROCESSING: 'Pack the items, then hand the parcel over to a carrier and enter the tracking code.',
-  SHIPPED: 'The parcel is on its way. The buyer can see the carrier and tracking code.',
-  DELIVERED: 'The parcel has been delivered to the buyer.',
-  COMPLETED: 'The order is complete and the payment has been released to your shop.',
-  PAYMENT_FAILED: 'The payment failed. No action is needed.',
-  CANCELLED: 'This order was cancelled. No action is needed.',
-  REFUND_REQUESTED: 'This order was cancelled and Nexus Support is refunding the buyer.',
-  REFUNDED: 'This order was cancelled and the buyer has been refunded.',
-}
-
 const shippedEntry = (history: SellerOrderHistoryEntry[]) => history.findLast((h) => h.toStatus === 'SHIPPED')
 
 function ProgressCard(props: ActionProps) {
+  const { t } = useTranslation('seller')
   const { order } = props
   const shipped = shippedEntry(order.history)
   const shipment = shipmentOf(order, shipped?.reason)
@@ -218,9 +219,9 @@ function ProgressCard(props: ActionProps) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h2 id="progress-title" className="m-0 text-base font-semibold text-ink">
-            Order progress
+            {t('orders.detail.progressTitle')}
           </h2>
-          <p className="m-0 text-[13px] text-muted">{NEXT_STEP[order.status]}</p>
+          <p className="m-0 text-[13px] text-muted">{t(`orders.detail.nextSteps.${order.status}` as never)}</p>
         </div>
         <PrimaryAction {...props} className="max-sm:w-full" />
       </div>
@@ -252,21 +253,20 @@ function attributesText(attrs: Record<string, string> | null) {
 }
 
 function ItemsCard({ items }: { items: SellerOrderItem[] }) {
+  const { t } = useTranslation('seller')
   const count = items.reduce((sum, item) => sum + item.quantity, 0)
   return (
     <section aria-labelledby="items-title" className={CARD}>
       <h2 id="items-title" className="m-0 flex items-center gap-2 border-b border-line px-4 py-3 text-base font-semibold sm:px-6">
         <Icon name="inventory_2" className="text-[20px] text-action" />
-        Items
-        <span className="text-[13px] font-normal text-muted">
-          · {count} unit{count === 1 ? '' : 's'}
-        </span>
+        {t('orders.detail.itemsTitle')}
+        <span className="text-[13px] font-normal text-muted">{t('orders.detail.units', { count })}</span>
       </h2>
       <div className="hidden grid-cols-[minmax(0,1fr)_110px_60px_120px] gap-3 border-b border-line px-6 py-2 text-xs font-medium text-muted sm:grid">
-        <span>Item</span>
-        <span className="text-right">Price</span>
-        <span className="text-right">Qty</span>
-        <span className="text-right">Subtotal</span>
+        <span>{t('orders.detail.colItem')}</span>
+        <span className="text-right">{t('orders.detail.colPrice')}</span>
+        <span className="text-right">{t('orders.detail.colQty')}</span>
+        <span className="text-right">{t('orders.detail.colSubtotal')}</span>
       </div>
       <ul className="m-0 list-none divide-y divide-line p-0">
         {items.map((item) => {
@@ -309,36 +309,43 @@ function ItemsCard({ items }: { items: SellerOrderItem[] }) {
 // ---- Tiền ----
 
 function PaymentCard({ order }: { order: SellerOrderDetail }) {
+  const { t } = useTranslation('seller')
   return (
     <section aria-labelledby="payment-title" className={cn(CARD, 'p-4 sm:p-6')}>
       <h2 id="payment-title" className="m-0 flex items-center gap-2 text-base font-semibold">
         <Icon name="receipt_long" className="text-[20px] text-action" />
-        Payment details
+        {t('orders.detail.paymentTitle')}
       </h2>
       <dl className="m-0 mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-y-2 text-sm">
         {order.paymentMethod && (
           <>
-            <dt className="text-muted">Payment method</dt>
-            <dd className="m-0 pl-4 text-right">{PAYMENT_METHOD_LABELS[order.paymentMethod]}</dd>
+            <dt className="text-muted">{t('orders.detail.paymentMethod')}</dt>
+            <dd className="m-0 pl-4 text-right">
+              {t(`orders.paymentMethods.${order.paymentMethod}` as never, {
+                defaultValue: PAYMENT_METHOD_LABELS[order.paymentMethod],
+              })}
+            </dd>
           </>
         )}
-        <dt className="text-muted">Items subtotal</dt>
+        <dt className="text-muted">{t('orders.detail.itemsSubtotal')}</dt>
         <dd className="m-0 pl-4 text-right tabular-nums">{formatMoney(order.subtotal)}</dd>
-        <dt className="text-muted">Shipping fee</dt>
-        <dd className="m-0 pl-4 text-right tabular-nums">{order.shippingFee > 0 ? formatMoney(order.shippingFee) : <span className="text-success">Free</span>}</dd>
+        <dt className="text-muted">{t('orders.detail.shippingFee')}</dt>
+        <dd className="m-0 pl-4 text-right tabular-nums">
+          {order.shippingFee > 0 ? formatMoney(order.shippingFee) : <span className="text-success">{t('orders.detail.free')}</span>}
+        </dd>
         {order.discountAmount > 0 && (
           <>
-            <dt className="text-muted">Discount</dt>
+            <dt className="text-muted">{t('orders.detail.discount')}</dt>
             <dd className="m-0 pl-4 text-right text-success tabular-nums">−{formatMoney(order.discountAmount)}</dd>
           </>
         )}
         {order.tax > 0 && (
           <>
-            <dt className="text-muted">Tax</dt>
+            <dt className="text-muted">{t('orders.detail.tax')}</dt>
             <dd className="m-0 pl-4 text-right tabular-nums">{formatMoney(order.tax)}</dd>
           </>
         )}
-        <dt className="border-t border-line pt-3 text-base font-semibold">Total</dt>
+        <dt className="border-t border-line pt-3 text-base font-semibold">{t('orders.detail.total')}</dt>
         <dd className="m-0 border-t border-line pt-3 pl-4 text-right text-xl font-bold text-price tabular-nums">{formatMoney(order.totalAmount)}</dd>
       </dl>
     </section>
@@ -348,6 +355,7 @@ function PaymentCard({ order }: { order: SellerOrderDetail }) {
 // ---- Cột phải: người nhận + lịch sử ----
 
 function CustomerCard({ order }: { order: SellerOrderDetail }) {
+  const { t } = useTranslation('seller')
   const address = order.shippingAddress
   // useShippingAddressText ghép tên phường / quận / tỉnh từ mã (file tĩnh, không gọi BE)
   const fullAddress = useShippingAddressText(
@@ -368,7 +376,7 @@ function CustomerCard({ order }: { order: SellerOrderDetail }) {
       <div className="p-4 sm:p-5">
         <h2 id="customer-title" className="m-0 flex items-center gap-2 text-base font-semibold">
           <Icon name="person" className="text-[20px] text-action" />
-          Customer
+          {t('orders.detail.customerTitle')}
         </h2>
         {address ? (
           <div className="mt-3 flex items-center gap-3">
@@ -389,51 +397,41 @@ function CustomerCard({ order }: { order: SellerOrderDetail }) {
             </div>
           </div>
         ) : (
-          <p className="m-0 mt-3 text-sm text-muted">No recipient on this order.</p>
+          <p className="m-0 mt-3 text-sm text-muted">{t('orders.detail.noRecipient')}</p>
         )}
       </div>
       <div className="p-4 sm:p-5">
         <h3 className="m-0 flex items-center gap-2 text-sm font-semibold text-ink">
           <Icon name="location_on" className="text-[18px] text-action" />
-          Shipping address
+          {t('orders.detail.shippingAddressTitle')}
         </h3>
-        <p className="m-0 mt-2 text-sm text-ink">{fullAddress ?? <span className="text-muted">No delivery address on this order.</span>}</p>
+        <p className="m-0 mt-2 text-sm text-ink">{fullAddress ?? <span className="text-muted">{t('orders.detail.noAddress')}</span>}</p>
       </div>
     </section>
   )
 }
 
-/** Lý do huỷ BE ghi bằng mã → câu cho seller. Mã lạ / câu tiếng Việt của BE thì không hiện */
-const CANCEL_TEXT: Record<string, string> = {
-  PAYMENT_HOLD_EXPIRED: 'The buyer did not pay in time.',
-  CANCELLED_BY_BUYER: 'Cancelled by the buyer.',
-  CHECKOUT_CANCELLED_BY_BUYER: 'Cancelled by the buyer before paying.',
-  CANCELLED_BY_SELLER: 'Cancelled by your shop.',
-}
-
-const HISTORY_TITLE: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: 'Order placed',
-  PAID: 'Payment received',
-  PROCESSING: 'Order confirmed',
-  SHIPPED: 'Handed over to carrier',
-  DELIVERED: 'Delivered',
-  COMPLETED: 'Order completed',
-  PAYMENT_FAILED: 'Payment failed',
-  CANCELLED: 'Order cancelled',
-  REFUND_REQUESTED: 'Refund requested',
-  REFUNDED: 'Buyer refunded',
-}
-
-function historyDetail(entry: SellerOrderHistoryEntry): string | undefined {
-  if (entry.toStatus === 'SHIPPED') {
-    const shipment = parseShipmentReason(entry.reason)
-    return shipment ? [shipment.carrierName, shipment.trackingCode && `#${shipment.trackingCode}`].filter(Boolean).join(' · ') : undefined
-  }
-  if (entry.toStatus === 'CANCELLED') return entry.reason ? CANCEL_TEXT[entry.reason] : undefined
-  return undefined
-}
+/** Lý do huỷ BE ghi bằng mã → key dịch cho seller */
+const CANCEL_REASON_KEYS = new Set([
+  'PAYMENT_HOLD_EXPIRED',
+  'CANCELLED_BY_BUYER',
+  'CHECKOUT_CANCELLED_BY_BUYER',
+  'CANCELLED_BY_SELLER',
+])
 
 function HistoryCard({ order }: { order: SellerOrderDetail }) {
+  const { t } = useTranslation('seller')
+  const historyDetail = (entry: SellerOrderHistoryEntry): string | undefined => {
+    if (entry.toStatus === 'SHIPPED') {
+      const shipment = parseShipmentReason(entry.reason)
+      return shipment ? [shipment.carrierName, shipment.trackingCode && `#${shipment.trackingCode}`].filter(Boolean).join(' · ') : undefined
+    }
+    if (entry.toStatus === 'CANCELLED' && entry.reason && CANCEL_REASON_KEYS.has(entry.reason)) {
+      return t(`orders.detail.cancelReasons.${entry.reason}` as never)
+    }
+    return undefined
+  }
+
   // Mới nhất lên trên; đơn không có dòng lúc tạo thì thêm "Order placed" từ createdAt
   const entries: SellerOrderHistoryEntry[] = [
     ...(order.history.some((h) => h.toStatus === 'PENDING_PAYMENT') ? [] : [{ fromStatus: null, toStatus: 'PENDING_PAYMENT' as const, reason: null, createdAt: order.createdAt }]),
@@ -444,7 +442,7 @@ function HistoryCard({ order }: { order: SellerOrderDetail }) {
     <section aria-labelledby="history-title" className={cn(CARD, 'p-4 sm:p-5')}>
       <h2 id="history-title" className="m-0 flex items-center gap-2 text-base font-semibold">
         <Icon name="history" className="text-[20px] text-action" />
-        Activity
+        {t('orders.detail.activityTitle')}
       </h2>
       <ol className="m-0 mt-4 list-none p-0">
         {entries.map((entry, i) => {
@@ -458,7 +456,9 @@ function HistoryCard({ order }: { order: SellerOrderDetail }) {
                 aria-hidden="true"
               />
               <div className="flex min-w-0 flex-col gap-0.5">
-                <p className={cn('m-0 text-sm', latest ? 'font-semibold text-ink' : 'text-ink')}>{HISTORY_TITLE[entry.toStatus]}</p>
+                <p className={cn('m-0 text-sm', latest ? 'font-semibold text-ink' : 'text-ink')}>
+                  {t(`orders.detail.historyTitles.${entry.toStatus}` as never)}
+                </p>
                 {detail && <p className="m-0 break-words text-xs text-muted">{detail}</p>}
                 <p className="m-0 text-xs text-muted tabular-nums">{formatOrderDate(entry.createdAt)}</p>
               </div>

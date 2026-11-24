@@ -1,6 +1,7 @@
 // Dữ liệu và luật kiểm tra của form Thêm / Sửa sản phẩm (FE-302). Luật bám theo DTO của BE (NEX-203):
 // tên <= 255, 1–5 ảnh có đúng 1 ảnh chính, mỗi SKU có ít nhất 1 cặp thuộc tính, giá gốc >= giá bán,
 // cân nặng là số nguyên > 0, kích thước > 0. Ô số chỉ nhận chữ số và có trần (constants/seller).
+import type { TFunction } from 'i18next'
 import * as Yup from 'yup'
 import { MIN_SKU_PRICE } from '@/constants/business'
 import { MAX_PRODUCT_IMAGES, MAX_SKU_DIMENSION_CM, MAX_SKU_PRICE, MAX_SKU_WEIGHT_GRAMS } from '@/constants/seller'
@@ -174,3 +175,99 @@ export const productSchema = Yup.object({
       return new Set(keys).size === keys.length
     }),
 })
+
+export function productSchemaFor(t: TFunction<'seller'>) {
+  const priceField = numberField('Price', MAX_SKU_PRICE, {
+    decimals: true,
+    unit: '₫',
+    messages: {
+      number: t('products.validation.priceNumber'),
+      digits: t('products.validation.priceDigits'),
+      max: t('products.validation.priceMax', { max: MAX_SKU_PRICE.toLocaleString('en-US') }),
+    },
+  })
+  const originalPriceField = numberField('Original price', MAX_SKU_PRICE, {
+    decimals: true,
+    unit: '₫',
+    messages: {
+      number: t('products.validation.originalPriceNumber'),
+      digits: t('products.validation.originalPriceDigits'),
+      max: t('products.validation.originalPriceMax', { max: MAX_SKU_PRICE.toLocaleString('en-US') }),
+    },
+  })
+  const positiveField = (
+    prefix: 'weight' | 'length' | 'width' | 'height',
+    label: string,
+    max: number,
+    unit: string,
+    decimals = true,
+  ) =>
+    numberField(label, max, {
+      decimals,
+      unit,
+      messages: {
+        number: t(`products.validation.${prefix}Number`),
+        digits: t(`products.validation.${prefix}Digits`),
+        max: t(`products.validation.${prefix}Max`, { max: max.toLocaleString('en-US') }),
+      },
+    })
+      .required(t(`products.validation.${prefix}Required`))
+      .moreThan(0, t(`products.validation.${prefix}MoreThanZero`))
+
+  return Yup.object({
+    name: Yup.string().trim().required(t('products.validation.nameRequired')).max(255, t('products.validation.nameMax')),
+    categoryId: Yup.string().required(t('products.validation.categoryRequired')),
+    brand: Yup.string().trim().max(255, t('products.validation.brandMax')),
+    images: Yup.array()
+      .of(
+        Yup.object({
+          url: Yup.string()
+            .trim()
+            .required(t('products.validation.imageLinkRequired'))
+            .test('image-link', t('products.validation.imageLinkInvalid'), (value) => !value || isImageLink(value)),
+        }),
+      )
+      .min(1, t('products.validation.imagesMin'))
+      .max(MAX_PRODUCT_IMAGES, t('products.validation.imagesMax', { max: MAX_PRODUCT_IMAGES })),
+    skus: Yup.array()
+      .of(
+        Yup.object({
+          attributes: Yup.array()
+            .of(
+              Yup.object({
+                key: Yup.string().trim().required(t('products.validation.optionNameRequired')),
+                value: Yup.string().trim().required(t('products.validation.optionValueRequired')),
+              }),
+            )
+            .min(1, t('products.validation.optionsMin'))
+            .test('unique', t('products.validation.optionsUnique'), (rows) => {
+              const keys = (rows ?? []).map((r) => r.key?.trim().toLowerCase())
+              return new Set(keys).size === keys.length
+            }),
+          price: priceField
+            .required(t('products.validation.priceRequired'))
+            .min(MIN_SKU_PRICE, t('products.validation.priceMin', { min: formatVND(MIN_SKU_PRICE) })),
+          originalPrice: originalPriceField
+            .min(MIN_SKU_PRICE, t('products.validation.originalPriceMin', { min: formatVND(MIN_SKU_PRICE) }))
+            .when('price', ([price], s) =>
+              typeof price === 'number' ? s.min(price, t('products.validation.originalPriceAtLeastSelling')) : s,
+            ),
+          weightGrams: positiveField('weight', 'Weight', MAX_SKU_WEIGHT_GRAMS, ' g', false),
+          lengthCm: positiveField('length', 'Length', MAX_SKU_DIMENSION_CM, ' cm'),
+          widthCm: positiveField('width', 'Width', MAX_SKU_DIMENSION_CM, ' cm'),
+          heightCm: positiveField('height', 'Height', MAX_SKU_DIMENSION_CM, ' cm'),
+        }),
+      )
+      .min(1, t('products.validation.skusMin'))
+      .test('unique-variants', t('products.validation.skusUnique'), (rows) => {
+        const keys = (rows ?? []).map((r) =>
+          JSON.stringify(
+            (r.attributes ?? [])
+              .map((a) => [a.key?.trim().toLowerCase(), a.value?.trim().toLowerCase()])
+              .sort(),
+          ),
+        )
+        return new Set(keys).size === keys.length
+      }),
+  })
+}

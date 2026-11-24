@@ -1,5 +1,7 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Field, Form, Formik, type FormikHelpers } from 'formik'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import * as Yup from 'yup'
 import { sellerShopApi, toApiError } from '@/api'
@@ -11,8 +13,10 @@ import ImageMenu from '@/components/common/ImageMenu'
 import { SectionError } from '@/components/common/Section'
 import { Button } from '@/components/ui/button'
 import {
+  MIN_ORDER_NET_SUBTOTAL_FOR_REPUTATION,
   MIN_SELLER_REPUTATION,
-  ORDER_REWARD_RULE,
+  ORDER_COMPLETION_REWARD_POINTS,
+  REPUTATION_BUYER_COOLDOWN_DAYS,
   SHOP_PROFILE_COMPLETION_REWARD_POINTS,
 } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
@@ -21,6 +25,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { MyShop, UpdateShopBody } from '@/types'
+import { currentIntlLocale, formatVND } from '@/utils/format'
 import { PATTERNS } from '@/utils/validators'
 
 const CARD = 'flex flex-col gap-4 rounded border border-line bg-surface p-4 sm:p-6'
@@ -35,12 +40,20 @@ type Values = { [K in Exclude<keyof UpdateShopBody, 'logoUrl' | 'bannerUrl'>]-?:
 const NULLABLE: (keyof Values)[] = ['headline', 'description', 'email']
 
 // Giới hạn theo UpdateSellerShopDto của BE (seller-shop.dto.ts)
-const schema = Yup.object({
-    headline: Yup.string().trim().max(255, 'Up to 255 characters'),
-    description: Yup.string().trim().max(5000, 'Up to 5,000 characters'),
-    phone: Yup.string().trim().required('Enter the shop hotline').matches(PATTERNS.phoneNumber, 'Enter a Vietnamese phone number, e.g. 0901234567'),
-    email: Yup.string().trim().email('Enter a valid email address').max(255, 'Up to 255 characters'),
-    warehouseAddress: Yup.string().trim().required('Enter the warehouse address').min(5, 'At least 5 characters').max(1000, 'Up to 1,000 characters'),
+const buildSchema = (t: TFunction<'seller'>) =>
+  Yup.object({
+    headline: Yup.string().trim().max(255, t('shop.validation.headlineMax')),
+    description: Yup.string().trim().max(5000, t('shop.validation.descMax')),
+    phone: Yup.string()
+      .trim()
+      .required(t('shop.validation.phoneRequired'))
+      .matches(PATTERNS.phoneNumber, t('shop.validation.phonePattern')),
+    email: Yup.string().trim().email(t('shop.validation.emailInvalid')).max(255, t('shop.validation.emailMax')),
+    warehouseAddress: Yup.string()
+      .trim()
+      .required(t('shop.validation.warehouseRequired'))
+      .min(5, t('shop.validation.warehouseMin'))
+      .max(1000, t('shop.validation.warehouseMax')),
   })
 
 const toValues = (shop: MyShop): Values => ({
@@ -54,9 +67,11 @@ const toValues = (shop: MyShop): Values => ({
 // /seller/shop: hồ sơ shop của seller (GET / PATCH /identity/seller/shop/me, BE 9a819c8).
 // Tên shop, link, CCCD không sửa ở đây. Lưu 1 request, dùng luôn shop BE trả về.
 export default function SellerShopPage() {
+  const { t } = useTranslation('seller')
   const { showToast } = useToast()
   const shop = useAsync(() => sellerShopApi.getMyShop(), [])
   const submitting = useRef(false)
+  const schema = useMemo(() => buildSchema(t), [t])
 
   const save = async (values: Values, { setErrors, resetForm }: FormikHelpers<Values>) => {
     const current = shop.data
@@ -73,11 +88,11 @@ export default function SellerShopPage() {
       const saved = await sellerShopApi.updateMyShop(body)
       shop.setData(() => saved)
       resetForm({ values: toValues(saved) })
-      showToast({ type: 'success', title: 'Shop profile saved', message: saved.name })
+      showToast({ type: 'success', title: t('shop.toastSaved'), message: saved.name })
     } catch (e) {
       const error = toApiError(e)
       if (Object.keys(error.fieldErrors).length) setErrors(error.fieldErrors)
-      showToast({ type: 'error', title: 'Could not save the shop profile', message: error.message })
+      showToast({ type: 'error', title: t('shop.toastSaveError'), message: error.message })
     } finally {
       submitting.current = false
     }
@@ -97,18 +112,18 @@ export default function SellerShopPage() {
   return (
     <div className="flex flex-col gap-4">
       <header>
-        <p className="m-0 text-xs text-muted">Seller Hub</p>
-        <h1 className="m-0 text-2xl font-semibold">Shop profile</h1>
+        <p className="m-0 text-xs text-muted">{t('hubLabel')}</p>
+        <h1 className="m-0 text-2xl font-semibold">{t('shop.title')}</h1>
       </header>
 
       {!data ? (
         <EmptyState
           icon="storefront"
-          title="You have not opened a shop yet"
-          description="Open your shop to get a public shop page with your logo, banner and trust badge."
+          title={t('shop.emptyTitle')}
+          description={t('shop.emptyDesc')}
           action={
             <Button asChild>
-              <Link to={ROUTES.sellerRegister}>Open your shop</Link>
+              <Link to={ROUTES.sellerRegister}>{t('shop.openShopBtn')}</Link>
             </Button>
           }
         />
@@ -124,12 +139,12 @@ export default function SellerShopPage() {
             {({ isSubmitting, dirty, values, errors, touched }) => (
               <Form noValidate className={CARD} aria-labelledby="shop-form-title">
                 <h2 id="shop-form-title" className="m-0 text-base font-semibold">
-                  Edit profile
+                  {t('shop.editTitle')}
                 </h2>
-                <FormField name="headline" label="Slogan" placeholder="One line buyers see under your shop name" maxLength={255} />
+                <FormField name="headline" label={t('shop.headlineLabel')} placeholder={t('shop.headlinePlaceholder')} maxLength={255} />
                 <div className="flex flex-col gap-1">
                   <label htmlFor="field-description" className="text-[13px] font-semibold text-ink">
-                    About the shop
+                    {t('shop.aboutLabel')}
                   </label>
                   <Field
                     as="textarea"
@@ -138,21 +153,21 @@ export default function SellerShopPage() {
                     maxLength={5000}
                     aria-invalid={Boolean(touched.description && errors.description)}
                     className={TEXTAREA}
-                    placeholder="What you sell, where it comes from, your return policy…"
+                    placeholder={t('shop.aboutPlaceholder')}
                   />
-                  <p className="m-0 text-right text-xs text-muted tabular-nums">{values.description.length}/5000</p>
+                  <p className="m-0 text-right text-xs text-muted tabular-nums">{t('shop.charCounter', { count: values.description.length })}</p>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField name="phone" label="Hotline" required inputMode="tel" maxLength={12} />
-                  <FormField name="email" label="Email" type="email" inputMode="email" placeholder="Optional, for order notices" maxLength={255} />
+                  <FormField name="phone" label={t('shop.hotlineLabel')} required inputMode="tel" maxLength={12} />
+                  <FormField name="email" label={t('shop.emailLabel')} type="email" inputMode="email" placeholder={t('shop.emailPlaceholder')} maxLength={255} />
                 </div>
-                <FormField name="warehouseAddress" label="Warehouse address" required hint="Where couriers pick up and return parcels" maxLength={1000} />
+                <FormField name="warehouseAddress" label={t('shop.warehouseLabel')} required hint={t('shop.warehouseHint')} maxLength={1000} />
                 <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                   <Button type="reset" variant="secondary" disabled={!dirty || isSubmitting}>
-                    Discard changes
+                    {t('shop.discardChanges')}
                   </Button>
                   <Button type="submit" disabled={!dirty || isSubmitting}>
-                    {isSubmitting ? 'Saving…' : 'Save profile'}
+                    {isSubmitting ? t('shop.saving') : t('shop.saveProfile')}
                   </Button>
                 </div>
               </Form>
@@ -166,11 +181,11 @@ export default function SellerShopPage() {
 
 // Chỉ hiện đúng những gì BE trả (SellerShopView): không có cấp uy tín, số sản phẩm, CCCD
 // Nhãn trạng thái shop (ShopStatus của BE)
-const STATUS_PILL: Record<MyShop['status'], { label: string; className: string }> = {
-  ACTIVE: { label: 'Active', className: 'bg-success/10 text-success' },
-  PENDING: { label: 'Pending review', className: 'bg-amber/15 text-amber-on-white' },
-  SUSPENDED: { label: 'Suspended', className: 'bg-danger/10 text-danger' },
-  CLOSED: { label: 'Closed', className: 'bg-canvas text-muted' },
+const STATUS_CLASS: Record<MyShop['status'], string> = {
+  ACTIVE: 'bg-success/10 text-success',
+  PENDING: 'bg-amber/15 text-amber-on-white',
+  SUSPENDED: 'bg-danger/10 text-danger',
+  CLOSED: 'bg-canvas text-muted',
 }
 
 // 2 chữ cái đầu của tên shop, thay cho logo khi shop chưa có logo hoặc link hỏng (giống trang shop công khai)
@@ -187,34 +202,35 @@ const initialsOf = (name: string) =>
 // Logo và bìa bấm được như Facebook (View / Upload / Remove), lưu ngay bằng PATCH /identity/seller/shop/me
 // Seller tự đóng shop: hỏi xác nhận vì không tự mở lại được. 1 request, dùng luôn shop BE trả (trang hiện khung "Your shop is closed")
 function CloseShopCard({ shop, onClosed }: { shop: MyShop; onClosed: (saved: MyShop) => void }) {
+  const { t } = useTranslation('seller')
   const { showToast } = useToast()
   const [open, setOpen] = useState(false)
   const close = async () => {
     try {
       onClosed(await sellerShopApi.closeMyShop())
-      showToast({ type: 'success', title: 'Shop closed', message: shop.name })
+      showToast({ type: 'success', title: t('shop.closeCard.toastClosed'), message: shop.name })
     } catch (error) {
-      showToast({ type: 'error', title: 'Could not close the shop', message: toApiError(error).message })
+      showToast({ type: 'error', title: t('shop.closeCard.toastCloseError'), message: toApiError(error).message })
       throw error
     }
   }
   return (
     <section aria-labelledby="close-shop-title" className="flex flex-col gap-2 rounded border border-danger/30 bg-surface p-4">
       <h2 id="close-shop-title" className="m-0 text-sm font-semibold text-ink">
-        Close shop
+        {t('shop.closeCard.title')}
       </h2>
-      <p className="m-0 text-xs text-muted">Buyers will no longer see your shop. You cannot reopen it yourself; contact Nexus Support to reopen.</p>
+      <p className="m-0 text-xs text-muted">{t('shop.closeCard.desc')}</p>
       <div>
         <Button variant="secondary" size="sm" onClick={() => setOpen(true)} className="text-danger hover:not-disabled:border-danger hover:not-disabled:text-danger">
-          Close this shop
+          {t('shop.closeCard.btn')}
         </Button>
       </div>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
-        title={`Close ${shop.name}?`}
-        description="Buyers will no longer see your shop or buy from it. Orders already placed still need to be shipped. Only Nexus Support can reopen the shop."
-        confirmLabel="Close shop"
+        title={t('shop.closeCard.confirmTitle', { name: shop.name })}
+        description={t('shop.closeCard.confirmDesc')}
+        confirmLabel={t('shop.closeCard.confirmLabel')}
         destructive
         onConfirm={close}
       />
@@ -224,43 +240,56 @@ function CloseShopCard({ shop, onClosed }: { shop: MyShop; onClosed: (saved: MyS
 
 // Shop bị Admin đình chỉ / đóng: lý do + thời gian (BE cũng gửi email cho seller). Trải hết chiều ngang lưới
 function ShopStatusNotice({ shop }: { shop: MyShop }) {
+  const { t } = useTranslation('seller')
   const suspended = shop.status === 'SUSPENDED'
   const when = shop.statusChangedAt
-    ? new Date(shop.statusChangedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    ? new Date(shop.statusChangedAt).toLocaleString(currentIntlLocale(), {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
     : null
   return (
     <section role="alert" className="flex gap-3 rounded border border-danger/30 bg-danger/5 p-4 lg:col-span-2">
       <Icon name={suspended ? 'warning' : 'lock'} className="text-[24px] text-danger" />
       <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="m-0 text-base font-semibold text-ink">{suspended ? 'Your shop is suspended' : 'Your shop is closed'}</h2>
+        <h2 className="m-0 text-base font-semibold text-ink">
+          {suspended ? t('shop.statusNotice.suspendedTitle') : t('shop.statusNotice.closedTitle')}
+        </h2>
         <p className="m-0 text-sm text-muted">
-          {suspended
-            ? 'Buyers cannot see your shop or buy your products until Nexus lifts the suspension.'
-            : 'Your shop is no longer visible to buyers.'}
-          {when && ` Changed on ${when}.`}
+          {suspended ? t('shop.statusNotice.suspendedDesc') : t('shop.statusNotice.closedDesc')}
+          {when && ` ${t('shop.statusNotice.changedOn', { when })}`}
         </p>
         {shop.statusReason && (
           <p className="m-0 text-sm break-words text-ink">
-            <span className="font-semibold">Reason:</span> {shop.statusReason}
+            <span className="font-semibold">{t('shop.statusNotice.reasonLabel')}</span> {shop.statusReason}
           </p>
         )}
-        <p className="m-0 text-xs text-muted">We also sent this to your email. If you think this is a mistake, contact Nexus Support to appeal.</p>
+        <p className="m-0 text-xs text-muted">{t('shop.statusNotice.appealNote')}</p>
       </div>
     </section>
   )
 }
 
 function ShopSummary({ shop, onSaved }: { shop: MyShop; onSaved: (saved: MyShop) => void }) {
+  const { t } = useTranslation('seller')
   const [logoBroken, setLogoBroken] = useState(false)
   const saveImage = (field: 'logoUrl' | 'bannerUrl') => async (url: string | null) => {
     onSaved(await sellerShopApi.updateMyShop({ [field]: url }))
     if (field === 'logoUrl') setLogoBroken(false)
   }
-  const status = STATUS_PILL[shop.status]
-  const opened = new Date(shop.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  const locale = currentIntlLocale()
+  const opened = new Date(shop.createdAt).toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' })
+  const orderRule = t('reputation.orderRewardRule', {
+    points: ORDER_COMPLETION_REWARD_POINTS,
+    minSubtotal: formatVND(MIN_ORDER_NET_SUBTOTAL_FOR_REPUTATION),
+    days: REPUTATION_BUYER_COOLDOWN_DAYS,
+  })
 
   return (
-    <section aria-label="Shop summary" className="overflow-hidden rounded border border-line bg-surface">
+    <section aria-label={t('shop.summary.ariaLabel')} className="overflow-hidden rounded border border-line bg-surface">
       {/* 1. Cover Banner: hiển thị trọn vẹn, không bị logo đè che chữ (Cách 1) */}
       <div className="relative aspect-[3/1] bg-canvas overflow-hidden border-b border-line">
         {/* Chưa có bìa hoặc link hỏng thì hiện bìa mặc định (chỉ hiển thị, không lưu) */}
@@ -280,13 +309,13 @@ function ShopSummary({ shop, onSaved }: { shop: MyShop; onSaved: (saved: MyShop)
             folder="shops"
             onSave={saveImage('bannerUrl')}
             align="end"
-            triggerLabel="Change shop cover"
+            triggerLabel={t('shop.summary.changeCoverAria')}
             triggerClassName="inline-flex cursor-pointer items-center gap-1.5 rounded border-0 bg-black/55 px-2.5 py-1.5 text-xs font-semibold text-white outline-none hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-wait"
           >
             {(busy) => (
               <>
                 <Icon name={busy ? 'autorenew' : 'photo_camera'} className={cn('text-[16px]', busy && 'animate-spin')} />
-                {busy ? 'Saving…' : 'Change cover'}
+                {busy ? t('shop.summary.saving') : t('shop.summary.changeCoverBtn')}
               </>
             )}
           </ImageMenu>
@@ -302,7 +331,7 @@ function ShopSummary({ shop, onSaved }: { shop: MyShop; onSaved: (saved: MyShop)
             imageUrl={shop.logoUrl}
             folder="shops"
             onSave={saveImage('logoUrl')}
-            triggerLabel="Change shop logo"
+            triggerLabel={t('shop.summary.changeLogoAria')}
             triggerClassName="group relative z-10 shrink-0 cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-action/40 disabled:cursor-wait"
           >
             {(busy) => (
@@ -337,10 +366,12 @@ function ShopSummary({ shop, onSaved }: { shop: MyShop; onSaved: (saved: MyShop)
               {shop.name}
             </p>
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${status.className}`}>{status.label}</span>
+              <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${STATUS_CLASS[shop.status]}`}>
+                {t(`shop.status.${shop.status}` as never)}
+              </span>
               <span className="inline-flex items-center gap-1 rounded border border-line bg-canvas px-1.5 py-0.5 text-[11px] font-bold text-ink tabular-nums">
                 <Icon name="shield" className="text-[13px] text-action" />
-                Reputation {shop.reputationScore}/100
+                {t('shop.summary.reputation', { score: shop.reputationScore })}
               </span>
             </div>
           </div>
@@ -358,25 +389,25 @@ function ShopSummary({ shop, onSaved }: { shop: MyShop; onSaved: (saved: MyShop)
 
         <dl className="m-0 mt-4 grid grid-cols-3 divide-x divide-line rounded border border-line text-center">
           <div className="flex flex-col gap-0.5 px-2 py-2.5">
-            <dt className="text-[11px] text-muted">Followers</dt>
-            <dd className="m-0 text-base font-semibold tabular-nums">{shop.followerCount.toLocaleString('en-US')}</dd>
+            <dt className="text-[11px] text-muted">{t('shop.summary.followers')}</dt>
+            <dd className="m-0 text-base font-semibold tabular-nums">{shop.followerCount.toLocaleString(locale)}</dd>
           </div>
           <div className="flex flex-col gap-0.5 px-2 py-2.5">
-            <dt className="text-[11px] text-muted">Rating</dt>
+            <dt className="text-[11px] text-muted">{t('shop.summary.rating')}</dt>
             <dd className="m-0 text-base font-semibold tabular-nums">
               {shop.reviewCount > 0 ? (
                 <span className="inline-flex items-center gap-0.5">
                   <Icon name="star" className="text-[16px] text-amber" />
                   {shop.ratingAvg.toFixed(1)}
-                  <span className="text-xs font-normal text-muted">({shop.reviewCount.toLocaleString('en-US')})</span>
+                  <span className="text-xs font-normal text-muted">({shop.reviewCount.toLocaleString(locale)})</span>
                 </span>
               ) : (
-                <span className="text-sm font-medium text-muted">No reviews</span>
+                <span className="text-sm font-medium text-muted">{t('shop.summary.noReviews')}</span>
               )}
             </dd>
           </div>
           <div className="flex flex-col gap-0.5 px-2 py-2.5">
-            <dt className="text-[11px] text-muted">Opened</dt>
+            <dt className="text-[11px] text-muted">{t('shop.summary.opened')}</dt>
             <dd className="m-0 text-sm font-semibold">{opened}</dd>
           </div>
         </dl>
@@ -384,16 +415,16 @@ function ShopSummary({ shop, onSaved }: { shop: MyShop; onSaved: (saved: MyShop)
         {shop.reputationScore < 100 && (
           <div className="mt-3 rounded border border-line bg-canvas p-3 text-xs text-muted">
             <p className="m-0 font-semibold text-ink">
-              How to grow shop reputation (needs {MIN_SELLER_REPUTATION}/100 to host auctions)
+              {t('shop.summary.growTitle', { min: MIN_SELLER_REPUTATION })}
             </p>
             <ul className="m-0 mt-1 list-disc pl-4 space-y-0.5">
-              <li>Complete your shop profile (slogan, description, logo, banner): +{SHOP_PROFILE_COMPLETION_REWARD_POINTS} points.</li>
-              <li>Fulfill orders: {ORDER_REWARD_RULE}.</li>
+              <li>{t('shop.summary.growProfile', { points: SHOP_PROFILE_COMPLETION_REWARD_POINTS })}</li>
+              <li>{t('shop.summary.growOrders', { rule: orderRule })}</li>
             </ul>
           </div>
         )}
 
-        <p className="m-0 mt-3 text-xs text-muted">Contact the Nexus team to change the shop name, link or ID number.</p>
+        <p className="m-0 mt-3 text-xs text-muted">{t('shop.summary.contactTeamNote')}</p>
       </div>
     </section>
   )

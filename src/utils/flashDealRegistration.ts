@@ -1,4 +1,5 @@
 // Flash Deal: seller tự đăng ký SKU, admin duyệt (kế hoạch 23/11). Hàm thuần dùng chung cho trang seller, admin và mock.
+import { MIN_FLASH_PRICE } from '@/constants/business'
 import type {
   AdminFlashDealItemStatus,
   AdminFlashDealRegistration,
@@ -10,9 +11,15 @@ import type {
   SellerFlashDealCampaign,
 } from '@/types'
 import type { Tone } from './adminAuctions'
-import { FLASH_DEAL_MIN_DISCOUNT_PERCENT, validateFlashDealItem, type FlashDealItemErrors } from './adminFlashDeals'
+import {
+  FLASH_DEAL_MIN_DISCOUNT_AMOUNT,
+  FLASH_DEAL_MIN_DISCOUNT_PERCENT,
+  validateFlashDealItem,
+  type FlashDealItemErrors,
+} from './adminFlashDeals'
 import { isPastDateTimeLocal } from './dateTimeInput'
 import { flashDiscountPercent } from './flashDeal'
+import { formatVND } from './format'
 
 export const FLASH_DEAL_DEFAULT_MAX_ITEMS_PER_SELLER = 5
 export const FLASH_DEAL_MAX_PER_BUYER_LIMIT = 10
@@ -38,6 +45,22 @@ const STATE_META: Record<FlashDealRegistrationState, { label: string; tone: Tone
 }
 
 export const registrationStateMeta = (state: FlashDealRegistrationState) => STATE_META[state]
+
+export interface I18nMessage {
+  key: string
+  params?: Record<string, string | number>
+}
+
+export const registrationStatusI18n = (status: FlashDealRegistrationStatus): { key: string; fallback: string; tone: Tone } => ({
+  key: STATUS_META[status] ? `flashDeals.statuses.${status}` : '',
+  fallback: status,
+  tone: STATUS_META[status]?.tone ?? ('muted' as const),
+})
+
+export const registrationStateI18n = (state: FlashDealRegistrationState): { key: string; tone: Tone } => ({
+  key: `flashDeals.states.${state}`,
+  tone: STATE_META[state].tone,
+})
 
 /** Giai đoạn đăng ký theo giờ (BE cũng tính vậy, FE dùng để đổi nhãn đúng lúc mà không phải tải lại) */
 export function registrationStateOf(
@@ -79,6 +102,44 @@ export function registrationRuleLabels(rules: Pick<FlashDealRegistrationRules, '
     `Up to ${rules.maxItemsPerSeller} SKU${rules.maxItemsPerSeller === 1 ? '' : 's'} per shop`,
   ]
   if (rules.minReputation != null) labels.push(`Shop reputation ${rules.minReputation}+`)
+  return labels
+}
+
+export function ineligibleReasonI18n(
+  reason: FlashDealIneligibleReason | null,
+  campaign?: Pick<SellerFlashDealCampaign, 'minReputation' | 'maxItemsPerSeller' | 'registrationState'>,
+): I18nMessage | null {
+  if (!reason) return null
+  if (reason === 'LOW_REPUTATION' && campaign?.minReputation != null) {
+    return { key: 'flashDeals.ineligible.LOW_REPUTATION_MIN', params: { min: campaign.minReputation } }
+  }
+  if (reason === 'LIMIT_REACHED' && campaign) {
+    return { key: 'flashDeals.ineligible.LIMIT_REACHED_COUNT', params: { max: campaign.maxItemsPerSeller } }
+  }
+  if (reason === 'REGISTRATION_CLOSED' && campaign?.registrationState === 'UPCOMING') {
+    return { key: 'flashDeals.ineligible.REGISTRATION_NOT_OPEN' }
+  }
+  if (reason in INELIGIBLE_TEXT) {
+    return { key: `flashDeals.ineligible.${reason}` }
+  }
+  return { key: 'flashDeals.ineligible.GENERIC' }
+}
+
+export function registrationRuleLabelsI18n(
+  rules: Pick<FlashDealRegistrationRules, 'minDiscountPercent' | 'minReputation' | 'maxItemsPerSeller'>,
+): I18nMessage[] {
+  const labels: I18nMessage[] = [
+    rules.minDiscountPercent != null
+      ? { key: 'flashDeals.rules.minDiscount', params: { percent: rules.minDiscountPercent } }
+      : {
+          key: 'flashDeals.rules.defaultDiscount',
+          params: { percent: FLASH_DEAL_MIN_DISCOUNT_PERCENT, amount: formatVND(FLASH_DEAL_MIN_DISCOUNT_AMOUNT) },
+        },
+    { key: 'flashDeals.rules.maxSkus', params: { count: rules.maxItemsPerSeller } },
+  ]
+  if (rules.minReputation != null) {
+    labels.push({ key: 'flashDeals.rules.minReputation', params: { min: rules.minReputation } })
+  }
   return labels
 }
 
@@ -127,6 +188,75 @@ export function validateRegistration({
   if (!errors.quotaQty && quotaQty > FLASH_DEAL_MAX_QUOTA) errors.quotaQty = `Quota cannot be more than ${FLASH_DEAL_MAX_QUOTA.toLocaleString('en-US')}.`
   if (!errors.maxPerBuyer && maxPerBuyer > FLASH_DEAL_MAX_PER_BUYER_LIMIT)
     errors.maxPerBuyer = `Max per buyer cannot be more than ${FLASH_DEAL_MAX_PER_BUYER_LIMIT}.`
+  return errors
+}
+
+export interface RegistrationFormErrorsI18n {
+  skuId?: I18nMessage
+  flashPrice?: I18nMessage
+  quotaQty?: I18nMessage
+  maxPerBuyer?: I18nMessage
+}
+
+/** Phiên bản i18n thuần trả key + params cho dialog đăng ký Flash Deal của seller */
+export function validateRegistrationI18n({
+  skuId,
+  flashPrice,
+  regularPrice,
+  quotaQty,
+  availableQty,
+  maxPerBuyer,
+  minDiscountPercent,
+}: {
+  skuId: string | null
+  flashPrice: number
+  regularPrice: number
+  quotaQty: number
+  availableQty: number
+  maxPerBuyer: number
+  minDiscountPercent: number | null
+}): RegistrationFormErrorsI18n {
+  if (!skuId) return { skuId: { key: 'flashDeals.dialog.validation.skuRequired' } }
+  const errors: RegistrationFormErrorsI18n = {}
+
+  if (!Number.isFinite(flashPrice) || flashPrice <= 0) {
+    errors.flashPrice = { key: 'flashDeals.dialog.validation.flashPricePositive' }
+  } else if (flashPrice < MIN_FLASH_PRICE) {
+    errors.flashPrice = { key: 'flashDeals.dialog.validation.flashPriceMin', params: { min: formatVND(MIN_FLASH_PRICE) } }
+  } else if (!Number.isFinite(regularPrice) || regularPrice <= 0 || flashPrice >= regularPrice) {
+    errors.flashPrice = { key: 'flashDeals.dialog.validation.flashPriceLowerThanRegular' }
+  } else {
+    const discountAmount = regularPrice - flashPrice
+    const discountPct = (discountAmount / regularPrice) * 100
+    if (discountAmount < FLASH_DEAL_MIN_DISCOUNT_AMOUNT && discountPct < FLASH_DEAL_MIN_DISCOUNT_PERCENT) {
+      errors.flashPrice = {
+        key: 'flashDeals.dialog.validation.flashPriceDiscountGeneric',
+        params: { pct: FLASH_DEAL_MIN_DISCOUNT_PERCENT, amount: formatVND(FLASH_DEAL_MIN_DISCOUNT_AMOUNT) },
+      }
+    } else if (minDiscountPercent != null && flashDiscountPercent(flashPrice, regularPrice) < minDiscountPercent) {
+      errors.flashPrice = {
+        key: 'flashDeals.dialog.validation.flashPriceDiscountCampaign',
+        params: { pct: minDiscountPercent, maxPrice: formatVND(maxFlashPriceFor(regularPrice, minDiscountPercent)) },
+      }
+    }
+  }
+
+  if (!Number.isInteger(quotaQty) || quotaQty < 1) {
+    errors.quotaQty = { key: 'flashDeals.dialog.validation.quotaMin' }
+  } else if (quotaQty > availableQty) {
+    errors.quotaQty = { key: 'flashDeals.dialog.validation.quotaGtStock', params: { available: availableQty } }
+  } else if (quotaQty > FLASH_DEAL_MAX_QUOTA) {
+    errors.quotaQty = { key: 'flashDeals.dialog.validation.quotaMax', params: { max: FLASH_DEAL_MAX_QUOTA.toLocaleString('en-US') } }
+  }
+
+  if (!Number.isInteger(maxPerBuyer) || maxPerBuyer < 1) {
+    errors.maxPerBuyer = { key: 'flashDeals.dialog.validation.maxPerBuyerMin' }
+  } else if (Number.isInteger(quotaQty) && quotaQty >= 1 && maxPerBuyer > quotaQty) {
+    errors.maxPerBuyer = { key: 'flashDeals.dialog.validation.maxPerBuyerGtQuota' }
+  } else if (maxPerBuyer > FLASH_DEAL_MAX_PER_BUYER_LIMIT) {
+    errors.maxPerBuyer = { key: 'flashDeals.dialog.validation.maxPerBuyerMax', params: { max: FLASH_DEAL_MAX_PER_BUYER_LIMIT } }
+  }
+
   return errors
 }
 

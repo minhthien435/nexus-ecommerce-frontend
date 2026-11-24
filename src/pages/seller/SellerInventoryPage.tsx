@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { isSampleData, sellerInventoryApi } from '@/api'
 import EmptyState from '@/components/common/EmptyState'
@@ -13,9 +14,10 @@ import { LOW_STOCK_THRESHOLD } from '@/constants/seller'
 import { useAsync } from '@/hooks/useAsync'
 import { cn } from '@/lib/utils'
 import type { InventoryQuery, InventoryStock } from '@/types'
+import { currentIntlLocale } from '@/utils/format'
 
 const LIMIT = 20
-const fmt = (n: number) => n.toLocaleString('en-US')
+const fmt = (n: number) => n.toLocaleString(currentIntlLocale())
 
 /** Khả dụng 0 → đỏ, <= ngưỡng → vàng (STORY-SEL-02) */
 const availableClass = (n: number) => (n <= 0 ? 'text-danger' : n <= LOW_STOCK_THRESHOLD ? 'text-amber-on-white' : 'text-ink')
@@ -23,6 +25,7 @@ const availableClass = (n: number) => (n <= 0 ? 'text-danger' : n <= LOW_STOCK_T
 // /seller/inventory (FE-303): tồn kho theo SKU ở kho mặc định, cảnh báo sắp hết, nhập thêm hàng.
 // BE chưa có lịch sử nhập / xuất nên tab đó ghi "Coming soon".
 export default function SellerInventoryPage() {
+  const { t } = useTranslation('seller')
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') === 'history' ? 'history' : 'stock'
   const [restock, setRestock] = useState<{ skuId?: string } | null>(null)
@@ -75,24 +78,30 @@ export default function SellerInventoryPage() {
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="m-0 text-xs text-muted">Seller Hub</p>
-          <h1 className="m-0 text-2xl font-semibold">Inventory</h1>
+          <p className="m-0 text-xs text-muted">{t('hubLabel')}</p>
+          <h1 className="m-0 text-2xl font-semibold">{t('inventory.title')}</h1>
         </div>
         <Button onClick={() => setRestock({})} disabled={!stock.data?.items.length}>
           <Icon name="add" className="text-[18px]" />
-          Restock
+          {t('inventory.restock')}
         </Button>
       </header>
 
       {isSampleData('sellerInventory') && <SampleDataNote subject="inventory" />}
 
-      <section aria-label="Stock summary" className="flex flex-col gap-2">
+      <section aria-label={t('inventory.summaryAria')} className="flex flex-col gap-2">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[
-            { label: 'Total SKUs', value: totals?.totalSkus, icon: 'category', note: 'Variants in your shop' },
-            { label: 'Units on hand', value: totals?.onHand, icon: 'inventory_2', note: 'Physically in stock' },
-            { label: 'Reserved', value: totals?.reserved, icon: 'lock_clock', note: 'Held for orders awaiting payment' },
-            { label: 'Need attention', value: totals?.lowStock, icon: 'warning', note: `${LOW_STOCK_THRESHOLD} or fewer units available`, alert: true },
+            { label: t('inventory.cards.totalSkus'), value: totals?.totalSkus, icon: 'category', note: t('inventory.cards.totalSkusNote') },
+            { label: t('inventory.cards.onHand'), value: totals?.onHand, icon: 'inventory_2', note: t('inventory.cards.onHandNote') },
+            { label: t('inventory.cards.reserved'), value: totals?.reserved, icon: 'lock_clock', note: t('inventory.cards.reservedNote') },
+            {
+              label: t('inventory.cards.lowStock'),
+              value: totals?.lowStock,
+              icon: 'warning',
+              note: t('inventory.cards.lowStockNote', { threshold: LOW_STOCK_THRESHOLD }),
+              alert: true,
+            },
           ].map((card) => (
             <div key={card.label} className={cn('flex flex-col gap-1 rounded border border-line bg-surface p-4', card.alert && totals?.lowStock && 'border-l-4 border-l-danger')}>
               <p className="m-0 flex items-center justify-between text-xs font-semibold tracking-wide text-muted uppercase">
@@ -113,34 +122,41 @@ export default function SellerInventoryPage() {
       </section>
 
       <div className="flex flex-col rounded border border-line bg-surface">
-        <nav aria-label="Inventory views" className="flex gap-4 border-b border-line px-4">
+        <nav aria-label={t('inventory.viewsAria')} className="flex gap-4 border-b border-line px-4">
           {[
-            { key: 'stock', label: 'Stock by SKU', icon: 'inventory_2' },
-            { key: 'history', label: 'Stock history', icon: 'history' },
-          ].map((t) => (
+            { key: 'stock' as const, label: t('inventory.tabs.stock'), icon: 'inventory_2' },
+            { key: 'history' as const, label: t('inventory.tabs.history'), icon: 'history' },
+          ].map((tTab) => (
             <button
-              key={t.key}
+              key={tTab.key}
               type="button"
-              aria-pressed={tab === t.key}
-              onClick={() => setParams(t.key === 'history' ? { tab: 'history' } : {})}
+              aria-pressed={tab === tTab.key}
+              onClick={() => setParams(tTab.key === 'history' ? { tab: 'history' } : {})}
               className={cn(
                 '-mb-px flex cursor-pointer items-center gap-1.5 border-b-2 py-3 text-sm font-semibold transition-colors',
-                tab === t.key ? 'border-action text-action' : 'border-transparent text-muted hover:text-ink',
+                tab === tTab.key ? 'border-action text-action' : 'border-transparent text-muted hover:text-ink',
               )}
             >
-              <Icon name={t.icon} className="text-[18px]" />
-              {t.label}
+              <Icon name={tTab.icon} className="text-[18px]" />
+              {tTab.label}
             </button>
           ))}
         </nav>
 
         {tab === 'history' ? (
-          <EmptyState icon="history" title="Stock history is coming soon" description="Your restocks are saved. A list of every stock change will appear here later." />
+          <EmptyState icon="history" title={t('inventory.historyComingSoonTitle')} description={t('inventory.historyComingSoonDesc')} />
         ) : (
           <>
             <form role="search" onSubmit={submitSearch} className="flex gap-2 border-b border-line p-3">
-              <Input key={query.search ?? ''} name="search" type="search" defaultValue={query.search} placeholder="Search by product name or SKU code" aria-label="Search stock" />
-              <Button type="submit" variant="secondary" aria-label="Search">
+              <Input
+                key={query.search ?? ''}
+                name="search"
+                type="search"
+                defaultValue={query.search}
+                placeholder={t('inventory.searchPlaceholder')}
+                aria-label={t('inventory.searchAria')}
+              />
+              <Button type="submit" variant="secondary" aria-label={t('inventory.searchButtonAria')}>
                 <Icon name="search" className="text-[18px]" />
               </Button>
             </form>
@@ -156,12 +172,12 @@ export default function SellerInventoryPage() {
             ) : stock.data.items.length === 0 ? (
               <EmptyState
                 icon="inventory_2"
-                title={query.search ? 'No SKUs found' : 'No stock yet'}
-                description={query.search ? 'No product name or SKU code matches your search.' : 'Stock appears here once you add products with variants.'}
+                title={query.search ? t('inventory.emptySearchTitle') : t('inventory.emptyTitle')}
+                description={query.search ? t('inventory.emptySearchDesc') : t('inventory.emptyDesc')}
                 action={
                   query.search ? (
                     <Button variant="secondary" onClick={() => setParams(new URLSearchParams())}>
-                      Clear search
+                      {t('inventory.clearSearch')}
                     </Button>
                   ) : undefined
                 }
@@ -172,12 +188,12 @@ export default function SellerInventoryPage() {
                 <table className="w-full border-collapse text-left text-sm sm:min-w-[640px]">
                   <thead className="bg-canvas text-xs tracking-wide text-muted uppercase">
                     <tr>
-                      <th className="px-4 py-3 font-semibold">SKU &amp; product</th>
-                      <th className="hidden px-4 py-3 text-right font-semibold sm:table-cell">On hand</th>
-                      <th className="px-4 py-3 text-right font-semibold">Available</th>
-                      <th className="hidden px-4 py-3 text-right font-semibold sm:table-cell">Reserved</th>
+                      <th className="px-4 py-3 font-semibold">{t('inventory.colSkuProduct')}</th>
+                      <th className="hidden px-4 py-3 text-right font-semibold sm:table-cell">{t('inventory.colOnHand')}</th>
+                      <th className="px-4 py-3 text-right font-semibold">{t('inventory.colAvailable')}</th>
+                      <th className="hidden px-4 py-3 text-right font-semibold sm:table-cell">{t('inventory.colReserved')}</th>
                       <th className="px-4 py-3">
-                        <span className="sr-only">Actions</span>
+                        <span className="sr-only">{t('inventory.colActions')}</span>
                       </th>
                     </tr>
                   </thead>
@@ -193,19 +209,24 @@ export default function SellerInventoryPage() {
                               {item.skuCode}
                               {item.variant && ` · ${item.variant}`}
                             </span>
-                            {!item.isActive && <span className="shrink-0 rounded bg-canvas px-1.5 py-0.5 font-semibold text-muted">Not on sale</span>}
+                            {!item.isActive && <span className="shrink-0 rounded bg-canvas px-1.5 py-0.5 font-semibold text-muted">{t('inventory.notOnSale')}</span>}
                           </p>
                         </td>
                         <td className="hidden px-4 py-3 text-right tabular-nums sm:table-cell">{fmt(item.onHand)}</td>
                         <td className={cn('px-4 py-3 text-right font-semibold tabular-nums', availableClass(item.available))}>
-                          {item.available <= 0 ? 'Out of stock' : fmt(item.available)}
+                          {item.available <= 0 ? t('inventory.outOfStock') : fmt(item.available)}
                         </td>
                         <td className="hidden px-4 py-3 text-right tabular-nums sm:table-cell">
                           {item.reserved > 0 ? <span className="rounded bg-amber/15 px-1.5 py-0.5 text-xs font-semibold text-amber-on-white">{fmt(item.reserved)}</span> : <span className="text-muted">0</span>}
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <Button variant="secondary" size="sm" onClick={() => setRestock({ skuId: item.skuId })} aria-label={`Restock ${item.productName}${item.variant ? ` ${item.variant}` : ''}`}>
-                            Restock
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setRestock({ skuId: item.skuId })}
+                            aria-label={t('inventory.restockAria', { name: `${item.productName}${item.variant ? ` ${item.variant}` : ''}` })}
+                          >
+                            {t('inventory.restock')}
                           </Button>
                         </td>
                       </tr>
