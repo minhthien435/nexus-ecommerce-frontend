@@ -1,8 +1,10 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import Badge from '@/components/common/Badge'
 import Icon from '@/components/common/Icon'
 import { ROUTES } from '@/constants/routes'
 import { cn } from '@/lib/utils'
+import { dealStockLabel } from '@/utils/flashDeal'
 import { formatCompact, formatMoney } from '@/utils/format'
 import { isOutOfStock } from '@/utils/product'
 import type { Product } from '@/types'
@@ -31,6 +33,7 @@ export default function ProductCard({
   onAddToCart,
   showRating = true,
 }: ProductCardProps) {
+  const { t } = useTranslation('catalog')
   const href = ROUTES.product(product.slug)
   const soldOut = isOutOfStock(product)
   const lowStock = !soldOut && product.availableQuantity <= 10
@@ -54,7 +57,7 @@ export default function ProductCard({
         />
         {variant === 'new' ? (
           <Badge variant="new" className="absolute top-2 left-2">
-            NEW
+            {t('card.new')}
           </Badge>
         ) : (
           product.discountPercent > 0 && (
@@ -65,7 +68,7 @@ export default function ProductCard({
         )}
         {soldOut && (
           <span className="absolute inset-x-0 bottom-0 bg-ink/80 py-1 text-center text-xs font-semibold text-white">
-            Out of stock
+            {t('card.outOfStock')}
           </span>
         )}
       </Link>
@@ -73,7 +76,7 @@ export default function ProductCard({
       <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
         {variant === 'new' && (
           <p className="m-0 truncate text-xs text-muted">
-            {product.seller.shopName} • <span className="text-success">Verified</span>
+            {product.seller.shopName} • <span className="text-success">{t('card.verified')}</span>
           </p>
         )}
 
@@ -93,7 +96,7 @@ export default function ProductCard({
               </>
             )}
             {hasRating && product.soldCount > 0 && ' • '}
-            {product.soldCount > 0 && `${formatCompact(product.soldCount)} sold`}
+            {product.soldCount > 0 && t('soldCount', { ns: 'common', amount: formatCompact(product.soldCount) })}
           </p>
         )}
 
@@ -115,14 +118,14 @@ export default function ProductCard({
               aria-valuenow={product.dealSoldPercent ?? 0}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label="Sold"
+              aria-label={t('flash.sold')}
             >
               <span className="block h-full bg-brand" style={{ width: `${product.dealSoldPercent}%` }} />
             </div>
             <p className="m-0 flex justify-between text-xs text-muted">
-              <span>{product.dealSoldPercent}% sold</span>
+              <span>{t('flash.soldPercent', { percent: product.dealSoldPercent })}</span>
               <span className={cn((lowStock || soldOut) && 'font-semibold text-price')}>
-                {soldOut ? 'Sold out' : lowStock ? `Only ${product.availableQuantity} left` : `${product.availableQuantity} left`}
+                {soldOut ? t('flash.soldOut') : dealStockLabel(product.availableQuantity)}
               </span>
             </p>
           </div>
@@ -131,14 +134,14 @@ export default function ProductCard({
         {variant === 'default' && product.freeShipping && (
           <p className="m-0 flex items-center gap-1 text-xs text-success">
             <Icon name="local_shipping" className="text-[16px]" />
-            Free shipping
+            {t('card.freeShipping')}
           </p>
         )}
 
         {variant !== 'deal' && (
           <Button variant="secondary" size="sm" className="mt-auto w-full" type="button" disabled={soldOut} onClick={() => onAddToCart?.(product)}>
             <Icon name="add_shopping_cart" className="text-[18px]" />
-            {soldOut ? 'Out of stock' : 'Add to cart'}
+            {soldOut ? t('card.outOfStock') : t('card.addToCart')}
           </Button>
         )}
       </div>

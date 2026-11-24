@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
 import { ROUTES } from '@/constants/routes'
@@ -12,6 +13,7 @@ const CARD =
 // Thẻ 1 deal (GET /flash-deals/active): giá Flash, giá gốc gạch ngang, % giảm, thanh đã bán / số còn lại.
 // Không có nút Add to cart: bấm vào xem chi tiết để chọn biến thể (giá Flash áp cho 1 SKU, giới hạn mỗi người)
 export default function FlashDealCard({ deal }: { deal: FlashDealItem }) {
+  const { t } = useTranslation('catalog')
   const href = ROUTES.product(deal.slug)
   const soldOut = deal.availableQuantity <= 0
   const lowStock = !soldOut && deal.availableQuantity <= 10
@@ -34,7 +36,7 @@ export default function FlashDealCard({ deal }: { deal: FlashDealItem }) {
           <span className="absolute top-2 left-2 rounded bg-price px-1.5 py-0.5 text-xs font-bold text-white">-{deal.discountPercent}%</span>
         )}
         {soldOut && (
-          <span className="absolute inset-x-0 bottom-0 bg-ink/80 py-1 text-center text-xs font-semibold text-white">Sold out</span>
+          <span className="absolute inset-x-0 bottom-0 bg-ink/80 py-1 text-center text-xs font-semibold text-white">{t('flash.soldOut')}</span>
         )}
       </Link>
 
@@ -55,12 +57,12 @@ export default function FlashDealCard({ deal }: { deal: FlashDealItem }) {
             aria-valuenow={deal.dealSoldPercent}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="Sold"
+            aria-label={t('flash.sold')}
           >
             <span className="block h-full bg-brand" style={{ width: `${deal.dealSoldPercent}%` }} />
           </div>
           <p className="m-0 flex justify-between text-xs text-muted">
-            <span>{deal.dealSoldPercent}% sold</span>
+            <span>{t('flash.soldPercent', { percent: deal.dealSoldPercent })}</span>
             <span className={cn((lowStock || soldOut) && 'font-semibold text-price')}>{dealStockLabel(deal.availableQuantity)}</span>
           </p>
         </div>

@@ -1,0 +1,60 @@
+{
+  "categories": {
+    "title": "Popular Categories",
+    "empty": "No categories yet."
+  },
+  "featured": {
+    "title": "Featured Products",
+    "all": "All",
+    "filterLabel": "Filter by category",
+    "empty": "No featured products in this category yet."
+  },
+  "flashDeals": {
+    "title": "Flash Deals",
+    "viewAll": "View all deals",
+    "empty": "No flash deals right now."
+  },
+  "liveAuctions": {
+    "title": "Live Auctions",
+    "liveNow": "LIVE NOW",
+    "viewAllCount": "View all ({{count}})",
+    "emptyFiltered": "No live auctions match these filters.",
+    "empty": "No live auctions right now. Check back soon!"
+  },
+  "newArrivals": {
+    "title": "New Arrivals",
+    "justIn": "JUST IN",
+    "viewAll": "View all new",
+    "empty": "No new arrivals this week."
+  },
+  "sellers": {
+    "title": "Top Rated & Trusted Sellers",
+    "guarantee": "Nexus Verified Guarantee",
+    "reputation": "Reputation",
+    "rating": "Rating",
+    "reviews_one": "{{formattedCount}} review",
+    "reviews_other": "{{formattedCount}} reviews",
+    "response": "Response",
+    "visitShop": "Visit shop",
+    "empty": "No trusted sellers yet."
+  },
+  "sidebar": {
+    "label": "Browse",
+    "categoriesFailed": "Could not load categories.",
+    "showLess": "Show less",
+    "showAll": "Show all {{count}} categories",
+    "auctionFilters": "Auction Filters",
+    "reset": "Reset",
+    "comingSoon": "Coming soon.",
+    "auctionsFailed": "Could not load auctions.",
+    "endingSoon": "Ending in 15 mins",
+    "hot": "Hot",
+    "verifiedOnly": "Verified sellers",
+    "moreFilters": "More filters coming soon.",
+    "topSellers": "Top Sellers",
+    "allCount": "All ({{count}})",
+    "sellersFailed": "Could not load sellers.",
+    "noSellers": "No sellers yet.",
+    "visit": "Visit"
+  }
+}

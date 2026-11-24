@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import { landingApi } from '@/api'
 import Section, { CardGrid, SectionEmpty, SectionError, SectionLink } from '@/components/common/Section'
@@ -13,6 +14,7 @@ const LIMIT = 8
 const MAX_CATEGORY_TABS = 4
 
 export default function FeaturedProductsSection() {
+  const { t } = useTranslation('home')
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const { data, error, loading, reload } = useAsync(
     () => landingApi.getFeaturedProducts({ categoryId, limit: LIMIT }),
@@ -22,19 +24,19 @@ export default function FeaturedProductsSection() {
   const categories = useAsync(() => landingApi.getCategories(), [])
   // Chưa tải xong (hoặc lỗi) danh mục thì chỉ có tab "All"
   const tabs: { id: string | null; label: string }[] = [
-    { id: null, label: 'All' },
+    { id: null, label: t('featured.all') },
     ...(categories.data ?? []).slice(0, MAX_CATEGORY_TABS).map((c) => ({ id: c.id, label: c.name })),
   ]
 
   return (
     <Section
       id="products"
-      title="Featured Products"
+      title={t('featured.title')}
       aside={
         <div
           className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] max-sm:w-full [&::-webkit-scrollbar]:hidden"
           role="tablist"
-          aria-label="Filter by category"
+          aria-label={t('featured.filterLabel')}
         >
           {tabs.map((tab) => {
             const active = categoryId === tab.id
@@ -58,7 +60,7 @@ export default function FeaturedProductsSection() {
           })}
         </div>
       }
-      action={<SectionLink to={categoryId ? `${ROUTES.search}?categoryId=${categoryId}` : ROUTES.search}>View all</SectionLink>}
+      action={<SectionLink to={categoryId ? `${ROUTES.search}?categoryId=${categoryId}` : ROUTES.search}>{t('actions.viewAll', { ns: 'common' })}</SectionLink>}
     >
       {error ? (
         <SectionError error={error} onRetry={reload} />
@@ -69,7 +71,7 @@ export default function FeaturedProductsSection() {
           ))}
         </CardGrid>
       ) : data.items.length === 0 ? (
-        <SectionEmpty message="No featured products in this category yet." />
+        <SectionEmpty message={t('featured.empty')} />
       ) : (
         // Đang đổi tab: giữ danh sách cũ, làm mờ nhẹ cho tới khi có dữ liệu mới
         <CardGrid className={cn('transition-opacity duration-200', loading && 'opacity-50')} aria-busy={loading}>

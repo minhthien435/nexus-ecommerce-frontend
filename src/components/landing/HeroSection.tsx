@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { landingApi, toApiError } from '@/api'
@@ -36,6 +37,7 @@ interface SimulatedBid {
 
 // Hero của landing page. Số liệu nền tảng nằm ở StatsSection ngay bên dưới.
 export default function HeroSection() {
+  const { t } = useTranslation('landing')
   const reducedMotion = usePrefersReducedMotion()
 
   return (
@@ -44,30 +46,29 @@ export default function HeroSection() {
         <div>
           <span className="inline-flex items-center gap-1.5 rounded bg-brand-tint px-2.5 py-1 text-xs font-semibold text-action">
             <CheckIcon />
-            Vietnam&apos;s verified marketplace &amp; live auctions
+            {t('hero.badge')}
           </span>
           <h1
             id="hero-title"
             className="mt-4 mb-0 text-[36px] leading-[1.15] font-bold tracking-[-0.02em] sm:text-[60px]"
           >
-            <span className="block text-balance">Shop smart.</span>
-            <span className="block text-balance text-action">Bid at the right price.</span>
+            <span className="block text-balance">{t('hero.title1')}</span>
+            <span className="block text-balance text-action">{t('hero.title2')}</span>
           </h1>
           <p className="mt-4 mb-0 max-w-[520px] text-[15px] text-muted sm:text-base">
-            Buy from trusted sellers or join live auctions with transparent bidding, escrow-protected payments and
-            fast nationwide delivery.
+            {t('hero.text')}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Button asChild size="lg" className="flex-1 sm:flex-none">
               <Link to={ROUTES.home}>
-                Explore Marketplace
+                {t('hero.explore')}
               </Link>
             </Button>
             {/* Link có #hash sang trang khác: dùng <a> để trình duyệt cuộn tới đúng mục */}
             <Button asChild variant="secondary" size="lg" className="flex-1 sm:flex-none">
               <a href={`${ROUTES.home}#auctions`}>
                 <span className="live-dot" />
-                Live Auctions
+                {t('hero.liveAuctions')}
               </a>
             </Button>
           </div>
@@ -138,6 +139,7 @@ const CHIP_POSITIONS = [
 ]
 
 function FloatingProduct({ product, index }: { product: Product; index: number }) {
+  const { t } = useTranslation()
   return (
     <Link
       to={ROUTES.product(product.slug)}
@@ -157,7 +159,7 @@ function FloatingProduct({ product, index }: { product: Product; index: number }
       <span className="flex min-w-0 flex-col">
         <span className="line-clamp-2 text-xs leading-[1.35]">{product.name}</span>
         <span className="mt-0.5 text-sm font-semibold text-price">{formatVND(product.price)}</span>
-        <span className="text-[11px] text-muted">{formatCompact(product.soldCount)} sold</span>
+        <span className="text-[11px] text-muted">{t('soldCount', { amount: formatCompact(product.soldCount) })}</span>
       </span>
     </Link>
   )
@@ -169,6 +171,7 @@ const CORNER_BADGE =
   'absolute top-2.5 inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-[11px] font-bold text-white'
 
 function SpotlightAuction() {
+  const { t } = useTranslation('landing')
   const [auction, setAuction] = useState<SpotlightState | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [lastBid, setLastBid] = useState<SimulatedBid | null>(null)
@@ -244,7 +247,7 @@ function SpotlightAuction() {
       >
         <p className="m-0">{error}</p>
         <Button variant="secondary" size="sm" type="button" onClick={load}>
-          Retry
+          {t('actions.retry', { ns: 'common' })}
         </Button>
       </div>
     )
@@ -252,7 +255,7 @@ function SpotlightAuction() {
 
   if (!auction) {
     return (
-      <div className={SPOTLIGHT_BOX} aria-busy="true" aria-label="Loading auction">
+      <div className={SPOTLIGHT_BOX} aria-busy="true" aria-label={t('hero.loadingAuction')}>
         <div className="skeleton h-[196px] rounded-none" />
         <div className="flex flex-col gap-2 p-3">
           <div className="skeleton h-4 w-[90%]" />
@@ -279,16 +282,18 @@ function SpotlightAuction() {
         />
         <span className={cn(CORNER_BADGE, 'left-2.5 bg-ink')}>
           <span className="live-dot" />
-          {ended ? 'ENDED' : 'LIVE'}
+          {ended ? t('hero.ended') : t('hero.live')}
         </span>
-        {closingSoon && <span className={cn(CORNER_BADGE, 'right-2.5 bg-danger')}>Closing soon</span>}
+        {closingSoon && <span className={cn(CORNER_BADGE, 'right-2.5 bg-danger')}>{t('hero.closingSoon')}</span>}
       </div>
 
       <div className="flex flex-col gap-2 p-3">
         <p className="m-0 flex items-center gap-1.5 text-xs text-muted">
           {auction.seller.shopName}
           {trust && (
-            <span className={cn('rounded px-1.5 py-px text-[11px] font-semibold', trust.badgeClass)}>{trust.label}</span>
+            <span className={cn('rounded px-1.5 py-px text-[11px] font-semibold', trust.badgeClass)}>
+              {t(`trustLevels.${auction.seller.trustLevel}`, { ns: 'common' })}
+            </span>
           )}
         </p>
         <h2 id="spotlight-title" className="m-0 line-clamp-2 text-sm leading-[1.4] font-semibold">
@@ -297,7 +302,7 @@ function SpotlightAuction() {
 
         <div className="flex items-end justify-between gap-2">
           <div>
-            <span className="block text-[11px] text-muted">Current bid</span>
+            <span className="block text-[11px] text-muted">{t('hero.currentBid')}</span>
             <strong
               key={auction.currentPrice}
               className="block animate-price-flash text-xl font-bold text-price tabular-nums"
@@ -306,17 +311,17 @@ function SpotlightAuction() {
             </strong>
           </div>
           <div className="text-right" aria-live="off">
-            <span className="block text-[11px] text-muted">Ends in</span>
+            <span className="block text-[11px] text-muted">{t('hero.endsIn')}</span>
             <CountdownChip endTime={auction.endTime} size="lg" />
           </div>
         </div>
 
         <p className="m-0 text-xs text-muted">
-          {auction.bidCount} bids · {auction.bidderCount} bidders · Min next bid {formatVND(auction.minNextBid)}
+          {t('hero.auctionStats', { bids: auction.bidCount, bidders: auction.bidderCount, min: formatVND(auction.minNextBid) })}
         </p>
 
         <Button className="w-full" type="button" disabled={ended} onClick={() => placeBid(auction)}>
-          {ended ? 'Auction ended' : 'Place bid'}
+          {ended ? t('hero.auctionEnded') : t('hero.placeBid')}
         </Button>
       </div>
 
@@ -331,9 +336,9 @@ function SpotlightAuction() {
       >
         {lastBid && (
           <>
-            <strong>{lastBid.bidderMaskedName}</strong> placed a bid of{' '}
+            <strong>{lastBid.bidderMaskedName}</strong> {t('hero.placedBid')}{' '}
             <strong className="text-success">{formatVND(lastBid.newPrice)}</strong>
-            {lastBid.extended && <> · anti-sniping +{ANTI_SNIPING_EXTENSION_SECONDS}s</>}
+            {lastBid.extended && <> · {t('hero.antiSniping', { seconds: ANTI_SNIPING_EXTENSION_SECONDS })}</>}
           </>
         )}
       </div>

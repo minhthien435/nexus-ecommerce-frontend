@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { landingApi } from '@/api'
@@ -26,6 +27,7 @@ function Stat({ label, children, className }: { label: string; children: ReactNo
 }
 
 function SellerCard({ seller }: { seller: Seller }) {
+  const { t } = useTranslation('home')
   return (
     <article className={CARD}>
       <header className="flex items-center gap-3">
@@ -49,7 +51,7 @@ function SellerCard({ seller }: { seller: Seller }) {
         <div className="flex min-w-0 flex-col items-start gap-1">
           <h3 className="m-0 flex max-w-full items-center gap-1 text-sm font-semibold">
             {seller.shopName}
-            <Icon name="verified" label="Verified seller" className="text-[16px] text-success" />
+            <Icon name="verified" label={t('verifiedSeller', { ns: 'common' })} className="text-[16px] text-success" />
           </h3>
           <Badge>{seller.badge}</Badge>
         </div>
@@ -58,29 +60,28 @@ function SellerCard({ seller }: { seller: Seller }) {
       {/* Chưa có dữ liệu thì ẩn dòng (không hiện "null% positive" hay "0.0 ★ (0 reviews)") */}
       <dl className="m-0 flex flex-col gap-1.5 border-y border-line py-3 text-xs">
         {positiveRateLabel(seller.positiveRate) ? (
-          <Stat label="Reputation" className="text-success">
+          <Stat label={t('sellers.reputation')} className="text-success">
             {positiveRateLabel(seller.positiveRate)}
           </Stat>
         ) : (
-          <Stat label="Reputation">{seller.reputationScore}/100</Stat>
+          <Stat label={t('sellers.reputation')}>{seller.reputationScore}/100</Stat>
         )}
-        <Stat label="Rating">
+        <Stat label={t('sellers.rating')}>
           {hasSellerReviews(seller) ? (
             <>
-              {seller.rating.toFixed(1)} <span className="text-amber">★</span> ({formatCompact(seller.reviewCount)}{' '}
-              {seller.reviewCount === 1 ? 'review' : 'reviews'})
+              {seller.rating.toFixed(1)} <span className="text-amber">★</span> ({t('sellers.reviews', { count: seller.reviewCount, formattedCount: formatCompact(seller.reviewCount) })})
             </>
           ) : (
-            <span className="text-muted">New shop · No reviews yet</span>
+            <span className="text-muted">{t('newShopNoReviews', { ns: 'common' })}</span>
           )}
         </Stat>
-        {seller.responseRate && <Stat label="Response">{seller.responseRate}</Stat>}
+        {seller.responseRate && <Stat label={t('sellers.response')}>{seller.responseRate}</Stat>}
       </dl>
 
       {/* Trang shop theo slug (không để lộ id); chưa có slug thì không làm link */}
       {seller.shopSlug && (
         <Button asChild variant="secondary" size="sm" className="mt-auto w-full">
-          <Link to={ROUTES.shop(seller.shopSlug)}>Visit shop</Link>
+          <Link to={ROUTES.shop(seller.shopSlug)}>{t('sellers.visitShop')}</Link>
         </Button>
       )}
     </article>
@@ -104,16 +105,17 @@ function SellerCardSkeleton() {
 }
 
 export default function TrustedSellersSection() {
+  const { t } = useTranslation('home')
   const { data, error, reload } = useAsync(() => landingApi.getTrustedSellers({ limit: LIMIT }), [])
 
   return (
     <Section
       id="sellers"
-      title="Top Rated & Trusted Sellers"
+      title={t('sellers.title')}
       badge={
         <Badge>
           <Icon name="verified" className="text-[14px]" />
-          Nexus Verified Guarantee
+          {t('sellers.guarantee')}
         </Badge>
       }
     >
@@ -126,7 +128,7 @@ export default function TrustedSellersSection() {
           ))}
         </div>
       ) : data.length === 0 ? (
-        <SectionEmpty icon="storefront" message="No trusted sellers yet." />
+        <SectionEmpty icon="storefront" message={t('sellers.empty')} />
       ) : (
         <div className={GRID}>
           {data.map((seller) => (

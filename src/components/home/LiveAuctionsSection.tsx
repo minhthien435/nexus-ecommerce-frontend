@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useContext } from 'react'
 import { isSampleData, landingApi } from '@/api'
 import AuctionCard from '@/components/auction/AuctionCard'
@@ -17,6 +18,7 @@ const FETCH_LIMIT = 100
 
 export default function LiveAuctionsSection() {
   const { data, error, reload } = useAsync(() => landingApi.getAuctions({ status: 'LIVE', limit: FETCH_LIMIT }), [])
+  const { t } = useTranslation('home')
   const { placeBid } = useShopActions()
   const { filters } = useContext(HomeAuctionFiltersContext)
   const filtered = filters.endingSoon || filters.verifiedOnly
@@ -25,14 +27,14 @@ export default function LiveAuctionsSection() {
   return (
     <Section
       id="auctions"
-      title="Live Auctions"
+      title={t('liveAuctions.title')}
       badge={
         <Badge variant="live">
           <span className="live-dot bg-white" />
-          LIVE NOW
+          {t('liveAuctions.liveNow')}
         </Badge>
       }
-      action={<SectionLink to={ROUTES.auctions}>View all{data ? ` (${data.meta.totalItems})` : ''}</SectionLink>}
+      action={<SectionLink to={ROUTES.auctions}>{data ? t('liveAuctions.viewAllCount', { count: data.meta.totalItems }) : t('actions.viewAll', { ns: 'common' })}</SectionLink>}
     >
       {error ? (
         <SectionError error={error} onRetry={reload} />
@@ -45,7 +47,7 @@ export default function LiveAuctionsSection() {
       ) : items.length === 0 ? (
         <SectionEmpty
           icon="gavel"
-          message={filtered ? 'No live auctions match these filters.' : 'No live auctions right now. Check back soon!'}
+          message={filtered ? t('liveAuctions.emptyFiltered') : t('liveAuctions.empty')}
         />
       ) : (
         <>

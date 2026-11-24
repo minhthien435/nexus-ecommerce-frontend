@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import Icon from '@/components/common/Icon'
 
@@ -16,7 +17,8 @@ export interface ImageLightboxProps {
  * Component hiển thị ảnh phóng to toàn màn hình (lightbox) cho chat.
  * Tự động đóng khi nhấn phím Esc hoặc bấm ra ngoài nền (overlay).
  */
-export function ImageLightbox({ src, alt = 'Photo preview', open, onOpenChange }: ImageLightboxProps) {
+export function ImageLightbox({ src, alt, open, onOpenChange }: ImageLightboxProps) {
+  const { t } = useTranslation()
   if (!src) return null
 
   return (
@@ -32,7 +34,7 @@ export function ImageLightbox({ src, alt = 'Photo preview', open, onOpenChange }
           className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 outline-none"
         >
           <DialogPrimitive.Title className="sr-only">
-            {alt || 'Photo preview'}
+            {alt || t('lightbox.preview', { ns: 'chat' })}
           </DialogPrimitive.Title>
 
           <div
@@ -41,11 +43,11 @@ export function ImageLightbox({ src, alt = 'Photo preview', open, onOpenChange }
           >
             <img
               src={src}
-              alt={alt}
+              alt={alt || t('lightbox.preview', { ns: 'chat' })}
               className="max-h-[90dvh] max-w-[95vw] rounded object-contain shadow-2xl select-none"
             />
             <DialogPrimitive.Close
-              aria-label="Close"
+              aria-label={t('actions.close')}
               className="absolute -top-3 -right-3 sm:top-2 sm:right-2 flex size-9 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-xs transition-colors hover:bg-black/90 cursor-pointer"
             >
               <Icon name="close" className="text-[20px]" />

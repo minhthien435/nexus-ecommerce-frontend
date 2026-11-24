@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { landingApi } from '@/api'
 import Section, { SectionEmpty, SectionError } from '@/components/common/Section'
@@ -9,10 +10,11 @@ import { getCategoryLucideIcon } from '@/utils/categoryIcons'
 const GRID = 'm-0 grid list-none grid-cols-2 gap-2.5 p-0 xs:grid-cols-4 lg:grid-cols-8'
 
 export default function CategoriesSection() {
+  const { t } = useTranslation('home')
   const { data, error, reload } = useAsync(() => landingApi.getCategories(), [])
 
   return (
-    <Section id="categories" title="Popular Categories">
+    <Section id="categories" title={t('categories.title')}>
       {error ? (
         <SectionError error={error} onRetry={reload} />
       ) : !data ? (
@@ -22,7 +24,7 @@ export default function CategoriesSection() {
           ))}
         </div>
       ) : data.length === 0 ? (
-        <SectionEmpty icon="category" message="No categories yet." />
+        <SectionEmpty icon="category" message={t('categories.empty')} />
       ) : (
         <ul className={GRID}>
           {data.map((category) => {

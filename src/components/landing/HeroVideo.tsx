@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useRef, useState } from 'react'
 import Icon from '@/components/common/Icon'
 
@@ -13,6 +14,7 @@ const CONTROL =
   'grid size-9 place-items-center rounded border border-line bg-white/90 text-ink transition-colors duration-200 hover:border-action hover:text-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action'
 
 export default function HeroVideo() {
+  const { t } = useTranslation('landing')
   const videoRef = useRef<HTMLVideoElement>(null)
   const [playing, setPlaying] = useState(true)
   const [muted, setMuted] = useState(true)
@@ -44,7 +46,7 @@ export default function HeroVideo() {
         playsInline
         preload="metadata"
         poster={VIDEO.poster}
-        aria-label="Nexus product film: discover products, add to cart and win live auctions"
+        aria-label={t('video.label')}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
       >
@@ -57,7 +59,7 @@ export default function HeroVideo() {
           type="button"
           className={CONTROL}
           onClick={togglePlay}
-          aria-label={playing ? 'Pause video' : 'Play video'}
+          aria-label={playing ? t('video.pause') : t('video.play')}
         >
           <Icon name={playing ? 'pause' : 'play_arrow'} className="text-[20px]" />
         </button>
@@ -65,7 +67,7 @@ export default function HeroVideo() {
           type="button"
           className={CONTROL}
           onClick={toggleSound}
-          aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
+          aria-label={muted ? t('video.soundOn') : t('video.soundOff')}
           aria-pressed={!muted}
         >
           <Icon name={muted ? 'volume_off' : 'volume_up'} className="text-[20px]" />

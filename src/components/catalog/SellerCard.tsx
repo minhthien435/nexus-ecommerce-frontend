@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { shopsApi } from '@/api'
 import Icon from '@/components/common/Icon'
@@ -21,6 +22,7 @@ interface SellerCardProps {
 // Thông tin và uy tín người bán ở trang chi tiết sản phẩm (BR-02: cấp uy tín theo điểm)
 // Tự động nạp thông tin shop (logoUrl, reputationScore, trustLevel) từ shopsApi.getShop(slug) khi có shopSlug
 export default function SellerCard({ seller, shopSlug, productSlug, isOwnProduct }: SellerCardProps) {
+  const { t } = useTranslation('catalog')
   const { user } = useAuth()
   const { openShopChat, widgetEnabled } = useChat()
   const slug = shopSlug ?? seller.shopSlug
@@ -33,15 +35,19 @@ export default function SellerCard({ seller, shopSlug, productSlug, isOwnProduct
         .split('-')
         .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
         .join(' ')
-    : 'Shop'
+    : t('seller.shop')
 
   const shopName = seller.shopName?.trim() || shop.data?.name?.trim() || slugTitle
   const logoUrl = shop.data?.logoUrl || null
   const reputationScore = seller.shopName ? seller.reputationScore : (shop.data?.reputationScore ?? seller.reputationScore)
   const shopLevel = shop.data?.trustLevel
-  const trustBadge = shopLevel
-    ? SHOP_TRUST_LEVELS.find((l) => l.key === shopLevel) ?? SHOP_TRUST_LEVELS[3]
-    : (TRUST_LEVELS[seller.trustLevel as TrustLevelKey] ?? { label: 'Standard', badgeClass: 'bg-canvas text-muted' })
+  const shopBadge = shopLevel ? (SHOP_TRUST_LEVELS.find((l) => l.key === shopLevel) ?? SHOP_TRUST_LEVELS[3]) : null
+  const userLevel = (seller.trustLevel as TrustLevelKey) in TRUST_LEVELS ? (seller.trustLevel as TrustLevelKey) : null
+  const trustBadge = shopBadge
+    ? { label: t(`shopTrustLevels.${shopBadge.key}`, { ns: 'common' }), badgeClass: shopBadge.badgeClass }
+    : userLevel
+      ? { label: t(`trustLevels.${userLevel}`, { ns: 'common' }), badgeClass: TRUST_LEVELS[userLevel].badgeClass }
+      : { label: t('trustLevels.STANDARD', { ns: 'common' }), badgeClass: 'bg-canvas text-muted' }
 
   const initials = shopName
     .split(/\s+/)
@@ -59,7 +65,7 @@ export default function SellerCard({ seller, shopSlug, productSlug, isOwnProduct
   }
 
   return (
-    <section aria-label="Seller" className="flex flex-wrap items-center gap-4 rounded border border-line bg-surface p-4">
+    <section aria-label={t('seller.label')} className="flex flex-wrap items-center gap-4 rounded border border-line bg-surface p-4">
       {logoUrl ? (
         <img
           src={logoUrl}
@@ -81,7 +87,7 @@ export default function SellerCard({ seller, shopSlug, productSlug, isOwnProduct
         </p>
         <p className="m-0 mt-0.5 flex items-center gap-1 text-[13px] text-muted">
           <Icon name="verified_user" className="text-[16px] text-success" />
-          Reputation score{' '}
+          {t('seller.reputationScore')}{' '}
           <span className="font-semibold text-ink tabular-nums">{reputationScore}/100</span>
         </p>
       </div>
@@ -96,14 +102,14 @@ export default function SellerCard({ seller, shopSlug, productSlug, isOwnProduct
             className="border-action text-action gap-1.5"
           >
             <Icon name="chat" className="text-[16px]" />
-            Chat with seller
+            {t('seller.chat')}
           </Button>
         )}
         {slug && (
           <Button asChild variant="secondary" size="sm">
             <Link to={ROUTES.shop(slug)}>
               <Icon name="storefront" className="text-[16px]" />
-              Visit shop
+              {t('seller.visitShop')}
             </Link>
           </Button>
         )}

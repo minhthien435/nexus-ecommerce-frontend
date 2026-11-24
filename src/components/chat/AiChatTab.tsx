@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { shopsApi } from '@/api'
@@ -12,18 +13,17 @@ import { useChatImageUpload } from '@/hooks/useChatImageUpload'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
+import type { Resources } from '@/locales/en'
 import type { AiAction, AiAuctionCard, AiProductCard } from '@/types'
 import { isAuctionPagePath, resolveAiNavigateTarget, searchPathOf } from '@/utils/aiLinks'
-import { formatMoney } from '@/utils/format'
+import { currentIntlLocale, formatMoney } from '@/utils/format'
 import { chatErrorText } from '@/utils/chatErrors'
 import { isCheckoutPath } from './paths'
 
-const STARTERS = ['Best sellers this month', 'Lipstick under 300k', 'Wireless earphones']
-const AUCTION_STARTERS = [
-  'Which auctions are live right now?',
-  'How much time is left on this auction?',
-  'What is the minimum next bid?',
-]
+// Câu hỏi gợi ý: chat.json → ai.starters (gửi đúng câu theo ngôn ngữ đang chọn)
+type StarterKey = keyof Resources['chat']['ai']['starters']
+const STARTERS: StarterKey[] = ['bestSellers', 'lipstick', 'earphones']
+const AUCTION_STARTERS: StarterKey[] = ['liveAuctions', 'timeLeft', 'minBid']
 const MAX_LENGTH = 1000
 
 // Cache shopSlug -> shopId (UUID) để tránh gọi lại GET /shops/:slug khi chuyển sang chat với cùng 1 shop
@@ -81,6 +81,7 @@ function ProductCard({
   onOpen: () => void
   onImageLoad?: () => void
 }) {
+  const { t } = useTranslation('chat')
   return (
     <Link
       to={ROUTES.product(product.slug)}
@@ -106,14 +107,14 @@ function ProductCard({
         {product.minPrice !== null ? (
           <span className="text-sm font-bold text-danger tabular-nums">{formatMoney(product.minPrice)}</span>
         ) : (
-          <span className="text-xs text-muted">See price on product page</span>
+          <span className="text-xs text-muted">{t('ai.seePrice')}</span>
         )}
         {product.minPrice !== null && product.originalPrice !== null && product.originalPrice > product.minPrice && (
           <span className="text-[11px] text-muted line-through tabular-nums">{formatMoney(product.originalPrice)}</span>
         )}
         {product.unitsSold !== null && (
           <span className="mt-auto text-[11px] text-muted tabular-nums">
-            {product.unitsSold.toLocaleString('en-US')} sold
+            {t('ai.sold', { amount: product.unitsSold.toLocaleString(currentIntlLocale()) })}
           </span>
         )}
       </span>
@@ -122,25 +123,26 @@ function ProductCard({
 }
 
 function AuctionStatusBadge({ status }: { status: string }) {
+  const { t } = useTranslation('chat')
   const norm = status.toUpperCase()
   if (norm === 'LIVE') {
     return (
       <span className="inline-flex items-center gap-1 rounded bg-danger/10 px-1.5 py-0.5 text-[10px] font-bold text-danger">
         <span className="size-1.5 rounded-full bg-danger animate-pulse" />
-        LIVE
+        {t('ai.live')}
       </span>
     )
   }
   if (norm === 'SCHEDULED' || norm === 'UPCOMING') {
     return (
       <span className="inline-flex items-center rounded bg-amber/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-ink">
-        UPCOMING
+        {t('ai.upcoming')}
       </span>
     )
   }
   return (
     <span className="inline-flex items-center rounded bg-line px-1.5 py-0.5 text-[10px] font-semibold text-muted">
-      {norm === 'SETTLED' ? 'Settled' : norm === 'CANCELLED' ? 'Cancelled' : 'Ended'}
+      {norm === 'SETTLED' ? t('ai.settled') : norm === 'CANCELLED' ? t('ai.cancelled') : t('ai.ended')}
     </span>
   )
 }
@@ -154,6 +156,7 @@ function AuctionCard({
   onOpen: () => void
   onImageLoad?: () => void
 }) {
+  const { t } = useTranslation('chat')
   const norm = auction.status.toUpperCase()
   const isLive = norm === 'LIVE'
   const isUpcoming = norm === 'SCHEDULED' || norm === 'UPCOMING'
@@ -184,7 +187,7 @@ function AuctionCard({
         </span>
         {auction.has3dModel && (
           <span
-            title="3D view available"
+            title={t('ai.has3d')}
             className="absolute top-1.5 right-1.5 inline-flex items-center rounded bg-surface/90 px-1 py-0.5 text-[10px] font-semibold text-action shadow-2xs"
           >
             3D
@@ -196,17 +199,17 @@ function AuctionCard({
         <span className="text-sm font-bold text-danger tabular-nums">{formatMoney(auction.currentPrice)}</span>
         {isUpcoming && auction.startTime && (
           <span className="flex items-center gap-1 text-[11px] text-muted">
-            <span>Starts in</span>
-            <CountdownChip endTime={auction.startTime} short size="sm" endedLabel="Starting" />
+            <span>{t('ai.startsIn')}</span>
+            <CountdownChip endTime={auction.startTime} short size="sm" endedLabel={t('ai.starting')} />
           </span>
         )}
         {isLive && (
           <span className="flex items-center gap-1 text-[11px] text-muted">
-            <span>Ends in</span>
+            <span>{t('ai.endsIn')}</span>
             <CountdownChip endTime={auction.endTime} short size="sm" />
           </span>
         )}
-        <span className="mt-auto pt-1 text-xs font-semibold text-action">View auction →</span>
+        <span className="mt-auto pt-1 text-xs font-semibold text-action">{t('ai.viewAuction')}</span>
       </span>
     </Link>
   )
@@ -216,6 +219,7 @@ function AuctionCard({
 // chip gợi ý, action của AI. NAVIGATE chỉ tự chuyển trang khi KHÔNG ở Checkout / Thanh toán; điện thoại thì đóng widget
 // để thấy trang vừa mở. Lịch sử nằm trong ChatProvider nên đổi trang không mất.
 export default function AiChatTab() {
+  const { t } = useTranslation('chat')
   const { aiEntries, aiSending, sendAiMessage, resetAi, closeWidget, openShopChat } = useChat()
   const { user } = useAuth()
   const { openModal } = useAuthModal()
@@ -279,11 +283,11 @@ export default function AiChatTab() {
           }
           await openShopChat({ shopId, productSlug: action.productSlug })
         } catch (error) {
-          showToast({ type: 'error', title: 'Could not open the shop chat', message: chatErrorText(error) })
+          showToast({ type: 'error', title: t('ai.shopChatFailed'), message: chatErrorText(error) })
         }
       }
     },
-    [navigate, leaveForPage, openShopChat, showToast],
+    [navigate, leaveForPage, openShopChat, showToast, t],
   )
 
   // AI yêu cầu điều hướng / chuyển tab: thực hiện 1 lần cho câu trả lời mới nhất (dùng chung handled)
@@ -335,7 +339,7 @@ export default function AiChatTab() {
           {entry.imageUrl && (
             <img
               src={entry.imageUrl}
-              alt="Your photo"
+              alt={t('ai.yourPhoto')}
               className="max-h-40 rounded border border-line object-cover"
               onLoad={scrollIfNearBottom}
             />
@@ -363,7 +367,7 @@ export default function AiChatTab() {
               onClick={leaveForPage}
               className="text-xs font-semibold text-action"
             >
-              Search the catalog instead
+              {t('ai.searchCatalog')}
             </Link>
           )}
         </div>
@@ -410,15 +414,15 @@ export default function AiChatTab() {
         {action?.type === 'NAVIGATE' && navTarget && isCheckoutPath(pathname) && (
           <ActionButton
             icon="open_in_new"
-            label={navTarget.kind === 'auction' ? 'Open auction' : 'Open product'}
+            label={navTarget.kind === 'auction' ? t('ai.openAuction') : t('ai.openProduct')}
             onClick={() => void runAction(action)}
           />
         )}
         {action?.type === 'OPEN_SEARCH' && (
-          <ActionButton icon="search" label="See all results" onClick={() => void runAction(action)} />
+          <ActionButton icon="search" label={t('ai.seeAll')} onClick={() => void runAction(action)} />
         )}
         {action?.type === 'HANDOFF_TO_SHOP' && (
-          <ActionButton icon="storefront" label="Ask the shop" onClick={() => void runAction(action)} />
+          <ActionButton icon="storefront" label={t('ai.askShop')} onClick={() => void runAction(action)} />
         )}
         {isLast && !aiSending && reply && reply.suggestions.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
@@ -441,16 +445,17 @@ export default function AiChatTab() {
             <span className="inline-flex size-12 items-center justify-center rounded-full bg-brand-tint text-action">
               <Icon name="smart_toy" className="text-[26px]" />
             </span>
-            <p className="m-0 text-sm font-semibold text-ink">Hi! I am the Nexus shopping assistant.</p>
+            <p className="m-0 text-sm font-semibold text-ink">{t('ai.hello')}</p>
             <p className="m-0 text-xs text-muted">
               {isAuctionPagePath(pathname)
-                ? 'Ask about live auctions, remaining time, or minimum next bids.'
-                : 'Ask about products, prices or best sellers. Log in to search with a photo.'}
+                ? t('ai.helloAuction')
+                : t('ai.helloShop')}
             </p>
             <div className="flex flex-wrap justify-center gap-1.5">
-              {starters.map((s) => (
-                <Chip key={s} label={s} onClick={() => send(s)} />
-              ))}
+              {starters.map((key) => {
+                const s = t(`ai.starters.${key}`)
+                return <Chip key={key} label={s} onClick={() => send(s)} />
+              })}
             </div>
           </div>
         ) : (
@@ -463,7 +468,7 @@ export default function AiChatTab() {
               <span className="size-1.5 animate-bounce rounded-full bg-muted [animation-delay:120ms]" />
               <span className="size-1.5 animate-bounce rounded-full bg-muted [animation-delay:240ms]" />
             </span>
-            Thinking…
+            {t('ai.thinking')}
           </div>
         )}
       </div>
@@ -473,13 +478,13 @@ export default function AiChatTab() {
           <div className="relative mb-2 inline-block">
             <img
               src={image.previewUrl}
-              alt="Selected photo"
+              alt={t('ai.selectedPhoto')}
               className="h-16 w-16 rounded border border-line object-cover"
             />
             <button
               type="button"
               onClick={clearImage}
-              aria-label="Remove photo"
+              aria-label={t('ai.removePhoto')}
               className="absolute -top-2 -right-2 inline-flex size-5 cursor-pointer items-center justify-center rounded-full border-0 bg-ink text-white"
             >
               <Icon name="close" className="text-[14px]" />
@@ -491,7 +496,7 @@ export default function AiChatTab() {
             type="button"
             onClick={pickImage}
             disabled={uploading || aiSending}
-            aria-label={user ? 'Search with a photo' : 'Log in to search with a photo'}
+            aria-label={user ? t('ai.photoSearch') : t('ai.photoSearchLogin')}
             className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted hover:bg-canvas hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Icon
@@ -505,15 +510,15 @@ export default function AiChatTab() {
             onKeyDown={onKeyDown}
             onPaste={handlePaste}
             rows={1}
-            placeholder="Ask about products…"
-            aria-label="Message the shopping assistant"
+            placeholder={t('ai.placeholder')}
+            aria-label={t('ai.inputLabel')}
             className="max-h-28 min-h-9 flex-1 resize-none rounded border border-input bg-surface px-3 py-2 text-sm text-ink outline-none [field-sizing:content] focus-visible:border-action"
           />
           <button
             type="button"
             onClick={() => send(draft)}
             disabled={(!draft.trim() && !image) || aiSending || uploading}
-            aria-label="Send"
+            aria-label={t('ai.send')}
             className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-action text-white disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Icon name="send" className="text-[18px]" />
@@ -525,7 +530,7 @@ export default function AiChatTab() {
             onClick={resetAi}
             className="mt-1 cursor-pointer border-0 bg-transparent p-0 text-[11px] text-muted hover:text-action"
           >
-            Start a new chat
+            {t('ai.newChat')}
           </button>
         )}
       </div>

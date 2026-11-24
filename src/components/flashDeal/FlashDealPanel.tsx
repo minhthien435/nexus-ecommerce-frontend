@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Icon from '@/components/common/Icon'
 import type { SkuFlashDeal } from '@/types'
 import { flashDiscountPercent } from '@/utils/flashDeal'
@@ -7,16 +8,17 @@ import FlashCountdown from './FlashCountdown'
 // Khung giá Flash Deal ở chi tiết sản phẩm (FE-FD-01): dải "FLASH DEAL" + đồng hồ, giá Flash, giá gốc gạch ngang,
 // thanh đã bán / suất. Chỉ hiện khi SKU đang chọn có activeFlashDeal còn hiệu lực (trang tự quay về giá thường khi hết)
 export default function FlashDealPanel({ deal, currency }: { deal: SkuFlashDeal; currency?: string }) {
+  const { t } = useTranslation('catalog')
   const discount = flashDiscountPercent(deal.flashPrice, deal.originalPrice)
   return (
     <div className="overflow-hidden rounded border border-price/40">
       <div className="flex flex-wrap items-center justify-between gap-2 bg-price px-4 py-2 text-white">
         <span className="flex items-center gap-1.5 text-sm font-bold tracking-wide">
           <Icon name="bolt" className="text-[20px]" />
-          FLASH DEAL
+          {t('flash.badge')}
         </span>
         <span className="flex items-center gap-2 text-xs">
-          Ends in <FlashCountdown to={deal.endsAt} label="Flash deal ends in" tone="light" />
+          {t('flash.endsIn')} <FlashCountdown to={deal.endsAt} label={t('flash.endsInLabel')} tone="light" />
         </span>
       </div>
       <div className="flex flex-col gap-2 bg-price/5 px-4 py-3">
@@ -36,14 +38,14 @@ export default function FlashDealPanel({ deal, currency }: { deal: SkuFlashDeal;
             aria-valuenow={deal.soldPercent}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="Sold at the flash price"
+            aria-label={t('flash.soldAtFlash')}
           >
             <span className="block h-full bg-price" style={{ width: `${deal.soldPercent}%` }} />
           </div>
           <p className="m-0 flex justify-between text-xs text-muted">
-            <span>{deal.soldPercent}% sold</span>
+            <span>{t('flash.soldPercent', { percent: deal.soldPercent })}</span>
             <span className="font-semibold text-price">
-              {deal.remainingQuota <= 10 ? `Only ${deal.remainingQuota} left at this price` : `${deal.remainingQuota} left at this price`}
+              {t(deal.remainingQuota <= 10 ? 'flash.onlyLeftAtPrice' : 'flash.leftAtPrice', { count: deal.remainingQuota })}
             </span>
           </p>
         </div>

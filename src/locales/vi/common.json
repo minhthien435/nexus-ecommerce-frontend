@@ -116,5 +116,19 @@
     "yesterday": "Hôm qua",
     "daysAgo": "{{count}} ngày trước"
   },
-  "tryLater": "Vui lòng thử lại sau ít phút."
+  "tryLater": "Vui lòng thử lại sau ít phút.",
+  "marquee": {
+    "play": "Phát {{label}}",
+    "pause": "Dừng {{label}}"
+  },
+  "verifiedSeller": "Người bán đã xác minh",
+  "newShopNoReviews": "Shop mới · Chưa có đánh giá",
+  "positiveRate": "{{rate}}% hài lòng",
+  "soldCount": "Đã bán {{amount}}",
+  "shopTrustLevels": {
+    "VIP": "Shop VIP",
+    "GOLD": "Shop Vàng",
+    "SILVER": "Shop Bạc",
+    "STANDARD": "Shop Tiêu chuẩn"
+  }
 }

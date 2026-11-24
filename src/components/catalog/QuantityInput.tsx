@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Icon from '@/components/common/Icon'
 
 interface QuantityInputProps {
@@ -13,16 +14,17 @@ const STEP_BUTTON =
 
 // Ô số lượng có nút -/+ (FE-206: số lượng không vượt tồn kho khả dụng)
 export default function QuantityInput({ value, max, onChange, disabled }: QuantityInputProps) {
+  const { t } = useTranslation('catalog')
   const clamp = (n: number) => Math.min(Math.max(1, Math.floor(n) || 1), Math.max(1, max))
   return (
     <div className="inline-flex items-center rounded border border-line bg-surface">
-      <button type="button" aria-label="Decrease quantity" className={STEP_BUTTON} disabled={disabled || value <= 1} onClick={() => onChange(clamp(value - 1))}>
+      <button type="button" aria-label={t('quantity.decrease')} className={STEP_BUTTON} disabled={disabled || value <= 1} onClick={() => onChange(clamp(value - 1))}>
         <Icon name="remove" className="text-[18px]" />
       </button>
       <input
         type="number"
         inputMode="numeric"
-        aria-label="Quantity"
+        aria-label={t('quantity.label')}
         min={1}
         max={max}
         value={value}
@@ -30,7 +32,7 @@ export default function QuantityInput({ value, max, onChange, disabled }: Quanti
         onChange={(e) => onChange(clamp(Number(e.target.value)))}
         className="h-9 w-12 border-x border-y-0 border-line bg-transparent text-center font-sans text-sm tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
-      <button type="button" aria-label="Increase quantity" className={STEP_BUTTON} disabled={disabled || value >= max} onClick={() => onChange(clamp(value + 1))}>
+      <button type="button" aria-label={t('quantity.increase')} className={STEP_BUTTON} disabled={disabled || value >= max} onClick={() => onChange(clamp(value + 1))}>
         <Icon name="add" className="text-[18px]" />
       </button>
     </div>

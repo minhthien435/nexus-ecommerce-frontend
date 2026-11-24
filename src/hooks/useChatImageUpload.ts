@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { mediaApi } from '@/api'
 import { IMAGE_UPLOAD_ACCEPT, IMAGE_UPLOAD_MAX_BYTES, IMAGE_UPLOAD_TYPES, type ImageFolder } from '@/constants/media'
 import { useToast } from '@/hooks/useToast'
+import i18n from '@/i18n'
 import { chatErrorText } from '@/utils/chatErrors'
 
 export interface ChatImagePreview {
@@ -67,10 +68,8 @@ const TYPES_BY_FOLDER: Record<'chat' | 'ai', readonly string[]> = {
   chat: IMAGE_UPLOAD_TYPES,
   ai: IMAGE_UPLOAD_TYPES.filter((type) => type !== 'image/gif'),
 }
-const INVALID_IMAGE_MESSAGE: Record<'chat' | 'ai', string> = {
-  chat: 'Use a JPG, PNG, WebP or GIF up to 5 MB.',
-  ai: 'Use a JPG, PNG or WebP photo up to 5 MB.',
-}
+// Câu báo ảnh không hợp lệ: chat.json → upload.invalidChat / invalidAi
+const invalidImageMessage = (folder: 'chat' | 'ai') => i18n.t(folder === 'chat' ? 'upload.invalidChat' : 'upload.invalidAi', { ns: 'chat' })
 
 /**
  * Hook quản lý việc chọn, kéo thả, dán (paste) và tải ảnh lên server cho Chat / AI Assistant.
@@ -118,11 +117,11 @@ export function useChatImageUpload(folder: 'chat' | 'ai'): UseChatImageUploadRes
       const isValidSize = file.size <= IMAGE_UPLOAD_MAX_BYTES
 
       if (!isValidType || !isValidSize) {
-        setError(INVALID_IMAGE_MESSAGE[folder])
+        setError(invalidImageMessage(folder))
         showToast({
           type: 'error',
-          title: 'Image not supported',
-          message: INVALID_IMAGE_MESSAGE[folder],
+          title: i18n.t('upload.invalidTitle', { ns: 'chat' }),
+          message: invalidImageMessage(folder),
         })
         return null
       }
@@ -149,11 +148,11 @@ export function useChatImageUpload(folder: 'chat' | 'ai'): UseChatImageUploadRes
         return imageResult
       } catch (err) {
         URL.revokeObjectURL(blobUrl)
-        const msg = chatErrorText(err) || 'Could not upload the image'
+        const msg = chatErrorText(err) || i18n.t('upload.failed', { ns: 'chat' })
         setError(msg)
         showToast({
           type: 'error',
-          title: 'Could not upload the image',
+          title: i18n.t('upload.failed', { ns: 'chat' }),
           message: msg,
         })
         return null

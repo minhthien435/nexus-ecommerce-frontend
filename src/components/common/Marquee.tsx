@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import Icon from './Icon'
@@ -17,6 +18,7 @@ interface MarqueeProps {
 // Dừng khi rê chuột hoặc bấm nút tạm dừng (WCAG 2.2.2: nội dung tự chạy phải dừng được).
 // Người dùng bật "giảm chuyển động" thì dải đứng yên (xem addBase trong tailwind.config.ts).
 export default function Marquee({ label, children, duration = 40, className, buttonClassName }: MarqueeProps) {
+  const { t } = useTranslation()
   const [paused, setPaused] = useState(false)
 
   return (
@@ -36,7 +38,7 @@ export default function Marquee({ label, children, duration = 40, className, but
       <button
         type="button"
         onClick={() => setPaused((value) => !value)}
-        aria-label={paused ? `Play ${label}` : `Pause ${label}`}
+        aria-label={paused ? t('marquee.play', { label }) : t('marquee.pause', { label })}
         className={cn('absolute right-0 grid h-full w-8 shrink-0 place-items-center border-0', buttonClassName)}
       >
         <Icon name={paused ? 'play_arrow' : 'pause'} className="text-[16px]" />

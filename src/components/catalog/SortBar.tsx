@@ -1,11 +1,12 @@
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import type { ProductSort } from '@/types'
 
 // NEX-202 AC-3: chỉ có newest, price_asc, price_desc. Không gửi sort thì BE xếp newest, nên newest là mặc định
-const OPTIONS: { value: ProductSort; label: string }[] = [
-  { value: 'newest', label: 'Newest' },
-  { value: 'price_asc', label: 'Price: Low to High' },
-  { value: 'price_desc', label: 'Price: High to Low' },
+const OPTIONS: { value: ProductSort; label: 'newest' | 'priceAsc' | 'priceDesc' }[] = [
+  { value: 'newest', label: 'newest' },
+  { value: 'price_asc', label: 'priceAsc' },
+  { value: 'price_desc', label: 'priceDesc' },
 ]
 
 interface SortBarProps {
@@ -14,19 +15,20 @@ interface SortBarProps {
 }
 
 export default function SortBar({ value, onChange }: SortBarProps) {
+  const { t } = useTranslation('catalog')
   return (
-    <div className="flex items-center gap-2 text-[13px]">
-      <span className="shrink-0 text-muted max-sm:hidden">Sort by:</span>
+    <div className="flex min-w-0 max-w-full items-center gap-2 text-[13px]">
+      <span className="shrink-0 text-muted max-sm:hidden">{t('sort.label')}</span>
       <div
         role="radiogroup"
-        aria-label="Sort products"
+        aria-label={t('sort.aria')}
         className="flex max-w-full overflow-x-auto rounded border border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {OPTIONS.map((option) => {
           const active = option.value === (value ?? 'newest')
           return (
             <button
-              key={option.label}
+              key={option.value}
               type="button"
               role="radio"
               aria-checked={active}
@@ -37,7 +39,7 @@ export default function SortBar({ value, onChange }: SortBarProps) {
                 active ? 'bg-action font-semibold text-white' : 'bg-surface text-ink hover:text-action',
               )}
             >
-              {option.label}
+              {t(`sort.${option.label}`)}
             </button>
           )
         })}

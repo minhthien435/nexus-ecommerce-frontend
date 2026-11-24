@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { CATALOG_FILTERS, catalogApi } from '@/api'
@@ -17,7 +18,7 @@ import { useProductFilters, type ProductFilters } from '@/hooks/useProductFilter
 import { useShopActions } from '@/hooks/useShopActions'
 import { cn } from '@/lib/utils'
 import { findCategoryPath } from '@/utils/category'
-import { formatVND } from '@/utils/format'
+import { currentIntlLocale, formatVND } from '@/utils/format'
 
 const LIMIT = 20
 
@@ -26,6 +27,7 @@ const GRID = 'grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4'
 // /search: tìm theo từ khóa, lọc danh mục / giá / thương hiệu / đánh giá, sắp xếp và phân trang (FE-205, NEX-202).
 // Bộ lọc nằm trên URL (useProductFilters) nên F5 và nút Back giữ nguyên kết quả.
 export default function SearchPage() {
+  const { t } = useTranslation('catalog')
   const { filters, setFilters, clearFilters, hasFilters } = useProductFilters()
   const [showFilters, setShowFilters] = useState(false)
   const { addToCart } = useShopActions()
@@ -85,26 +87,26 @@ export default function SearchPage() {
   }
 
   const crumbs: BreadcrumbEntry[] = [
-    { label: 'Home', to: ROUTES.home },
+    { label: t('nav.home', { ns: 'common' }), to: ROUTES.home },
     ...categoryPath.map((c) => ({ label: c.name, to: `${ROUTES.search}?categoryId=${c.id}` })),
     ...(!categoryPath.length && filters.categoryId && selectedCategoryName
       ? [{ label: selectedCategoryName, to: `${ROUTES.search}?categoryId=${filters.categoryId}` }]
       : []),
-    ...(filters.keyword ? [{ label: `"${filters.keyword}"` }] : categoryPath.length || filters.categoryId ? [] : [{ label: 'All products' }]),
+    ...(filters.keyword ? [{ label: `"${filters.keyword}"` }] : categoryPath.length || filters.categoryId ? [] : [{ label: t('search.allProducts') }]),
   ]
 
   const title = filters.keyword
-    ? `Results for "${filters.keyword}"`
+    ? t('search.resultsFor', { keyword: filters.keyword })
     : categoryPath.length
       ? categoryPath[categoryPath.length - 1].name
-      : (selectedCategoryName ?? 'All products')
+      : (selectedCategoryName ?? t('search.allProducts'))
 
   return (
     <main className="page-container flex flex-col gap-4 py-4 sm:py-6">
       <Breadcrumb items={crumbs} />
 
       <div className="grid items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside className={cn('lg:sticky lg:top-24', !showFilters && 'max-lg:hidden')} aria-label="Filters">
+        <aside className={cn('lg:sticky lg:top-24', !showFilters && 'max-lg:hidden')} aria-label={t('search.filtersLabel')}>
           <SearchFilters
             filters={filters}
             categories={tree}
@@ -125,7 +127,7 @@ export default function SearchPage() {
                   {title}
                 </h1>
                 <p className="m-0 text-[13px] text-muted" aria-live="polite">
-                  {data ? <ResultCount page={data.meta.page} limit={LIMIT} total={data.meta.totalItems} /> : 'Searching…'}
+                  {data ? <ResultCount page={data.meta.page} limit={LIMIT} total={data.meta.totalItems} /> : t('search.searching')}
                 </p>
               </div>
               <SortBar value={filters.sort} onChange={(sort) => setFilters({ sort })} />
@@ -139,12 +141,12 @@ export default function SearchPage() {
                 onClick={() => setShowFilters((open) => !open)}
               >
                 <Icon name="tune" className="text-[16px]" />
-                {showFilters ? 'Hide filters' : 'Filters'}
+                {showFilters ? t('search.hideFilters') : t('search.showFilters')}
               </Button>
               <ActiveFilters filters={filters} categoryName={categoryPath.at(-1)?.name ?? selectedCategoryName} onChange={setFilters} />
               {hasFilters && (
                 <button type="button" className="text-[13px] font-semibold text-action hover:underline" onClick={clearFilters}>
-                  Clear all
+                  {t('search.clearAll')}
                 </button>
               )}
             </div>
@@ -161,20 +163,20 @@ export default function SearchPage() {
           ) : data.items.length === 0 ? (
             <EmptyState
               icon="search_off"
-              title="No products found"
+              title={t('search.noProducts')}
               description={
                 hasFilters
-                  ? 'No product matches these filters. Try removing some of them.'
-                  : 'Try a different keyword, or check the spelling.'
+                  ? t('search.noMatchFilters')
+                  : t('search.tryKeyword')
               }
               action={
                 hasFilters ? (
                   <Button variant="secondary" onClick={clearFilters}>
-                    Clear filters
+                    {t('search.clearFilters')}
                   </Button>
                 ) : (
                   <Button asChild variant="secondary">
-                    <Link to={ROUTES.search}>View all products</Link>
+                    <Link to={ROUTES.search}>{t('search.viewAll')}</Link>
                   </Button>
                 )
               }
@@ -196,12 +198,13 @@ export default function SearchPage() {
 }
 
 function ResultCount({ page, limit, total }: { page: number; limit: number; total: number }) {
-  if (total === 0) return <>0 results</>
+  const { t } = useTranslation('catalog')
+  if (total === 0) return <>{t('search.zeroResults')}</>
   const from = (page - 1) * limit + 1
   const to = Math.min(page * limit, total)
   return (
     <>
-      Showing {from}–{to} of {total.toLocaleString('en-US')} {total === 1 ? 'result' : 'results'}
+      {t('search.showing', { from, to, count: total, totalText: total.toLocaleString(currentIntlLocale()) })}
     </>
   )
 }
@@ -214,26 +217,27 @@ interface ActiveFiltersProps {
 
 // Các bộ lọc đang bật, bấm dấu x để bỏ từng cái
 function ActiveFilters({ filters, categoryName, onChange }: ActiveFiltersProps) {
+  const { t } = useTranslation('catalog')
   const chips: { key: string; label: string; clear: Partial<ProductFilters> }[] = []
-  if (filters.categoryId) chips.push({ key: 'category', label: categoryName ?? 'Category', clear: { categoryId: undefined } })
+  if (filters.categoryId) chips.push({ key: 'category', label: categoryName ?? t('search.category'), clear: { categoryId: undefined } })
   if (filters.minPrice != null || filters.maxPrice != null) {
     const label =
       filters.minPrice != null && filters.maxPrice != null
         ? `${formatVND(filters.minPrice)} – ${formatVND(filters.maxPrice)}`
         : filters.minPrice != null
-          ? `From ${formatVND(filters.minPrice)}`
-          : `Up to ${formatVND(filters.maxPrice)}`
+          ? t('search.priceFrom', { price: formatVND(filters.minPrice) })
+          : t('search.priceUpTo', { price: formatVND(filters.maxPrice) })
     chips.push({ key: 'price', label, clear: { minPrice: undefined, maxPrice: undefined } })
   }
   if (filters.brand) chips.push({ key: 'brand', label: filters.brand, clear: { brand: undefined } })
-  if (filters.rating) chips.push({ key: 'rating', label: `${filters.rating}★ & up`, clear: { rating: undefined } })
+  if (filters.rating) chips.push({ key: 'rating', label: t('search.ratingUp', { rating: filters.rating }), clear: { rating: undefined } })
 
   return chips.map((chip) => (
     <span key={chip.key} className="inline-flex h-7 items-center gap-1 rounded border border-line bg-canvas pr-1 pl-2 text-xs">
       {chip.label}
       <button
         type="button"
-        aria-label={`Remove filter ${chip.label}`}
+        aria-label={t('search.removeFilter', { label: chip.label })}
         onClick={() => onChange(chip.clear)}
         className="flex size-5 items-center justify-center rounded text-muted hover:text-action"
       >

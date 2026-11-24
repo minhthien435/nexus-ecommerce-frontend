@@ -1,0 +1,181 @@
+{
+  "announcements": {
+    "label": "Announcements",
+    "freeShipping": "Free shipping on orders from 100.000₫",
+    "flashSale": "Flash Sale: up to 50% off audio gear",
+    "liveAuctions": "Live auctions every day, fair play with anti-sniping",
+    "escrow": "Escrow protection on every order",
+    "newMembers": "New members start with 50 reputation points"
+  },
+  "header": {
+    "sections": "Sections",
+    "features": "Features",
+    "howItWorks": "How it works",
+    "trust": "Trust & Safety",
+    "marketplace": "Marketplace",
+    "goToMarketplace": "Go to marketplace"
+  },
+  "ticker": {
+    "label": "Live bids",
+    "leadsAt": "leads at",
+    "on": "on"
+  },
+  "partners": {
+    "label": "Payment and delivery partners",
+    "trusted": "Trusted partners",
+    "secure": "Secure, PCI-DSS compliant payments"
+  },
+  "stats": {
+    "label": "Nexus in numbers",
+    "verifiedSellers": "Verified sellers",
+    "dailyLiveAuctions": "Live auctions daily",
+    "escrowProtectedPercent": "Escrow protected",
+    "provincesDelivered": "Provinces delivered"
+  },
+  "cta": {
+    "title": "Ready to start?",
+    "text": "Create a free account and start with 50 reputation points.",
+    "createAccount": "Create account",
+    "sell": "Sell on Nexus"
+  },
+  "how": {
+    "title": "How it works",
+    "chooseFlow": "Choose a flow",
+    "step": "Step {{n}}",
+    "buy": {
+      "label": "Buy now",
+      "find": {
+        "title": "Find a product",
+        "text": "Search or browse 8 categories."
+      },
+      "cart": {
+        "title": "Add to cart",
+        "text": "See real stock and price before you buy."
+      },
+      "pay": {
+        "title": "Pay within 15 minutes",
+        "text": "Your items are held while you pay."
+      },
+      "rate": {
+        "title": "Receive & rate",
+        "text": "Track the parcel, then rate the seller within 14 days."
+      }
+    },
+    "bid": {
+      "label": "Bid in auctions",
+      "pick": {
+        "title": "Pick an auction",
+        "text": "Preview scheduled auctions and get notified when they go live."
+      },
+      "place": {
+        "title": "Place your bid",
+        "text": "At least the current price plus the bid step. Bids cannot be withdrawn."
+      },
+      "win": {
+        "title": "Win fairly",
+        "text": "A bid in the last 30 seconds adds 60 seconds to the clock."
+      },
+      "pay": {
+        "title": "Pay within 48 hours",
+        "text": "Late payment costs 30 reputation points."
+      }
+    }
+  },
+  "video": {
+    "label": "Nexus product film: discover products, add to cart and win live auctions",
+    "pause": "Pause video",
+    "play": "Play video",
+    "soundOn": "Turn sound on",
+    "soundOff": "Turn sound off"
+  },
+  "hero": {
+    "badge": "Vietnam's verified marketplace & live auctions",
+    "title1": "Shop smart.",
+    "title2": "Bid at the right price.",
+    "text": "Buy from trusted sellers or join live auctions with transparent bidding, escrow-protected payments and fast nationwide delivery.",
+    "explore": "Explore Marketplace",
+    "liveAuctions": "Live Auctions",
+    "loadingAuction": "Loading auction",
+    "ended": "ENDED",
+    "live": "LIVE",
+    "closingSoon": "Closing soon",
+    "currentBid": "Current bid",
+    "endsIn": "Ends in",
+    "auctionStats": "{{bids}} bids · {{bidders}} bidders · Min next bid {{min}}",
+    "auctionEnded": "Auction ended",
+    "placeBid": "Place bid",
+    "placedBid": "placed a bid of",
+    "antiSniping": "anti-sniping +{{seconds}}s"
+  },
+  "features": {
+    "eyebrow": "Why Nexus",
+    "title": "Everything you need to buy, sell and bid safely",
+    "auction": {
+      "title": "Live auctions, in real time",
+      "text": "Watch every bid as it happens. A bid in the last 30 seconds adds 60 seconds, so nobody wins by sniping.",
+      "p1": "Minimum next bid shown clearly",
+      "p2": "Instant outbid notifications",
+      "p3": "48 hours to pay after you win"
+    },
+    "market": {
+      "title": "A marketplace you can trust",
+      "text": "From Bát Tràng ceramics to vintage watches, every seller is verified and rated by real buyers after each order.",
+      "p1": "Seller reputation on every listing",
+      "p2": "Real stock, no overselling",
+      "p3": "Free shipping on thousands of items"
+    },
+    "trust": {
+      "title": "Safe payments, fair reputation",
+      "text": "Pay by card or COD. Money is released to the seller only after you receive the order. Good trades raise your reputation and unlock bigger auctions.",
+      "p1": "Full refund before shipping",
+      "p2": "5 trust levels from Untrusted to VIP",
+      "p3": "No card numbers stored"
+    },
+    "visual": {
+      "live": "LIVE",
+      "currentBid": "Current bid",
+      "bid": "bid",
+      "extended": "extended +60s",
+      "reputation": "Reputation {{score}} / 100",
+      "escrow": "Payment held in escrow until delivery"
+    },
+    "moreLabel": "More features",
+    "shipping": {
+      "title": "Nationwide delivery",
+      "text": "GHN and GHTK pick up from sellers and track every parcel."
+    },
+    "support": {
+      "title": "Support that answers",
+      "text": "Disputes, refunds and shipment issues handled by our team."
+    },
+    "notify": {
+      "title": "Never miss a moment",
+      "text": "Get notified when you are outbid, win, or your order ships."
+    }
+  },
+  "promo": {
+    "label": "Promotions",
+    "slideOf": "{{n}} of {{total}}",
+    "previous": "Previous promotion",
+    "next": "Next promotion",
+    "goTo": "Go to promotion {{n}}",
+    "sale": {
+      "tag": "FLASH SALE",
+      "title": "Up to 50% off audio gear",
+      "text": "Sony, Bose, Marshall and more. Limited stock, ends tonight.",
+      "cta": "Shop the sale"
+    },
+    "live": {
+      "tag": "LIVE NOW",
+      "title": "Vintage watches under the hammer",
+      "text": "Seiko, Omega and Rolex. A bid in the last 30 seconds adds 60 seconds.",
+      "cta": "View live auctions"
+    },
+    "sellers": {
+      "tag": "FOR SELLERS",
+      "title": "Start selling on Nexus",
+      "text": "List products in minutes, host your own auctions and get paid safely after delivery.",
+      "cta": "Open your shop"
+    }
+  }
+}

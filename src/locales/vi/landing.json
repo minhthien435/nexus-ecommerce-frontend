@@ -1,0 +1,181 @@
+{
+  "announcements": {
+    "label": "Thông báo",
+    "freeShipping": "Miễn phí vận chuyển cho đơn từ 100.000₫",
+    "flashSale": "Flash Sale: giảm đến 50% đồ âm thanh",
+    "liveAuctions": "Đấu giá trực tiếp mỗi ngày, công bằng nhờ chống bắn tỉa",
+    "escrow": "Mọi đơn hàng đều được giữ tiền an toàn",
+    "newMembers": "Thành viên mới có sẵn 50 điểm uy tín"
+  },
+  "header": {
+    "sections": "Mục",
+    "features": "Tính năng",
+    "howItWorks": "Cách hoạt động",
+    "trust": "Tin cậy & An toàn",
+    "marketplace": "Mua sắm",
+    "goToMarketplace": "Vào trang mua sắm"
+  },
+  "ticker": {
+    "label": "Giá đặt trực tiếp",
+    "leadsAt": "dẫn đầu với",
+    "on": "cho"
+  },
+  "partners": {
+    "label": "Đối tác thanh toán và giao hàng",
+    "trusted": "Đối tác tin cậy",
+    "secure": "Thanh toán an toàn, chuẩn PCI-DSS"
+  },
+  "stats": {
+    "label": "Nexus qua những con số",
+    "verifiedSellers": "Người bán đã xác minh",
+    "dailyLiveAuctions": "Phiên đấu giá mỗi ngày",
+    "escrowProtectedPercent": "Được giữ tiền an toàn",
+    "provincesDelivered": "Tỉnh thành đã giao"
+  },
+  "cta": {
+    "title": "Sẵn sàng bắt đầu?",
+    "text": "Tạo tài khoản miễn phí và có sẵn 50 điểm uy tín.",
+    "createAccount": "Tạo tài khoản",
+    "sell": "Bán hàng trên Nexus"
+  },
+  "how": {
+    "title": "Cách hoạt động",
+    "chooseFlow": "Chọn cách mua",
+    "step": "Bước {{n}}",
+    "buy": {
+      "label": "Mua ngay",
+      "find": {
+        "title": "Tìm sản phẩm",
+        "text": "Tìm kiếm hoặc xem 8 danh mục."
+      },
+      "cart": {
+        "title": "Thêm vào giỏ",
+        "text": "Xem đúng tồn kho và giá trước khi mua."
+      },
+      "pay": {
+        "title": "Thanh toán trong 15 phút",
+        "text": "Hàng được giữ cho bạn trong lúc thanh toán."
+      },
+      "rate": {
+        "title": "Nhận hàng & đánh giá",
+        "text": "Theo dõi đơn, rồi đánh giá người bán trong 14 ngày."
+      }
+    },
+    "bid": {
+      "label": "Đấu giá",
+      "pick": {
+        "title": "Chọn phiên đấu giá",
+        "text": "Xem trước các phiên sắp diễn ra và nhận thông báo khi bắt đầu."
+      },
+      "place": {
+        "title": "Đặt giá",
+        "text": "Ít nhất bằng giá hiện tại cộng bước giá. Không rút lại được giá đã đặt."
+      },
+      "win": {
+        "title": "Thắng công bằng",
+        "text": "Đặt giá trong 30 giây cuối sẽ cộng thêm 60 giây."
+      },
+      "pay": {
+        "title": "Thanh toán trong 48 giờ",
+        "text": "Thanh toán trễ bị trừ 30 điểm uy tín."
+      }
+    }
+  },
+  "video": {
+    "label": "Phim giới thiệu Nexus: tìm sản phẩm, thêm vào giỏ và thắng đấu giá trực tiếp",
+    "pause": "Dừng video",
+    "play": "Phát video",
+    "soundOn": "Bật âm thanh",
+    "soundOff": "Tắt âm thanh"
+  },
+  "hero": {
+    "badge": "Sàn mua sắm & đấu giá trực tiếp đã xác minh tại Việt Nam",
+    "title1": "Mua sắm thông minh.",
+    "title2": "Đấu giá đúng giá.",
+    "text": "Mua từ người bán uy tín hoặc tham gia đấu giá trực tiếp minh bạch, tiền được giữ an toàn và giao hàng nhanh toàn quốc.",
+    "explore": "Khám phá sàn",
+    "liveAuctions": "Đấu giá trực tiếp",
+    "loadingAuction": "Đang tải phiên đấu giá",
+    "ended": "ĐÃ KẾT THÚC",
+    "live": "LIVE",
+    "closingSoon": "Sắp kết thúc",
+    "currentBid": "Giá hiện tại",
+    "endsIn": "Kết thúc sau",
+    "auctionStats": "{{bids}} lượt đặt · {{bidders}} người · Giá tối thiểu tiếp theo {{min}}",
+    "auctionEnded": "Phiên đã kết thúc",
+    "placeBid": "Đặt giá",
+    "placedBid": "vừa đặt giá",
+    "antiSniping": "chống bắn tỉa +{{seconds}} giây"
+  },
+  "features": {
+    "eyebrow": "Vì sao chọn Nexus",
+    "title": "Mọi thứ bạn cần để mua, bán và đấu giá an toàn",
+    "auction": {
+      "title": "Đấu giá trực tiếp, theo thời gian thực",
+      "text": "Xem từng lượt đặt giá ngay khi diễn ra. Đặt giá trong 30 giây cuối sẽ cộng thêm 60 giây, nên không ai thắng nhờ bắn tỉa.",
+      "p1": "Hiện rõ giá tối thiểu tiếp theo",
+      "p2": "Báo ngay khi có người trả cao hơn",
+      "p3": "Có 48 giờ để thanh toán sau khi thắng"
+    },
+    "market": {
+      "title": "Sàn mua sắm đáng tin cậy",
+      "text": "Từ gốm Bát Tràng đến đồng hồ cổ, mọi người bán đều được xác minh và được người mua thật đánh giá sau mỗi đơn.",
+      "p1": "Hiện điểm uy tín người bán trên mọi sản phẩm",
+      "p2": "Tồn kho thật, không bán quá số lượng",
+      "p3": "Miễn phí vận chuyển cho hàng nghìn sản phẩm"
+    },
+    "trust": {
+      "title": "Thanh toán an toàn, uy tín công bằng",
+      "text": "Trả bằng thẻ hoặc COD. Tiền chỉ chuyển cho người bán sau khi bạn nhận hàng. Giao dịch tốt giúp tăng uy tín và mở khóa các phiên đấu giá lớn hơn.",
+      "p1": "Hoàn tiền đầy đủ trước khi giao",
+      "p2": "5 cấp uy tín từ Chưa tin cậy đến VIP",
+      "p3": "Không lưu số thẻ"
+    },
+    "visual": {
+      "live": "LIVE",
+      "currentBid": "Giá hiện tại",
+      "bid": "đặt",
+      "extended": "gia hạn +60 giây",
+      "reputation": "Uy tín {{score}} / 100",
+      "escrow": "Tiền được giữ an toàn tới khi giao hàng"
+    },
+    "moreLabel": "Tính năng khác",
+    "shipping": {
+      "title": "Giao hàng toàn quốc",
+      "text": "GHN và GHTK lấy hàng từ người bán và theo dõi từng kiện."
+    },
+    "support": {
+      "title": "Hỗ trợ tận tình",
+      "text": "Đội ngũ Nexus xử lý khiếu nại, hoàn tiền và sự cố giao hàng."
+    },
+    "notify": {
+      "title": "Không bỏ lỡ khoảnh khắc nào",
+      "text": "Nhận thông báo khi bị trả giá cao hơn, khi thắng, hoặc khi đơn được giao."
+    }
+  },
+  "promo": {
+    "label": "Khuyến mãi",
+    "slideOf": "{{n}} / {{total}}",
+    "previous": "Khuyến mãi trước",
+    "next": "Khuyến mãi tiếp theo",
+    "goTo": "Xem khuyến mãi {{n}}",
+    "sale": {
+      "tag": "FLASH SALE",
+      "title": "Giảm đến 50% đồ âm thanh",
+      "text": "Sony, Bose, Marshall và nhiều hãng khác. Số lượng có hạn, kết thúc tối nay.",
+      "cta": "Mua ngay"
+    },
+    "live": {
+      "tag": "ĐANG DIỄN RA",
+      "title": "Đồng hồ cổ đang được đấu giá",
+      "text": "Seiko, Omega và Rolex. Đặt giá trong 30 giây cuối sẽ cộng thêm 60 giây.",
+      "cta": "Xem đấu giá trực tiếp"
+    },
+    "sellers": {
+      "tag": "DÀNH CHO NGƯỜI BÁN",
+      "title": "Bắt đầu bán hàng trên Nexus",
+      "text": "Đăng sản phẩm trong vài phút, tự mở phiên đấu giá và nhận tiền an toàn sau khi giao hàng.",
+      "cta": "Mở shop"
+    }
+  }
+}

@@ -6,6 +6,10 @@ import { notificationTypeLabel } from '@/constants/notifications'
 import { coinSourceLabel, formatCoins } from '@/utils/coin'
 import { formatDateTime } from '@/utils/format'
 import { timeAgo } from '@/utils/notifications'
+import { ApiError } from '@/api/client/errors'
+import { chatErrorText } from '@/utils/chatErrors'
+import { dealStockLabel } from '@/utils/flashDeal'
+import { positiveRateLabel } from '@/utils/sellers'
 
 // Liệt kê mọi key lá dạng "a.b.c" để so 2 từ điển
 const leafKeys = (value: unknown, prefix = ''): string[] =>
@@ -56,6 +60,12 @@ describe('từ điển i18n', () => {
     expect(coinSourceLabel('SOMETHING_NEW')).toBe('Số dư coin đã thay đổi')
     expect(notificationTypeLabel('ORDER_PAID')).toBe('Đơn hàng đã thanh toán')
     expect(notificationTypeLabel('SOMETHING_NEW')).toBe('SOMETHING_NEW')
+    expect(dealStockLabel(0)).toBe('Hết hàng')
+    expect(dealStockLabel(4)).toBe('Chỉ còn 4')
+    expect(positiveRateLabel(99.84)).toBe('99.8% hài lòng')
+    expect(chatErrorText(new ApiError({ statusCode: 429, errorCode: 'AI_RATE_LIMITED' }))).toBe(
+      'Bạn gửi tin nhắn quá nhanh. Vui lòng chờ một chút.',
+    )
 
     await i18n.changeLanguage('en')
     expect(timeAgo('2026-11-16T09:55:00Z', now)).toBe('5 min ago')

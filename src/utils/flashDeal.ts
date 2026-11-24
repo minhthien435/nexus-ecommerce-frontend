@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import type { CartItem, CartItemFlashDeal, ExpectedFlashDeal, FlashDealCampaign, FlashDealItem, FlashDeals, SkuFlashDeal } from '@/types'
 
 // Flash Deal (FE-FD-01): đổi response BE sang type FE và các phép tính hiển thị. BE trả cột numeric của Postgres có
@@ -116,8 +117,9 @@ export function splitClock(totalSeconds: number): [number, number, number] {
 
 /** Dòng số còn lại dưới thẻ deal */
 export function dealStockLabel(availableQuantity: number) {
-  if (availableQuantity <= 0) return 'Sold out'
-  return availableQuantity <= 10 ? `Only ${availableQuantity} left` : `${availableQuantity} left`
+  const count = availableQuantity
+  if (count <= 0) return i18n.t('flash.soldOut', { ns: 'catalog' })
+  return i18n.t(count <= 10 ? 'flash.onlyLeft' : 'flash.left', { ns: 'catalog', count })
 }
 
 /** % suất Flash Deal đã bán (0..100); quota <= 0 → 0 */

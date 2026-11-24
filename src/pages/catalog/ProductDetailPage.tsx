@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { catalogApi, isApiError } from '@/api'
@@ -42,6 +43,7 @@ export default function ProductDetailPage() {
 }
 
 function ProductView({ product }: { product: ProductDetail }) {
+  const { t } = useTranslation('catalog')
   const navigate = useNavigate()
   const { addToCart } = useShopActions()
   const { user } = useAuth()
@@ -84,7 +86,7 @@ function ProductView({ product }: { product: ProductDetail }) {
   }
 
   const crumbs = [
-    { label: 'Home', to: ROUTES.home },
+    { label: t('nav.home', { ns: 'common' }), to: ROUTES.home },
     ...(product.category
       ? [{ label: product.category.name, to: `${ROUTES.search}?categoryId=${product.category.id}` }]
       : []),
@@ -109,21 +111,21 @@ function ProductView({ product }: { product: ProductDetail }) {
                   <span className="text-amber" aria-hidden="true">
                     ★
                   </span>
-                  <span className="font-semibold text-ink">{product.rating.toFixed(1)}</span>({formatCompact(product.reviewCount)} reviews)
+                  <span className="font-semibold text-ink">{product.rating.toFixed(1)}</span>{t('product.reviews', { count: product.reviewCount, formattedCount: formatCompact(product.reviewCount) })}
                 </span>
               )}
-              {product.soldCount > 0 && <span>{formatCompact(product.soldCount)} sold</span>}
+              {product.soldCount > 0 && <span>{t('soldCount', { ns: 'common', amount: formatCompact(product.soldCount) })}</span>}
               <span className="inline-flex items-center gap-1 text-success">
                 <Icon name="verified_user" className="text-[16px]" />
-                Escrow protected
+                {t('product.escrowProtected')}
               </span>
             </p>
           </div>
 
           {unavailable ? (
             <div className="flex flex-col gap-0.5 rounded bg-canvas px-4 py-3">
-              <p className="m-0 text-lg font-semibold text-ink">Currently unavailable</p>
-              <p className="m-0 text-[13px] text-muted">The seller has no stock for this product right now.</p>
+              <p className="m-0 text-lg font-semibold text-ink">{t('product.unavailable')}</p>
+              <p className="m-0 text-[13px] text-muted">{t('product.unavailableText')}</p>
             </div>
           ) : (
             <>
@@ -144,15 +146,15 @@ function ProductView({ product }: { product: ProductDetail }) {
               <VariantPicker skus={product.skus} selection={selection} onChange={changeSelection} />
 
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-[13px] text-muted">Quantity</span>
+                <span className="text-[13px] text-muted">{t('product.quantity')}</span>
                 <QuantityInput value={quantity} max={maxQuantity} onChange={setQuantity} disabled={soldOut} />
                 <span className={soldOut ? 'text-[13px] font-semibold text-danger' : 'text-[13px] text-muted'} aria-live="polite">
-                  {soldOut ? 'Out of stock' : stock <= 10 ? `Only ${stock} left` : `${stock} in stock`}
+                  {soldOut ? t('product.outOfStock') : t(stock <= 10 ? 'product.onlyLeft' : 'product.inStock', { count: stock })}
                 </span>
                 {flashDeal && !soldOut && (
                   <span className="inline-flex items-center gap-1 rounded bg-price/10 px-2 py-0.5 text-xs font-semibold text-price">
                     <Icon name="bolt" className="text-[14px]" />
-                    Max {flashDeal.maxPerBuyer} per buyer at the flash price
+                    {t('product.maxPerBuyer', { count: flashDeal.maxPerBuyer })}
                   </span>
                 )}
               </div>
@@ -165,31 +167,31 @@ function ProductView({ product }: { product: ProductDetail }) {
               <p className="m-0 flex items-start gap-2 text-sm text-ink">
                 <Icon name="storefront" className="text-[20px] text-action" />
                 <span>
-                  <strong>This product is from your shop.</strong> Buyers see the Add to cart and Buy now buttons here.
+                  <strong>{t('product.ownTitle')}</strong> {t('product.ownText')}
                 </span>
               </p>
               <Button asChild variant="secondary" size="sm" className="shrink-0">
-                <Link to={ROUTES.sellerProducts}>Manage in Seller Hub</Link>
+                <Link to={ROUTES.sellerProducts}>{t('product.manage')}</Link>
               </Button>
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               <Button variant="secondary" size="lg" disabled={soldOut || adding} onClick={() => add(false)} className="border-action text-action">
                 <Icon name="add_shopping_cart" className="text-[20px]" />
-                Add to cart
+                {t('product.addToCart')}
               </Button>
               <Button size="lg" disabled={soldOut || adding} onClick={() => add(true)}>
-                Buy now
+                {t('product.buyNow')}
               </Button>
             </div>
           )}
 
           <ul className="m-0 grid list-none grid-cols-2 gap-2 border-t border-line p-0 pt-4 text-xs text-muted sm:grid-cols-4">
             {[
-              ['replay', '7-day returns'],
-              ['verified', '100% genuine'],
-              ['local_shipping', product.freeShipping ? 'Free shipping' : 'Nationwide delivery'],
-              ['shield', 'Escrow payment'],
+              ['replay', t('product.returns')],
+              ['verified', t('product.genuine')],
+              ['local_shipping', product.freeShipping ? t('product.freeShipping') : t('product.nationwide')],
+              ['shield', t('product.escrowPayment')],
             ].map(([icon, label]) => (
               <li key={label} className="flex items-center gap-1.5">
                 <Icon name={icon} className="text-[18px] text-action" />
@@ -213,13 +215,13 @@ function ProductView({ product }: { product: ProductDetail }) {
         <section className="grid gap-6 rounded border border-line bg-surface p-4 sm:p-6 lg:grid-cols-2">
           {product.description && (
             <div>
-              <h2 className="m-0 mb-2 text-lg font-semibold">Description</h2>
+              <h2 className="m-0 mb-2 text-lg font-semibold">{t('product.description')}</h2>
               <p className="m-0 text-sm leading-relaxed whitespace-pre-line text-ink">{product.description}</p>
             </div>
           )}
           {product.specs.length > 0 && (
             <div>
-              <h2 className="m-0 mb-2 text-lg font-semibold">Specifications</h2>
+              <h2 className="m-0 mb-2 text-lg font-semibold">{t('product.specs')}</h2>
               <dl className="m-0 divide-y divide-line rounded border border-line text-sm">
                 {product.specs.map((spec) => (
                   <div key={spec.label} className="grid grid-cols-[140px_minmax(0,1fr)] gap-3 px-3 py-2">
@@ -234,7 +236,7 @@ function ProductView({ product }: { product: ProductDetail }) {
       )}
 
       {similarItems.length > 0 && (
-        <Section title="Similar products">
+        <Section title={t('product.similar')}>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {similarItems.map((item) => (
               <ProductCard key={item.id} product={item} onAddToCart={addToCart} />

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
 import { Link } from 'react-router'
 import Icon from '@/components/common/Icon'
@@ -12,39 +13,31 @@ const SWIPE_THRESHOLD_PX = 40
 // Banner quảng cáo. Nội dung bám theo dữ liệu mock (flash deals tới 50%, đấu giá đồng hồ đang live).
 const SLIDES = [
   {
-    tag: 'FLASH SALE',
-    title: 'Up to 50% off audio gear',
-    text: 'Sony, Bose, Marshall and more. Limited stock, ends tonight.',
-    cta: 'Shop the sale',
+    key: 'sale',
     href: `${ROUTES.home}#deals`,
     image: '/mock-images/sony-wh1000xm5-silver.jpg',
     className: 'bg-brand text-white',
   },
   {
-    tag: 'LIVE NOW',
-    title: 'Vintage watches under the hammer',
-    text: 'Seiko, Omega and Rolex. A bid in the last 30 seconds adds 60 seconds.',
-    cta: 'View live auctions',
+    key: 'live',
     href: `${ROUTES.home}#auctions`,
     image: '/mock-images/seiko-6139-pogue.jpg',
     className: 'bg-ink text-white',
   },
   {
-    tag: 'FOR SELLERS',
-    title: 'Start selling on Nexus',
-    text: 'List products in minutes, host your own auctions and get paid safely after delivery.',
-    cta: 'Open your shop',
+    key: 'sellers',
     href: ROUTES.seller,
     image: '/mock-images/bat-trang-tea-set.jpg',
     className: 'bg-action text-white',
   },
-]
+] as const
 
 const ARROW =
   'absolute top-1/2 z-[1] grid size-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-white/90 text-ink transition-colors duration-200 hover:text-action max-sm:hidden'
 
 // Banner tự trượt mỗi 5 giây. Dừng khi rê chuột / focus vào banner, hoặc khi bật giảm chuyển động.
 export default function PromoCarousel({ className }: { className?: string }) {
+  const { t } = useTranslation('landing')
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const reducedMotion = usePrefersReducedMotion()
@@ -72,7 +65,7 @@ export default function PromoCarousel({ className }: { className?: string }) {
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Promotions"
+      aria-label={t('promo.label')}
       className={cn('page-container', className)}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -86,29 +79,29 @@ export default function PromoCarousel({ className }: { className?: string }) {
         >
           {SLIDES.map((slide, i) => (
             <div
-              key={slide.title}
+              key={slide.key}
               className="w-full shrink-0"
               role="group"
               aria-roledescription="slide"
-              aria-label={`${i + 1} of ${SLIDES.length}`}
+              aria-label={t('promo.slideOf', { n: i + 1, total: SLIDES.length })}
               aria-hidden={i !== index}
               inert={i !== index}
             >
               <div className={cn('grid min-h-[240px] items-center sm:grid-cols-[1fr_minmax(0,360px)]', slide.className)}>
                 <div className="px-6 py-8 sm:px-16">
-                  <span className="rounded bg-white px-2 py-0.5 text-xs font-bold text-action">{slide.tag}</span>
-                  <h3 className="mt-3 mb-0 text-2xl leading-tight font-bold sm:text-[30px]">{slide.title}</h3>
-                  <p className="mt-2 mb-0 max-w-[520px] text-[15px] opacity-90">{slide.text}</p>
+                  <span className="rounded bg-white px-2 py-0.5 text-xs font-bold text-action">{t(`promo.${slide.key}.tag`)}</span>
+                  <h3 className="mt-3 mb-0 text-2xl leading-tight font-bold sm:text-[30px]">{t(`promo.${slide.key}.title`)}</h3>
+                  <p className="mt-2 mb-0 max-w-[520px] text-[15px] opacity-90">{t(`promo.${slide.key}.text`)}</p>
                   {slide.href.includes('#') ? (
                     <Button asChild variant="white" className="mt-4">
                       <a href={slide.href}>
-                        {slide.cta}
+                        {t(`promo.${slide.key}.cta`)}
                       </a>
                     </Button>
                   ) : (
                     <Button asChild variant="white" className="mt-4">
                       <Link to={slide.href}>
-                        {slide.cta}
+                        {t(`promo.${slide.key}.cta`)}
                       </Link>
                     </Button>
                   )}
@@ -119,10 +112,10 @@ export default function PromoCarousel({ className }: { className?: string }) {
           ))}
         </div>
 
-        <button type="button" className={cn(ARROW, 'left-3')} onClick={() => go(-1)} aria-label="Previous promotion">
+        <button type="button" className={cn(ARROW, 'left-3')} onClick={() => go(-1)} aria-label={t('promo.previous')}>
           <Icon name="chevron_left" />
         </button>
-        <button type="button" className={cn(ARROW, 'right-3')} onClick={() => go(1)} aria-label="Next promotion">
+        <button type="button" className={cn(ARROW, 'right-3')} onClick={() => go(1)} aria-label={t('promo.next')}>
           <Icon name="chevron_right" />
         </button>
       </div>
@@ -130,10 +123,10 @@ export default function PromoCarousel({ className }: { className?: string }) {
       <div className="mt-3 flex justify-center gap-1.5">
         {SLIDES.map((slide, i) => (
           <button
-            key={slide.title}
+            key={slide.key}
             type="button"
             onClick={() => setIndex(i)}
-            aria-label={`Go to promotion ${i + 1}`}
+            aria-label={t('promo.goTo', { n: i + 1 })}
             aria-current={i === index}
             className={cn(
               'h-2 rounded-full border-0 p-0 transition-colors duration-200',

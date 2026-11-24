@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import type { ProductSku } from '@/types'
 import { attributeKeys, attributeLabel, attributeValues, isValueAvailable, selectValue, type SkuSelection } from '@/utils/sku'
@@ -11,6 +12,7 @@ interface VariantPickerProps {
 // Chọn biến thể theo từng thuộc tính của SKU (NEX-203: { color, storage, size... }).
 // Ẩn khi chỉ có 1 SKU hoặc chỉ có 1 biến thể mặc định ("default").
 export default function VariantPicker({ skus, selection, onChange }: VariantPickerProps) {
+  const { t } = useTranslation('catalog')
   const keys = attributeKeys(skus)
   if (keys.length === 0 || skus.length <= 1) return null
 
@@ -25,7 +27,7 @@ export default function VariantPicker({ skus, selection, onChange }: VariantPick
       {keys.map((key) => (
         <fieldset key={key} className="m-0 border-0 p-0">
           <legend className="mb-1.5 p-0 text-[13px] text-muted">
-            {attributeLabel(key)}: <span className="font-semibold text-ink">{selection[key] ?? 'Choose one'}</span>
+            {attributeLabel(key)}: <span className="font-semibold text-ink">{selection[key] ?? t('variant.chooseOne')}</span>
           </legend>
           <div className="flex flex-wrap gap-2">
             {attributeValues(skus, key).map((value) => {
@@ -38,7 +40,7 @@ export default function VariantPicker({ skus, selection, onChange }: VariantPick
                   aria-pressed={active}
                   disabled={!available}
                   onClick={() => onChange(selectValue(skus, selection, key, value))}
-                  title={available ? undefined : 'Out of stock'}
+                  title={available ? undefined : t('variant.outOfStock')}
                   className={cn(
                     'h-9 rounded border px-3 text-[13px] transition-colors',
                     active ? 'border-action bg-brand-tint font-semibold text-action' : 'border-line bg-surface text-ink',

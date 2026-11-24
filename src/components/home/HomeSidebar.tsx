@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useContext, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { isComingSoon, landingApi } from '@/api'
@@ -14,8 +15,9 @@ import { HomeAuctionFiltersContext, isEndingSoon, isVerifiedSeller, NO_AUCTION_F
 // Thanh bên trái của Home (Stitch: nexus_buyer_home_variant_2_dense_sidebar_multi_grid):
 // Popular Categories, Auction Filters (lọc mục Live Auctions của Home), Top Sellers.
 export default function HomeSidebar() {
+  const { t } = useTranslation('home')
   return (
-    <aside aria-label="Browse" className="flex flex-col gap-3 lg:sticky lg:top-24">
+    <aside aria-label={t('sidebar.label')} className="flex flex-col gap-3 lg:sticky lg:top-24">
       <PopularCategories />
       <AuctionFilters />
       <TopSellers />
@@ -44,11 +46,12 @@ function PanelMessage({ children }: { children: ReactNode }) {
 }
 
 function Retry({ text, onRetry }: { text: string; onRetry: () => void }) {
+  const { t } = useTranslation()
   return (
     <PanelMessage>
       {text}{' '}
       <button type="button" className="font-semibold text-action hover:underline" onClick={onRetry}>
-        Try again
+        {t('actions.retry')}
       </button>
     </PanelMessage>
   )
@@ -61,15 +64,16 @@ const VISIBLE_CATEGORIES = 6
 
 function PopularCategories() {
   const { data, error, reload } = useAsync(() => landingApi.getCategories(), [])
+  const { t } = useTranslation('home')
   const [showAll, setShowAll] = useState(false)
   const list = data ?? []
   const shown = showAll ? list : list.slice(0, VISIBLE_CATEGORIES)
   const hidden = list.length - VISIBLE_CATEGORIES
 
   return (
-    <Panel title="Popular Categories" icon="category">
+    <Panel title={t('categories.title')} icon="category">
       {error ? (
-        <Retry text="Could not load categories." onRetry={reload} />
+        <Retry text={t('sidebar.categoriesFailed')} onRetry={reload} />
       ) : !data ? (
         <div className="flex flex-col gap-1.5 p-1" aria-busy="true">
           {Array.from({ length: VISIBLE_CATEGORIES }, (_, i) => (
@@ -77,7 +81,7 @@ function PopularCategories() {
           ))}
         </div>
       ) : list.length === 0 ? (
-        <PanelMessage>No categories yet.</PanelMessage>
+        <PanelMessage>{t('categories.empty')}</PanelMessage>
       ) : (
         <>
           <ul id="home-categories" className="m-0 list-none p-0">
@@ -112,7 +116,7 @@ function PopularCategories() {
               onClick={() => setShowAll((open) => !open)}
               className="mt-1 flex w-full cursor-pointer items-center justify-center gap-1 rounded px-2 py-1.5 text-xs font-semibold text-action hover:bg-brand-tint"
             >
-              {showAll ? 'Show less' : `Show all ${list.length} categories`}
+              {showAll ? t('sidebar.showLess') : t('sidebar.showAll', { count: list.length })}
               <Icon name="expand_more" className={cn('text-[18px] transition-transform', showAll && 'rotate-180')} />
             </button>
           )}
@@ -125,6 +129,7 @@ function PopularCategories() {
 // Lọc mục Live Auctions của Home. Chỉ hiện bộ lọc có dữ liệu thật; "No Reserve Price", "Free Inspection" (Stitch) chưa có
 // dữ liệu ở BE lẫn mock nên gom thành 1 dòng "sắp có" thay cho 2 ô tick bấm không được
 function AuctionFilters() {
+  const { t } = useTranslation('home')
   const { filters, setFilters } = useContext(HomeAuctionFiltersContext)
   // Cùng tham số với mục Live Auctions nên dùng chung 1 request
   const { data, error } = useAsync(() => landingApi.getAuctions({ status: 'LIVE', limit: 100 }), [])
@@ -135,7 +140,7 @@ function AuctionFilters() {
 
   return (
     <Panel
-      title="Auction Filters"
+      title={t('sidebar.auctionFilters')}
       icon="tune"
       action={
         <button
@@ -144,31 +149,31 @@ function AuctionFilters() {
           disabled={!active}
           onClick={() => setFilters(NO_AUCTION_FILTERS)}
         >
-          Reset
+          {t('sidebar.reset')}
         </button>
       }
     >
       {error ? (
-        <PanelMessage>{isComingSoon(error) ? 'Coming soon.' : 'Could not load auctions.'}</PanelMessage>
+        <PanelMessage>{isComingSoon(error) ? t('sidebar.comingSoon') : t('sidebar.auctionsFailed')}</PanelMessage>
       ) : (
         <>
           <ul className="m-0 flex list-none flex-col p-0">
             <FilterRow
-              label="Ending in 15 mins"
+              label={t('sidebar.endingSoon')}
               checked={filters.endingSoon}
               onToggle={() => toggle('endingSoon')}
-              trailing={<span className="rounded bg-amber/15 px-1.5 text-[11px] font-bold text-amber-on-white">Hot</span>}
+              trailing={<span className="rounded bg-amber/15 px-1.5 text-[11px] font-bold text-amber-on-white">{t('sidebar.hot')}</span>}
               count={data ? live.filter((a) => isEndingSoon(a)).length : undefined}
             />
             <FilterRow
-              label="Verified sellers"
+              label={t('sidebar.verifiedOnly')}
               checked={filters.verifiedOnly}
               onToggle={() => toggle('verifiedOnly')}
               trailing={<Icon name="verified" className="text-[16px] text-success" />}
               count={data ? live.filter(isVerifiedSeller).length : undefined}
             />
           </ul>
-          <p className="m-0 mx-1.5 mt-1 border-t border-line pt-2 text-[11px] text-muted">More filters coming soon.</p>
+          <p className="m-0 mx-1.5 mt-1 border-t border-line pt-2 text-[11px] text-muted">{t('sidebar.moreFilters')}</p>
         </>
       )}
     </Panel>
@@ -214,15 +219,16 @@ function FilterRow({ label, checked, onToggle, trailing, count }: FilterRowProps
 }
 
 function TopSellers() {
+  const { t } = useTranslation('home')
   const { data, error, reload } = useAsync(() => landingApi.getTrustedSellers({ limit: 4 }), [])
   return (
     <Panel
-      title="Top Sellers"
+      title={t('sidebar.topSellers')}
       icon="workspace_premium"
-      action={data && data.length > 0 ? <span className="text-xs font-semibold text-action">All ({data.length})</span> : undefined}
+      action={data && data.length > 0 ? <span className="text-xs font-semibold text-action">{t('sidebar.allCount', { count: data.length })}</span> : undefined}
     >
       {error ? (
-        isComingSoon(error) ? <PanelMessage>Coming soon.</PanelMessage> : <Retry text="Could not load sellers." onRetry={reload} />
+        isComingSoon(error) ? <PanelMessage>{t('sidebar.comingSoon')}</PanelMessage> : <Retry text={t('sidebar.sellersFailed')} onRetry={reload} />
       ) : !data ? (
         <div className="flex flex-col gap-1.5 p-1" aria-busy="true">
           {Array.from({ length: 3 }, (_, i) => (
@@ -230,7 +236,7 @@ function TopSellers() {
           ))}
         </div>
       ) : data.length === 0 ? (
-        <PanelMessage>No sellers yet.</PanelMessage>
+        <PanelMessage>{t('sidebar.noSellers')}</PanelMessage>
       ) : (
         <ul className="m-0 flex list-none flex-col p-0">
           {data.map((seller) => (
@@ -241,7 +247,7 @@ function TopSellers() {
               <div className="min-w-0 flex-1">
                 <p className="m-0 flex items-center gap-1 text-[13px] font-semibold">
                   <span className="truncate">{seller.shopName}</span>
-                  <Icon name="verified" label="Verified seller" className="shrink-0 text-[14px] text-success" />
+                  <Icon name="verified" label={t('verifiedSeller', { ns: 'common' })} className="shrink-0 text-[14px] text-success" />
                 </p>
                 {/* Chưa có dữ liệu thì không hiện "null%" / "0.0 ★" (FE-TS-01) */}
                 <p className="m-0 text-[11px] text-muted tabular-nums">
@@ -251,14 +257,14 @@ function TopSellers() {
                       {seller.rating.toFixed(1)} <span className="text-amber">★</span>
                     </>
                   ) : (
-                    'New shop · No reviews yet'
+                    t('newShopNoReviews', { ns: 'common' })
                   )}
                 </p>
               </div>
               {/* Trang shop theo slug (không để lộ id); chưa có slug thì không làm link */}
               {seller.shopSlug && (
                 <Button asChild variant="secondary" size="sm" className="h-7 px-2 text-xs">
-                  <Link to={ROUTES.shop(seller.shopSlug)}>Visit</Link>
+                  <Link to={ROUTES.shop(seller.shopSlug)}>{t('sidebar.visit')}</Link>
                 </Button>
               )}
             </li>

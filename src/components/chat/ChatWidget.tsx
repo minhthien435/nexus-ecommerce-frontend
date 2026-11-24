@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import Icon from '@/components/common/Icon'
@@ -9,9 +10,9 @@ import AiChatTab from './AiChatTab'
 import { isCheckoutPath } from './paths'
 import ShopChatTab from './ShopChatTab'
 
-const TABS: { id: ChatTab; label: string; icon: string }[] = [
-  { id: 'ai', label: 'Assistant', icon: 'smart_toy' },
-  { id: 'shop', label: 'Shop messages', icon: 'storefront' },
+const TABS: { id: ChatTab; label: 'tabAssistant' | 'tabShop'; icon: string }[] = [
+  { id: 'ai', label: 'tabAssistant', icon: 'smart_toy' },
+  { id: 'shop', label: 'tabShop', icon: 'storefront' },
 ]
 
 // Lời chào cạnh nút chat: hiện 1 lần mỗi tab trình duyệt, sau khi vào trang một lúc, tự ẩn sau một lúc
@@ -37,6 +38,7 @@ const markNudgeSeen = () => {
 // Desktop 380 × 560px; điện thoại mở toàn màn hình, nút tròn nằm trên thanh tab dưới.
 // Ẩn với tài khoản Staff / Admin và ở trang Checkout / Thanh toán. Trạng thái nằm trong ChatProvider nên đổi trang không mất.
 export default function ChatWidget() {
+  const { t } = useTranslation('chat')
   const { widgetEnabled, canChat, isOpen, openWidget, closeWidget, toggleWidget, tab, setTab, unreadTotal } = useChat()
   const { openModal } = useAuthModal()
   const { pathname } = useLocation()
@@ -98,12 +100,12 @@ export default function ChatWidget() {
         <div
           ref={panelRef}
           role="dialog"
-          aria-label="Chat"
+          aria-label={t('widget.label')}
           tabIndex={-1}
           className="fixed z-40 flex flex-col overflow-hidden border border-line bg-surface shadow-xl outline-none max-sm:inset-0 sm:right-4 sm:bottom-[88px] sm:h-[560px] sm:max-h-[calc(100dvh-112px)] sm:w-[380px] sm:rounded"
         >
           <div className="flex items-center gap-1 border-b border-line bg-surface px-2 pt-2">
-            <div role="tablist" aria-label="Chat type" className="flex flex-1 gap-1">
+            <div role="tablist" aria-label={t('widget.tabsLabel')} className="flex flex-1 gap-1">
               {TABS.map((item) => {
                 const active = item.id === tab
                 return (
@@ -119,7 +121,7 @@ export default function ChatWidget() {
                     )}
                   >
                     <Icon name={item.icon} className="text-[18px]" />
-                    {item.label}
+                    {t(`widget.${item.label}`)}
                     {item.id === 'shop' && unreadTotal > 0 && (
                       <span className="min-w-[18px] rounded bg-danger px-1 text-center text-[11px] leading-[18px] font-bold text-white tabular-nums">
                         {badge}
@@ -132,7 +134,7 @@ export default function ChatWidget() {
             <button
               type="button"
               onClick={closeWidget}
-              aria-label="Close chat"
+              aria-label={t('widget.close')}
               className="mb-1 inline-flex size-9 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted hover:bg-canvas hover:text-ink"
             >
               <Icon name="close" className="text-[20px]" />
@@ -147,13 +149,13 @@ export default function ChatWidget() {
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
                 <Icon name="storefront" className="text-[40px] text-muted" />
-                <p className="m-0 text-sm text-ink">Log in to chat with shops about products and your orders.</p>
+                <p className="m-0 text-sm text-ink">{t('widget.loginText')}</p>
                 <button
                   type="button"
                   onClick={() => openModal('login', { redirectTo: pathname })}
                   className="cursor-pointer rounded border-0 bg-action px-4 py-2 text-sm font-semibold text-white hover:bg-action/90"
                 >
-                  Log in
+                  {t('widget.logIn')}
                 </button>
               </div>
             )}
@@ -178,18 +180,18 @@ export default function ChatWidget() {
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-sm font-semibold text-ink">
                 {unreadTotal > 0
-                  ? `You have ${unreadTotal} new ${unreadTotal === 1 ? 'message' : 'messages'}`
-                  : 'Hi! Need help finding something?'}
+                  ? t('widget.nudgeUnread', { count: unreadTotal })
+                  : t('widget.nudgeHello')}
               </span>
               <span className="text-xs text-muted">
-                {unreadTotal > 0 ? 'Tap to read your shop messages.' : 'Chat with our AI shopping assistant.'}
+                {unreadTotal > 0 ? t('widget.nudgeUnreadText') : t('widget.nudgeHelloText')}
               </span>
             </span>
           </button>
           <button
             type="button"
             onClick={dismissNudge}
-            aria-label="Dismiss"
+            aria-label={t('widget.dismiss')}
             className="-mt-1 -mr-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted hover:bg-canvas hover:text-ink"
           >
             <Icon name="close" className="text-[16px]" />
@@ -210,7 +212,7 @@ export default function ChatWidget() {
           if (isOpen) toggleWidget()
           else openWidget()
         }}
-        aria-label={unreadTotal > 0 ? `Chat, ${unreadTotal} unread` : 'Chat with AI assistant or shops'}
+        aria-label={unreadTotal > 0 ? t('widget.launcherUnread', { count: unreadTotal }) : t('widget.launcher')}
         aria-expanded={isOpen}
         className={cn(
           'group fixed right-4 bottom-4 z-40 inline-flex size-14 cursor-pointer items-center justify-center rounded-full border-0 bg-action text-white shadow-lg transition-transform hover:scale-105 max-sm:bottom-[76px]',
@@ -229,7 +231,7 @@ export default function ChatWidget() {
             aria-hidden="true"
             className="pointer-events-none absolute right-[calc(100%+8px)] rounded bg-ink px-2 py-1 text-xs font-medium whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 max-sm:hidden"
           >
-            Chat with AI &amp; shops
+            {t('widget.tooltip')}
           </span>
         )}
       </button>

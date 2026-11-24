@@ -1,0 +1,60 @@
+{
+  "categories": {
+    "title": "Danh mục nổi bật",
+    "empty": "Chưa có danh mục nào."
+  },
+  "featured": {
+    "title": "Sản phẩm nổi bật",
+    "all": "Tất cả",
+    "filterLabel": "Lọc theo danh mục",
+    "empty": "Danh mục này chưa có sản phẩm nổi bật."
+  },
+  "flashDeals": {
+    "title": "Flash Deal",
+    "viewAll": "Xem tất cả deal",
+    "empty": "Hiện chưa có flash deal nào."
+  },
+  "liveAuctions": {
+    "title": "Đấu giá trực tiếp",
+    "liveNow": "ĐANG DIỄN RA",
+    "viewAllCount": "Xem tất cả ({{count}})",
+    "emptyFiltered": "Không có phiên đấu giá nào khớp bộ lọc.",
+    "empty": "Hiện chưa có phiên đấu giá nào. Bạn quay lại sau nhé!"
+  },
+  "newArrivals": {
+    "title": "Hàng mới về",
+    "justIn": "MỚI VỀ",
+    "viewAll": "Xem tất cả hàng mới",
+    "empty": "Tuần này chưa có hàng mới."
+  },
+  "sellers": {
+    "title": "Người bán uy tín, đánh giá cao",
+    "guarantee": "Nexus bảo đảm đã xác minh",
+    "reputation": "Uy tín",
+    "rating": "Đánh giá",
+    "reviews_one": "{{formattedCount}} đánh giá",
+    "reviews_other": "{{formattedCount}} đánh giá",
+    "response": "Phản hồi",
+    "visitShop": "Xem shop",
+    "empty": "Chưa có người bán uy tín nào."
+  },
+  "sidebar": {
+    "label": "Khám phá",
+    "categoriesFailed": "Không tải được danh mục.",
+    "showLess": "Thu gọn",
+    "showAll": "Xem tất cả {{count}} danh mục",
+    "auctionFilters": "Lọc đấu giá",
+    "reset": "Đặt lại",
+    "comingSoon": "Sắp ra mắt.",
+    "auctionsFailed": "Không tải được phiên đấu giá.",
+    "endingSoon": "Kết thúc trong 15 phút",
+    "hot": "Hot",
+    "verifiedOnly": "Người bán đã xác minh",
+    "moreFilters": "Sắp có thêm bộ lọc.",
+    "topSellers": "Người bán hàng đầu",
+    "allCount": "Tất cả ({{count}})",
+    "sellersFailed": "Không tải được người bán.",
+    "noSellers": "Chưa có người bán nào.",
+    "visit": "Xem"
+  }
+}

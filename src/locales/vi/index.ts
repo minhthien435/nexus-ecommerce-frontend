@@ -3,11 +3,15 @@ import type { Resources } from '../en'
 import account from './account.json'
 import auth from './auth.json'
 import cart from './cart.json'
+import catalog from './catalog.json'
+import chat from './chat.json'
 import checkout from './checkout.json'
 import common from './common.json'
 import errors from './errors.json'
+import home from './home.json'
+import landing from './landing.json'
 import layout from './layout.json'
 import orders from './orders.json'
 import support from './support.json'
 
-export const vi: Resources = { common, layout, account, errors, auth, cart, checkout, orders, support }
+export const vi: Resources = { common, layout, account, errors, auth, cart, checkout, orders, support, landing, home, catalog, chat }

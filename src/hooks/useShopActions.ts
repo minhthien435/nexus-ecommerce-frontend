@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { catalogApi, toApiError } from '@/api'
+import i18n from '@/i18n'
 import { checkBidEligibility, ROLES } from '@/constants/business'
 import type { Auction, Product, ProductSku } from '@/types'
 import { variantLabel } from '@/utils/sku'
@@ -9,6 +10,9 @@ import { formatVND } from '@/utils/format'
 import { useAuth } from './useAuth'
 import { useCart } from './useCart'
 import { useToast } from './useToast'
+
+// Chữ toast: catalog.json → shopActions (i18n.t lấy đúng ngôn ngữ lúc bấm, không cần thêm t vào deps của useCallback)
+const ta = (key: 'addFailed' | 'noSku' | 'added' | 'loginToBid' | 'buyerOnly' | 'cannotBid') => i18n.t(`shopActions.${key}`, { ns: 'catalog' })
 
 // Hành động dùng chung cho thẻ sản phẩm / đấu giá.
 export function useShopActions() {
@@ -35,7 +39,7 @@ export function useShopActions() {
 
         const skuId = sku?.id ?? product.defaultSkuId
         if (!skuId) {
-          showToast({ type: 'error', title: 'Could not add to cart', message: 'Product has no available SKU' })
+          showToast({ type: 'error', title: ta('addFailed'), message: ta('noSku') })
           return false
         }
 
@@ -50,10 +54,10 @@ export function useShopActions() {
             imageUrl: sku?.imageUrl ?? product.imageUrl,
           },
         })
-        showToast({ type: 'success', title: 'Added to your cart', message: product.name })
+        showToast({ type: 'success', title: ta('added'), message: product.name })
         return true
       } catch (error) {
-        showToast({ type: 'error', title: 'Could not add to cart', message: toApiError(error).message })
+        showToast({ type: 'error', title: ta('addFailed'), message: toApiError(error).message })
         return false
       }
     },
@@ -65,20 +69,20 @@ export function useShopActions() {
   const placeBid = useCallback(
     (auction: Auction) => {
       if (status !== 'authenticated') {
-        showToast({ type: 'info', icon: 'login', title: 'Log in to place a bid', message: auction.product.name })
+        showToast({ type: 'info', icon: 'login', title: ta('loginToBid'), message: auction.product.name })
         navigate(ROUTES.login, { state: { from: location } })
         return
       }
       if (!user?.roles?.includes(ROLES.BUYER)) {
-        showToast({ type: 'error', title: 'Only buyer accounts can place bids' })
+        showToast({ type: 'error', title: ta('buyerOnly') })
         return
       }
       const { allowed, reason } = checkBidEligibility(user, auction.minNextBid ?? auction.currentPrice)
       if (!allowed) {
         showToast({
           type: 'error',
-          title: 'You cannot bid on this auction',
-          message: `${reason} Next bid: ${formatVND(auction.minNextBid ?? auction.currentPrice)}.`,
+          title: ta('cannotBid'),
+          message: i18n.t('shopActions.nextBid', { ns: 'catalog', reason, amount: formatVND(auction.minNextBid ?? auction.currentPrice) }),
         })
         return
       }

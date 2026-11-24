@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { landingApi } from '@/api'
 import Badge from '@/components/common/Badge'
 import Section, { CardGrid, SectionEmpty, SectionError, SectionLink } from '@/components/common/Section'
@@ -10,14 +11,15 @@ const LIMIT = 4
 
 export default function NewArrivalsSection() {
   const { data, error, reload } = useAsync(() => landingApi.getNewArrivals({ limit: LIMIT }), [])
+  const { t } = useTranslation('home')
   const { addToCart } = useShopActions()
 
   return (
     <Section
       id="new-arrivals"
-      title="New Arrivals"
-      badge={<Badge variant="new">JUST IN</Badge>}
-      action={<SectionLink to={`${ROUTES.search}?sort=newest`}>View all new</SectionLink>}
+      title={t('newArrivals.title')}
+      badge={<Badge variant="new">{t('newArrivals.justIn')}</Badge>}
+      action={<SectionLink to={`${ROUTES.search}?sort=newest`}>{t('newArrivals.viewAll')}</SectionLink>}
     >
       {error ? (
         <SectionError error={error} onRetry={reload} />
@@ -28,7 +30,7 @@ export default function NewArrivalsSection() {
           ))}
         </CardGrid>
       ) : data.items.length === 0 ? (
-        <SectionEmpty message="No new arrivals this week." />
+        <SectionEmpty message={t('newArrivals.empty')} />
       ) : (
         <CardGrid columns={4}>
           {data.items.map((product) => (

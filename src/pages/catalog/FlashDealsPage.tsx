@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { flashDealApi } from '@/api'
 import Breadcrumb from '@/components/common/Breadcrumb'
@@ -23,6 +24,7 @@ const LIMIT = 12
 // (GET /flash-deals/active) + đồng hồ tới giờ kết thúc; đợt sắp diễn ra thì đếm ngược tới giờ mở.
 // Đợt đang xem và trang nằm trên URL (?slot=<slug>&page=2) nên F5 / Back giữ nguyên.
 export default function FlashDealsPage() {
+  const { t } = useTranslation('catalog')
   const [params, setParams] = useSearchParams()
   const campaigns = useAsync(() => flashDealApi.getFlashDealCampaigns(), [])
   const selected = campaigns.data ? pickCampaign(campaigns.data, params.get('slot')) : null
@@ -37,14 +39,14 @@ export default function FlashDealsPage() {
 
   return (
     <main className="page-container flex flex-col gap-4 py-4 sm:py-6">
-      <Breadcrumb items={[{ label: 'Home', to: ROUTES.home }, { label: 'Flash Deals' }]} />
+      <Breadcrumb items={[{ label: t('nav.home', { ns: 'common' }), to: ROUTES.home }, { label: t('flashPage.title') }]} />
 
       <header className="flex flex-col gap-1 rounded border border-line bg-surface p-4 sm:p-6">
         <h1 className="m-0 flex items-center gap-2 text-xl font-semibold sm:text-2xl">
           <Icon name="bolt" className="text-[28px] text-price" />
-          Flash Deals
+          {t('flashPage.title')}
         </h1>
-        <p className="m-0 text-sm text-muted">Limited stock at flash prices, a few hours at a time. Each buyer can get only a few per deal.</p>
+        <p className="m-0 text-sm text-muted">{t('flashPage.subtitle')}</p>
       </header>
 
       {campaigns.error ? (
@@ -54,17 +56,17 @@ export default function FlashDealsPage() {
       ) : !selected ? (
         <EmptyState
           icon="bolt"
-          title="No flash sales right now"
-          description="New flash sales open every day. Check back soon."
+          title={t('flashPage.noSalesTitle')}
+          description={t('flashPage.noSalesText')}
           action={
             <Button asChild variant="secondary">
-              <Link to={ROUTES.search}>Browse all products</Link>
+              <Link to={ROUTES.search}>{t('flashPage.browseAll')}</Link>
             </Button>
           }
         />
       ) : (
         <>
-          <nav aria-label="Flash sale time slots" className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <nav aria-label={t('flashPage.slotsLabel')} className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {campaigns.data.map((campaign) => (
               <SlotTab key={campaign.id} campaign={campaign} active={campaign.id === selected.id} onSelect={() => select(campaign)} />
             ))}
@@ -77,6 +79,7 @@ export default function FlashDealsPage() {
 }
 
 function SlotTab({ campaign, active, onSelect }: { campaign: FlashDealCampaign; active: boolean; onSelect: () => void }) {
+  const { t } = useTranslation('catalog')
   // Đổi giai đoạn đúng lúc tới giờ (useCountdown chạy lại mỗi giây tới mốc gần nhất)
   useCountdown(campaignPhase(campaign) === 'UPCOMING' ? campaign.startsAt : campaign.endsAt)
   const phase = campaignPhase(campaign)
@@ -92,13 +95,14 @@ function SlotTab({ campaign, active, onSelect }: { campaign: FlashDealCampaign; 
     >
       <span className="text-lg font-bold tabular-nums">{campaignTimeLabel(campaign)}</span>
       <span className={cn('text-xs', active ? 'text-white/90' : phase === 'LIVE' ? 'font-semibold text-price' : 'text-muted')}>
-        {phase === 'LIVE' ? 'Live now' : phase === 'UPCOMING' ? 'Coming up' : 'Ended'}
+        {phase === 'LIVE' ? t('flashPage.liveNow') : phase === 'UPCOMING' ? t('flashPage.comingUp') : t('flashPage.ended')}
       </span>
     </button>
   )
 }
 
 function SlotContent({ campaign }: { campaign: FlashDealCampaign }) {
+  const { t } = useTranslation('catalog')
   useCountdown(campaignPhase(campaign) === 'UPCOMING' ? campaign.startsAt : campaign.endsAt)
   const phase = campaignPhase(campaign)
 
@@ -107,21 +111,22 @@ function SlotContent({ campaign }: { campaign: FlashDealCampaign }) {
       <section aria-label={campaign.title} className="flex flex-col items-center gap-3 rounded border border-line bg-surface px-4 py-10 text-center">
         <Icon name="schedule" className="text-[36px] text-price" />
         <h2 className="m-0 text-lg font-semibold">{campaign.title}</h2>
-        <p className="m-0 text-sm text-muted">Starts {formatDateTime(campaign.startsAt)}</p>
+        <p className="m-0 text-sm text-muted">{t('flashPage.starts', { date: formatDateTime(campaign.startsAt) })}</p>
         <p className="m-0 flex items-center gap-2 text-sm font-medium">
-          Starts in <FlashCountdown to={campaign.startsAt} label="Flash sale starts in" />
+          {t('flashPage.startsIn')} <FlashCountdown to={campaign.startsAt} label={t('flashPage.startsInLabel')} />
         </p>
-        <p className="m-0 text-xs text-muted">Deals appear here when this flash sale starts.</p>
+        <p className="m-0 text-xs text-muted">{t('flashPage.appearWhen')}</p>
       </section>
     )
   }
   if (phase === 'ENDED') {
-    return <EmptyState icon="event_busy" title={`${campaign.title} has ended`} description="Pick another time slot above." />
+    return <EmptyState icon="event_busy" title={t('flashPage.hasEnded', { title: campaign.title })} description={t('flashPage.pickAnother')} />
   }
   return <LiveDeals campaign={campaign} />
 }
 
 function LiveDeals({ campaign }: { campaign: FlashDealCampaign }) {
+  const { t } = useTranslation('catalog')
   const [params, setParams] = useSearchParams()
   const page = Math.max(1, Number(params.get('page')) || 1)
   const deals = useAsync(() => flashDealApi.getActiveFlashDeals({ page, limit: LIMIT, campaignId: campaign.id }), [page, campaign.id])
@@ -145,7 +150,7 @@ function LiveDeals({ campaign }: { campaign: FlashDealCampaign }) {
           {campaign.title}
         </h2>
         <span className="flex items-center gap-2 text-sm">
-          Ends in <FlashCountdown to={campaign.endsAt} label="Flash sale ends in" tone="light" />
+          {t('flash.endsIn')} <FlashCountdown to={campaign.endsAt} label={t('flash.saleEndsIn')} tone="light" />
         </span>
       </div>
 
@@ -158,7 +163,7 @@ function LiveDeals({ campaign }: { campaign: FlashDealCampaign }) {
           ))}
         </CardGrid>
       ) : otherCampaign || deals.data.items.length === 0 ? (
-        <EmptyState icon="bolt" title="No deals in this slot yet" description="Deals for this time slot will show up here." />
+        <EmptyState icon="bolt" title={t('flashPage.noDealsTitle')} description={t('flashPage.noDealsText')} />
       ) : (
         <>
           <CardGrid columns={4} className={cn(deals.loading && 'opacity-60')}>

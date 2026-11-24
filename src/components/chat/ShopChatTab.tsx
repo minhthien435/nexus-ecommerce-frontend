@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import { chatApi } from '@/api'
@@ -13,13 +14,18 @@ import { cn } from '@/lib/utils'
 import type { ChatConversation, ChatMessage } from '@/types'
 import { chatRoleOf } from '@/utils/chat'
 import { chatErrorText } from '@/utils/chatErrors'
-import { formatMoney } from '@/utils/format'
+import i18n from '@/i18n'
+import { currentIntlLocale, formatMoney } from '@/utils/format'
 import ImageLightbox from './ImageLightbox'
 
 const MAX_TEXT = 4000
 const TYPING_IDLE_MS = 2000
 
-const shopNameOf = (c: ChatConversation | undefined) => c?.shop?.name || 'Shop'
+const shopNameOf = (c: ChatConversation | undefined) => c?.shop?.name || i18n.t('shop.shop', { ns: 'chat' })
+// Chữ ở hàm ngoài component (giờ, nhãn ngày, xem trước tin nhắn): chat.json → shop.*
+const tc = (key: 'justNow' | 'today' | 'yesterday' | 'photo') => i18n.t(`shop.${key}`, { ns: 'chat' })
+// Giờ / ngày: 'en' giữ kiểu en-GB (24 giờ, "16 Nov") như trước, 'vi' theo vi-VN
+const dateLocale = () => (currentIntlLocale() === 'vi-VN' ? 'vi-VN' : 'en-GB')
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
@@ -36,30 +42,30 @@ function listTime(iso: string | null): string {
   const date = new Date(iso)
   const now = new Date()
   const mins = Math.floor((now.getTime() - date.getTime()) / 60_000)
-  if (mins < 1) return 'Just now'
-  if (mins < 60) return `${mins}m`
-  if (sameDay(date, now)) return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  if (mins < 1) return tc('justNow')
+  if (mins < 60) return i18n.t('shop.minutes', { ns: 'chat', count: mins })
+  if (sameDay(date, now)) return date.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
   const yesterday = new Date(now)
   yesterday.setDate(now.getDate() - 1)
-  if (sameDay(date, yesterday)) return 'Yesterday'
-  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+  if (sameDay(date, yesterday)) return tc('yesterday')
+  return date.toLocaleDateString(dateLocale(), { day: '2-digit', month: 'short' })
 }
 
 function dayLabel(iso: string): string {
   const date = new Date(iso)
   const now = new Date()
-  if (sameDay(date, now)) return 'Today'
+  if (sameDay(date, now)) return tc('today')
   const yesterday = new Date(now)
   yesterday.setDate(now.getDate() - 1)
-  if (sameDay(date, yesterday)) return 'Yesterday'
-  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  if (sameDay(date, yesterday)) return tc('yesterday')
+  return date.toLocaleDateString(dateLocale(), { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 function previewOf(message: ChatMessage): string {
   if (message.type === 'TEXT') return message.text
-  if (message.type === 'IMAGE') return 'Photo'
-  if (message.type === 'PRODUCT') return `Product: ${message.context.name}`
-  return `Order ${message.context.orderNumber}`
+  if (message.type === 'IMAGE') return tc('photo')
+  if (message.type === 'PRODUCT') return i18n.t('shop.productPreview', { ns: 'chat', name: message.context.name })
+  return i18n.t('shop.orderPreview', { ns: 'chat', number: message.context.orderNumber })
 }
 
 const byLatest = (a: ChatConversation, b: ChatConversation) =>
@@ -83,6 +89,7 @@ function ShopAvatar({ conversation, size = 'md' }: { conversation?: ChatConversa
 // Tab "Shop messages" trong widget chat (FE-C4): danh sách hội thoại của người mua + khung chat với shop.
 // Dữ liệu qua chatApi, realtime qua useChat() (message:new / message:read / typing). Mock: shop tự trả lời sau ~2 giây.
 export default function ShopChatTab() {
+  const { t } = useTranslation('chat')
   const { canChat } = useChat()
   const { openModal } = useAuthModal()
   const { pathname } = useLocation()
@@ -91,14 +98,14 @@ export default function ShopChatTab() {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
         <Icon name="storefront" className="text-4xl text-muted/60" />
-        <p className="m-0 text-sm font-semibold text-ink">Sign in to chat with shops</p>
-        <p className="m-0 text-xs text-muted">Ask shops about products and your orders, right here.</p>
+        <p className="m-0 text-sm font-semibold text-ink">{t('shop.signInTitle')}</p>
+        <p className="m-0 text-xs text-muted">{t('shop.signInText')}</p>
         <button
           type="button"
           onClick={() => openModal('login', { redirectTo: pathname })}
           className="cursor-pointer rounded border-0 bg-action px-4 py-2 text-xs font-semibold text-white hover:bg-action/90"
         >
-          Sign in
+          {t('shop.signIn')}
         </button>
       </div>
     )
@@ -109,6 +116,7 @@ export default function ShopChatTab() {
 
 // Giữ danh sách hội thoại ở cùng 1 chỗ để quay lại từ khung chat không phải tải lại lâu
 function ConversationsView() {
+  const { t } = useTranslation('chat')
   const { user } = useAuth()
   const { activeConversationId, setActiveConversationId, subscribe } = useChat()
   const userId = user?.id ?? null
@@ -186,7 +194,7 @@ function ConversationsView() {
 
   if (!loaded) {
     return (
-      <div className="flex flex-1 flex-col gap-1 p-2" aria-busy="true" aria-label="Loading conversations">
+      <div className="flex flex-1 flex-col gap-1 p-2" aria-busy="true" aria-label={t('shop.loadingConversations')}>
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="flex items-center gap-3 rounded p-2">
             <span className="size-10 shrink-0 animate-pulse rounded-full bg-line" />
@@ -204,7 +212,7 @@ function ConversationsView() {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
         <Icon name="cloud_off" className="text-4xl text-muted/60" />
-        <p className="m-0 text-sm text-muted">We could not load your messages.</p>
+        <p className="m-0 text-sm text-muted">{t('shop.loadFailed')}</p>
         <button
           type="button"
           onClick={() => {
@@ -213,7 +221,7 @@ function ConversationsView() {
           }}
           className="cursor-pointer rounded border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:border-action"
         >
-          Try again
+          {t('actions.retry', { ns: 'common' })}
         </button>
       </div>
     )
@@ -223,15 +231,15 @@ function ConversationsView() {
     return (
       <EmptyState
         icon="forum"
-        title="No conversations yet"
-        description="Tap “Chat with shop” on a product page or an order to start talking with the seller."
+        title={t('shop.emptyTitle')}
+        description={t('shop.emptyText')}
         className="flex-1 border-0"
       />
     )
   }
 
   return (
-    <ul className="m-0 flex min-h-0 flex-1 list-none flex-col overflow-y-auto p-1" aria-label="Shop conversations">
+    <ul className="m-0 flex min-h-0 flex-1 list-none flex-col overflow-y-auto p-1" aria-label={t('shop.conversationsLabel')}>
       {conversations.map((c) => {
         const unread = c.myUnreadCount
         return (
@@ -251,7 +259,7 @@ function ConversationsView() {
                 </span>
                 <span className="flex items-center justify-between gap-2">
                   <span className={cn('truncate text-xs', unread > 0 ? 'font-semibold text-ink' : 'text-muted')}>
-                    {c.lastMessagePreview || 'Say hello to the shop'}
+                    {c.lastMessagePreview || t('shop.sayHello')}
                   </span>
                   {unread > 0 && (
                     <span className="flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white tabular-nums">
@@ -276,6 +284,7 @@ interface ChatThreadProps {
 }
 
 function ChatThread({ conversationId, conversation, onBack, onSent }: ChatThreadProps) {
+  const { t } = useTranslation('chat')
   const { user } = useAuth()
   const { showToast } = useToast()
   const { subscribe, markRead, sendTyping, connected } = useChat()
@@ -390,7 +399,7 @@ function ChatThread({ conversationId, conversation, onBack, onSent }: ChatThread
       })
     } catch (error) {
       console.error('[chat] Could not load older messages', error)
-      showToast({ type: 'error', title: 'Could not load older messages', message: chatErrorText(error) })
+      showToast({ type: 'error', title: t('shop.olderFailed'), message: chatErrorText(error) })
     } finally {
       setLoadingOlder(false)
     }
@@ -449,7 +458,7 @@ function ChatThread({ conversationId, conversation, onBack, onSent }: ChatThread
       }
     } catch (error) {
       console.error('[chat] Send failed', error)
-      showToast({ type: 'error', title: 'Message not sent', message: chatErrorText(error) })
+      showToast({ type: 'error', title: t('shop.notSent'), message: chatErrorText(error) })
     } finally {
       setSending(false)
     }
@@ -473,7 +482,7 @@ function ChatThread({ conversationId, conversation, onBack, onSent }: ChatThread
         <button
           type="button"
           onClick={onBack}
-          aria-label="Back to conversations"
+          aria-label={t('shop.back')}
           className="flex size-8 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted hover:bg-canvas hover:text-ink"
         >
           <Icon name="arrow_back" className="text-[20px]" />
@@ -492,11 +501,11 @@ function ChatThread({ conversationId, conversation, onBack, onSent }: ChatThread
           )}
           <p className="m-0 text-[11px] text-muted">
             {shopTyping ? (
-              <span className="text-action">Typing…</span>
+              <span className="text-action">{t('shop.typing')}</span>
             ) : connected ? (
-              'Usually replies within a few hours'
+              t('shop.usuallyReplies')
             ) : (
-              'Reconnecting…'
+              t('shop.reconnecting')
             )}
           </p>
         </div>
@@ -518,7 +527,7 @@ function ChatThread({ conversationId, conversation, onBack, onSent }: ChatThread
               disabled={loadingOlder}
               className="cursor-pointer border-0 bg-transparent text-xs font-medium text-action hover:underline disabled:opacity-50"
             >
-              {loadingOlder ? 'Loading…' : 'Load older messages'}
+              {loadingOlder ? t('actions.loading', { ns: 'common' }) : t('shop.loadOlder')}
             </button>
           </div>
         )}
@@ -526,18 +535,18 @@ function ChatThread({ conversationId, conversation, onBack, onSent }: ChatThread
         {!loaded ? (
           <div className="flex flex-1 items-center justify-center gap-2 text-xs text-muted" aria-busy="true">
             <Icon name="progress_activity" className="animate-spin text-[18px] text-action" />
-            Loading messages…
+            {t('shop.loadingMessages')}
           </div>
         ) : loadError ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center text-xs text-muted">
             <Icon name="cloud_off" className="text-3xl text-muted/60" />
-            We could not load this conversation.
+            {t('shop.threadFailed')}
           </div>
         ) : messages.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-1 text-center text-muted">
             <Icon name="waving_hand" className="text-3xl text-muted/60" />
-            <p className="m-0 text-sm font-medium">Start the conversation</p>
-            <p className="m-0 text-xs">Ask {name} anything about their products.</p>
+            <p className="m-0 text-sm font-medium">{t('shop.startTitle')}</p>
+            <p className="m-0 text-xs">{t('shop.startText', { name })}</p>
           </div>
         ) : (
           messages.map((m, i) => {
@@ -553,12 +562,12 @@ function ChatThread({ conversationId, conversation, onBack, onSent }: ChatThread
                 <div className={cn('flex max-w-[85%] flex-col gap-0.5', mine ? 'ml-auto items-end' : 'mr-auto items-start')}>
                   <MessageBody message={m} mine={mine} onOpenImage={setLightboxUrl} />
                   <span className="flex items-center gap-1 text-[10px] text-muted tabular-nums">
-                    {new Date(m.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                    {new Date(m.createdAt).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}
                     {mine && m.id === lastMine?.id && (
                       <Icon
                         name={m.readAt ? 'done_all' : 'check'}
                         className={cn('text-[13px]', m.readAt && 'text-action')}
-                        label={m.readAt ? 'Seen' : 'Sent'}
+                        label={m.readAt ? t('shop.seen') : t('shop.sent')}
                       />
                     )}
                   </span>
@@ -569,7 +578,7 @@ function ChatThread({ conversationId, conversation, onBack, onSent }: ChatThread
         )}
 
         {shopTyping && (
-          <div className="mr-auto flex items-center gap-1 rounded border border-line bg-surface px-3 py-2" aria-label={`${name} is typing`}>
+          <div className="mr-auto flex items-center gap-1 rounded border border-line bg-surface px-3 py-2" aria-label={t('shop.isTyping', { name })}>
             {[0, 150, 300].map((delay) => (
               <span
                 key={delay}
@@ -586,11 +595,11 @@ function ChatThread({ conversationId, conversation, onBack, onSent }: ChatThread
       <div className="shrink-0 border-t border-line bg-surface p-2" onDrop={handleDrop} onDragOver={handleDragOver}>
         {imagePreview && (
           <div className="relative mb-2 inline-block">
-            <img src={imagePreview.previewUrl} alt="Photo to send" className="size-16 rounded border border-line object-cover" />
+            <img src={imagePreview.previewUrl} alt={t('shop.photoToSend')} className="size-16 rounded border border-line object-cover" />
             <button
               type="button"
               onClick={clearImage}
-              aria-label="Remove photo"
+              aria-label={t('shop.removePhoto')}
               className="absolute -top-2 -right-2 flex size-5 cursor-pointer items-center justify-center rounded-full border-0 bg-ink text-white"
             >
               <Icon name="close" className="text-[13px]" />
@@ -602,8 +611,8 @@ function ChatThread({ conversationId, conversation, onBack, onSent }: ChatThread
             type="button"
             onClick={pickImage}
             disabled={uploadingImage || sending}
-            aria-label="Attach photo"
-            title="Attach photo"
+            aria-label={t('shop.attachPhoto')}
+            title={t('shop.attachPhoto')}
             className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted hover:bg-canvas hover:text-ink disabled:opacity-50"
           >
             <Icon
@@ -618,15 +627,15 @@ function ChatThread({ conversationId, conversation, onBack, onSent }: ChatThread
             onPaste={handlePaste}
             rows={1}
             disabled={!loaded || loadError}
-            placeholder="Type a message…"
-            aria-label="Message"
+            placeholder={t('shop.placeholder')}
+            aria-label={t('shop.inputLabel')}
             className="max-h-28 min-h-9 flex-1 resize-none rounded border border-line bg-canvas px-3 py-2 text-sm text-ink outline-none [field-sizing:content] focus:border-action disabled:opacity-60"
           />
           <button
             type="button"
             onClick={() => void send()}
             disabled={!canSend}
-            aria-label="Send message"
+            aria-label={t('shop.send')}
             className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-action text-white hover:bg-action/90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Icon name={sending ? 'progress_activity' : 'send'} className={cn('text-[18px]', sending && 'animate-spin')} />
@@ -648,6 +657,7 @@ function MessageBody({
   mine: boolean
   onOpenImage: (url: string) => void
 }) {
+  const { t } = useTranslation('chat')
   if (m.type === 'TEXT') {
     return (
       <div
@@ -665,10 +675,10 @@ function MessageBody({
       <button
         type="button"
         onClick={() => onOpenImage(m.attachment.url)}
-        aria-label="View photo"
+        aria-label={t('shop.viewPhoto')}
         className="cursor-zoom-in border-0 bg-transparent p-0"
       >
-        <img src={m.attachment.url} alt="Shared photo" className="max-h-48 max-w-full rounded border border-line object-cover" />
+        <img src={m.attachment.url} alt={t('shop.sharedPhoto')} className="max-h-48 max-w-full rounded border border-line object-cover" />
       </button>
     )
   }
@@ -709,7 +719,7 @@ function MessageBody({
         </span>
       </span>
       <span className="text-muted">
-        Total: <strong className="text-ink tabular-nums">{formatMoney(m.context.totalAmount)}</strong>
+        {t('shop.total')} <strong className="text-ink tabular-nums">{formatMoney(m.context.totalAmount)}</strong>
       </span>
     </Link>
   )

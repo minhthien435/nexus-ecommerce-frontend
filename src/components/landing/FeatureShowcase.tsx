@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
 import Icon from '@/components/common/Icon'
 import { TRUST_LEVELS } from '@/constants/business'
@@ -44,6 +45,7 @@ const VISUAL_FRAME = 'rounded border border-line bg-brand-tint p-6'
 
 // Minh hoạ: thẻ đấu giá đang chạy, có lượt đặt giá gia hạn chống bắn tỉa (BR-05.3)
 function AuctionVisual() {
+  const { t } = useTranslation('landing')
   const bids: [name: string, amount: number][] = [
     ['T***n', 14_200_000],
     ['H***g', 14_100_000],
@@ -55,7 +57,7 @@ function AuctionVisual() {
           <img src="/mock-images/seiko-6139-pogue.jpg" alt="" className="h-44 w-full bg-white object-contain" />
           <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded bg-danger px-2 py-0.5 text-[11px] font-bold text-white">
             <span className="size-1.5 rounded-full bg-white" />
-            LIVE
+            {t('features.visual.live')}
           </span>
           <span className="absolute top-2 right-2 rounded bg-amber px-2 py-0.5 text-xs font-bold text-amber-ink tabular-nums">
             00:00:28
@@ -64,11 +66,11 @@ function AuctionVisual() {
         <div className="flex flex-col gap-1.5 border-t border-line p-3 text-xs">
           <p className="m-0 text-[13px] font-semibold">Vintage Seiko 6139 &apos;Pogue&apos; 1974</p>
           <div className="flex items-baseline justify-between">
-            <span className="text-muted">Current bid</span>
+            <span className="text-muted">{t('features.visual.currentBid')}</span>
             <b className="text-base text-price">{formatVND(14_300_000)}</b>
           </div>
           <div className="rounded bg-green-50 px-2 py-1 text-green-800">
-            N***h bid {formatVND(14_300_000)} · <b>extended +60s</b>
+            N***h {t('features.visual.bid')} {formatVND(14_300_000)} · <b>{t('features.visual.extended')}</b>
           </div>
           {bids.map(([name, amount]) => (
             <div key={name} className="flex justify-between text-muted">
@@ -106,6 +108,7 @@ function MarketplaceVisual() {
 
 // Minh hoạ: thẻ uy tín người dùng với 5 cấp (BR-02) và thanh toán giữ hộ
 function TrustVisual() {
+  const { t } = useTranslation('landing')
   const levels: TrustLevelKey[] = ['UNTRUSTED', 'RESTRICTED', 'STANDARD', 'TRUSTED', 'VIP']
   return (
     <div className={VISUAL_FRAME} aria-hidden="true">
@@ -114,10 +117,10 @@ function TrustVisual() {
           <img src="/mock-images/avatar-minh.jpg" alt="" className="size-10 rounded-full object-cover" />
           <div>
             <b>Nguyễn Minh</b>
-            <p className="m-0 text-xs text-muted">Reputation 72 / 100</p>
+            <p className="m-0 text-xs text-muted">{t('features.visual.reputation', { score: 72 })}</p>
           </div>
           <span className={cn('ml-auto rounded px-2 py-0.5 text-xs font-semibold', TRUST_LEVELS.STANDARD.badgeClass)}>
-            {TRUST_LEVELS.STANDARD.label}
+            {t('trustLevels.STANDARD', { ns: 'common' })}
           </span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-line">
@@ -126,13 +129,13 @@ function TrustVisual() {
         <div className="grid grid-cols-5 gap-1 text-center text-[10px] font-semibold">
           {levels.map((key) => (
             <span key={key} className={cn('rounded py-1', TRUST_LEVELS[key].badgeClass)}>
-              {TRUST_LEVELS[key].label}
+              {t(`trustLevels.${key}`, { ns: 'common' })}
             </span>
           ))}
         </div>
         <div className="flex items-center gap-2 rounded border border-line p-2 text-xs">
           <Icon name="lock" className="text-[18px] text-success" />
-          Payment held in escrow until delivery
+          {t('features.visual.escrow')}
         </div>
       </div>
     </div>
@@ -140,55 +143,56 @@ function TrustVisual() {
 }
 
 const MORE_FEATURES = [
-  ['local_shipping', 'Nationwide delivery', 'GHN and GHTK pick up from sellers and track every parcel.'],
-  ['support_agent', 'Support that answers', 'Disputes, refunds and shipment issues handled by our team.'],
-  ['notifications_active', 'Never miss a moment', 'Get notified when you are outbid, win, or your order ships.'],
-]
+  ['local_shipping', 'shipping'],
+  ['support_agent', 'support'],
+  ['notifications_active', 'notify'],
+] as const
 
 export default function FeatureShowcase() {
+  const { t } = useTranslation('landing')
   return (
     <>
       <section id="features" className="scroll-mt-[88px] bg-surface py-12" aria-labelledby="features-title">
         <div className="page-container flex flex-col gap-14">
           <header className="text-center">
-            <p className="m-0 text-xs font-semibold tracking-wide text-action uppercase">Why Nexus</p>
+            <p className="m-0 text-xs font-semibold tracking-wide text-action uppercase">{t('features.eyebrow')}</p>
             <h2 id="features-title" className="mt-1 mb-0 text-[28px] font-bold sm:text-[32px]">
-              Everything you need to buy, sell and bid safely
+              {t('features.title')}
             </h2>
           </header>
 
           <FeatureRow
             icon="gavel"
-            title="Live auctions, in real time"
-            text="Watch every bid as it happens. A bid in the last 30 seconds adds 60 seconds, so nobody wins by sniping."
-            points={['Minimum next bid shown clearly', 'Instant outbid notifications', '48 hours to pay after you win']}
+            title={t('features.auction.title')}
+            text={t('features.auction.text')}
+            points={[t('features.auction.p1'), t('features.auction.p2'), t('features.auction.p3')]}
             visual={<AuctionVisual />}
           />
           <FeatureRow
             icon="storefront"
-            title="A marketplace you can trust"
-            text="From Bát Tràng ceramics to vintage watches, every seller is verified and rated by real buyers after each order."
-            points={['Seller reputation on every listing', 'Real stock, no overselling', 'Free shipping on thousands of items']}
+            title={t('features.market.title')}
+            text={t('features.market.text')}
+            points={[t('features.market.p1'), t('features.market.p2'), t('features.market.p3')]}
             visual={<MarketplaceVisual />}
             reverse
           />
           <FeatureRow
             id="trust"
             icon="verified_user"
-            title="Safe payments, fair reputation"
-            text="Pay by card or COD. Money is released to the seller only after you receive the order. Good trades raise your reputation and unlock bigger auctions."
-            points={['Full refund before shipping', '5 trust levels from Untrusted to VIP', 'No card numbers stored']}
+            title={t('features.trust.title')}
+            text={t('features.trust.text')}
+            points={[t('features.trust.p1'), t('features.trust.p2'), t('features.trust.p3')]}
             visual={<TrustVisual />}
           />
         </div>
       </section>
 
-      <section aria-label="More features" className="page-container grid gap-2 py-10 md:grid-cols-3">
-        {MORE_FEATURES.map(([icon, title, text]) => (
-          <div key={title} className="rounded border border-line bg-surface p-5">
+      <section aria-label={t('features.moreLabel')} className="page-container grid gap-2 py-10 md:grid-cols-3">
+        {MORE_FEATURES.map(([icon, key]) => (
+          <div key={key} className="rounded border border-line bg-surface p-5">
             <Icon name={icon} className="text-action" />
-            <h3 className="mt-2 mb-0 text-[15px] font-semibold">{title}</h3>
-            <p className="mt-1 mb-0 text-muted">{text}</p>
+            <h3 className="mt-2 mb-0 text-[15px] font-semibold">{t(`features.${key}.title`)}</h3>
+            <p className="mt-1 mb-0 text-muted">{t(`features.${key}.text`)}</p>
           </div>
         ))}
       </section>

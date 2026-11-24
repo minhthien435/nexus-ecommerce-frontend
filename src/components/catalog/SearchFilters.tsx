@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
@@ -5,6 +6,7 @@ import type { ProductFilters } from '@/hooks/useProductFilters'
 import { cn } from '@/lib/utils'
 import type { Category } from '@/types'
 import { findCategoryPath, formatCategoryName } from '@/utils/category'
+import { currentIntlLocale } from '@/utils/format'
 
 interface SearchFiltersProps {
   filters: ProductFilters
@@ -20,11 +22,11 @@ interface SearchFiltersProps {
   showRating?: boolean
 }
 
-const PRICE_PRESETS: { label: string; min?: number; max?: number }[] = [
-  { label: 'Under 1M₫', max: 1_000_000 },
-  { label: '1M₫ – 3M₫', min: 1_000_000, max: 3_000_000 },
-  { label: '3M₫ – 7M₫', min: 3_000_000, max: 7_000_000 },
-  { label: 'Above 7M₫', min: 7_000_000 },
+const PRICE_PRESETS: { key: 'under1' | 'from1to3' | 'from3to7' | 'above7'; min?: number; max?: number }[] = [
+  { key: 'under1', max: 1_000_000 },
+  { key: 'from1to3', min: 1_000_000, max: 3_000_000 },
+  { key: 'from3to7', min: 3_000_000, max: 7_000_000 },
+  { key: 'above7', min: 7_000_000 },
 ]
 
 const RATINGS = [5, 4, 3]
@@ -42,13 +44,14 @@ export default function SearchFilters({
   hasFilters,
   showRating = true,
 }: SearchFiltersProps) {
+  const { t } = useTranslation('catalog')
   const brandOptions = [...new Set([...(filters.brand ? [filters.brand] : []), ...brands])]
   return (
     <div className="rounded border border-line bg-surface">
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
         <h2 className="m-0 flex items-center gap-2 text-base font-semibold">
           <Icon name="tune" className="text-[20px] text-action" />
-          Filters
+          {t('filters.title')}
         </h2>
         <button
           type="button"
@@ -56,11 +59,11 @@ export default function SearchFilters({
           onClick={onReset}
           disabled={!hasFilters}
         >
-          Reset all
+          {t('filters.resetAll')}
         </button>
       </div>
 
-      <FilterGroup title="Category">
+      <FilterGroup name="category" title={t('filters.category')}>
         <CategoryTree
           categories={categories}
           loading={categoriesLoading}
@@ -69,7 +72,7 @@ export default function SearchFilters({
         />
       </FilterGroup>
 
-      <FilterGroup title="Price range (VND)">
+      <FilterGroup name="price" title={t('filters.priceRange')}>
         <PriceFilter
           key={`${filters.minPrice}-${filters.maxPrice}`}
           min={filters.minPrice}
@@ -79,7 +82,7 @@ export default function SearchFilters({
       </FilterGroup>
 
       {brandOptions.length > 0 && (
-        <FilterGroup title="Brand">
+        <FilterGroup name="brand" title={t('filters.brand')}>
           <CheckList
             options={brandOptions.map((brand) => ({ value: brand, label: brand }))}
             selected={filters.brand}
@@ -89,7 +92,7 @@ export default function SearchFilters({
       )}
 
       {showRating && (
-        <FilterGroup title="Customer rating">
+        <FilterGroup name="rating" title={t('filters.rating')}>
           <CheckList
             options={RATINGS.map((stars) => ({
               value: String(stars),
@@ -99,8 +102,8 @@ export default function SearchFilters({
                     {'★'.repeat(stars)}
                     <span className="text-line">{'★'.repeat(5 - stars)}</span>
                   </span>
-                  <span>{stars === 5 ? '5 Stars' : '& Up'}</span>
-                  <span className="sr-only">{stars === 5 ? 'Only 5 stars' : `${stars} stars and up`}</span>
+                  <span>{stars === 5 ? t('filters.fiveStars') : t('filters.andUp')}</span>
+                  <span className="sr-only">{stars === 5 ? t('filters.onlyFive') : t('filters.starsUp', { count: stars })}</span>
                 </span>
               ),
             }))}
@@ -114,9 +117,10 @@ export default function SearchFilters({
 }
 
 // Nhóm bộ lọc có thể thu gọn (nút ^ như Stitch)
-function FilterGroup({ title, children }: { title: string; children: ReactNode }) {
+// name: id cố định cho aria-controls (tiêu đề đổi theo ngôn ngữ nên không dùng làm id)
+function FilterGroup({ name, title, children }: { name: string; title: string; children: ReactNode }) {
   const [open, setOpen] = useState(true)
-  const id = `filter-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`
+  const id = `filter-${name}`
   return (
     <section className="border-b border-line px-4 py-3 last:border-b-0">
       <h3 className="m-0">
@@ -186,6 +190,7 @@ interface CategoryTreeProps {
 
 // Cây danh mục 3 cấp (NEX-201). Danh mục đang chọn và các cấp cha của nó được mở sẵn; có số sản phẩm nếu BE trả.
 function CategoryTree({ categories, loading, selectedId, onSelect }: CategoryTreeProps) {
+  const { t } = useTranslation('catalog')
   const selectedPath = findCategoryPath(categories, selectedId).map((c) => c.id)
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(selectedPath))
   const isOpen = (id: string) => expanded.has(id) || selectedPath.includes(id)
@@ -214,11 +219,11 @@ function CategoryTree({ categories, loading, selectedId, onSelect }: CategoryTre
                 </span>
                 <span className="truncate">{formatCategoryName(node.name)}</span>
               </button>
-              {node.productCount != null && <span className="shrink-0 text-xs text-muted tabular-nums">({node.productCount.toLocaleString('en-US')})</span>}
+              {node.productCount != null && <span className="shrink-0 text-xs text-muted tabular-nums">({node.productCount.toLocaleString(currentIntlLocale())})</span>}
               {hasChildren && (
                 <button
                   type="button"
-                  aria-label={`${isOpen(node.id) ? 'Collapse' : 'Expand'} ${formatCategoryName(node.name)}`}
+                  aria-label={t(isOpen(node.id) ? 'filters.collapse' : 'filters.expand', { name: formatCategoryName(node.name) })}
                   aria-expanded={isOpen(node.id)}
                   onClick={() => toggle(node.id)}
                   className="flex size-6 shrink-0 items-center justify-center rounded text-muted hover:text-action"
@@ -235,14 +240,14 @@ function CategoryTree({ categories, loading, selectedId, onSelect }: CategoryTre
   )
 
   if (loading) return <div className="skeleton h-24" aria-busy="true" />
-  if (categories.length === 0) return <p className="m-0 py-1 text-[13px] text-muted">No categories yet.</p>
+  if (categories.length === 0) return <p className="m-0 py-1 text-[13px] text-muted">{t('filters.noCategories')}</p>
   return (
     <>
       <button type="button" onClick={() => onSelect(undefined)} className={row(!selectedId)}>
         <span className={cn('w-2 shrink-0 text-[10px] text-action', selectedId && 'invisible')} aria-hidden="true">
           ▸
         </span>
-        All categories
+        {t('filters.allCategories')}
       </button>
       {renderNodes(categories, 0)}
     </>
@@ -263,6 +268,7 @@ const parsePrice = (value: string) => {
 const formatPrice = (value: number | undefined) => (value == null ? '' : value.toLocaleString('vi-VN'))
 
 function PriceFilter({ min, max, onApply }: PriceFilterProps) {
+  const { t } = useTranslation('catalog')
   const [minText, setMinText] = useState(formatPrice(min))
   const [maxText, setMaxText] = useState(formatPrice(max))
   const [error, setError] = useState<string | null>(null)
@@ -272,7 +278,7 @@ function PriceFilter({ min, max, onApply }: PriceFilterProps) {
     const from = parsePrice(minText)
     const to = parsePrice(maxText)
     if (from != null && to != null && from > to) {
-      setError('Minimum price must not be higher than the maximum.')
+      setError(t('filters.minHigher'))
       return
     }
     setError(null)
@@ -282,9 +288,9 @@ function PriceFilter({ min, max, onApply }: PriceFilterProps) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-2" noValidate>
       <div className="flex items-center gap-1.5">
-        <PriceInput label="Minimum price" placeholder="From" value={minText} onChange={setMinText} invalid={Boolean(error)} />
+        <PriceInput label={t('filters.minPrice')} placeholder={t('filters.from')} value={minText} onChange={setMinText} invalid={Boolean(error)} />
         <span className="text-muted">–</span>
-        <PriceInput label="Maximum price" placeholder="To" value={maxText} onChange={setMaxText} invalid={Boolean(error)} />
+        <PriceInput label={t('filters.maxPrice')} placeholder={t('filters.to')} value={maxText} onChange={setMaxText} invalid={Boolean(error)} />
       </div>
       {error && (
         <p className="m-0 text-xs text-danger" role="alert">
@@ -292,14 +298,14 @@ function PriceFilter({ min, max, onApply }: PriceFilterProps) {
         </p>
       )}
       <Button type="submit" size="sm" className="w-full">
-        Apply Price
+        {t('filters.apply')}
       </Button>
       <div className="grid grid-cols-2 gap-1.5">
         {PRICE_PRESETS.map((preset) => {
           const active = preset.min === min && preset.max === max
           return (
             <button
-              key={preset.label}
+              key={preset.key}
               type="button"
               aria-pressed={active}
               onClick={() => onApply(active ? undefined : preset.min, active ? undefined : preset.max)}
@@ -308,7 +314,7 @@ function PriceFilter({ min, max, onApply }: PriceFilterProps) {
                 active ? 'border-action bg-brand-tint text-action' : 'border-line text-muted hover:border-action hover:text-action',
               )}
             >
-              {preset.label}
+              {t(`filters.presets.${preset.key}`)}
             </button>
           )
         })}

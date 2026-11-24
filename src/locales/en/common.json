@@ -116,5 +116,19 @@
     "yesterday": "Yesterday",
     "daysAgo": "{{count}} days ago"
   },
-  "tryLater": "Please try again in a moment."
+  "tryLater": "Please try again in a moment.",
+  "marquee": {
+    "play": "Play {{label}}",
+    "pause": "Pause {{label}}"
+  },
+  "verifiedSeller": "Verified seller",
+  "newShopNoReviews": "New shop · No reviews yet",
+  "positiveRate": "{{rate}}% positive",
+  "soldCount": "{{amount}} sold",
+  "shopTrustLevels": {
+    "VIP": "VIP Store",
+    "GOLD": "Gold Store",
+    "SILVER": "Silver Store",
+    "STANDARD": "Standard Store"
+  }
 }

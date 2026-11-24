@@ -8,6 +8,7 @@ import { isStaffAccount } from '@/constants/staff'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthModal } from '@/hooks/useAuthModal'
 import { useToast } from '@/hooks/useToast'
+import i18n from '@/i18n'
 import type { AiChatImage, ChatMessage, ChatReadEvent, ChatTypingEvent, OpenConversationBody } from '@/types'
 import { chatErrorText } from '@/utils/chatErrors'
 import { ChatContext, type AiChatEntry, type ChatContextValue, type ChatEventMap, type ChatTab } from './ChatContext'
@@ -240,7 +241,7 @@ export default function ChatProvider({ children }: { children: ReactNode }) {
         setIsOpen(true)
         return true
       } catch (error) {
-        showToast({ type: 'error', title: 'Could not open the chat', message: chatErrorText(error) })
+        showToast({ type: 'error', title: i18n.t('widget.openFailed', { ns: 'chat' }), message: chatErrorText(error) })
         return false
       } finally {
         setOpeningShopChat(false)

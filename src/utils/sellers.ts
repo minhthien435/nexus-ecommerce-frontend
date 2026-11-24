@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import type { Seller } from '@/types'
 import { toTrustLevelKey } from './trustLevel'
 
@@ -54,4 +55,4 @@ export const hasSellerReviews = (seller: Pick<Seller, 'rating' | 'reviewCount'>)
 
 /** "99.8% positive" / "92% positive"; chưa có dữ liệu thì null (ẩn dòng) */
 export const positiveRateLabel = (rate: number | null) =>
-  rate == null ? null : `${Number.isInteger(rate) ? rate : rate.toFixed(1)}% positive`
+  rate == null ? null : i18n.t('positiveRate', { rate: Number.isInteger(rate) ? rate : rate.toFixed(1) })
