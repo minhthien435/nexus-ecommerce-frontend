@@ -48,17 +48,17 @@ export async function updateMyShop(body: UpdateShopBody): Promise<MyShop> {
 }
 
 interface RawReputationHistoryMeta {
-  page?: number
-  limit?: number
-  totalItems?: number
-  totalPages?: number
+  page: number
+  limit: number
+  totalItems: number
+  totalPages: number
 }
 
 interface RawReputationHistoryResult {
-  currentReputationScore?: number | string
-  auctionEligibilityThreshold?: number | string
-  isAuctionEligible?: boolean
-  history?: Array<
+  currentReputationScore: number | string
+  auctionEligibilityThreshold: number | string
+  isAuctionEligible: boolean
+  history: Array<
     Omit<SellerReputationHistoryItem, 'oldScore' | 'newScore' | 'delta' | 'createdAt'> & {
       oldScore: number | string
       newScore: number | string
@@ -66,7 +66,7 @@ interface RawReputationHistoryResult {
       createdAt: string | Date
     }
   >
-  meta?: RawReputationHistoryMeta
+  meta: RawReputationHistoryMeta
 }
 
 // GET /identity/seller/shop/me/reputation-history (BE-ANL-01 Duy, b4582d2)
@@ -74,40 +74,30 @@ interface RawReputationHistoryResult {
 export async function getReputationHistory(
   query: SellerReputationHistoryQuery = {},
 ): Promise<SellerReputationHistoryResult | null> {
-  const page = Math.max(1, query.page ?? 1)
-  const limit = Math.min(100, Math.max(1, query.limit ?? 10))
   try {
     const { data } = await http.get<RawReputationHistoryResult>(ENDPOINTS.sellerShop.reputationHistory, {
-      params: { page, limit },
+      params: { page: query.page ?? 1, limit: query.limit ?? 10 },
     })
-    const rawHistory = Array.isArray(data.history) ? data.history : []
-    const totalItems = Number(data.meta?.totalItems ?? rawHistory.length)
-    const safeLimit = Number(data.meta?.limit ?? limit) || limit
-    const currentPage = Number(data.meta?.page ?? page) || page
-    const totalPages = Math.max(1, Number(data.meta?.totalPages ?? Math.ceil(totalItems / safeLimit)))
 
     return {
-      currentReputationScore: Number(data.currentReputationScore ?? 0),
-      auctionEligibilityThreshold: Number(data.auctionEligibilityThreshold ?? 70),
-      isAuctionEligible: Boolean(data.isAuctionEligible),
-      history: rawHistory.map((item) => ({
+      currentReputationScore: Number(data.currentReputationScore),
+      auctionEligibilityThreshold: Number(data.auctionEligibilityThreshold),
+      isAuctionEligible: data.isAuctionEligible,
+      history: data.history.map((item) => ({
         id: item.id,
         sourceType: item.sourceType,
         referenceId: item.referenceId,
-        orderId: item.orderId ?? null,
-        oldScore: Number(item.oldScore ?? 0),
-        newScore: Number(item.newScore ?? 0),
-        delta: Number(item.delta ?? 0),
-        reason: item.reason ?? null,
+        orderId: item.orderId,
+        oldScore: Number(item.oldScore),
+        newScore: Number(item.newScore),
+        delta: Number(item.delta),
+        reason: item.reason,
         createdAt: typeof item.createdAt === 'string' ? item.createdAt : new Date(item.createdAt).toISOString(),
       })),
       meta: {
-        page: currentPage,
-        limit: safeLimit,
-        totalItems,
-        totalPages,
-        hasNextPage: currentPage < totalPages,
-        hasPrevPage: currentPage > 1,
+        ...data.meta,
+        hasNextPage: data.meta.page < data.meta.totalPages,
+        hasPrevPage: data.meta.page > 1,
       },
     }
   } catch (e) {

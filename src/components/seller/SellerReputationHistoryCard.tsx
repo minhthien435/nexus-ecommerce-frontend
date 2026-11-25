@@ -26,7 +26,7 @@ export default function SellerReputationHistoryCard() {
 
   if (query.error) {
     return (
-      <section className="rounded-xl border border-line bg-surface p-5 shadow-2xs space-y-3">
+      <section className="rounded border border-line bg-surface p-5 space-y-3">
         <div>
           <h2 className="m-0 text-base font-semibold text-ink">{t('dashboard.reputationHistory.title')}</h2>
           <p className="m-0 text-xs text-muted">{t('dashboard.reputationHistory.subtitle')}</p>
@@ -38,7 +38,7 @@ export default function SellerReputationHistoryCard() {
 
   if (query.loading && !query.data) {
     return (
-      <section className="rounded-xl border border-line bg-surface p-5 shadow-2xs space-y-3" aria-busy="true">
+      <section className="rounded border border-line bg-surface p-5 space-y-3" aria-busy="true">
         <div className="skeleton h-5 w-52 rounded" />
         <div className="skeleton h-40 rounded" />
       </section>
@@ -48,7 +48,7 @@ export default function SellerReputationHistoryCard() {
   const data = query.data
   if (!data) {
     return (
-      <section className="rounded-xl border border-line bg-surface p-6 shadow-2xs">
+      <section className="rounded border border-line bg-surface p-6">
         <EmptyState
           icon="shield"
           title={t('dashboard.reputationHistory.openShopTitle')}
@@ -64,7 +64,7 @@ export default function SellerReputationHistoryCard() {
   }
 
   return (
-    <section className="rounded-xl border border-line bg-surface p-5 shadow-2xs space-y-4">
+    <section className="rounded border border-line bg-surface p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div>
           <h2 className="m-0 text-base font-semibold text-ink">{t('dashboard.reputationHistory.title')}</h2>
@@ -80,8 +80,8 @@ export default function SellerReputationHistoryCard() {
             className={cn(
               'inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-medium tabular-nums',
               data.isAuctionEligible
-                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                : 'bg-amber-500/10 text-amber-800 dark:text-amber-300',
+                ? 'bg-success/10 text-success'
+                : 'bg-amber/15 text-amber-on-white',
             )}
           >
             <Icon name={data.isAuctionEligible ? 'check_circle' : 'info'} className="text-[14px]" />
@@ -147,9 +147,9 @@ export default function SellerReputationHistoryCard() {
                           className={cn(
                             'inline-flex items-center rounded px-2 py-0.5 text-xs font-bold tabular-nums',
                             tone === 'positive'
-                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                              ? 'bg-success/10 text-success'
                               : tone === 'negative'
-                                ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                                ? 'bg-danger/10 text-danger'
                                 : 'bg-canvas text-muted',
                           )}
                         >

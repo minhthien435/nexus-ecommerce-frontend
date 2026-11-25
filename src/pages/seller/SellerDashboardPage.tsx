@@ -22,10 +22,10 @@ import {
 } from '@/utils/sellerAnalytics'
 
 const STATUS_BAR_CLASS: Record<OrderStatusTone, string> = {
-  success: 'bg-emerald-500',
+  success: 'bg-success',
   info: 'bg-action',
-  warning: 'bg-amber-500',
-  danger: 'bg-rose-500',
+  warning: 'bg-amber',
+  danger: 'bg-danger',
   neutral: 'bg-muted',
 }
 
@@ -121,24 +121,24 @@ export default function SellerDashboardPage() {
         <div className="flex flex-col gap-4" aria-busy="true">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {Array.from({ length: 4 }, (_, idx) => (
-              <div key={idx} className="skeleton h-28 rounded-xl" />
+              <div key={idx} className="skeleton h-28 rounded" />
             ))}
           </div>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <div className="skeleton h-64 rounded-xl lg:col-span-2" />
-            <div className="skeleton h-64 rounded-xl" />
+            <div className="skeleton h-64 rounded lg:col-span-2" />
+            <div className="skeleton h-64 rounded" />
           </div>
         </div>
       ) : (
         <>
           {/* 4 Thẻ KPI */}
           <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-xl border border-line bg-surface p-4 shadow-2xs">
+            <div className="rounded border border-line bg-surface p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                   {t('dashboard.kpis.netRevenue')}
                 </span>
-                <div className="flex size-9 items-center justify-center rounded-lg bg-action/10 text-action">
+                <div className="flex size-9 items-center justify-center rounded bg-brand-tint text-action">
                   <Icon name="payments" className="text-[20px]" />
                 </div>
               </div>
@@ -151,12 +151,12 @@ export default function SellerDashboardPage() {
               </p>
             </div>
 
-            <div className="rounded-xl border border-line bg-surface p-4 shadow-2xs">
+            <div className="rounded border border-line bg-surface p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                   {t('dashboard.kpis.totalOrders')}
                 </span>
-                <div className="flex size-9 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600">
+                <div className="flex size-9 items-center justify-center rounded border border-line bg-canvas text-ink">
                   <Icon name="receipt_long" className="text-[20px]" />
                 </div>
               </div>
@@ -171,12 +171,12 @@ export default function SellerDashboardPage() {
               </p>
             </div>
 
-            <div className="rounded-xl border border-line bg-surface p-4 shadow-2xs">
+            <div className="rounded border border-line bg-surface p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                   {t('dashboard.kpis.flashDealSold')}
                 </span>
-                <div className="flex size-9 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+                <div className="flex size-9 items-center justify-center rounded bg-amber/15 text-amber-on-white">
                   <Icon name="bolt" className="text-[20px]" />
                 </div>
               </div>
@@ -192,12 +192,12 @@ export default function SellerDashboardPage() {
               </Link>
             </div>
 
-            <div className="rounded-xl border border-line bg-surface p-4 shadow-2xs">
+            <div className="rounded border border-line bg-surface p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                   {t('dashboard.kpis.successfulAuctions')}
                 </span>
-                <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
+                <div className="flex size-9 items-center justify-center rounded bg-success/10 text-success">
                   <Icon name="gavel" className="text-[20px]" />
                 </div>
               </div>
@@ -216,7 +216,7 @@ export default function SellerDashboardPage() {
 
           {/* Trạng thái rỗng cho shop mới (chưa có đơn) */}
           {isSellerDashboardEmpty(stats) && (
-            <section className="rounded-xl border border-line bg-surface p-6 shadow-2xs">
+            <section className="rounded border border-line bg-surface p-6">
               <EmptyState
                 icon="storefront"
                 title={t('dashboard.emptyPeriod.title')}
@@ -237,7 +237,7 @@ export default function SellerDashboardPage() {
 
           {/* Biểu đồ doanh thu theo ngày + số đơn theo trạng thái */}
           <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <div className="rounded-xl border border-line bg-surface p-5 shadow-2xs lg:col-span-2 flex flex-col justify-between gap-4">
+            <div className="rounded border border-line bg-surface p-5 lg:col-span-2 flex flex-col justify-between gap-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                 <div>
                   <h2 className="m-0 text-base font-semibold text-ink">{t('dashboard.chart.title')}</h2>
@@ -297,7 +297,7 @@ export default function SellerDashboardPage() {
               )}
             </div>
 
-            <div className="rounded-xl border border-line bg-surface p-5 shadow-2xs flex flex-col gap-4">
+            <div className="rounded border border-line bg-surface p-5 flex flex-col gap-4">
               <div className="border-b border-line pb-3">
                 <h2 className="m-0 text-base font-semibold text-ink">{t('dashboard.statusBreakdown.title')}</h2>
                 <p className="m-0 text-xs text-muted">{t('dashboard.statusBreakdown.subtitle')}</p>
@@ -336,7 +336,7 @@ export default function SellerDashboardPage() {
           </section>
 
           {/* Top 5 SKU bán chạy */}
-          <section className="rounded-xl border border-line bg-surface p-5 shadow-2xs space-y-4">
+          <section className="rounded border border-line bg-surface p-5 space-y-4">
             <div className="border-b border-line pb-3">
               <h2 className="m-0 text-base font-semibold text-ink">{t('dashboard.topSkus.title')}</h2>
               <p className="m-0 mt-0.5 text-xs text-muted">{t('dashboard.topSkus.subtitle')}</p>

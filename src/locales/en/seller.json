@@ -1155,7 +1155,7 @@
     "selectDesc": "Choose a customer from the left list to view their inquiry, answer questions and send product recommendations."
   },
   "dashboard": {
-    "title": "Overview",
+    "title": "Dashboard",
     "subtitle": "Store performance from {{start}} to {{end}}",
     "subtitleDefault": "Track revenue, orders, top products, and shop reputation",
     "days7": "Last 7 days",

@@ -77,12 +77,29 @@ export function useShopActions() {
         showToast({ type: 'error', title: ta('buyerOnly') })
         return
       }
-      const { allowed, reason } = checkBidEligibility(user, auction.minNextBid ?? auction.currentPrice)
-      if (!allowed) {
+      const eligibility = checkBidEligibility(user, auction.minNextBid ?? auction.currentPrice)
+      if (!eligibility.allowed) {
+        const levelLabel = i18n.t(`trustLevels.${eligibility.levelKey ?? 'STANDARD'}` as 'trustLevels.STANDARD', {
+          ns: 'common',
+        })
+        const localizedReason =
+          eligibility.reasonKey === 'belowThreshold'
+            ? i18n.t('shopActions.reasonBelowThreshold', { ns: 'catalog' })
+            : eligibility.reasonKey === 'maxBidExceeded'
+              ? i18n.t('shopActions.reasonMaxBidExceeded', {
+                  ns: 'catalog',
+                  level: levelLabel,
+                  max: formatVND(eligibility.maxBidAmount ?? 0),
+                })
+              : eligibility.reason
         showToast({
           type: 'error',
           title: ta('cannotBid'),
-          message: i18n.t('shopActions.nextBid', { ns: 'catalog', reason, amount: formatVND(auction.minNextBid ?? auction.currentPrice) }),
+          message: i18n.t('shopActions.nextBid', {
+            ns: 'catalog',
+            reason: localizedReason,
+            amount: formatVND(auction.minNextBid ?? auction.currentPrice),
+          }),
         })
         return
       }

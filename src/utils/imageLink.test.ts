@@ -28,4 +28,10 @@ describe('isImageLink', () => {
     expect((await load('real')).isImageLink(dataImage)).toBe(false)
     expect((await load('mock')).isImageLink(dataImage)).toBe(true)
   })
+
+  it('xuất key dịch lỗi link ảnh ở namespace common', async () => {
+    const { IMAGE_LINK_ERROR_KEY, IMAGE_LINK_MESSAGE } = await load('real')
+    expect(IMAGE_LINK_ERROR_KEY).toBe('validation.imageLink')
+    expect(IMAGE_LINK_MESSAGE).toBe('validation.imageLink')
+  })
 })

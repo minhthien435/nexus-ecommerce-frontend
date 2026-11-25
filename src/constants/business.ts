@@ -73,20 +73,36 @@ export function trustLevelOf(score: number): TrustLevelKey {
   return entries.find(([, level]) => score >= level.minScore)?.[0] ?? 'UNTRUSTED'
 }
 
-// BR-02.1: người dùng có được đặt giá ở mức `amount` không. Trả về { allowed, reason }.
+export type BidEligibilityReasonKey = 'belowThreshold' | 'maxBidExceeded'
+
+// BR-02.1: người dùng có được đặt giá ở mức `amount` không. Trả về key dịch + tham số để caller gọi t().
 export function checkBidEligibility(
   user: Pick<User, 'trustLevel' | 'reputationScore'> | null | undefined,
   amount: number,
-): { allowed: boolean; reason: string | null } {
+): {
+  allowed: boolean
+  reason: string | null
+  reasonKey?: BidEligibilityReasonKey
+  levelKey?: TrustLevelKey
+  maxBidAmount?: number
+} {
   const levelKey = user?.trustLevel ?? trustLevelOf(user?.reputationScore ?? 0)
   const level = TRUST_LEVELS[levelKey] ?? TRUST_LEVELS.UNTRUSTED
   if (!level.canBid) {
-    return { allowed: false, reason: 'Your trust level does not allow bidding (reputation below 30).' }
+    return {
+      allowed: false,
+      reason: 'catalog:shopActions.reasonBelowThreshold',
+      reasonKey: 'belowThreshold',
+      levelKey,
+    }
   }
   if (level.maxBidAmount != null && amount > level.maxBidAmount) {
     return {
       allowed: false,
-      reason: `${level.label} accounts can bid up to ${level.maxBidAmount.toLocaleString('vi-VN')}₫ per auction.`,
+      reason: 'catalog:shopActions.reasonMaxBidExceeded',
+      reasonKey: 'maxBidExceeded',
+      levelKey,
+      maxBidAmount: level.maxBidAmount,
     }
   }
   return { allowed: true, reason: null }

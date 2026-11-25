@@ -7,4 +7,6 @@ const httpLink = Yup.string().url().matches(/^https?:\/\//i)
 
 export const isImageLink = (value: string) => httpLink.isValidSync(value) || (IS_MOCK && /^data:image\//i.test(value))
 
-export const IMAGE_LINK_MESSAGE = 'Enter a full link starting with https://'
+export const IMAGE_LINK_ERROR_KEY = 'validation.imageLink' as const
+/** Key dịch trong namespace common (dùng với t(..., { ns: 'common' })) */
+export const IMAGE_LINK_MESSAGE = IMAGE_LINK_ERROR_KEY

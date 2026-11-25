@@ -149,6 +149,8 @@
     "loginToBid": "Log in to place a bid",
     "buyerOnly": "Only buyer accounts can place bids",
     "cannotBid": "You cannot bid on this auction",
+    "reasonBelowThreshold": "Your trust level does not allow bidding (reputation below 30).",
+    "reasonMaxBidExceeded": "{{level}} accounts can bid up to {{max}} per auction.",
     "nextBid": "{{reason}} Next bid: {{amount}}."
   }
 }
