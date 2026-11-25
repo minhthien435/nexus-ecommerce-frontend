@@ -152,8 +152,15 @@ export const ENDPOINTS = {
   sellerShop: {
     register: '/identity/seller/register',
     me: '/identity/seller/shop/me',
+    // Lịch sử cộng / trừ điểm uy tín shop (BE-ANL-01 Duy, b4582d2)
+    reputationHistory: '/identity/seller/shop/me/reputation-history',
     // Seller tự đóng shop (BE df179ce): không có body, đã đóng thì trả lại shop như cũ
     close: '/identity/seller/shop/me/close',
+  },
+
+  // Thống kê tổng quan người bán (BE-ANL-01 Duy, 1bb229d)
+  sellerDashboard: {
+    stats: '/commerce/seller/dashboard/stats',
   },
 
   // Sprint 3.2 (kế hoạch BE 23/10, mục 4.1): đổi từ /auction/sessions sang /auctions

@@ -1,7 +1,17 @@
 // Mở shop và hồ sơ shop của chính seller, bản mock (cùng dạng sellerShop.api.ts).
 // Mở shop thành công thì thêm quyền SELLER cho tài khoản mock, giống BE.
+import { MIN_SELLER_REPUTATION } from '@/constants/business'
 import { NEW_SHOP_REPUTATION, shopTrustLevelOf } from '@/constants/shop'
-import type { MyShop, RegisteredShop, RegisterShopBody, UpdateShopBody } from '@/types'
+import type {
+  MyShop,
+  RegisteredShop,
+  RegisterShopBody,
+  SellerReputationHistoryItem,
+  SellerReputationHistoryQuery,
+  SellerReputationHistoryResult,
+  UpdateShopBody,
+} from '@/types'
+import { paginate } from './query'
 import { ApiError } from '../client/errors'
 import { currentUser } from './session'
 import { allShops, saveShop, shopOfSeller, toMine, type ShopRecord } from './shopData'
@@ -111,4 +121,67 @@ export async function updateMyShop(body: UpdateShopBody): Promise<MyShop> {
     updatedAt: new Date().toISOString(),
   })
   return structuredClone(toMine(saved))
+}
+
+const daysAgoIso = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
+
+function buildSampleReputationHistory(shop: ShopRecord): SellerReputationHistoryItem[] {
+  const current = shop.reputationScore
+  return [
+    {
+      id: `rep-${shop.id}-3`,
+      sourceType: 'ORDER_COMPLETION',
+      referenceId: 'ord-sample-002',
+      orderId: 'ord-sample-002',
+      oldScore: Math.max(0, current - 5),
+      newScore: current,
+      delta: 5,
+      reason: 'Hoàn tất đơn hàng đạt ngưỡng uy tín',
+      createdAt: daysAgoIso(1),
+    },
+    {
+      id: `rep-${shop.id}-2`,
+      sourceType: 'DISPUTE_PENALTY',
+      referenceId: 'dsp-sample-001',
+      orderId: 'ord-sample-001',
+      oldScore: Math.max(0, current - 5 + 5),
+      newScore: Math.max(0, current - 5),
+      delta: -5,
+      reason: 'Trừ điểm khiếu nại hoàn tiền (Accepted Refund)',
+      createdAt: daysAgoIso(4),
+    },
+    {
+      id: `rep-${shop.id}-1`,
+      sourceType: 'SHOP_PROFILE_COMPLETION',
+      referenceId: shop.id,
+      orderId: null,
+      oldScore: Math.max(0, current - 10),
+      newScore: Math.max(0, current - 5 + 5),
+      delta: 10,
+      reason: 'Hoàn thiện đầy đủ hồ sơ cửa hàng',
+      createdAt: daysAgoIso(9),
+    },
+  ]
+}
+
+export async function getReputationHistory(
+  query: SellerReputationHistoryQuery = {},
+): Promise<SellerReputationHistoryResult | null> {
+  await mockDelay()
+  const userId = (await actor())?.id ?? SAMPLE_SELLER_ID
+  const shop = shopOfSeller(userId)
+  if (!shop) return null
+
+  const records = buildSampleReputationHistory(shop)
+  const page = Math.max(1, query.page ?? 1)
+  const limit = Math.min(100, Math.max(1, query.limit ?? 10))
+  const paged = paginate(records, { page, limit })
+
+  return {
+    currentReputationScore: shop.reputationScore,
+    auctionEligibilityThreshold: MIN_SELLER_REPUTATION,
+    isAuctionEligible: shop.reputationScore >= MIN_SELLER_REPUTATION,
+    history: paged.items,
+    meta: paged.meta,
+  }
 }

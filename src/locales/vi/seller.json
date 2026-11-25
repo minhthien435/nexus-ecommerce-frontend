@@ -1153,5 +1153,99 @@
     "sendErrorTitle": "Không thể gửi",
     "selectTitle": "Chọn một hội thoại",
     "selectDesc": "Chọn một khách hàng ở danh sách bên trái để xem câu hỏi, tư vấn và gửi gợi ý sản phẩm."
+  },
+  "dashboard": {
+    "title": "Tổng quan",
+    "subtitle": "Hiệu quả cửa hàng từ {{start}} đến {{end}}",
+    "subtitleDefault": "Theo dõi doanh thu, đơn hàng, sản phẩm bán chạy và điểm uy tín shop",
+    "days7": "7 ngày qua",
+    "days30": "30 ngày qua",
+    "refresh": "Làm mới",
+    "refreshing": "Đang cập nhật…",
+    "rangeAria": "Khoảng thời gian thống kê",
+    "kpis": {
+      "netRevenue": "Doanh thu ròng",
+      "grossShort": "Tổng thu {{gross}}",
+      "refundedShort": "Hoàn tiền {{refunded}}",
+      "totalOrders": "Số đơn hàng",
+      "ordersSummary": "{{success}} thành công · {{cancelled}} huỷ",
+      "flashDealSold": "Flash Deal đã bán",
+      "unitsCount_one": "{{count}} sản phẩm",
+      "unitsCount_other": "{{count}} sản phẩm",
+      "manageFlashDeals": "Quản lý Flash Deal",
+      "successfulAuctions": "Phiên đấu giá thành công",
+      "sessionsCount_one": "{{count}} phiên",
+      "sessionsCount_other": "{{count}} phiên",
+      "manageAuctions": "Quản lý đấu giá"
+    },
+    "emptyPeriod": {
+      "title": "Chưa có đơn hàng trong khoảng thời gian này",
+      "desc": "Cửa hàng chưa phát sinh đơn hàng trong khung ngày đang chọn. Hãy thêm sản phẩm hoặc kiểm tra danh sách đơn.",
+      "addProduct": "Thêm sản phẩm",
+      "viewOrders": "Xem đơn hàng"
+    },
+    "chart": {
+      "title": "Doanh thu theo ngày",
+      "subtitle": "Tổng giá trị đơn hàng hợp lệ trong {{days}} ngày",
+      "totalOrdersInChart_one": "{{count}} đơn thành công",
+      "totalOrdersInChart_other": "{{count}} đơn thành công",
+      "empty": "Chưa có doanh thu phát sinh trong khoảng ngày này.",
+      "barTooltip": "{{date}}: {{revenue}} ({{orders}})",
+      "ordersWord_one": "{{count}} đơn",
+      "ordersWord_other": "{{count}} đơn"
+    },
+    "statusBreakdown": {
+      "title": "Số đơn theo trạng thái",
+      "subtitle": "Phân bổ trong khoảng ngày đã chọn",
+      "empty": "Chưa có đơn hàng nào trong kỳ.",
+      "countAndPct": "{{count}} ({{pct}}%)",
+      "statuses": {
+        "PENDING_PAYMENT": "Chờ thanh toán",
+        "PAID": "Đã thanh toán",
+        "PROCESSING": "Đang xử lý",
+        "SHIPPED": "Đang giao",
+        "DELIVERED": "Đã giao",
+        "COMPLETED": "Hoàn tất",
+        "CANCELLED": "Đã huỷ",
+        "REFUND_REQUESTED": "Yêu cầu hoàn tiền",
+        "REFUNDED": "Đã hoàn tiền"
+      }
+    },
+    "topSkus": {
+      "title": "Top 5 SKU bán chạy",
+      "subtitle": "Xếp hạng theo số lượng bán từ các đơn thành công",
+      "empty": "Chưa có dữ liệu SKU bán chạy trong kỳ.",
+      "colRank": "#",
+      "colProduct": "Sản phẩm / SKU",
+      "colUnits": "Số lượng bán",
+      "colRevenue": "Doanh thu",
+      "editProduct": "Sửa sản phẩm"
+    },
+    "reputationHistory": {
+      "title": "Lịch sử cộng / trừ điểm uy tín",
+      "subtitle": "Biến động điểm từ đơn hoàn tất, hồ sơ shop và khiếu nại",
+      "currentScore": "Điểm hiện tại: {{score}}/100",
+      "auctionEligible": "Đủ điều kiện mở đấu giá (≥ {{threshold}})",
+      "auctionBlocked": "Cần ≥ {{threshold}} điểm để mở đấu giá",
+      "viewShopProfile": "Hồ sơ shop",
+      "openShopTitle": "Mở shop để theo dõi điểm uy tín",
+      "openShopDesc": "Hãy mở cửa hàng trước để tích luỹ điểm uy tín và tham gia tổ chức đấu giá.",
+      "openShopBtn": "Mở cửa hàng",
+      "emptyTitle": "Chưa có biến động điểm uy tín",
+      "emptyDesc": "Hoàn thiện hồ sơ shop hoặc giao thành công các đơn không khiếu nại để tích luỹ điểm.",
+      "colDate": "Ngày",
+      "colReason": "Lý do",
+      "colTransition": "Điểm cũ → mới",
+      "colDelta": "+/−",
+      "viewOrder": "Đơn #{{id}}",
+      "reasons": {
+        "ORDER_COMPLETION": "Hoàn tất đơn hàng không khiếu nại",
+        "SHOP_PROFILE_COMPLETION": "Hoàn thiện hồ sơ cửa hàng",
+        "DISPUTE_PENALTY": "Trừ điểm do khiếu nại hoàn tiền",
+        "UNKNOWN_REWARD": "Cộng điểm uy tín cửa hàng",
+        "UNKNOWN_PENALTY": "Trừ điểm uy tín cửa hàng",
+        "UNKNOWN_NEUTRAL": "Điều chỉnh điểm uy tín cửa hàng"
+      }
+    }
   }
 }

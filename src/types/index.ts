@@ -2312,3 +2312,4 @@ export interface FlashDealInviteResult {
 
 export * from './review'
 export * from './engagement'
+export * from './sellerAnalytics'

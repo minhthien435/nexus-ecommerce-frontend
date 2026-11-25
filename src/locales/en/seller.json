@@ -1153,5 +1153,99 @@
     "sendErrorTitle": "Could not send",
     "selectTitle": "Select a conversation",
     "selectDesc": "Choose a customer from the left list to view their inquiry, answer questions and send product recommendations."
+  },
+  "dashboard": {
+    "title": "Overview",
+    "subtitle": "Store performance from {{start}} to {{end}}",
+    "subtitleDefault": "Track revenue, orders, top products, and shop reputation",
+    "days7": "Last 7 days",
+    "days30": "Last 30 days",
+    "refresh": "Refresh",
+    "refreshing": "Updating…",
+    "rangeAria": "Statistics period",
+    "kpis": {
+      "netRevenue": "Net revenue",
+      "grossShort": "Gross {{gross}}",
+      "refundedShort": "Refunded {{refunded}}",
+      "totalOrders": "Orders",
+      "ordersSummary": "{{success}} successful · {{cancelled}} cancelled",
+      "flashDealSold": "Flash Deal sold",
+      "unitsCount_one": "{{count}} unit",
+      "unitsCount_other": "{{count}} units",
+      "manageFlashDeals": "Manage Flash Deals",
+      "successfulAuctions": "Successful auctions",
+      "sessionsCount_one": "{{count}} session",
+      "sessionsCount_other": "{{count}} sessions",
+      "manageAuctions": "Manage auctions"
+    },
+    "emptyPeriod": {
+      "title": "No sales activity in this period",
+      "desc": "Your shop has not recorded orders in the selected range yet. Add products or check incoming orders to start growing.",
+      "addProduct": "Add product",
+      "viewOrders": "View orders"
+    },
+    "chart": {
+      "title": "Daily revenue",
+      "subtitle": "Paid and fulfilled order totals across {{days}} days",
+      "totalOrdersInChart_one": "{{count}} successful order",
+      "totalOrdersInChart_other": "{{count}} successful orders",
+      "empty": "No revenue recorded on any day in this period.",
+      "barTooltip": "{{date}}: {{revenue}} ({{orders}})",
+      "ordersWord_one": "{{count}} order",
+      "ordersWord_other": "{{count}} orders"
+    },
+    "statusBreakdown": {
+      "title": "Orders by status",
+      "subtitle": "Breakdown within the selected period",
+      "empty": "No orders in this period.",
+      "countAndPct": "{{count}} ({{pct}}%)",
+      "statuses": {
+        "PENDING_PAYMENT": "Pending payment",
+        "PAID": "Paid",
+        "PROCESSING": "Processing",
+        "SHIPPED": "Shipped",
+        "DELIVERED": "Delivered",
+        "COMPLETED": "Completed",
+        "CANCELLED": "Cancelled",
+        "REFUND_REQUESTED": "Refund requested",
+        "REFUNDED": "Refunded"
+      }
+    },
+    "topSkus": {
+      "title": "Top 5 selling SKUs",
+      "subtitle": "Ranked by units sold from successful orders",
+      "empty": "No SKU sales yet in this period.",
+      "colRank": "#",
+      "colProduct": "Product / SKU",
+      "colUnits": "Units sold",
+      "colRevenue": "Revenue",
+      "editProduct": "Edit product"
+    },
+    "reputationHistory": {
+      "title": "Shop reputation history",
+      "subtitle": "Score changes from completed orders, shop profile, and disputes",
+      "currentScore": "Current score: {{score}}/100",
+      "auctionEligible": "Auction eligible (≥ {{threshold}})",
+      "auctionBlocked": "Needs ≥ {{threshold}} to host auctions",
+      "viewShopProfile": "Shop profile",
+      "openShopTitle": "Open a shop to track reputation history",
+      "openShopDesc": "Create your storefront first to earn reputation points and unlock live auctions.",
+      "openShopBtn": "Open shop",
+      "emptyTitle": "No reputation changes recorded yet",
+      "emptyDesc": "Complete your shop profile or fulfill dispute-free orders to start building reputation points.",
+      "colDate": "Date",
+      "colReason": "Reason",
+      "colTransition": "Score",
+      "colDelta": "+/−",
+      "viewOrder": "Order #{{id}}",
+      "reasons": {
+        "ORDER_COMPLETION": "Completed order without dispute",
+        "SHOP_PROFILE_COMPLETION": "Completed shop profile",
+        "DISPUTE_PENALTY": "Dispute refund penalty",
+        "UNKNOWN_REWARD": "Reputation score bonus",
+        "UNKNOWN_PENALTY": "Reputation score deduction",
+        "UNKNOWN_NEUTRAL": "Reputation score adjustment"
+      }
+    }
   }
 }

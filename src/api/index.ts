@@ -16,6 +16,7 @@ import * as landingReal from './landing.api'
 import * as ordersReal from './orders.api'
 import * as paymentsReal from './payments.api'
 import * as sellerReal from './seller.api'
+import * as sellerDashboardReal from './sellerDashboard.api'
 import * as sellerInventoryReal from './sellerInventory.api'
 import * as sellerOrdersReal from './sellerOrders.api'
 import * as mediaReal from './media.api'
@@ -45,6 +46,7 @@ import * as landingMock from './mock/landing.mock'
 import * as ordersMock from './mock/orders.mock'
 import * as paymentsMock from './mock/payments.mock'
 import * as sellerMock from './mock/seller.mock'
+import * as sellerDashboardMock from './mock/sellerDashboard.mock'
 import * as sellerInventoryMock from './mock/sellerInventory.mock'
 import * as sellerOrdersMock from './mock/sellerOrders.mock'
 import * as mediaMock from './mock/media.mock'
@@ -159,6 +161,8 @@ export const usersApi = pick(usersMock, usersReal)
 export const ordersApi = withSampleFallback('orders', ordersMock, ordersReal)
 export const paymentsApi = withSampleFallback('payments', paymentsMock, paymentsReal)
 export const sellerApi = withSampleFallback('seller', sellerMock, sellerReal)
+// Thống kê tổng quan Seller Dashboard (BE-ANL-01 Duy, 1bb229d): gọi thẳng BE
+export const sellerDashboardApi = pick(sellerDashboardMock, sellerDashboardReal)
 // Seller Hub FE-302 (BE đã có) và FE-303 (BE chưa có: khi chạy dev hiện tồn kho mẫu)
 export const sellerProductsApi = withSampleFallback('sellerProducts', sellerProductsMock, sellerProductsReal)
 export const sellerInventoryApi = withSampleFallback('sellerInventory', sellerInventoryMock, sellerInventoryReal)
