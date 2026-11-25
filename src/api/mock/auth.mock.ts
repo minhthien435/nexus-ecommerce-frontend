@@ -68,6 +68,7 @@ function toPublicUser(user: UserRecord): User {
   return {
     ...rest,
     profileCompletionRewarded: rest.profileCompletionRewarded ?? false,
+    preferredLanguage: rest.preferredLanguage ?? null,
   }
 }
 
@@ -164,6 +165,7 @@ export async function register(body: RegisterBody): Promise<RegisterResult> {
     reputationScore: 50, // BMAD AC-4: STANDARD, 50 điểm
     trustLevel: 'STANDARD',
     profileCompletionRewarded: false,
+    preferredLanguage: null,
     failedLoginAttempts: 0,
     lockedUntil: null,
     createdAt: new Date().toISOString(),
@@ -285,6 +287,7 @@ export async function loginWithGoogle(credential: string): Promise<LoginResult> 
       trustLevel: 'STANDARD',
       reputationScore: 50,
       profileCompletionRewarded: false,
+      preferredLanguage: null,
       failedLoginAttempts: 0,
       lockedUntil: null,
       createdAt: new Date().toISOString(),

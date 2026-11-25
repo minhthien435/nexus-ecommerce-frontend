@@ -22,7 +22,13 @@
   },
   "language": {
     "label": "Language",
-    "switchTo": "Switch language to {{language}}"
+    "switchTo": "Switch language to {{language}}",
+    "saveFailedTitle": "Language not saved to your account",
+    "saveFailed": "It still applies on this device. Try switching again later."
+  },
+  "session": {
+    "expiredTitle": "Session expired",
+    "expired": "Please log in again to continue."
   },
   "pages": {
     "comingSoon": {

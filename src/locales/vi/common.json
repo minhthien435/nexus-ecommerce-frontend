@@ -22,7 +22,13 @@
   },
   "language": {
     "label": "Ngôn ngữ",
-    "switchTo": "Đổi ngôn ngữ sang {{language}}"
+    "switchTo": "Đổi ngôn ngữ sang {{language}}",
+    "saveFailedTitle": "Chưa lưu được ngôn ngữ vào tài khoản",
+    "saveFailed": "Ngôn ngữ vẫn áp dụng trên máy này. Bạn thử đổi lại sau nhé."
+  },
+  "session": {
+    "expiredTitle": "Phiên đăng nhập đã hết hạn",
+    "expired": "Vui lòng đăng nhập lại để tiếp tục."
   },
   "pages": {
     "comingSoon": {

@@ -106,7 +106,7 @@ function Panel({ id, title, description, children }: { id: string; title: string
   )
 }
 
-// Ngôn ngữ hiển thị (FE-I18N-01): đổi là áp dụng ngay, lưu trên máy (sẽ lưu vào tài khoản khi BE có preferredLanguage)
+// Ngôn ngữ hiển thị (FE-I18N-01): đổi là áp dụng ngay, lưu trên máy và vào tài khoản (PATCH /users/profile)
 function LanguagePicker() {
   const { t } = useTranslation()
   const { language, setLanguage } = useLanguage()

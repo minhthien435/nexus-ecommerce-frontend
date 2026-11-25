@@ -87,6 +87,8 @@ export interface User {
   trustLevel: TrustLevelKey
   /** FE-REP-01: cờ đã nhận thưởng +15 uy tín khi hoàn tất hồ sơ cá nhân (BE /auth/me & /users/profile) */
   profileCompletionRewarded?: boolean
+  /** BE ca5d07b: ngôn ngữ lưu trong tài khoản (GET /auth/me, /users/profile); null = người dùng chưa chọn */
+  preferredLanguage: 'vi' | 'en' | null
   createdAt: string
 }
 
@@ -100,6 +102,8 @@ export interface UpdateProfileBody {
   fullName?: string
   phone?: string | null
   avatarUrl?: string | null
+  /** BE chỉ nhận 'vi' | 'en'; gửi null bị 400 */
+  preferredLanguage?: 'vi' | 'en'
 }
 
 export interface ChangePasswordBody {

@@ -2,6 +2,7 @@
 // Luật kiểm tra giống BE: UpdateProfileDto, ChangePasswordDto, CreateAddressDto (identity/users/dtos).
 import { PROFILE_COMPLETION_REWARD_POINTS, trustLevelOf } from '@/constants/business'
 import type { Address, AddressBody, ChangePasswordBody, FieldError, UpdateProfileBody, User } from '@/types'
+import { isAppLanguage } from '@/utils/language'
 import { PATTERNS } from '@/utils/validators'
 import { ApiError } from '../client/errors'
 import { currentUser } from './session'
@@ -21,6 +22,7 @@ function toUser(record: Awaited<ReturnType<typeof currentUser>>): User {
   return {
     ...user,
     profileCompletionRewarded: user.profileCompletionRewarded ?? false,
+    preferredLanguage: user.preferredLanguage ?? null,
   }
 }
 
@@ -36,6 +38,10 @@ export async function updateProfile(body: UpdateProfileBody): Promise<User> {
   }
   if (body.phone && !PHONE_10_DIGITS.test(body.phone)) {
     errors.push({ field: 'phone', rule: 'pattern', message: 'Phone number must have 10 digits' })
+  }
+  // Giống BE UpdateProfileDto: @IsIn(['vi', 'en']) khi có gửi (null cũng bị từ chối)
+  if (body.preferredLanguage !== undefined && !isAppLanguage(body.preferredLanguage)) {
+    errors.push({ field: 'preferredLanguage', rule: 'isIn', message: 'preferredLanguage must be one of the following values: vi, en' })
   }
   if (errors.length) throw validationError(errors)
   if (body.phone && (await users.all()).some((u) => u.id !== user.id && u.phoneNumber === body.phone)) {
@@ -56,6 +62,7 @@ export async function updateProfile(body: UpdateProfileBody): Promise<User> {
     ...(body.fullName !== undefined && { fullName: nextFullName }),
     ...(body.phone !== undefined && { phoneNumber: nextPhone }),
     ...(body.avatarUrl !== undefined && { avatarUrl: nextAvatar }),
+    ...(body.preferredLanguage !== undefined && { preferredLanguage: body.preferredLanguage }),
     ...(shouldReward && {
       profileCompletionRewarded: true,
       reputationScore: nextScore,

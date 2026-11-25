@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { authApi } from '@/api'
 import { tokenStore } from '@/api/client/tokenStore'
 import { useToast } from '@/hooks/useToast'
+import i18n from '@/i18n'
 import type { LoginBody, User } from '@/types'
+import { accountLanguageToApply, storeLanguage } from '@/utils/language'
 import { AuthContext, type AuthStatus } from './AuthContext'
 
 // Khôi phục phiên đúng MỘT lần mỗi lần tải trang. Ở chế độ dev, StrictMode chạy effect 2 lần;
@@ -15,6 +17,16 @@ function whenPageIsShown(): Promise<void> {
   const doc = document as Document & { prerendering?: boolean }
   if (!doc.prerendering) return Promise.resolve()
   return new Promise((resolve) => doc.addEventListener('prerenderingchange', () => resolve(), { once: true }))
+}
+
+// Vừa đăng nhập / mở lại phiên: tài khoản đã chọn ngôn ngữ (preferredLanguage, BE ca5d07b) thì giao diện theo
+// tài khoản và lưu luôn trên máy. null (chưa chọn) thì giữ ngôn ngữ đang dùng. Không áp dụng ở refreshUser để
+// lần lưu ngôn ngữ bị lỗi không kéo giao diện về ngôn ngữ cũ.
+function adoptAccountLanguage(me: User | null) {
+  const next = accountLanguageToApply(me?.preferredLanguage, i18n.resolvedLanguage ?? i18n.language)
+  if (!next) return
+  storeLanguage(next)
+  void i18n.changeLanguage(next)
 }
 
 const initialStatus = (): AuthStatus => (tokenStore.mightHaveSession() ? 'loading' : 'guest')
@@ -40,6 +52,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       : Promise.resolve(null)
     sessionRestore.then((me) => {
       if (!active) return
+      adoptAccountLanguage(me)
       setUser(me)
       setStatus(me ? 'authenticated' : 'guest')
     })
@@ -50,8 +63,8 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
         showToast({
           type: 'warning',
           icon: 'lock_clock',
-          title: 'Session expired',
-          message: 'Please log in again to continue.',
+          title: i18n.t('session.expiredTitle'),
+          message: i18n.t('session.expired'),
         })
       }
       setUser(null)
@@ -68,6 +81,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (credentials: LoginBody) => {
     await authApi.login(credentials)
     const me = await authApi.getMe()
+    adoptAccountLanguage(me)
     setUser(me)
     setStatus('authenticated')
     return me
@@ -76,6 +90,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   const loginWithGoogle = useCallback(async (credential: string) => {
     await authApi.loginWithGoogle(credential)
     const me = await authApi.getMe()
+    adoptAccountLanguage(me)
     setUser(me)
     setStatus('authenticated')
     return me

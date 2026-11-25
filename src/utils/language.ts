@@ -23,6 +23,27 @@ export function pickInitialLanguage({ account, stored }: { account?: unknown; st
   return DEFAULT_LANGUAGE
 }
 
+/**
+ * Vừa đăng nhập / mở lại phiên: tài khoản đã lưu ngôn ngữ (BE ca5d07b) thì giao diện theo tài khoản.
+ * Trả null khi không cần đổi (tài khoản chưa chọn, hoặc đang dùng đúng ngôn ngữ đó).
+ */
+export function accountLanguageToApply(account: unknown, current: string | undefined): AppLanguage | null {
+  return isAppLanguage(account) && account !== current ? account : null
+}
+
+/** Đổi ngôn ngữ lúc đã đăng nhập thì lưu cả vào tài khoản; khách hoặc tài khoản đã đúng ngôn ngữ thì thôi */
+export function shouldSaveLanguageToAccount({
+  signedIn,
+  saved,
+  next,
+}: {
+  signedIn: boolean
+  saved: unknown
+  next: AppLanguage
+}): boolean {
+  return signedIn && saved !== next
+}
+
 type LanguageStorage = Pick<Storage, 'getItem' | 'setItem'>
 
 // localStorage có thể không dùng được (chế độ ẩn danh, bị chặn): khi đó coi như chưa lưu gì

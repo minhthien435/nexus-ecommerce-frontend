@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  accountLanguageToApply,
   DEFAULT_LANGUAGE,
   intlLocaleOf,
   isAppLanguage,
@@ -7,6 +8,7 @@ import {
   LANGUAGE_STORAGE_KEY,
   pickInitialLanguage,
   readStoredLanguage,
+  shouldSaveLanguageToAccount,
   storeLanguage,
 } from './language'
 
@@ -66,5 +68,26 @@ describe('ngôn ngữ giao diện', () => {
   it('locale định dạng số / ngày theo ngôn ngữ', () => {
     expect(intlLocaleOf('vi')).toBe('vi-VN')
     expect(intlLocaleOf('en')).toBe('en-US')
+  })
+})
+
+describe('ngôn ngữ lưu trong tài khoản (preferredLanguage, BE ca5d07b)', () => {
+  it('tài khoản đã chọn ngôn ngữ khác đang dùng → đổi theo tài khoản', () => {
+    expect(accountLanguageToApply('vi', 'en')).toBe('vi')
+    expect(accountLanguageToApply('en', 'vi')).toBe('en')
+  })
+
+  it('tài khoản chưa chọn (null), giá trị lạ, hoặc đã đúng ngôn ngữ → giữ nguyên', () => {
+    expect(accountLanguageToApply(null, 'vi')).toBeNull()
+    expect(accountLanguageToApply(undefined, 'en')).toBeNull()
+    expect(accountLanguageToApply('fr', 'en')).toBeNull()
+    expect(accountLanguageToApply('vi', 'vi')).toBeNull()
+  })
+
+  it('chỉ gọi PATCH khi đã đăng nhập và tài khoản đang lưu ngôn ngữ khác', () => {
+    expect(shouldSaveLanguageToAccount({ signedIn: true, saved: null, next: 'vi' })).toBe(true)
+    expect(shouldSaveLanguageToAccount({ signedIn: true, saved: 'en', next: 'vi' })).toBe(true)
+    expect(shouldSaveLanguageToAccount({ signedIn: true, saved: 'vi', next: 'vi' })).toBe(false)
+    expect(shouldSaveLanguageToAccount({ signedIn: false, saved: undefined, next: 'vi' })).toBe(false)
   })
 })
