@@ -89,5 +89,12 @@
     "returnsBadgeTitle": "Đổi trả miễn phí 7 ngày",
     "returnsBadgeDesc": "cho mọi đơn hàng xác thực.",
     "sslBadge": "Thanh toán mã hoá với bảo mật SSL 256-bit."
+  },
+  "errors": {
+    "quantityRange": "Vui lòng chọn số lượng từ 1 đến {{max}}.",
+    "notInCart": "Sản phẩm này không có trong giỏ hàng.",
+    "onlyLeft": "Chỉ còn {{count}} sản phẩm trong kho.",
+    "maxSame": "Mỗi sản phẩm chỉ thêm được tối đa {{max}} cái.",
+    "addFailed": "Chưa thêm được sản phẩm này. Vui lòng thử lại."
   }
 }

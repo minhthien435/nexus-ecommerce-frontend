@@ -3,6 +3,7 @@
 //  - the mock server cart of a logged-in user (VITE_API_MODE=mock).
 // It follows the same rules as the backend: lines are merged by skuId, quantity 0 removes a line,
 // totals are always recomputed from the lines.
+import i18n from '@/i18n'
 import type { Cart, CartItem } from '@/types'
 import { ApiError } from './client/errors'
 
@@ -11,14 +12,33 @@ export const MAX_ITEM_QUANTITY = 99
 /** A stored line has no subtotal: it is derived, so it can never go out of date */
 export type LocalCartLine = Omit<CartItem, 'subtotal'>
 
+// Câu hiện cho người dùng lấy từ cart.json errors.* lúc ném lỗi (đúng ngôn ngữ đang chọn); message là bản gốc cho console
+const cartText = (key: 'quantityRange' | 'notInCart' | 'onlyLeft' | 'maxSame' | 'addFailed', params?: Record<string, number>) =>
+  i18n.t(`errors.${key}`, { ns: 'cart', ...params })
+
 const invalidQuantity = () =>
   new ApiError({
     statusCode: 400,
     errorCode: 'VALIDATION_ERROR',
     message: `Please choose a quantity between 1 and ${MAX_ITEM_QUANTITY}.`,
+    userMessage: cartText('quantityRange', { max: MAX_ITEM_QUANTITY }),
   })
 
-const notInCart = () => new ApiError({ statusCode: 404, errorCode: 'CART_ITEM_NOT_FOUND', message: 'This item is not in your cart.' })
+const notInCart = () =>
+  new ApiError({ statusCode: 404, errorCode: 'CART_ITEM_NOT_FOUND', message: 'This item is not in your cart.', userMessage: cartText('notInCart') })
+
+/** Vượt tồn kho hoặc vượt giới hạn 99 / sản phẩm */
+const overLimit = (limit: number) =>
+  new ApiError({
+    statusCode: 409,
+    errorCode: 'INSUFFICIENT_STOCK',
+    message: limit < MAX_ITEM_QUANTITY ? `Only ${limit} left in stock.` : `You can add up to ${MAX_ITEM_QUANTITY} of the same item.`,
+    userMessage: limit < MAX_ITEM_QUANTITY ? cartText('onlyLeft', { count: limit }) : cartText('maxSame', { max: MAX_ITEM_QUANTITY }),
+  })
+
+/** Khách chưa đăng nhập thêm vào giỏ mà thiếu thông tin hiển thị của sản phẩm */
+export const addFailed = () =>
+  new ApiError({ statusCode: 400, errorCode: 'VALIDATION_ERROR', message: 'We could not add this item. Please try again.', userMessage: cartText('addFailed') })
 
 /** Quantity must be a whole number. Zero is only allowed when updating (it removes the line). */
 export function assertQuantity(quantity: number, { allowZero = false } = {}) {
@@ -81,13 +101,7 @@ export function createLocalCart(storageKey: string, cartId: string) {
       const index = lines.findIndex((l) => l.skuId === line.skuId)
       const nextQuantity = (index === -1 ? 0 : lines[index].quantity) + quantity
       const limit = Math.min(stockLimit, MAX_ITEM_QUANTITY)
-      if (nextQuantity > limit) {
-        throw new ApiError({
-          statusCode: 409,
-          errorCode: 'INSUFFICIENT_STOCK',
-          message: limit < MAX_ITEM_QUANTITY ? `Only ${limit} left in stock.` : `You can add up to ${MAX_ITEM_QUANTITY} of the same item.`,
-        })
-      }
+      if (nextQuantity > limit) throw overLimit(limit)
       // Keep the latest display info and price when the line already exists
       if (index === -1) lines.push({ ...line, quantity: nextQuantity })
       else lines[index] = { ...lines[index], ...line, quantity: nextQuantity }
@@ -105,13 +119,7 @@ export function createLocalCart(storageKey: string, cartId: string) {
         lines.splice(index, 1)
       } else {
         const limit = Math.min(stockLimit, MAX_ITEM_QUANTITY)
-        if (quantity > limit) {
-          throw new ApiError({
-            statusCode: 409,
-            errorCode: 'INSUFFICIENT_STOCK',
-            message: limit < MAX_ITEM_QUANTITY ? `Only ${limit} left in stock.` : `You can add up to ${MAX_ITEM_QUANTITY} of the same item.`,
-          })
-        }
+        if (quantity > limit) throw overLimit(limit)
         lines[index] = { ...lines[index], quantity }
       }
       write(lines)

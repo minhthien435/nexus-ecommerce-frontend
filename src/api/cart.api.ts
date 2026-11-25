@@ -3,11 +3,11 @@
 // Every function returns the up-to-date Cart so the UI never has to guess the new totals.
 import type { AddToCartBody, Cart, CartItem, UpdateCartItemBody } from '@/types'
 import { cartFlashDealWarningText, toCartItemFlashDeal, type RawCartItemFlashDeal } from '@/utils/flashDeal'
-import { ApiError } from './client/errors'
 import { http } from './client/http'
 import { tokenStore } from './client/tokenStore'
 import { ENDPOINTS } from './endpoints'
 import { guestCart } from './guestCart'
+import { addFailed } from './localCart'
 
 const isLoggedIn = () => !!tokenStore.get()
 
@@ -135,9 +135,7 @@ export async function getMyCart(): Promise<Cart> {
 export async function addItem(body: AddToCartBody): Promise<Cart> {
   if (!isLoggedIn()) {
     // A guest cart cannot ask the server about the product, so the caller must pass its display info
-    if (!body.snapshot) {
-      throw new ApiError({ statusCode: 400, errorCode: 'VALIDATION_ERROR', message: 'We could not add this item. Please try again.' })
-    }
+    if (!body.snapshot) throw addFailed()
     return guestCart.add({ skuId: body.skuId, ...body.snapshot }, body.quantity)
   }
   // BE trả về toàn bộ trạng thái giỏ hàng (Full Cart State) - Single Source of Truth

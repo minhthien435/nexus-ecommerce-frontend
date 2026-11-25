@@ -11,6 +11,12 @@ export interface ApiErrorInit {
   errors?: FieldError[]
   data?: unknown
   minNextBid?: number
+  /**
+   * Câu FE tự tạo và đã dịch theo ngôn ngữ giao diện (vd. giỏ hàng của khách lưu trên máy). Có thì hiện nguyên câu này,
+   * không qua bộ lọc câu BE (bộ lọc coi câu tiếng Việt lạ là câu kỹ thuật và thay bằng câu chung). message vẫn là bản
+   * gốc tiếng Anh cho console.
+   */
+  userMessage?: string
 }
 
 /** Envelope lỗi do BE (hoặc mock) trả về, có thể thiếu field. NestJS trả message dạng mảng khi validate lỗi. */
@@ -68,8 +74,9 @@ export class ApiError extends Error {
     errors = [],
     data = null,
     minNextBid,
+    userMessage,
   }: ApiErrorInit = {}) {
-    let resolvedMessage = codeMessage(errorCode) ?? toUserMessage(statusCode, message) ?? friendly('unexpected')
+    let resolvedMessage = userMessage ?? codeMessage(errorCode) ?? toUserMessage(statusCode, message) ?? friendly('unexpected')
     if (errorCode === 'BID_TOO_LOW' && minNextBid != null && !Number.isNaN(Number(minNextBid))) {
       const amount = `${Number(minNextBid).toLocaleString('vi-VN')}₫`
       resolvedMessage = i18n.t('friendly.bidAtLeast', { ns: 'errors', amount })

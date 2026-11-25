@@ -89,5 +89,12 @@
     "returnsBadgeTitle": "7-Day Free Returns",
     "returnsBadgeDesc": "on all verified orders.",
     "sslBadge": "Encrypted payment with 256-bit SSL protection."
+  },
+  "errors": {
+    "quantityRange": "Please choose a quantity between 1 and {{max}}.",
+    "notInCart": "This item is not in your cart.",
+    "onlyLeft": "Only {{count}} left in stock.",
+    "maxSame": "You can add up to {{max}} of the same item.",
+    "addFailed": "We could not add this item. Please try again."
   }
 }
