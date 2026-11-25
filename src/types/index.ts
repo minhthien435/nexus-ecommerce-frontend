@@ -1344,6 +1344,48 @@ export interface RestockBody {
   skuId: string
   quantity: number
   idempotencyKey: string
+  /** Ghi chú lưu vào lịch sử kho (BE tối đa 500 ký tự) */
+  note?: string
+}
+
+/** POST /fulfillment/seller/inventory/adjust/decrease (BE 032e993): giảm kho thủ công, không giảm quá số đang bán được */
+export type DecreaseStockBody = RestockBody
+
+/** Loại biến động trong lịch sử kho (BE InventoryLedgerType) */
+export type InventoryLedgerType = 'RESTOCK' | 'MANUAL_DECREASE' | 'BULK_IMPORT_INIT' | 'ORDER_DEDUCT' | 'ORDER_CANCELLATION_RELEASE'
+
+/** 1 dòng GET /fulfillment/seller/inventory/history (BE 032e993), đúng các field BE trả */
+export interface InventoryHistoryEntry {
+  id: string
+  skuId: string
+  skuCode: string
+  productName: string
+  warehouseId: string
+  /** null = sự kiện hệ thống (BE ghi actorName = 'System') */
+  actorId: string | null
+  actorName: string
+  type: InventoryLedgerType
+  /** Dương = cộng kho, âm = trừ kho */
+  quantityDelta: number
+  quantityBefore: number
+  quantityAfter: number
+  reservedAfter: number
+  unavailableAfter: number
+  availableAfter: number
+  /** 'ORDER' (referenceId = id đơn) | 'MANUAL' | 'BULK_IMPORT' | null */
+  referenceType: string | null
+  referenceId: string | null
+  note: string | null
+  idempotencyKey: string
+  createdAt: string
+}
+
+/** from / to là thời điểm ISO; BE lọc created_at >= from và <= to */
+export interface InventoryHistoryQuery extends PageParams {
+  skuId?: string
+  type?: InventoryLedgerType
+  from?: string
+  to?: string
 }
 
 // ---- Seller Shop: mở shop, trang shop công khai, nhập CSV (kế hoạch "Seller Shop, Onboarding & Bulk Import" §4) ----

@@ -276,8 +276,37 @@
       "stock": "Stock by SKU",
       "history": "Stock history"
     },
-    "historyComingSoonTitle": "Stock history is coming soon",
-    "historyComingSoonDesc": "Your restocks are saved. A list of every stock change will appear here later.",
+    "history": {
+      "filtersAria": "Filter stock history",
+      "filterSku": "SKU",
+      "allSkus": "All SKUs",
+      "filterType": "Change type",
+      "allTypes": "All types",
+      "from": "From",
+      "to": "To",
+      "clearFilters": "Clear filters",
+      "colTime": "Time",
+      "colSkuProduct": "SKU & product",
+      "colType": "Type",
+      "colLevel": "Before → after",
+      "colChange": "Change",
+      "colReference": "Reference",
+      "colActor": "By",
+      "viewOrder": "Order",
+      "availableAfter": "{{amount}} available after this change",
+      "system": "System",
+      "emptyTitle": "No stock changes yet",
+      "emptyDesc": "Restocks, sold and cancelled orders, and manual adjustments will be listed here.",
+      "emptyFilterTitle": "No changes match these filters",
+      "emptyFilterDesc": "Try another SKU, change type or date range.",
+      "types": {
+        "RESTOCK": "Restock",
+        "MANUAL_DECREASE": "Manual removal",
+        "BULK_IMPORT_INIT": "Initial stock (CSV)",
+        "ORDER_DEDUCT": "Sold",
+        "ORDER_CANCELLATION_RELEASE": "Order cancelled"
+      }
+    },
     "searchPlaceholder": "Search by product name or SKU code",
     "searchAria": "Search stock",
     "searchButtonAria": "Search",
@@ -294,6 +323,8 @@
     "notOnSale": "Not on sale",
     "outOfStock": "Out of stock",
     "restockAria": "Restock {{name}}",
+    "historyAction": "History",
+    "historyAria": "Stock history of {{name}}",
     "restockDialog": {
       "title": "Restock",
       "description": "Add units that arrived at your warehouse.",
@@ -312,7 +343,23 @@
       "toastSuccessTitle": "Stock updated",
       "toastSuccessMsg": "+{{qty}} units",
       "toastSuccessMsgWithItem": "+{{qty}} units · {{name}}",
-      "toastErrorTitle": "Could not update stock"
+      "toastErrorTitle": "Could not update stock",
+      "modeAria": "Adjustment type",
+      "modeRestock": "Add stock",
+      "modeDecrease": "Remove stock",
+      "titleDecrease": "Remove stock",
+      "descriptionDecrease": "Record units that are damaged, lost or no longer sellable. Units held for orders cannot be removed.",
+      "qtyLabelDecrease": "Units to remove",
+      "availableHint": "{{amount}} units available",
+      "qtyOverAvailable": "Only {{max}} units are available to remove",
+      "noteLabel": "Note (optional)",
+      "notePlaceholderRestock": "e.g. Delivery from supplier",
+      "notePlaceholderDecrease": "e.g. Damaged in storage",
+      "noteMax": "Note cannot be longer than {{max}} characters",
+      "submitDecrease": "Remove stock",
+      "toastDecreaseMsg": "−{{qty}} units",
+      "toastDecreaseMsgWithItem": "−{{qty}} units · {{name}}",
+      "insufficient": "Not enough available units to remove. Some units may be held for orders."
     }
   },
   "orders": {
@@ -579,9 +626,18 @@
       "subtitle": "Complete 3 quick steps to launch your official storefront, import products via CSV, and host live auctions.",
       "stepsAria": "Onboarding steps",
       "steps": {
-        "1": { "label": "Brand Profile", "subtitle": "Name, slogan & visuals" },
-        "2": { "label": "Warehouse & Contact", "subtitle": "Pickup address & hotline" },
-        "3": { "label": "Tax ID & Terms", "subtitle": "Business Tax ID & policies" }
+        "1": {
+          "label": "Brand Profile",
+          "subtitle": "Name, slogan & visuals"
+        },
+        "2": {
+          "label": "Warehouse & Contact",
+          "subtitle": "Pickup address & hotline"
+        },
+        "3": {
+          "label": "Tax ID & Terms",
+          "subtitle": "Business Tax ID & policies"
+        }
       },
       "step1": {
         "heading": "Step 1: Brand & Storefront Identity",

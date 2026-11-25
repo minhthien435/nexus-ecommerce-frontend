@@ -7,7 +7,8 @@ import Icon from '@/components/common/Icon'
 import Pagination from '@/components/common/Pagination'
 import SampleDataNote from '@/components/common/SampleDataNote'
 import { SectionError } from '@/components/common/Section'
-import RestockDialog from '@/components/seller/RestockDialog'
+import RestockDialog, { type StockAdjustMode } from '@/components/seller/RestockDialog'
+import StockHistoryPanel from '@/components/seller/StockHistoryPanel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { LOW_STOCK_THRESHOLD } from '@/constants/seller'
@@ -22,13 +23,13 @@ const fmt = (n: number) => n.toLocaleString(currentIntlLocale())
 /** Khả dụng 0 → đỏ, <= ngưỡng → vàng (STORY-SEL-02) */
 const availableClass = (n: number) => (n <= 0 ? 'text-danger' : n <= LOW_STOCK_THRESHOLD ? 'text-amber-on-white' : 'text-ink')
 
-// /seller/inventory (FE-303): tồn kho theo SKU ở kho mặc định, cảnh báo sắp hết, nhập thêm hàng.
-// BE chưa có lịch sử nhập / xuất nên tab đó ghi "Coming soon".
+// /seller/inventory (FE-303): tồn kho theo SKU ở kho mặc định, cảnh báo sắp hết, nhập thêm / giảm bớt hàng.
+// Tab Stock history (FE-INV-01): mọi lần tồn kho thay đổi, xem StockHistoryPanel.
 export default function SellerInventoryPage() {
   const { t } = useTranslation('seller')
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') === 'history' ? 'history' : 'stock'
-  const [restock, setRestock] = useState<{ skuId?: string } | null>(null)
+  const [restock, setRestock] = useState<{ skuId?: string; mode?: StockAdjustMode } | null>(null)
 
   const query: InventoryQuery = {
     search: params.get('search') || undefined,
@@ -54,7 +55,7 @@ export default function SellerInventoryPage() {
     update({ search: String(new FormData(event.currentTarget).get('search') ?? '').trim() || undefined })
   }
 
-  // Nhập xong: chỉ dùng số tồn mới BE trả về (1 request), sửa đúng dòng đó và tự cộng 4 thẻ.
+  // Nhập / giảm xong: chỉ dùng số tồn mới BE trả về (1 request), sửa đúng dòng đó và tự cộng 4 thẻ.
   // SKU không nằm trong trang đang xem thì không biết số cũ: lúc đó mới tải lại thẻ
   const applyRestock = (next: InventoryStock) => {
     const before = stock.data?.items.find((item) => item.skuId === next.skuId)
@@ -144,7 +145,7 @@ export default function SellerInventoryPage() {
         </nav>
 
         {tab === 'history' ? (
-          <EmptyState icon="history" title={t('inventory.historyComingSoonTitle')} description={t('inventory.historyComingSoonDesc')} />
+          <StockHistoryPanel params={params} update={update} onClearFilters={() => setParams({ tab: 'history' })} />
         ) : (
           <>
             <form role="search" onSubmit={submitSearch} className="flex gap-2 border-b border-line p-3">
@@ -219,15 +220,26 @@ export default function SellerInventoryPage() {
                         <td className="hidden px-4 py-3 text-right tabular-nums sm:table-cell">
                           {item.reserved > 0 ? <span className="rounded bg-amber/15 px-1.5 py-0.5 text-xs font-semibold text-amber-on-white">{fmt(item.reserved)}</span> : <span className="text-muted">0</span>}
                         </td>
-                        <td className="px-4 py-3 text-right">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => setRestock({ skuId: item.skuId })}
-                            aria-label={t('inventory.restockAria', { name: `${item.productName}${item.variant ? ` ${item.variant}` : ''}` })}
-                          >
-                            {t('inventory.restock')}
-                          </Button>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setParams({ tab: 'history', sku: item.skuId })}
+                              aria-label={t('inventory.historyAria', { name: `${item.productName}${item.variant ? ` ${item.variant}` : ''}` })}
+                            >
+                              <Icon name="history" className="text-[18px]" />
+                              <span className="hidden lg:inline">{t('inventory.historyAction')}</span>
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => setRestock({ skuId: item.skuId })}
+                              aria-label={t('inventory.restockAria', { name: `${item.productName}${item.variant ? ` ${item.variant}` : ''}` })}
+                            >
+                              {t('inventory.restock')}
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -249,6 +261,7 @@ export default function SellerInventoryPage() {
         onOpenChange={(open) => !open && setRestock(null)}
         items={stock.data?.items ?? []}
         skuId={restock?.skuId}
+        mode={restock?.mode}
         onRestocked={applyRestock}
       />
     </div>

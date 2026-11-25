@@ -1,6 +1,17 @@
 // Seller Hub: tồn kho theo SKU ở kho mặc định (FE-303), BE /fulfillment/seller/inventory (Khoa).
-// 4 thẻ số liệu dùng API summary (BE fd748ad). BE chưa có lịch sử nhập / xuất: tab lịch sử ghi "Coming soon".
-import type { ApiEnvelope, InventoryItem, InventoryQuery, InventoryStock, InventorySummary, Paginated, RestockBody } from '@/types'
+// 4 thẻ số liệu dùng API summary (BE fd748ad). Lịch sử kho + giảm kho thủ công: BE 032e993 (Duy, FE-INV-01).
+import type {
+  ApiEnvelope,
+  DecreaseStockBody,
+  InventoryHistoryEntry,
+  InventoryHistoryQuery,
+  InventoryItem,
+  InventoryQuery,
+  InventoryStock,
+  InventorySummary,
+  Paginated,
+  RestockBody,
+} from '@/types'
 import { http } from './client/http'
 import { ENDPOINTS } from './endpoints'
 
@@ -34,6 +45,13 @@ const toMeta = ({ total, page, limit }: RawPage<unknown>) => {
   return { page, limit, totalItems: total, totalPages, hasNextPage: page < totalPages, hasPrevPage: page > 1 }
 }
 
+const toStock = (raw: RawRestock): InventoryStock => ({
+  skuId: raw.skuId,
+  onHand: Number(raw.totalQuantity),
+  reserved: Number(raw.reservedQuantity),
+  available: Number(raw.availableQuantity),
+})
+
 const toItem = (raw: RawStockRow): InventoryItem => ({
   skuId: raw.skuId,
   skuCode: raw.skuCode,
@@ -62,5 +80,21 @@ export async function getSummary(): Promise<InventorySummary> {
 // POST /fulfillment/seller/inventory/adjust { skuId, quantity, idempotencyKey } → số tồn mới của SKU đó
 export async function restock(body: RestockBody): Promise<InventoryStock> {
   const { data } = await http.post<RawRestock>(ENDPOINTS.sellerInventory.adjust, body)
-  return { skuId: data.skuId, onHand: Number(data.totalQuantity), reserved: Number(data.reservedQuantity), available: Number(data.availableQuantity) }
+  return toStock(data)
+}
+
+// POST /fulfillment/seller/inventory/adjust/decrease { skuId, quantity, idempotencyKey, note? } → số tồn mới.
+// Giảm quá số đang bán được: 409 INSUFFICIENT_STOCK
+export async function decrease(body: DecreaseStockBody): Promise<InventoryStock> {
+  const { data } = await http.post<RawRestock>(ENDPOINTS.sellerInventory.decrease, body)
+  return toStock(data)
+}
+
+// GET /fulfillment/seller/inventory/history?skuId&type&from&to&page&limit → mới nhất trước.
+// BE trả phân trang phẳng { items, total, page, limit, totalPages } giống API danh sách tồn kho
+export async function getHistory({ page = 1, limit = 20, skuId, type, from, to }: InventoryHistoryQuery = {}): Promise<Paginated<InventoryHistoryEntry>> {
+  const { data }: ApiEnvelope<RawPage<InventoryHistoryEntry>> = await http.get(ENDPOINTS.sellerInventory.history, {
+    params: { page, limit, skuId, type, from, to },
+  })
+  return { items: data.items, meta: toMeta(data) }
 }

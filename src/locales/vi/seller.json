@@ -276,8 +276,37 @@
       "stock": "Tồn kho theo SKU",
       "history": "Lịch sử nhập xuất"
     },
-    "historyComingSoonTitle": "Lịch sử nhập xuất sắp ra mắt",
-    "historyComingSoonDesc": "Các lần nhập kho của bạn đã được lưu. Danh sách chi tiết từng biến động kho sẽ hiển thị tại đây sau.",
+    "history": {
+      "filtersAria": "Lọc lịch sử kho",
+      "filterSku": "SKU",
+      "allSkus": "Tất cả SKU",
+      "filterType": "Loại biến động",
+      "allTypes": "Tất cả loại",
+      "from": "Từ ngày",
+      "to": "Đến ngày",
+      "clearFilters": "Xoá bộ lọc",
+      "colTime": "Thời gian",
+      "colSkuProduct": "SKU & sản phẩm",
+      "colType": "Loại",
+      "colLevel": "Trước → sau",
+      "colChange": "Biến động",
+      "colReference": "Tham chiếu",
+      "colActor": "Người làm",
+      "viewOrder": "Xem đơn",
+      "availableAfter": "Còn {{amount}} có thể bán sau lần này",
+      "system": "Hệ thống",
+      "emptyTitle": "Chưa có biến động kho nào",
+      "emptyDesc": "Các lần nhập hàng, đơn đã bán, đơn bị huỷ và điều chỉnh thủ công sẽ hiện ở đây.",
+      "emptyFilterTitle": "Không có biến động khớp bộ lọc",
+      "emptyFilterDesc": "Thử SKU, loại biến động hoặc khoảng ngày khác.",
+      "types": {
+        "RESTOCK": "Nhập thêm hàng",
+        "MANUAL_DECREASE": "Giảm thủ công",
+        "BULK_IMPORT_INIT": "Tồn đầu (CSV)",
+        "ORDER_DEDUCT": "Đã bán",
+        "ORDER_CANCELLATION_RELEASE": "Đơn bị huỷ"
+      }
+    },
     "searchPlaceholder": "Tìm theo tên sản phẩm hoặc mã SKU",
     "searchAria": "Tìm trong kho",
     "searchButtonAria": "Tìm kiếm",
@@ -294,6 +323,8 @@
     "notOnSale": "Ngừng bán",
     "outOfStock": "Hết hàng",
     "restockAria": "Nhập kho {{name}}",
+    "historyAction": "Lịch sử",
+    "historyAria": "Lịch sử kho của {{name}}",
     "restockDialog": {
       "title": "Nhập thêm hàng",
       "description": "Cộng thêm số lượng hàng vừa nhập về kho của bạn.",
@@ -312,7 +343,23 @@
       "toastSuccessTitle": "Đã cập nhật tồn kho",
       "toastSuccessMsg": "+{{qty}} sản phẩm",
       "toastSuccessMsgWithItem": "+{{qty}} sản phẩm · {{name}}",
-      "toastErrorTitle": "Không thể cập nhật tồn kho"
+      "toastErrorTitle": "Không thể cập nhật tồn kho",
+      "modeAria": "Loại điều chỉnh",
+      "modeRestock": "Nhập thêm",
+      "modeDecrease": "Giảm bớt",
+      "titleDecrease": "Giảm tồn kho",
+      "descriptionDecrease": "Ghi lại hàng hỏng, thất lạc hoặc không bán được nữa. Không giảm được phần đang giữ cho đơn hàng.",
+      "qtyLabelDecrease": "Số lượng giảm",
+      "availableHint": "Còn {{amount}} có thể bán",
+      "qtyOverAvailable": "Chỉ còn {{max}} sản phẩm có thể giảm",
+      "noteLabel": "Ghi chú (không bắt buộc)",
+      "notePlaceholderRestock": "Ví dụ: Nhà cung cấp giao hàng",
+      "notePlaceholderDecrease": "Ví dụ: Hỏng khi lưu kho",
+      "noteMax": "Ghi chú tối đa {{max}} ký tự",
+      "submitDecrease": "Giảm tồn kho",
+      "toastDecreaseMsg": "−{{qty}} sản phẩm",
+      "toastDecreaseMsgWithItem": "−{{qty}} sản phẩm · {{name}}",
+      "insufficient": "Không đủ số lượng có thể bán để giảm. Một phần có thể đang được giữ cho đơn hàng."
     }
   },
   "orders": {
@@ -579,9 +626,18 @@
       "subtitle": "Hoàn tất 3 bước nhanh để ra mắt gian hàng chính thức, nhập sản phẩm hàng loạt qua CSV và tổ chức đấu giá trực tiếp.",
       "stepsAria": "Các bước mở shop",
       "steps": {
-        "1": { "label": "Thông tin thương hiệu", "subtitle": "Tên, khẩu hiệu & hình ảnh" },
-        "2": { "label": "Kho hàng & Liên hệ", "subtitle": "Địa chỉ lấy hàng & hotline" },
-        "3": { "label": "Mã số thuế & Cam kết", "subtitle": "Mã số thuế & điều khoản" }
+        "1": {
+          "label": "Thông tin thương hiệu",
+          "subtitle": "Tên, khẩu hiệu & hình ảnh"
+        },
+        "2": {
+          "label": "Kho hàng & Liên hệ",
+          "subtitle": "Địa chỉ lấy hàng & hotline"
+        },
+        "3": {
+          "label": "Mã số thuế & Cam kết",
+          "subtitle": "Mã số thuế & điều khoản"
+        }
       },
       "step1": {
         "heading": "Bước 1: Thương hiệu & Nhận diện gian hàng",

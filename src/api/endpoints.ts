@@ -119,6 +119,9 @@ export const ENDPOINTS = {
     adjust: '/fulfillment/seller/inventory/adjust',
     // 4 số tổng của cả shop (BE fd748ad)
     summary: '/fulfillment/seller/inventory/summary',
+    // Lịch sử kho + giảm kho thủ công (BE 032e993, Duy)
+    history: '/fulfillment/seller/inventory/history',
+    decrease: '/fulfillment/seller/inventory/adjust/decrease',
   },
 
   // Shop công khai và shop của chính seller. BE CHƯA CÓ (kế hoạch Seller Shop §2.2, §2.3)
