@@ -1,8 +1,14 @@
 import { MIN_FLASH_PRICE } from '@/constants/business'
+import i18n from '@/i18n'
 import type { AdminFlashDealSummary, FlashDealCampaignStatus } from '@/types'
 import type { Tone } from './adminAuctions'
 import { isPastDateTimeLocal } from './dateTimeInput'
 import { flashDiscountPercent } from './flashDeal'
+import { currentIntlLocale } from './format'
+
+// Chữ hiển thị lấy từ admin.json lúc gọi hàm, nên đổi EN / VI là nhãn và câu báo lỗi đổi theo
+const tr = (key: string, params?: Record<string, string | number>) => i18n.t(key as 'console', { ns: 'admin', ...params })
+const num = (n: number) => n.toLocaleString(currentIntlLocale())
 
 export const FLASH_DEAL_MIN_DURATION_MIN = 15
 export const FLASH_DEAL_DEFAULT_MAX_PER_BUYER = 2
@@ -11,14 +17,16 @@ export const FLASH_DEAL_MIN_DISCOUNT_AMOUNT = 1_000
 
 export type AdminFlashDealTab = 'ACTIVE' | 'SCHEDULED' | 'DRAFT' | 'ENDED' | 'CANCELLED' | 'ALL'
 
-export const ADMIN_FLASH_DEAL_TABS: readonly { value: AdminFlashDealTab; label: string }[] = [
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'SCHEDULED', label: 'Scheduled' },
-  { value: 'DRAFT', label: 'Draft' },
-  { value: 'ENDED', label: 'Ended' },
-  { value: 'CANCELLED', label: 'Cancelled' },
-  { value: 'ALL', label: 'All' },
+export const ADMIN_FLASH_DEAL_TABS: readonly { value: AdminFlashDealTab }[] = [
+  { value: 'ACTIVE' },
+  { value: 'SCHEDULED' },
+  { value: 'DRAFT' },
+  { value: 'ENDED' },
+  { value: 'CANCELLED' },
+  { value: 'ALL' },
 ]
+
+export const adminFlashDealTabLabel = (tab: AdminFlashDealTab) => tr(`flashStatus.${tab}`)
 
 export const isAdminFlashDealTab = (value: string | null): value is AdminFlashDealTab =>
   ADMIN_FLASH_DEAL_TABS.some((t) => t.value === value)
@@ -33,16 +41,16 @@ export function adminFlashDealTabCount(summary: AdminFlashDealSummary | undefine
   return null
 }
 
-const STATUS_META: Record<FlashDealCampaignStatus, { label: string; tone: Tone }> = {
-  ACTIVE: { label: 'Active', tone: 'ok' },
-  SCHEDULED: { label: 'Scheduled', tone: 'warn' },
-  DRAFT: { label: 'Draft', tone: 'muted' },
-  ENDED: { label: 'Ended', tone: 'muted' },
-  CANCELLED: { label: 'Cancelled', tone: 'bad' },
+const STATUS_TONE: Record<FlashDealCampaignStatus, Tone> = {
+  ACTIVE: 'ok',
+  SCHEDULED: 'warn',
+  DRAFT: 'muted',
+  ENDED: 'muted',
+  CANCELLED: 'bad',
 }
 
 export function flashDealStatusMeta(status: FlashDealCampaignStatus): { label: string; tone: Tone } {
-  return STATUS_META[status] ?? { label: status, tone: 'muted' }
+  return status in STATUS_TONE ? { label: tr(`flashStatus.${status}`), tone: STATUS_TONE[status] } : { label: status, tone: 'muted' }
 }
 
 export const canEditCampaign = (status: FlashDealCampaignStatus) =>
@@ -58,7 +66,7 @@ export const canManageCampaignItems = (status: FlashDealCampaignStatus) =>
 export const canCancelCampaign = (status: FlashDealCampaignStatus) =>
   status === 'DRAFT' || status === 'SCHEDULED' || status === 'ACTIVE'
 
-/** Format campaign duration like "2h 15m", "45m", or "3h" */
+/** Thời lượng đợt: "2h 15m" / "2 giờ 15 phút", "45m", "3h" theo ngôn ngữ */
 export function formatCampaignDuration(startsAt: string, endsAt: string): string {
   const startMs = Date.parse(startsAt)
   const endMs = Date.parse(endsAt)
@@ -66,9 +74,9 @@ export function formatCampaignDuration(startsAt: string, endsAt: string): string
   const totalMinutes = Math.round((endMs - startMs) / 60_000)
   const hours = Math.floor(totalMinutes / 60)
   const minutes = totalMinutes % 60
-  if (hours > 0 && minutes > 0) return `${hours}h ${minutes}m`
-  if (hours > 0) return `${hours}h`
-  return `${minutes}m`
+  if (hours > 0 && minutes > 0) return tr('duration.hm', { h: hours, m: minutes })
+  if (hours > 0) return tr('duration.h', { h: hours })
+  return tr('duration.m', { m: minutes })
 }
 
 export interface CampaignScheduleErrors {
@@ -94,23 +102,23 @@ export function validateCampaignSchedule({
   const errors: CampaignScheduleErrors = {}
   const cleanTitle = title.trim()
   if (cleanTitle.length < 2) {
-    errors.title = 'Campaign title must be at least 2 characters.'
+    errors.title = tr('flashValidation.titleMin')
   } else if (cleanTitle.length > 150) {
-    errors.title = 'Campaign title must be 150 characters or fewer.'
+    errors.title = tr('flashValidation.titleMax')
   }
 
   const startMs = startsAt ? new Date(startsAt).getTime() : Number.NaN
   if (!startsAt || Number.isNaN(startMs)) {
-    errors.startsAt = 'Please choose a start time.'
+    errors.startsAt = tr('flashValidation.startRequired')
   } else if (!allowPastStart && isPastDateTimeLocal(startsAt, nowMs)) {
-    errors.startsAt = 'This time has already passed. Choose a time in the future.'
+    errors.startsAt = tr('flashValidation.startPast')
   }
 
   const endMs = endsAt ? new Date(endsAt).getTime() : Number.NaN
   if (!endsAt || Number.isNaN(endMs)) {
-    errors.endsAt = 'Please choose an end time.'
+    errors.endsAt = tr('flashValidation.endRequired')
   } else if (!Number.isNaN(startMs) && endMs - startMs < FLASH_DEAL_MIN_DURATION_MIN * 60_000) {
-    errors.endsAt = `End time must be at least ${FLASH_DEAL_MIN_DURATION_MIN} minutes after the start time.`
+    errors.endsAt = tr('flashValidation.endTooSoon', { min: FLASH_DEAL_MIN_DURATION_MIN })
   }
 
   return errors
@@ -147,33 +155,33 @@ export function validateFlashDealItem({
 
   if (checkPrice) {
     if (!Number.isFinite(flashPrice) || flashPrice <= 0) {
-      errors.flashPrice = 'Flash price must be greater than 0.'
+      errors.flashPrice = tr('flashValidation.pricePositive')
     } else if (flashPrice < MIN_FLASH_PRICE) {
-      errors.flashPrice = `Flash price must be at least ${MIN_FLASH_PRICE.toLocaleString('en-US')}₫.`
+      errors.flashPrice = tr('flashValidation.priceMin', { min: num(MIN_FLASH_PRICE) })
     } else if (!Number.isFinite(regularPrice) || regularPrice <= 0 || flashPrice >= regularPrice) {
-      errors.flashPrice = 'Flash price must be lower than the current regular price.'
+      errors.flashPrice = tr('flashValidation.priceBelowRegular')
     } else {
       const discountAmount = regularPrice - flashPrice
       const discountPct = (discountAmount / regularPrice) * 100
       if (discountAmount < FLASH_DEAL_MIN_DISCOUNT_AMOUNT && discountPct < FLASH_DEAL_MIN_DISCOUNT_PERCENT) {
-        errors.flashPrice = `Discount must be at least ${FLASH_DEAL_MIN_DISCOUNT_PERCENT}% or ${FLASH_DEAL_MIN_DISCOUNT_AMOUNT.toLocaleString('en-US')}₫.`
+        errors.flashPrice = tr('flashValidation.discountMin', { pct: FLASH_DEAL_MIN_DISCOUNT_PERCENT, amount: num(FLASH_DEAL_MIN_DISCOUNT_AMOUNT) })
       }
     }
   }
 
   const maxQuota = availableQty + soldQty
   if (!Number.isInteger(quotaQty) || quotaQty < 1) {
-    errors.quotaQty = 'Quota must be a whole number of at least 1.'
+    errors.quotaQty = tr('flashValidation.quotaMin')
   } else if (quotaQty < soldQty) {
-    errors.quotaQty = `Quota cannot be lower than units already sold (${soldQty}).`
+    errors.quotaQty = tr('flashValidation.quotaBelowSold', { sold: soldQty })
   } else if (quotaQty > maxQuota) {
-    errors.quotaQty = `Remaining quota exceeds available stock (${availableQty}).`
+    errors.quotaQty = tr('flashValidation.quotaOverStock', { available: availableQty })
   }
 
   if (!Number.isInteger(maxPerBuyer) || maxPerBuyer < 1) {
-    errors.maxPerBuyer = 'Max per buyer must be a whole number of at least 1.'
+    errors.maxPerBuyer = tr('flashValidation.maxPerBuyerMin')
   } else if (Number.isInteger(quotaQty) && quotaQty >= 1 && maxPerBuyer > quotaQty) {
-    errors.maxPerBuyer = 'Max per buyer cannot exceed the item quota.'
+    errors.maxPerBuyer = tr('flashValidation.maxPerBuyerOverQuota')
   }
 
   return errors

@@ -1,5 +1,6 @@
 // Flash Deal: seller tự đăng ký SKU, admin duyệt (kế hoạch 23/11). Hàm thuần dùng chung cho trang seller, admin và mock.
 import { MIN_FLASH_PRICE } from '@/constants/business'
+import i18n from '@/i18n'
 import type {
   AdminFlashDealItemStatus,
   AdminFlashDealRegistration,
@@ -295,16 +296,17 @@ export function validateRegistrationRules(form: RegistrationRulesForm, startsAt:
   const opens = form.opensAt ? new Date(form.opensAt).getTime() : Number.NaN
   const closes = form.closesAt ? new Date(form.closesAt).getTime() : Number.NaN
   const starts = startsAt ? new Date(startsAt).getTime() : Number.NaN
-  if (Number.isNaN(opens)) errors.opensAt = 'Choose when registration opens.'
-  if (Number.isNaN(closes)) errors.closesAt = 'Choose the registration deadline.'
-  else if (isPastDateTimeLocal(form.closesAt, nowMs)) errors.closesAt = 'The deadline has already passed. Choose a time in the future.'
-  else if (!Number.isNaN(opens) && closes <= opens) errors.closesAt = 'The deadline must be after registration opens.'
-  else if (!Number.isNaN(starts) && closes > starts) errors.closesAt = 'The deadline must be on or before the sale start time.'
-  if (form.minDiscountPercent.trim() !== '' && !wholeIn(form.minDiscountPercent, 5, 90))
-    errors.minDiscountPercent = 'Use a whole number from 5 to 90, or leave it empty.'
-  if (form.minReputation.trim() !== '' && !wholeIn(form.minReputation, 0, 100))
-    errors.minReputation = 'Use a whole number from 0 to 100, or leave it empty.'
-  if (!wholeIn(form.maxItemsPerSeller, 1, 100)) errors.maxItemsPerSeller = 'Use a whole number from 1 to 100.'
+  // Form của Admin: câu báo lỗi lấy từ admin.json flashValidation.* theo ngôn ngữ đang chọn
+  const msg = (key: 'opensRequired' | 'closesRequired' | 'closesPast' | 'closesBeforeOpens' | 'closesAfterStart' | 'minDiscountRange' | 'minReputationRange' | 'maxItemsRange') =>
+    i18n.t(`flashValidation.${key}`, { ns: 'admin' })
+  if (Number.isNaN(opens)) errors.opensAt = msg('opensRequired')
+  if (Number.isNaN(closes)) errors.closesAt = msg('closesRequired')
+  else if (isPastDateTimeLocal(form.closesAt, nowMs)) errors.closesAt = msg('closesPast')
+  else if (!Number.isNaN(opens) && closes <= opens) errors.closesAt = msg('closesBeforeOpens')
+  else if (!Number.isNaN(starts) && closes > starts) errors.closesAt = msg('closesAfterStart')
+  if (form.minDiscountPercent.trim() !== '' && !wholeIn(form.minDiscountPercent, 5, 90)) errors.minDiscountPercent = msg('minDiscountRange')
+  if (form.minReputation.trim() !== '' && !wholeIn(form.minReputation, 0, 100)) errors.minReputation = msg('minReputationRange')
+  if (!wholeIn(form.maxItemsPerSeller, 1, 100)) errors.maxItemsPerSeller = msg('maxItemsRange')
   return errors
 }
 

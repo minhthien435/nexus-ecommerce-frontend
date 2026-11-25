@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { adminApi } from '@/api'
 import UserDetailDialog from '@/components/admin/UserDetailDialog'
@@ -10,21 +11,21 @@ import { SectionError } from '@/components/common/Section'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
-import { ROLE_LABELS } from '@/constants/business'
 import { useAsync } from '@/hooks/useAsync'
 import { cn } from '@/lib/utils'
 import type { AdminUser, AdminUserQuery, AdminUserSort, Role, UserStatus } from '@/types'
+import { currentIntlLocale } from '@/utils/format'
 
 const LIMIT = 20
 const STATUSES: UserStatus[] = ['ACTIVE', 'LOCKED', 'SUSPENDED']
 const ROLES: Role[] = ['BUYER', 'SELLER', 'STAFF', 'ADMIN']
-const SORTS: { value: string; label: string }[] = [
-  { value: 'fullName:ASC', label: 'Name A–Z' },
-  { value: 'fullName:DESC', label: 'Name Z–A' },
-  { value: 'createdAt:DESC', label: 'Newest first' },
-  { value: 'createdAt:ASC', label: 'Oldest first' },
-  { value: 'email:ASC', label: 'Email A–Z' },
-]
+const SORTS = [
+  { value: 'fullName:ASC', key: 'nameAsc' },
+  { value: 'fullName:DESC', key: 'nameDesc' },
+  { value: 'createdAt:DESC', key: 'newest' },
+  { value: 'createdAt:ASC', key: 'oldest' },
+  { value: 'email:ASC', key: 'emailAsc' },
+] as const
 
 const initialsOf = (name: string) =>
   name
@@ -38,6 +39,7 @@ const initialsOf = (name: string) =>
 // /admin/users (FE-215): tìm, lọc, sắp xếp, phân trang danh sách người dùng; bấm 1 dòng để quản lý.
 // Bộ lọc nằm trên URL để F5 / Back giữ nguyên.
 export default function AdminUsersPage() {
+  const { t } = useTranslation('admin')
   const [params, setParams] = useSearchParams()
   const [openId, setOpenId] = useState<string | null>(null)
 
@@ -90,54 +92,54 @@ export default function AdminUsersPage() {
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="m-0 text-xs text-muted">Admin console</p>
-          <h1 className="m-0 text-2xl font-semibold">Users</h1>
+          <p className="m-0 text-xs text-muted">{t('console')}</p>
+          <h1 className="m-0 text-2xl font-semibold">{t('users.title')}</h1>
         </div>
-        {data && <p className="m-0 text-sm text-muted">{data.meta.totalItems.toLocaleString('en-US')} accounts</p>}
+        {data && <p className="m-0 text-sm text-muted">{t('users.count', { amount: data.meta.totalItems.toLocaleString(currentIntlLocale()) })}</p>}
       </header>
 
-      <section aria-label="Filters" className="flex flex-col gap-3 rounded border border-line bg-surface p-4 md:flex-row md:items-center">
+      <section aria-label={t('filtersAria')} className="flex flex-col gap-3 rounded border border-line bg-surface p-4 md:flex-row md:items-center">
         <form role="search" onSubmit={submitSearch} className="flex flex-1 gap-2">
           <Input
             key={query.search ?? ''}
             name="search"
             type="search"
             defaultValue={query.search}
-            placeholder="Search by name, email or phone"
-            aria-label="Search users"
+            placeholder={t('users.searchPlaceholder')}
+            aria-label={t('users.searchAria')}
           />
-          <Button type="submit" variant="secondary" aria-label="Search">
+          <Button type="submit" variant="secondary" aria-label={t('searchButton')}>
             <Icon name="search" className="text-[18px]" />
           </Button>
         </form>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:flex">
-          <NativeSelect aria-label="Role" value={query.role ?? ''} onChange={(e) => update({ role: e.target.value || undefined })}>
-            <option value="">All roles</option>
+          <NativeSelect aria-label={t('users.roleAria')} value={query.role ?? ''} onChange={(e) => update({ role: e.target.value || undefined })}>
+            <option value="">{t('users.allRoles')}</option>
             {ROLES.map((role) => (
               <option key={role} value={role}>
-                {ROLE_LABELS[role]}
+                {t(`roles.${role}`)}
               </option>
             ))}
           </NativeSelect>
-          <NativeSelect aria-label="Status" value={query.status ?? ''} onChange={(e) => update({ status: e.target.value || undefined })}>
-            <option value="">All statuses</option>
+          <NativeSelect aria-label={t('users.statusAria')} value={query.status ?? ''} onChange={(e) => update({ status: e.target.value || undefined })}>
+            <option value="">{t('users.allStatuses')}</option>
             {STATUSES.map((status) => (
               <option key={status} value={status}>
-                {status.charAt(0) + status.slice(1).toLowerCase()}
+                {t(`userStatus.${status}`)}
               </option>
             ))}
           </NativeSelect>
-          <NativeSelect aria-label="Sort" value={`${sortBy}:${sortOrder}`} onChange={(e) => update({ sort: e.target.value === 'fullName:ASC' ? undefined : e.target.value })}>
+          <NativeSelect aria-label={t('users.sortAria')} value={`${sortBy}:${sortOrder}`} onChange={(e) => update({ sort: e.target.value === 'fullName:ASC' ? undefined : e.target.value })}>
             {SORTS.map((sort) => (
               <option key={sort.value} value={sort.value}>
-                {sort.label}
+                {t(`users.sort.${sort.key}`)}
               </option>
             ))}
           </NativeSelect>
         </div>
         {hasFilters && (
           <Button variant="ghost" size="sm" onClick={() => setParams(new URLSearchParams())}>
-            Reset
+            {t('reset')}
           </Button>
         )}
       </section>
@@ -153,12 +155,12 @@ export default function AdminUsersPage() {
       ) : data.items.length === 0 ? (
         <EmptyState
           icon="person"
-          title="No users found"
-          description={hasFilters ? 'No account matches these filters.' : 'There are no accounts yet.'}
+          title={t('users.emptyTitle')}
+          description={hasFilters ? t('users.emptyFiltered') : t('users.emptyNone')}
           action={
             hasFilters ? (
               <Button variant="secondary" onClick={() => setParams(new URLSearchParams())}>
-                Clear filters
+                {t('clearFilters')}
               </Button>
             ) : undefined
           }
@@ -169,12 +171,12 @@ export default function AdminUsersPage() {
             <table className="w-full min-w-[760px] border-collapse text-left text-sm">
               <thead className="bg-canvas text-xs tracking-wide text-muted uppercase">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">User</th>
-                  <th className="px-4 py-3 font-semibold">Contact</th>
-                  <th className="px-4 py-3 font-semibold">Roles</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 font-semibold">{t('users.colUser')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('users.colContact')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('users.colRoles')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('users.colStatus')}</th>
                   <th className="px-4 py-3 font-semibold">
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">{t('users.colActions')}</span>
                   </th>
                 </tr>
               </thead>
@@ -188,7 +190,7 @@ export default function AdminUsersPage() {
                         </span>
                         <div className="min-w-0">
                           <p className="m-0 truncate font-semibold">{user.fullName}</p>
-                          <p className="m-0 text-xs text-muted">Joined {new Date(user.createdAt).toLocaleDateString('en-GB')}</p>
+                          <p className="m-0 text-xs text-muted">{t('users.joined', { date: new Date(user.createdAt).toLocaleDateString(currentIntlLocale()) })}</p>
                         </div>
                       </div>
                     </td>
@@ -200,7 +202,7 @@ export default function AdminUsersPage() {
                       <div className="flex flex-wrap gap-1">
                         {user.roles.map((role) => (
                           <span key={role} className="rounded border border-line px-1.5 py-0.5 text-[11px] font-semibold">
-                            {ROLE_LABELS[role] ?? role}
+                            {t(`roles.${role}`, { defaultValue: role })}
                           </span>
                         ))}
                       </div>
@@ -209,8 +211,8 @@ export default function AdminUsersPage() {
                       <UserStatusBadge status={user.status} />
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <Button variant="secondary" size="sm" onClick={() => setOpenId(user.id)} aria-label={`Manage ${user.fullName}`}>
-                        Manage
+                      <Button variant="secondary" size="sm" onClick={() => setOpenId(user.id)} aria-label={t('users.manageAria', { name: user.fullName })}>
+                        {t('manage')}
                       </Button>
                     </td>
                   </tr>

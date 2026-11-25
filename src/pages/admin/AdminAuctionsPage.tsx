@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { adminApi, toApiError } from '@/api'
 import AuctionInspectDialog from '@/components/admin/AuctionInspectDialog'
@@ -17,55 +18,49 @@ import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { AdminAuctionListItem, AdminAuctionQuery, AdminAuctionSummary, AuctionStatus } from '@/types'
 import {
+  auctionCodeLabel,
   auctionFlagLabel,
   canAdminCancel,
   extensionState,
   isMonitorTab,
   MONITOR_TABS,
   monitorTabCount,
+  monitorTabLabel,
   reserveState,
   settlementInfo,
   type MonitorTab,
 } from '@/utils/adminAuctions'
-import { formatMoney } from '@/utils/format'
+import { currentIntlLocale, formatMoney } from '@/utils/format'
 
 const LIMIT = 20
 
-const SORTS: { value: NonNullable<AdminAuctionQuery['sort']>; label: string }[] = [
-  { value: 'ending_soon', label: 'Ending soon' },
-  { value: 'newest', label: 'Newest first' },
-  { value: 'popular', label: 'Most bids' },
-  { value: 'price_desc', label: 'Highest price' },
-  { value: 'price_asc', label: 'Lowest price' },
-  // Giá trị gửi BE giữ nguyên extensions_desc; chữ hiển thị theo góp ý mentor (M1)
-  { value: 'extensions_desc', label: 'Most anti-sniping' },
-]
-const isSort = (value: string | null): value is NonNullable<AdminAuctionQuery['sort']> => SORTS.some((s) => s.value === value)
+// Nhãn: admin.json auctions.sort.<giá trị>. extensions_desc hiển thị "Most anti-sniping" theo góp ý mentor (M1)
+const SORTS = ['ending_soon', 'newest', 'popular', 'price_desc', 'price_asc', 'extensions_desc'] as const satisfies readonly NonNullable<
+  AdminAuctionQuery['sort']
+>[]
+const isSort = (value: string | null): value is NonNullable<AdminAuctionQuery['sort']> => SORTS.some((s) => s === value)
+const fmt = (n: number) => n.toLocaleString(currentIntlLocale())
 
-const STATUS_INFO: Partial<Record<AuctionStatus, { label: string; pill: string }>> = {
-  LIVE: { label: 'Live', pill: 'border-danger/30 bg-danger/10 text-danger' },
-  SCHEDULED: { label: 'Upcoming', pill: 'border-tertiary/30 bg-tertiary/10 text-tertiary' },
-  ENDED: { label: 'Ended · settling', pill: 'border-amber/40 bg-amber/10 text-amber-on-white' },
-  SETTLED: { label: 'Settled', pill: 'border-success/30 bg-success/10 text-success' },
-  FAILED: { label: 'No winner', pill: 'border-line bg-canvas text-muted' },
-  CANCELLED: { label: 'Cancelled', pill: 'border-line bg-canvas text-muted line-through' },
+// Nhãn: admin.json auctions.status.<trạng thái>; trạng thái khác dùng codes.auctionStatus
+const STATUS_PILL: Partial<Record<AuctionStatus, string>> = {
+  LIVE: 'border-danger/30 bg-danger/10 text-danger',
+  SCHEDULED: 'border-tertiary/30 bg-tertiary/10 text-tertiary',
+  ENDED: 'border-amber/40 bg-amber/10 text-amber-on-white',
+  SETTLED: 'border-success/30 bg-success/10 text-success',
+  FAILED: 'border-line bg-canvas text-muted',
+  CANCELLED: 'border-line bg-canvas text-muted line-through',
 }
-const statusInfo = (status: AuctionStatus) => STATUS_INFO[status] ?? { label: status, pill: 'border-line bg-canvas text-muted' }
+type ListedStatus = 'LIVE' | 'SCHEDULED' | 'ENDED' | 'SETTLED' | 'FAILED' | 'CANCELLED'
 
 /** 4 ô KPI đầu trang; bấm vào để lọc đúng tab đó */
-const KPIS: { tab: MonitorTab; label: string; key: keyof AdminAuctionSummary; icon: string; tone: string }[] = [
-  { tab: 'LIVE', label: 'Live now', key: 'liveCount', icon: 'gavel', tone: 'text-danger' },
-  { tab: 'UPCOMING', label: 'Upcoming', key: 'upcomingCount', icon: 'schedule', tone: 'text-tertiary' },
-  { tab: 'SETTLED', label: 'Settled', key: 'settledCount', icon: 'emoji_events', tone: 'text-success' },
-  { tab: 'PAYMENT_TIMEOUT', label: 'Payment timeout', key: 'paymentTimeoutCount', icon: 'event_busy', tone: 'text-amber-on-white' },
-]
+const KPIS = [
+  { tab: 'LIVE', key: 'liveCount', icon: 'gavel', tone: 'text-danger' },
+  { tab: 'UPCOMING', key: 'upcomingCount', icon: 'schedule', tone: 'text-tertiary' },
+  { tab: 'SETTLED', key: 'settledCount', icon: 'emoji_events', tone: 'text-success' },
+  { tab: 'PAYMENT_TIMEOUT', key: 'paymentTimeoutCount', icon: 'event_busy', tone: 'text-amber-on-white' },
+] as const satisfies readonly { tab: MonitorTab; key: keyof AdminAuctionSummary; icon: string; tone: string }[]
 
-const CANCEL_REASONS = [
-  'Item is counterfeit or not as described',
-  'Seller asked to withdraw the item',
-  'Suspicious bidding activity',
-  'Listing breaks marketplace rules',
-]
+const CANCEL_REASONS = ['counterfeit', 'sellerWithdraw', 'suspicious', 'rules'] as const
 
 type CancelTarget = Pick<AdminAuctionListItem, 'id' | 'code' | 'bidCount'> & { product: { name: string } }
 
@@ -73,6 +68,7 @@ type CancelTarget = Pick<AdminAuctionListItem, 'id' | 'code' | 'bidCount'> & { p
 // tìm theo mã / tên sản phẩm, lọc trạng thái, sắp xếp; cột giá sàn, số lần gia hạn, kết quả chốt phiên, cờ cảnh báo.
 // "Inspect" mở chi tiết (người đặt giá thật, gia hạn, lịch sử, settlement). Huỷ phiên: POST /admin/auctions/:id/cancel.
 export default function AdminAuctionsPage() {
+  const { t } = useTranslation('admin')
   const { showToast } = useToast()
   const [params, setParams] = useSearchParams()
   const rawTab = params.get('status')
@@ -109,12 +105,12 @@ export default function AdminAuctionsPage() {
     if (!cancelling) return
     try {
       await adminApi.cancelAuction(cancelling.code ?? cancelling.id, reason)
-      showToast({ type: 'success', title: 'Auction cancelled', message: cancelling.product.name })
+      showToast({ type: 'success', title: t('auctions.cancelled'), message: cancelling.product.name })
       setInspecting(null)
       // Số đếm KPI và tab đều đổi: tải lại cả trang danh sách
       result.reload()
     } catch (error) {
-      showToast({ type: 'error', title: 'Could not cancel the auction', message: toApiError(error).message })
+      showToast({ type: 'error', title: t('auctions.cancelFailed'), message: toApiError(error).message })
       throw error
     }
   }
@@ -127,15 +123,15 @@ export default function AdminAuctionsPage() {
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="m-0 text-xs text-muted">Admin console</p>
-          <h1 className="m-0 text-2xl font-semibold">Auction monitor</h1>
+          <p className="m-0 text-xs text-muted">{t('console')}</p>
+          <h1 className="m-0 text-2xl font-semibold">{t('auctions.title')}</h1>
           <p className="m-0 mt-0.5 text-sm text-muted">
-            Watch every auction, check reserve prices and real bidders, and cancel the ones that break the rules.
+            {t('auctions.subtitle')}
           </p>
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" role="group" aria-label="Auction summary">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" role="group" aria-label={t('auctions.summaryAria')}>
         {KPIS.map((kpi) => {
           const active = tab === kpi.tab
           return (
@@ -151,10 +147,10 @@ export default function AdminAuctionsPage() {
             >
               <span className="flex items-center gap-1.5 text-xs font-medium text-muted">
                 <Icon name={kpi.icon} className={cn('text-[18px]', kpi.tone)} />
-                {kpi.label}
+                {t(`auctions.kpi.${kpi.tab}`)}
               </span>
               <span className="text-2xl font-bold text-ink tabular-nums">
-                {summary ? summary[kpi.key].toLocaleString('en-US') : <span className="skeleton inline-block h-7 w-10 align-middle" />}
+                {summary ? fmt(summary[kpi.key]) : <span className="skeleton inline-block h-7 w-10 align-middle" />}
               </span>
             </button>
           )
@@ -164,18 +160,18 @@ export default function AdminAuctionsPage() {
       <div className="flex flex-wrap items-center gap-2">
         <form onSubmit={submitSearch} className="flex min-w-0 flex-1 gap-2" role="search">
           <label htmlFor="auction-monitor-search" className="sr-only">
-            Search auctions
+            {t('auctions.searchLabel')}
           </label>
           <Input
             id="auction-monitor-search"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Search by auction code or product name"
+            placeholder={t('auctions.searchPlaceholder')}
             className="h-9 min-w-0 flex-1 sm:max-w-sm"
             maxLength={120}
           />
           <Button type="submit" variant="secondary" size="sm" className="h-9">
-            Search
+            {t('auctions.search')}
           </Button>
           {search && (
             <Button
@@ -188,34 +184,34 @@ export default function AdminAuctionsPage() {
                 update({ q: undefined })
               }}
             >
-              Clear
+              {t('auctions.clear')}
             </Button>
           )}
         </form>
-        <NativeSelect aria-label="Sort" value={sort} onChange={(e) => update({ sort: e.target.value === 'ending_soon' ? undefined : e.target.value })} className="h-9 w-48">
+        <NativeSelect aria-label={t('auctions.sortAria')} value={sort} onChange={(e) => update({ sort: e.target.value === 'ending_soon' ? undefined : e.target.value })} className="h-9 w-48">
           {SORTS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
+            <option key={s} value={s}>
+              {t(`auctions.sort.${s}`)}
             </option>
           ))}
         </NativeSelect>
       </div>
 
-      <nav aria-label="Auction status" className="flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {MONITOR_TABS.map((t) => {
-          const count = monitorTabCount(summary, t.value)
+      <nav aria-label={t('auctions.statusNavAria')} className="flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {MONITOR_TABS.map((item) => {
+          const count = monitorTabCount(summary, item.value)
           return (
             <button
-              key={t.value}
+              key={item.value}
               type="button"
-              aria-current={tab === t.value ? 'page' : undefined}
-              onClick={() => update({ status: t.value === 'LIVE' ? undefined : t.value })}
+              aria-current={tab === item.value ? 'page' : undefined}
+              onClick={() => update({ status: item.value === 'LIVE' ? undefined : item.value })}
               className={cn(
                 '-mb-px flex cursor-pointer items-center gap-1.5 border-0 border-b-2 bg-transparent px-3 py-2 text-sm font-medium whitespace-nowrap',
-                tab === t.value ? 'border-action text-action' : 'border-transparent text-muted hover:text-ink',
+                tab === item.value ? 'border-action text-action' : 'border-transparent text-muted hover:text-ink',
               )}
             >
-              {t.label}
+              {monitorTabLabel(item.value)}
               {count !== null && <span className="rounded-full bg-canvas px-1.5 text-xs text-muted tabular-nums">{count}</span>}
             </button>
           )
@@ -233,26 +229,27 @@ export default function AdminAuctionsPage() {
       ) : items.length === 0 ? (
         <EmptyState
           icon="gavel"
-          title={search ? `No auctions match “${search}”` : `No ${MONITOR_TABS.find((t) => t.value === tab)?.label.toLowerCase()} auctions`}
-          description={search ? 'Try another auction code or product name.' : 'Auctions in this status will show up here.'}
+          title={search ? t('auctions.emptySearch', { search }) : t('auctions.emptyTab', { tab: monitorTabLabel(tab) })}
+          description={search ? t('auctions.emptySearchDesc') : t('auctions.emptyTabDesc')}
         />
       ) : (
         <>
           <p className="m-0 text-sm text-muted">
-            {data.total.toLocaleString('en-US')} {data.total === 1 ? 'auction' : 'auctions'}
+            {t('auctions.count', { count: data.total, amount: fmt(data.total) })}
           </p>
-          <div className={cn('overflow-x-auto rounded border border-line bg-surface transition-opacity', result.loading && 'opacity-60')}>
+          {/* relative: chữ sr-only (absolute) trong bảng không thoát ra ngoài khung cuộn làm trang tràn ngang trên điện thoại */}
+          <div className={cn('relative overflow-x-auto rounded border border-line bg-surface transition-opacity', result.loading && 'opacity-60')}>
             <table className="w-full min-w-[980px] border-collapse text-left text-[13px]">
               <thead className="bg-canvas text-xs tracking-wide text-muted uppercase">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Auction</th>
-                  <th className="px-4 py-3 font-semibold">Seller</th>
-                  <th className="px-4 py-3 text-right font-semibold">Price</th>
-                  <th className="px-4 py-3 font-semibold">Reserve</th>
-                  <th className="px-4 py-3 font-semibold">Schedule</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 font-semibold">{t('auctions.colAuction')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('auctions.colSeller')}</th>
+                  <th className="px-4 py-3 text-right font-semibold">{t('auctions.colPrice')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('auctions.colReserve')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('auctions.colSchedule')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('auctions.colStatus')}</th>
                   <th className="px-4 py-3 font-semibold">
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">{t('auctions.colActions')}</span>
                   </th>
                 </tr>
               </thead>
@@ -281,18 +278,18 @@ export default function AdminAuctionsPage() {
       <ReasonDialog
         open={Boolean(cancelling)}
         onOpenChange={(open) => !open && setCancelling(null)}
-        title={`Cancel ${cancelling?.product.name ?? 'this auction'}?`}
+        title={t('auctions.cancelTitle', { name: cancelling?.product.name ?? t('auctions.thisAuction') })}
         description={
           cancelling && cancelling.bidCount > 0
-            ? `This auction already has ${cancelling.bidCount} ${cancelling.bidCount === 1 ? 'bid' : 'bids'}. Cancelling ends it with no winner, and bidders watching it are told right away.`
-            : 'The auction ends right away with no winner and the item goes back to the seller’s stock.'
+            ? t('auctions.cancelWithBids', { count: cancelling.bidCount })
+            : t('auctions.cancelNoBids')
         }
-        label="Reason"
-        presets={CANCEL_REASONS}
+        label={t('auctions.reason')}
+        presets={CANCEL_REASONS.map((key) => t(`auctions.reasons.${key}`))}
         minLength={5}
         maxLength={500}
-        confirmLabel="Cancel auction"
-        busyLabel="Cancelling…"
+        confirmLabel={t('auctions.cancelConfirm')}
+        busyLabel={t('auctions.cancelling')}
         icon="cancel"
         destructive
         onSubmit={cancel}
@@ -312,7 +309,12 @@ function MonitorRow({
   onInspect: () => void
   onCancel: () => void
 }) {
-  const info = statusInfo(auction.status)
+  const { t } = useTranslation('admin')
+  const listed = auction.status in STATUS_PILL
+  const info = {
+    label: listed ? t(`auctions.status.${auction.status as ListedStatus}`) : auctionCodeLabel('auctionStatus', auction.status),
+    pill: STATUS_PILL[auction.status] ?? 'border-line bg-canvas text-muted',
+  }
   const reserve = reserveState(auction)
   const extension = extensionState(auction.extensionCount, auction.maxExtensions)
   const settlement = settlementInfo(auction.settlementStatus)
@@ -337,7 +339,7 @@ function MonitorRow({
               {auction.code ?? auction.id}
               {flags.length > 0 && (
                 <span className="inline-flex items-center text-amber-on-white" title={flags.join(' · ')}>
-                  <Icon name="warning" className="text-[15px]" label={`Warnings: ${flags.join(', ')}`} />
+                  <Icon name="warning" className="text-[15px]" label={t('auctions.warnings', { list: flags.join(', ') })} />
                 </span>
               )}
             </p>
@@ -346,12 +348,12 @@ function MonitorRow({
       </td>
       <td className="max-w-[170px] px-4 py-3">
         <p className="m-0 truncate font-medium text-ink">{auction.seller.shopName || '—'}</p>
-        <p className="m-0 text-xs text-muted tabular-nums">Reputation {auction.seller.reputationScore}/100</p>
+        <p className="m-0 text-xs text-muted tabular-nums">{t('auctions.reputation', { score: auction.seller.reputationScore })}</p>
       </td>
       <td className="px-4 py-3 text-right">
         <p className="m-0 font-semibold text-ink tabular-nums">{formatMoney(auction.finalPrice ?? auction.currentPrice)}</p>
         <p className="m-0 text-xs text-muted tabular-nums">
-          {auction.bidCount.toLocaleString('en-US')} {auction.bidCount === 1 ? 'bid' : 'bids'}
+          {t('auctions.bids', { count: auction.bidCount, amount: fmt(auction.bidCount) })}
         </p>
       </td>
       <td className="px-4 py-3">
@@ -361,10 +363,10 @@ function MonitorRow({
         </TonePill>
       </td>
       <td className="px-4 py-3 text-xs whitespace-nowrap text-muted">
-        {auction.startTime && <p className="m-0">Starts {formatOrderDate(auction.startTime)}</p>}
-        <p className="m-0">Ends {formatOrderDate(auction.endTime)}</p>
+        {auction.startTime && <p className="m-0">{t('auctions.starts', { date: formatOrderDate(auction.startTime) })}</p>}
+        <p className="m-0">{t('auctions.ends', { date: formatOrderDate(auction.endTime) })}</p>
         <p className="m-0 mt-1 flex items-center gap-1.5">
-          Anti-sniping <TonePill tone={extension.tone}>{extension.label}</TonePill>
+          {t('auctions.antiSniping')} <TonePill tone={extension.tone}>{extension.label}</TonePill>
         </p>
       </td>
       <td className="px-4 py-3">
@@ -376,8 +378,8 @@ function MonitorRow({
       <td className="px-4 py-3">
         <div className="flex justify-end gap-2">
           {/* Trang công khai của phiên: nút "Open auction page" trong Inspect */}
-          <Button variant="secondary" size="sm" onClick={onInspect} aria-label={`Inspect auction ${auction.product.name}`}>
-            Inspect
+          <Button variant="secondary" size="sm" onClick={onInspect} aria-label={t('auctions.inspectAria', { name: auction.product.name })}>
+            {t('auctions.inspect')}
           </Button>
           {canAdminCancel(auction.status) && (
             <Button
@@ -385,9 +387,9 @@ function MonitorRow({
               size="sm"
               onClick={onCancel}
               className="text-danger hover:not-disabled:border-danger hover:not-disabled:text-danger"
-              aria-label={`Cancel auction ${auction.product.name}`}
+              aria-label={t('auctions.cancelAria', { name: auction.product.name })}
             >
-              Cancel
+              {t('auctions.cancel')}
             </Button>
           )}
         </div>

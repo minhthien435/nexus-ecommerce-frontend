@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import {
   AlertTriangle,
@@ -40,6 +41,7 @@ import type { AdminFlashDealCampaign } from '@/types'
 import {
   ADMIN_FLASH_DEAL_TABS,
   adminFlashDealTabCount,
+  adminFlashDealTabLabel,
   canCancelCampaign,
   canEditCampaign,
   flashDealStatusMeta,
@@ -48,11 +50,15 @@ import {
   type AdminFlashDealTab,
 } from '@/utils/adminFlashDeals'
 import { dealSoldPercent } from '@/utils/flashDeal'
-import { hasRegistration, registrationStateMeta, registrationStateOf } from '@/utils/flashDealRegistration'
+import { hasRegistration, registrationStateI18n, registrationStateOf } from '@/utils/flashDealRegistration'
+import { currentIntlLocale } from '@/utils/format'
+
+const fmt = (n: number) => n.toLocaleString(currentIntlLocale())
 
 const LIMIT = 20
 
 export default function AdminFlashDealsPage() {
+  const { t } = useTranslation('admin')
   const { showToast } = useToast()
   const [params, setParams] = useSearchParams()
 
@@ -101,7 +107,7 @@ export default function AdminFlashDealsPage() {
       await adminApi.cancelAdminFlashDeal(cancellingCampaign.id)
       showToast({
         type: 'success',
-        title: 'Campaign cancelled',
+        title: t('flashDeals.cancelled'),
         message: cancellingCampaign.title,
       })
       setManagingCampaignId(null)
@@ -110,7 +116,7 @@ export default function AdminFlashDealsPage() {
     } catch (err) {
       showToast({
         type: 'error',
-        title: 'Could not cancel campaign',
+        title: t('flashDeals.cancelFailed'),
         message: toApiError(err).message,
       })
       throw err
@@ -126,13 +132,13 @@ export default function AdminFlashDealsPage() {
       {/* Header */}
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="m-0 text-xs text-muted">Admin console</p>
+          <p className="m-0 text-xs text-muted">{t('console')}</p>
           <h1 className="m-0 flex items-center gap-2 text-2xl font-semibold">
             <Zap className="size-6 text-action" />
-            Flash deals
+            {t('flashDeals.title')}
           </h1>
           <p className="m-0 mt-0.5 text-sm text-muted">
-            Create timed Flash Deal campaigns, configure SKU discounts and quotas, and monitor live sales.
+            {t('flashDeals.subtitle')}
           </p>
         </div>
         <Button
@@ -143,12 +149,12 @@ export default function AdminFlashDealsPage() {
           }}
         >
           <Plus className="size-4" />
-          Create campaign
+          {t('flashDeals.create')}
         </Button>
       </header>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" role="group" aria-label="Flash deal summary">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" role="group" aria-label={t('flashDeals.summaryAria')}>
         <button
           type="button"
           aria-pressed={tab === 'ACTIVE'}
@@ -160,10 +166,10 @@ export default function AdminFlashDealsPage() {
         >
           <span className="flex items-center gap-1.5 text-xs font-medium text-muted">
             <Zap className="size-4 text-success" />
-            Active now
+            {t('flashDeals.kpiActive')}
           </span>
           <span className="text-2xl font-bold text-ink tabular-nums">
-            {summary ? summary.activeCount.toLocaleString('en-US') : <span className="skeleton inline-block h-7 w-10 align-middle" />}
+            {summary ? fmt(summary.activeCount) : <span className="skeleton inline-block h-7 w-10 align-middle" />}
           </span>
         </button>
 
@@ -178,10 +184,10 @@ export default function AdminFlashDealsPage() {
         >
           <span className="flex items-center gap-1.5 text-xs font-medium text-muted">
             <Clock className="size-4 text-amber-on-white" />
-            Scheduled
+            {t('flashDeals.kpiScheduled')}
           </span>
           <span className="text-2xl font-bold text-ink tabular-nums">
-            {summary ? summary.scheduledCount.toLocaleString('en-US') : <span className="skeleton inline-block h-7 w-10 align-middle" />}
+            {summary ? fmt(summary.scheduledCount) : <span className="skeleton inline-block h-7 w-10 align-middle" />}
           </span>
         </button>
 
@@ -196,24 +202,24 @@ export default function AdminFlashDealsPage() {
         >
           <span className="flex items-center gap-1.5 text-xs font-medium text-muted">
             <CheckCircle2 className="size-4 text-muted" />
-            Ended
+            {t('flashDeals.kpiEnded')}
           </span>
           <span className="text-2xl font-bold text-ink tabular-nums">
-            {summary ? summary.endedCount.toLocaleString('en-US') : <span className="skeleton inline-block h-7 w-10 align-middle" />}
+            {summary ? fmt(summary.endedCount) : <span className="skeleton inline-block h-7 w-10 align-middle" />}
           </span>
         </button>
 
         <div className="flex flex-col items-start gap-1 rounded border border-line bg-surface p-4 text-left">
           <span className="flex items-center gap-1.5 text-xs font-medium text-muted">
             <Package className="size-4 text-action" />
-            SKUs · Units sold
+            {t('flashDeals.kpiSkus')}
           </span>
           <span className="text-2xl font-bold text-ink tabular-nums">
             {summary ? (
               <>
-                {summary.totalItems.toLocaleString('en-US')}
+                {fmt(summary.totalItems)}
                 <span className="ml-1.5 text-sm font-medium text-muted">
-                  · {summary.totalSold.toLocaleString('en-US')} sold
+                  {t('flashDeals.sold', { amount: fmt(summary.totalSold) })}
                 </span>
               </>
             ) : (
@@ -226,7 +232,7 @@ export default function AdminFlashDealsPage() {
       {/* Search */}
       <form onSubmit={handleSearchSubmit} className="flex min-w-0 flex-wrap gap-2" role="search">
         <label htmlFor="flash-deal-search" className="sr-only">
-          Search Flash Deal campaigns
+          {t('flashDeals.searchLabel')}
         </label>
         <div className="relative min-w-0 flex-1 sm:max-w-sm">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" />
@@ -234,13 +240,13 @@ export default function AdminFlashDealsPage() {
             id="flash-deal-search"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Search by campaign title"
+            placeholder={t('flashDeals.searchPlaceholder')}
             className="h-9 pl-8"
             maxLength={120}
           />
         </div>
         <Button type="submit" variant="secondary" size="sm" className="h-9">
-          Search
+          {t('flashDeals.search')}
         </Button>
         {search && (
           <Button
@@ -253,30 +259,30 @@ export default function AdminFlashDealsPage() {
               updateParams({ q: undefined })
             }}
           >
-            Clear
+            {t('flashDeals.clear')}
           </Button>
         )}
       </form>
 
       {/* Status Tabs */}
       <nav
-        aria-label="Flash Deal status"
+        aria-label={t('flashDeals.statusNavAria')}
         className="flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {ADMIN_FLASH_DEAL_TABS.map((t) => {
-          const count = adminFlashDealTabCount(summary, t.value)
+        {ADMIN_FLASH_DEAL_TABS.map((item) => {
+          const count = adminFlashDealTabCount(summary, item.value)
           return (
             <button
-              key={t.value}
+              key={item.value}
               type="button"
-              aria-current={tab === t.value ? 'page' : undefined}
-              onClick={() => updateParams({ status: t.value === 'ACTIVE' ? undefined : t.value })}
+              aria-current={tab === item.value ? 'page' : undefined}
+              onClick={() => updateParams({ status: item.value === 'ACTIVE' ? undefined : item.value })}
               className={cn(
                 '-mb-px flex cursor-pointer items-center gap-1.5 border-0 border-b-2 bg-transparent px-3 py-2 text-sm font-medium whitespace-nowrap',
-                tab === t.value ? 'border-action text-action' : 'border-transparent text-muted hover:text-ink',
+                tab === item.value ? 'border-action text-action' : 'border-transparent text-muted hover:text-ink',
               )}
             >
-              {t.label}
+              {adminFlashDealTabLabel(item.value)}
               {count !== null && <span className="rounded-full bg-canvas px-1.5 text-xs text-muted tabular-nums">{count}</span>}
             </button>
           )
@@ -298,14 +304,10 @@ export default function AdminFlashDealsPage() {
             <Zap className="size-6" />
           </div>
           <h2 className="m-0 text-base font-semibold text-ink">
-            {search
-              ? `No campaigns match “${search}”`
-              : `No ${ADMIN_FLASH_DEAL_TABS.find((t) => t.value === tab)?.label.toLowerCase()} campaigns`}
+            {search ? t('flashDeals.emptySearch', { search }) : t('flashDeals.emptyTab', { tab: adminFlashDealTabLabel(tab) })}
           </h2>
           <p className="m-0 max-w-md text-sm text-muted">
-            {search
-              ? 'Try a different keyword or clear the search filter.'
-              : 'Create a new Flash Deal campaign to schedule limited-time discounts.'}
+            {search ? t('flashDeals.emptySearchDesc') : t('flashDeals.emptyTabDesc')}
           </p>
           {!search && (
             <Button
@@ -318,24 +320,24 @@ export default function AdminFlashDealsPage() {
               }}
             >
               <Plus className="size-4" />
-              Create campaign
+              {t('flashDeals.create')}
             </Button>
           )}
         </div>
       ) : (
         <>
           <p className="m-0 text-sm text-muted">
-            {data.total.toLocaleString('en-US')} {data.total === 1 ? 'campaign' : 'campaigns'}
+            {t('flashDeals.count', { count: data.total, amount: fmt(data.total) })}
           </p>
           <div className={cn('overflow-x-auto rounded border border-line bg-surface transition-opacity', result.loading && 'opacity-60')}>
             <table className="w-full min-w-[860px] border-collapse text-left text-[13px]">
               <thead className="bg-canvas text-xs tracking-wide text-muted uppercase">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Campaign</th>
-                  <th className="px-4 py-3 font-semibold">Schedule</th>
-                  <th className="px-4 py-3 font-semibold">SKUs &amp; Progress</th>
-                  <th className="px-4 py-3 text-center font-semibold">Status</th>
-                  <th className="px-4 py-3 text-right font-semibold">Actions</th>
+                  <th className="px-4 py-3 font-semibold">{t('flashDeals.colCampaign')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('flashDeals.colSchedule')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('flashDeals.colSkus')}</th>
+                  <th className="px-4 py-3 text-center font-semibold">{t('flashDeals.colStatus')}</th>
+                  <th className="px-4 py-3 text-right font-semibold">{t('flashDeals.colActions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -350,7 +352,7 @@ export default function AdminFlashDealsPage() {
                         {hasRegistration(campaign) && (
                           <div className="mt-1 flex items-center gap-1 text-xs text-muted">
                             <Store className="size-3.5" />
-                            {registrationStateMeta(registrationStateOf({ registrationOpensAt: campaign.registrationOpensAt ?? null, registrationClosesAt: campaign.registrationClosesAt ?? null })).label}
+                            {t(registrationStateI18n(registrationStateOf({ registrationOpensAt: campaign.registrationOpensAt ?? null, registrationClosesAt: campaign.registrationClosesAt ?? null })).key as never, { ns: 'seller' })}
                           </div>
                         )}
                       </td>
@@ -361,7 +363,7 @@ export default function AdminFlashDealsPage() {
                           <span>{formatOrderDate(campaign.startsAt)}</span>
                         </div>
                         <div className="mt-0.5 text-xs text-muted tabular-nums">
-                          Ends {formatOrderDate(campaign.endsAt)} ·{' '}
+                          {t('flashDeals.ends', { date: formatOrderDate(campaign.endsAt) })}{' '}
                           <span className="font-medium text-ink">{formatCampaignDuration(campaign.startsAt, campaign.endsAt)}</span>
                         </div>
                       </td>
@@ -370,10 +372,10 @@ export default function AdminFlashDealsPage() {
                         <div className="max-w-[200px] space-y-1">
                           <div className="flex items-center justify-between text-xs tabular-nums">
                             <span className="font-medium text-ink">
-                              {campaign.itemCount} SKU{campaign.itemCount === 1 ? '' : 's'}
+                              {t('flashDeals.skus', { count: campaign.itemCount })}
                             </span>
                             <span className="text-muted">
-                              {campaign.totalSold}/{campaign.totalQuota} sold ({soldPct}%)
+                              {t('flashDeals.soldOf', { sold: campaign.totalSold, quota: campaign.totalQuota, pct: soldPct })}
                             </span>
                           </div>
                           <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas">
@@ -394,7 +396,7 @@ export default function AdminFlashDealsPage() {
                           {hasRegistration(campaign) && (
                             <Button type="button" variant="secondary" size="sm" onClick={() => setReviewingCampaign(campaign)}>
                               <Store className="size-3.5" />
-                              Registrations
+                              {t('flashDeals.registrations')}
                               {(campaign.registrationCounts?.pending ?? 0) > 0 && (
                                 <span className="rounded-full bg-action px-1.5 text-[11px] font-semibold text-white tabular-nums">
                                   {campaign.registrationCounts?.pending}
@@ -409,7 +411,7 @@ export default function AdminFlashDealsPage() {
                             onClick={() => setManagingCampaignId(campaign.id)}
                           >
                             <Layers className="size-3.5" />
-                            Manage SKUs
+                            {t('flashDeals.manageSkus')}
                           </Button>
 
                           {canEditCampaign(campaign.status) && (
@@ -423,7 +425,7 @@ export default function AdminFlashDealsPage() {
                               }}
                             >
                               <Pencil className="size-3.5" />
-                              Edit
+                              {t('flashDeals.edit')}
                             </Button>
                           )}
 
@@ -436,7 +438,7 @@ export default function AdminFlashDealsPage() {
                               onClick={() => setCancellingCampaign(campaign)}
                             >
                               <Ban className="size-3.5" />
-                              Cancel
+                              {t('flashDeals.cancel')}
                             </Button>
                           )}
                         </div>
@@ -531,6 +533,7 @@ function CancelCampaignForm({
   onConfirm: () => Promise<void>
   onClose: () => void
 }) {
+  const { t } = useTranslation('admin')
   const [busy, setBusy] = useState(false)
 
   const submit = async (event: FormEvent) => {
@@ -552,20 +555,20 @@ function CancelCampaignForm({
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2 text-danger">
           <AlertTriangle className="size-5" />
-          Cancel Flash Deal campaign?
+          {t('flashDeals.cancelTitle')}
         </DialogTitle>
         <DialogDescription>
-          This will immediately cancel <strong className="text-ink">{campaign.title}</strong> and revert all participating SKUs back to their regular prices. This action cannot be undone.
+          <Trans t={t} i18nKey="flashDeals.cancelDesc" values={{ title: campaign.title }} components={{ strong: <strong className="text-ink" /> }} />
         </DialogDescription>
       </DialogHeader>
 
       <DialogFooter>
         <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
-          Keep campaign
+          {t('flashDeals.keep')}
         </Button>
         <Button type="submit" variant="destructive" disabled={busy}>
           {busy ? <Loader2 className="size-4 animate-spin" /> : <Ban className="size-4" />}
-          {busy ? 'Cancelling…' : 'Confirm cancel'}
+          {busy ? t('flashDeals.cancelling') : t('flashDeals.confirmCancel')}
         </Button>
       </DialogFooter>
     </form>

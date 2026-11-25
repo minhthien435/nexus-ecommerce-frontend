@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import i18n from '@/i18n'
 import type { AdminAuctionSummary } from '@/types'
 import {
   adminUserLabel,
+  auctionCodeLabel,
   auctionFlagLabel,
   canAdminCancel,
   extensionState,
@@ -10,6 +12,7 @@ import {
   isMonitorTab,
   MONITOR_TABS,
   monitorTabCount,
+  monitorTabLabel,
   reserveState,
   settlementInfo,
 } from './adminAuctions'
@@ -139,5 +142,37 @@ describe('adminUserLabel', () => {
   it('không có tên lẫn email thì id rút gọn', () => {
     expect(adminUserLabel(null, null, '7f3e2a1b-0000-4000-8000-000000000000')).toBe('User 7f3e2a1b')
     expect(adminUserLabel(null, null)).toBe('—')
+  })
+})
+
+describe('nhãn theo ngôn ngữ giao diện (admin.json)', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en')
+  })
+
+  it('mã trạng thái / lượt đặt / người làm: có nhãn thì dịch, mã lạ thì humanizeCode', async () => {
+    expect(auctionCodeLabel('auctionStatus', 'SCHEDULED')).toBe('Upcoming')
+    expect(auctionCodeLabel('bidStatus', 'OUTBID')).toBe('Outbid')
+    expect(auctionCodeLabel('actorType', 'NEW_ACTOR')).toBe('New actor')
+    expect(auctionCodeLabel('actorType', null)).toBe('—')
+    await i18n.changeLanguage('vi')
+    expect(auctionCodeLabel('auctionStatus', 'FAILED')).toBe('Không có người thắng')
+    expect(auctionCodeLabel('bidStatus', 'WINNING')).toBe('Đang dẫn đầu')
+    expect(auctionCodeLabel('actorType', 'SYSTEM')).toBe('Hệ thống')
+  })
+
+  it('tiếng Việt: cờ cảnh báo, chốt phiên, giá sàn, tab, người dùng không tên', async () => {
+    await i18n.changeLanguage('vi')
+    expect(auctionFlagLabel('PAYMENT_TIMEOUT')).toBe('Người thắng không thanh toán đúng hạn')
+    expect(settlementInfo('PENDING_PAYMENT')).toEqual({ label: 'Chờ thanh toán', tone: 'warn' })
+    expect(reserveState({ reservePrice: 500_000, reserveMet: false, bidCount: 4 })).toEqual({ label: 'Dưới giá sàn', tone: 'warn' })
+    expect(monitorTabLabel('PAYMENT_TIMEOUT')).toBe('Quá hạn thanh toán')
+    expect(adminUserLabel(null, null, '7f3e2a1b-0000')).toBe('Người dùng 7f3e2a1b')
+  })
+
+  it('tiếng Anh: nhãn tab giữ như cũ', () => {
+    expect(MONITOR_TABS.map((tab) => monitorTabLabel(tab.value))).toEqual([
+      'Live', 'Upcoming', 'Ended', 'Settled', 'Payment timeout', 'No winner', 'Cancelled', 'All',
+    ])
   })
 })

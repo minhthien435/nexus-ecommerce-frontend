@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { adminApi, toApiError } from '@/api'
 import Icon from '@/components/common/Icon'
@@ -11,6 +12,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { MyShop, ShopStatus } from '@/types'
+import { currentIntlLocale } from '@/utils/format'
 import ShopStatusBadge from './ShopStatusBadge'
 import UserStatusBadge from './UserStatusBadge'
 
@@ -23,61 +25,19 @@ interface ShopDetailDialogProps {
 
 type ManagedStatus = 'ACTIVE' | 'SUSPENDED' | 'CLOSED'
 
-const STATUS_ACTIONS: Record<
-  ManagedStatus,
-  {
-    label: string
-    confirmLabel: string
-    icon: string
-    destructive?: boolean
-    description: string
-    presets: string[]
-  }
-> = {
-  ACTIVE: {
-    label: 'Activate shop',
-    confirmLabel: 'Confirm activation',
-    icon: 'check_circle',
-    description: 'Reactivate this shop so its storefront and products become visible to buyers again.',
-    presets: [
-      'Verification completed and approved',
-      'Appeal reviewed — compliance issue resolved',
-      'Seller documentation verified',
-    ],
-  },
-  SUSPENDED: {
-    label: 'Suspend shop',
-    confirmLabel: 'Suspend shop',
-    icon: 'pause',
-    destructive: true,
-    description: 'Temporarily suspend this shop. Its storefront and products will be hidden until an admin reactivates it.',
-    presets: [
-      'Policy violation under investigation',
-      'Counterfeit or prohibited items reported',
-      'High cancellation or dispute rate',
-      'Invalid warehouse or contact information',
-    ],
-  },
-  CLOSED: {
-    label: 'Close shop',
-    confirmLabel: 'Close shop',
-    icon: 'cancel',
-    destructive: true,
-    description: 'Close this shop on the marketplace. Products from a closed shop will no longer be listed publicly.',
-    presets: [
-      'Severe or repeated marketplace policy violations',
-      'Fraudulent seller activity confirmed',
-      'Closed per seller request',
-    ],
-  },
-}
+// Nhãn, mô tả và lý do nhanh dịch ở admin.json shopDetail.actions.<trạng thái>.*
+const STATUS_ACTIONS = {
+  ACTIVE: { icon: 'check_circle', destructive: false, presets: ['verified', 'appeal', 'documents'] },
+  SUSPENDED: { icon: 'pause', destructive: true, presets: ['investigation', 'counterfeit', 'disputes', 'invalidInfo'] },
+  CLOSED: { icon: 'cancel', destructive: true, presets: ['violations', 'fraud', 'sellerRequest'] },
+} as const satisfies Record<ManagedStatus, { icon: string; destructive: boolean; presets: readonly string[] }>
 
 const formatDate = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
+  iso ? new Date(iso).toLocaleDateString(currentIntlLocale(), { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
 
 const formatDateTime = (iso: string | null | undefined) =>
   iso
-    ? new Date(iso).toLocaleDateString('en-GB', {
+    ? new Date(iso).toLocaleDateString(currentIntlLocale(), {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
@@ -97,6 +57,7 @@ const initialsOf = (name: string) =>
 
 // Hồ sơ chi tiết shop (GET /admin/shops/:id) và đổi trạng thái hoạt động kèm lý do (PATCH /admin/shops/:id/status)
 export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDetailDialogProps) {
+  const { t } = useTranslation('admin')
   const { showToast } = useToast()
   const detail = useAsync(() => (shopId ? adminApi.getShop(shopId) : Promise.resolve(null)), [shopId])
   const [logoBroken, setLogoBroken] = useState(false)
@@ -129,7 +90,7 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
     if (!shop || !targetStatus || submitting) return
     const trimmedReason = reason.trim()
     if (!trimmedReason) {
-      showToast({ type: 'error', title: 'Reason required', message: 'Please enter a reason before updating the shop status.' })
+      showToast({ type: 'error', title: t('shopDetail.reasonRequiredTitle'), message: t('shopDetail.reasonRequired') })
       return
     }
     setSubmitting(true)
@@ -142,25 +103,20 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
       onChanged(updated)
       showToast({
         type: 'success',
-        title:
-          targetStatus === 'ACTIVE'
-            ? 'Shop activated'
-            : targetStatus === 'SUSPENDED'
-              ? 'Shop suspended'
-              : 'Shop closed',
-        message: `${updated.name} is now ${targetStatus.toLowerCase()}.`,
+        title: t(`shopDetail.actions.${targetStatus}.done`),
+        message: t(`shopDetail.actions.${targetStatus}.doneMsg`, { name: updated.name }),
       })
       setTargetStatus(null)
       setReason('')
     } catch (e) {
-      showToast({ type: 'error', title: 'Could not update shop status', message: toApiError(e).message })
+      showToast({ type: 'error', title: t('shopDetail.updateFailed'), message: toApiError(e).message })
     } finally {
       setSubmitting(false)
     }
   }
 
   const trustKey = shop ? shopTrustLevelOf(shop.reputationScore) : 'STANDARD'
-  const trustInfo = SHOP_TRUST_LEVELS.find((t) => t.key === trustKey) ?? SHOP_TRUST_LEVELS[SHOP_TRUST_LEVELS.length - 1]
+  const trustInfo = SHOP_TRUST_LEVELS.find((level) => level.key === trustKey) ?? SHOP_TRUST_LEVELS[SHOP_TRUST_LEVELS.length - 1]
 
   const availableTargets: ManagedStatus[] = shop
     ? (['ACTIVE', 'SUSPENDED', 'CLOSED'] as ManagedStatus[]).filter((s) => s !== shop.status)
@@ -170,8 +126,8 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
     <Dialog open={shopId !== null} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Shop details</DialogTitle>
-          <DialogDescription>Inspect shop profile, owner identity, warehouse address and manage operating status.</DialogDescription>
+          <DialogTitle>{t('shopDetail.title')}</DialogTitle>
+          <DialogDescription>{t('shopDetail.description')}</DialogDescription>
         </DialogHeader>
 
         {detail.error ? (
@@ -214,11 +170,11 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         <span className={cn('rounded px-1.5 py-0.5 text-[11px] font-bold', trustInfo.badgeClass)}>
-                          {trustInfo.label}
+                          {t(`shopTrustLevels.${trustInfo.key}`, { ns: 'common' })}
                         </span>
                         <span className="inline-flex items-center gap-1 rounded border border-line bg-canvas px-1.5 py-0.5 text-[11px] font-semibold text-ink tabular-nums">
                           <Icon name="shield" className="text-[13px] text-action" />
-                          Reputation {shop.reputationScore}/100
+                          {t('shopDetail.reputation', { score: shop.reputationScore })}
                         </span>
                       </div>
                     </div>
@@ -240,25 +196,25 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
 
                 <dl className="m-0 mt-3 grid grid-cols-3 divide-x divide-line rounded border border-line bg-canvas/50 text-center">
                   <div className="flex flex-col gap-0.5 px-2 py-2">
-                    <dt className="text-[11px] text-muted">Rating</dt>
+                    <dt className="text-[11px] text-muted">{t('shopDetail.rating')}</dt>
                     <dd className="m-0 text-sm font-semibold tabular-nums">
                       {shop.reviewCount > 0 ? (
                         <span className="inline-flex items-center gap-0.5">
                           <Icon name="star" className="text-[15px] text-amber" />
                           {shop.ratingAvg.toFixed(1)}
-                          <span className="text-xs font-normal text-muted">({shop.reviewCount.toLocaleString('en-US')})</span>
+                          <span className="text-xs font-normal text-muted">({shop.reviewCount.toLocaleString(currentIntlLocale())})</span>
                         </span>
                       ) : (
-                        <span className="text-xs font-normal text-muted">No reviews</span>
+                        <span className="text-xs font-normal text-muted">{t('shopDetail.noReviews')}</span>
                       )}
                     </dd>
                   </div>
                   <div className="flex flex-col gap-0.5 px-2 py-2">
-                    <dt className="text-[11px] text-muted">Followers</dt>
-                    <dd className="m-0 text-sm font-semibold tabular-nums">{shop.followerCount.toLocaleString('en-US')}</dd>
+                    <dt className="text-[11px] text-muted">{t('shopDetail.followers')}</dt>
+                    <dd className="m-0 text-sm font-semibold tabular-nums">{shop.followerCount.toLocaleString(currentIntlLocale())}</dd>
                   </div>
                   <div className="flex flex-col gap-0.5 px-2 py-2">
-                    <dt className="text-[11px] text-muted">Opened</dt>
+                    <dt className="text-[11px] text-muted">{t('shopDetail.opened')}</dt>
                     <dd className="m-0 text-sm font-semibold">{formatDate(shop.createdAt)}</dd>
                   </div>
                 </dl>
@@ -270,16 +226,16 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
               <section className="flex flex-col gap-2 rounded border border-line bg-surface p-3.5">
                 <h4 className="m-0 flex items-center gap-1.5 text-xs font-bold tracking-wide text-muted uppercase">
                   <Icon name="storefront" className="text-[16px] text-action" />
-                  Shop & Warehouse
+                  {t('shopDetail.shopWarehouse')}
                 </h4>
                 <dl className="m-0 grid grid-cols-[105px_minmax(0,1fr)] gap-x-2 gap-y-1.5 text-[13px]">
-                  <dt className="text-muted">Hotline</dt>
+                  <dt className="text-muted">{t('shopDetail.hotline')}</dt>
                   <dd className="m-0 font-medium tabular-nums">{shop.phone || '—'}</dd>
-                  <dt className="text-muted">Shop email</dt>
+                  <dt className="text-muted">{t('shopDetail.shopEmail')}</dt>
                   <dd className="m-0 break-all">{shop.email || '—'}</dd>
-                  <dt className="text-muted">Warehouse</dt>
+                  <dt className="text-muted">{t('shopDetail.warehouse')}</dt>
                   <dd className="m-0 break-words">{shop.warehouseAddress || '—'}</dd>
-                  <dt className="text-muted">Updated</dt>
+                  <dt className="text-muted">{t('shopDetail.updated')}</dt>
                   <dd className="m-0 text-xs text-muted">{formatDateTime(shop.updatedAt)}</dd>
                 </dl>
               </section>
@@ -287,17 +243,17 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
               <section className="flex flex-col gap-2 rounded border border-line bg-surface p-3.5">
                 <h4 className="m-0 flex items-center gap-1.5 text-xs font-bold tracking-wide text-muted uppercase">
                   <Icon name="person" className="text-[16px] text-action" />
-                  Owner (Seller Account)
+                  {t('shopDetail.owner')}
                 </h4>
                 <dl className="m-0 grid grid-cols-[95px_minmax(0,1fr)] gap-x-2 gap-y-1.5 text-[13px]">
-                  <dt className="text-muted">Full name</dt>
+                  <dt className="text-muted">{t('shopDetail.fullName')}</dt>
                   <dd className="m-0 flex flex-wrap items-center gap-1.5 font-semibold">
                     <span>{shop.seller.fullName}</span>
                     <UserStatusBadge status={shop.seller.status} />
                   </dd>
-                  <dt className="text-muted">Email</dt>
+                  <dt className="text-muted">{t('shopDetail.email')}</dt>
                   <dd className="m-0 break-all">{shop.seller.email}</dd>
-                  <dt className="text-muted">Phone</dt>
+                  <dt className="text-muted">{t('shopDetail.phone')}</dt>
                   <dd className="m-0 tabular-nums">{shop.seller.phone || '—'}</dd>
                 </dl>
               </section>
@@ -307,9 +263,9 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
             <section className="flex flex-col gap-3 rounded border border-line bg-surface p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h4 className="m-0 text-[13px] font-semibold text-ink">Shop operating status</h4>
+                  <h4 className="m-0 text-[13px] font-semibold text-ink">{t('shopDetail.statusTitle')}</h4>
                   <p className="m-0 text-xs text-muted">
-                    Change status between Active, Suspended or Closed. Every change is recorded in the audit log with your reason.
+                    {t('shopDetail.statusHint')}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -326,7 +282,7 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
                         onClick={() => selectAction(statusKey)}
                       >
                         <Icon name={cfg.icon} className="text-[16px]" />
-                        {cfg.label}
+                        {t(`shopDetail.actions.${statusKey}.label`)}
                       </Button>
                     )
                   })}
@@ -345,36 +301,39 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
                     />
                     <div className="min-w-0 flex-1">
                       <p className="m-0 text-[13px] font-semibold text-ink">
-                        {STATUS_ACTIONS[targetStatus].label}: {shop.name}
+                        {t(`shopDetail.actions.${targetStatus}.label`)}: {shop.name}
                       </p>
-                      <p className="m-0 mt-0.5 text-xs text-muted">{STATUS_ACTIONS[targetStatus].description}</p>
+                      <p className="m-0 mt-0.5 text-xs text-muted">{t(`shopDetail.actions.${targetStatus}.description`)}</p>
                     </div>
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-xs font-medium text-muted">Quick reasons:</span>
+                    <span className="text-xs font-medium text-muted">{t('shopDetail.quickReasons')}</span>
                     <div className="flex flex-wrap gap-1.5">
-                      {STATUS_ACTIONS[targetStatus].presets.map((preset) => (
-                        <button
-                          key={preset}
-                          type="button"
-                          onClick={() => setReason(preset)}
-                          className={cn(
-                            'cursor-pointer rounded border px-2 py-1 text-left text-xs transition-colors',
-                            reason === preset
-                              ? 'border-action bg-brand-tint font-semibold text-action'
-                              : 'border-line bg-surface text-ink hover:border-action',
-                          )}
-                        >
-                          {preset}
-                        </button>
-                      ))}
+                      {STATUS_ACTIONS[targetStatus].presets.map((presetKey) => {
+                        const preset = t(`shopDetail.actions.${targetStatus}.presets.${presetKey}` as 'shopDetail.actions.ACTIVE.presets.verified')
+                        return (
+                          <button
+                            key={presetKey}
+                            type="button"
+                            onClick={() => setReason(preset)}
+                            className={cn(
+                              'cursor-pointer rounded border px-2 py-1 text-left text-xs transition-colors',
+                              reason === preset
+                                ? 'border-action bg-brand-tint font-semibold text-action'
+                                : 'border-line bg-surface text-ink hover:border-action',
+                            )}
+                          >
+                            {preset}
+                          </button>
+                        )
+                      })}
                     </div>
                   </div>
 
                   <div className="flex flex-col gap-1">
                     <label htmlFor="shop-status-reason" className="text-xs font-semibold text-ink">
-                      Reason <span className="text-danger">*</span>
+                      {t('shopDetail.reason')} <span className="text-danger">*</span>
                     </label>
                     <textarea
                       id="shop-status-reason"
@@ -384,7 +343,7 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
                       maxLength={500}
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
-                      placeholder="Enter the reason for changing this shop's status (1–500 characters)…"
+                      placeholder={t('shopDetail.reasonPlaceholder')}
                       className="w-full rounded border border-input bg-surface px-3 py-2 font-sans text-sm text-ink outline-none placeholder:text-muted focus-visible:border-action focus-visible:ring-[3px] focus-visible:ring-ring/20"
                     />
                     <p className="m-0 text-right text-[11px] text-muted tabular-nums">{reason.trim().length}/500</p>
@@ -401,7 +360,7 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
                         setReason('')
                       }}
                     >
-                      Cancel
+                      {t('shopDetail.cancel')}
                     </Button>
                     <Button
                       type="submit"
@@ -409,7 +368,7 @@ export default function ShopDetailDialog({ shopId, onClose, onChanged }: ShopDet
                       variant={STATUS_ACTIONS[targetStatus].destructive ? 'destructive' : 'default'}
                       disabled={submitting || reason.trim().length === 0}
                     >
-                      {submitting ? 'Saving…' : STATUS_ACTIONS[targetStatus].confirmLabel}
+                      {submitting ? t('shopDetail.saving') : t(`shopDetail.actions.${targetStatus}.confirm`)}
                     </Button>
                   </div>
                 </form>

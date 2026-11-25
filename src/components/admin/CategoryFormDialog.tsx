@@ -1,4 +1,7 @@
+import { useMemo } from 'react'
 import { Form, Formik, type FormikHelpers } from 'formik'
+import { Trans, useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import * as Yup from 'yup'
 import { toApiError } from '@/api'
 import FormField from '@/components/common/FormField'
@@ -39,19 +42,25 @@ const toSlug = (text: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)+/g, '')
 
-const schema = Yup.object({
-  name: Yup.string().trim().required('Please enter a category name').max(100),
-  slug: Yup.string()
-    .trim()
-    .matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { message: 'Use lowercase letters, numbers and dashes, e.g. "audio-gear"', excludeEmptyString: true }),
-  isActive: Yup.boolean(),
-})
+const NAME_MAX = 100
+
+// Câu báo lỗi theo ngôn ngữ đang chọn
+const schemaFor = (t: TFunction<'admin'>) =>
+  Yup.object({
+    name: Yup.string().trim().required(t('categoryForm.nameRequired')).max(NAME_MAX, t('categoryForm.nameMax', { max: NAME_MAX })),
+    slug: Yup.string()
+      .trim()
+      .matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { message: t('categoryForm.slugPattern'), excludeEmptyString: true }),
+    isActive: Yup.boolean(),
+  })
 
 // Thêm / sửa danh mục (FE-216, STORY-ADM-02).
 // Cha chỉ được chọn sao cho cây không vượt quá 3 cấp (NEX-201: Root -> Sub -> Leaf).
 // Đã bỏ trường sortOrder theo yêu cầu thiết kế mới.
 export default function CategoryFormDialog({ open, onOpenChange, editing, defaultParentId = null, rows, onSubmit }: CategoryFormDialogProps) {
+  const { t } = useTranslation('admin')
   const { showToast } = useToast()
+  const schema = useMemo(() => schemaFor(t), [t])
 
   const subtree = editing ? depthOf(editing.node) : 1
   const excluded = new Set(editing ? idsIn(editing.node) : [])
@@ -88,7 +97,7 @@ export default function CategoryFormDialog({ open, onOpenChange, editing, defaul
     } catch (e) {
       const error = toApiError(e)
       if (Object.keys(error.fieldErrors).length) setErrors(error.fieldErrors)
-      else showToast({ type: 'error', title: 'Could not save the category', message: error.message })
+      else showToast({ type: 'error', title: t('categoryForm.saveFailed'), message: error.message })
     }
   }
 
@@ -96,9 +105,9 @@ export default function CategoryFormDialog({ open, onOpenChange, editing, defaul
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{editing ? 'Edit Category' : 'Add New Category'}</DialogTitle>
+          <DialogTitle>{editing ? t('categoryForm.editTitle') : t('categoryForm.addTitle')}</DialogTitle>
           <DialogDescription>
-            Nexus enforces a strict 3-tier hierarchy: <strong>Root (L1)</strong> &rarr; <strong>Sub (L2)</strong> &rarr; <strong>Leaf (L3)</strong>.
+            <Trans t={t} i18nKey="categoryForm.hierarchyIntro" components={{ strong: <strong /> }} />
           </DialogDescription>
         </DialogHeader>
 
@@ -114,26 +123,26 @@ export default function CategoryFormDialog({ open, onOpenChange, editing, defaul
                   {/* Category Name */}
                   <FormField
                     name="name"
-                    label="Category Name"
-                    placeholder="e.g. Mechanical Keyboards"
+                    label={t('categoryForm.name')}
+                    placeholder={t('categoryForm.namePlaceholder')}
                     required
                   />
 
                   {/* Slug field with generate button in hint */}
                   <FormField
                     name="slug"
-                    label="URL Slug"
-                    placeholder="e.g. mechanical-keyboards (Auto-generated if left empty)"
+                    label={t('categoryForm.slug')}
+                    placeholder={t('categoryForm.slugPlaceholder')}
                     hint={
                       <span className="flex items-center justify-between text-xs">
-                        <span>Used in search URLs. Auto-generated if left empty.</span>
+                        <span>{t('categoryForm.slugHint')}</span>
                         {values.name.trim() && (
                           <button
                             type="button"
                             onClick={() => setFieldValue('slug', toSlug(values.name.trim()))}
                             className="text-[11px] text-action hover:underline font-semibold cursor-pointer bg-transparent border-0 p-0 ml-2"
                           >
-                            Generate from name
+                            {t('categoryForm.generate')}
                           </button>
                         )}
                       </span>
@@ -143,10 +152,10 @@ export default function CategoryFormDialog({ open, onOpenChange, editing, defaul
                   {/* Parent Selector */}
                   <div className="flex flex-col gap-1">
                     <label htmlFor="field-parentId" className="text-[13px] font-semibold text-ink">
-                      Parent Category
+                      {t('categoryForm.parent')}
                     </label>
                     <NativeSelect id="field-parentId" name="parentId" value={values.parentId} onChange={handleChange}>
-                      <option value="">None (Top-level Root)</option>
+                      <option value="">{t('categoryForm.noParent')}</option>
                       {parents.map((row) => (
                         <option key={row.node.id} value={row.node.id}>
                           {'— '.repeat(row.depth - 1)}
@@ -154,19 +163,19 @@ export default function CategoryFormDialog({ open, onOpenChange, editing, defaul
                         </option>
                       ))}
                     </NativeSelect>
-                    <p className="text-xs text-muted">Select a parent category to nest under, or leave as None for a root category.</p>
+                    <p className="text-xs text-muted">{t('categoryForm.parentHint')}</p>
                   </div>
 
                   {/* Level indicator pill */}
                   <div className="rounded-lg border border-line bg-canvas/40 px-3 py-2 text-xs flex items-center justify-between">
                     <span className="text-muted flex items-center gap-1.5">
                       <Icon name="info" className="text-[16px] text-action" />
-                      Resulting Hierarchy Level:
+                      {t('categoryForm.resultingLevel')}
                     </span>
                     <span className="font-bold text-ink">
-                      {resultingLevel === 1 && <span className="text-blue-600 font-semibold">Level 1 (Root Category)</span>}
-                      {resultingLevel === 2 && <span className="text-purple-600 font-semibold">Level 2 (Sub-Category)</span>}
-                      {resultingLevel === 3 && <span className="text-emerald-600 font-semibold">Level 3 (Leaf - Products attach here)</span>}
+                      {resultingLevel === 1 && <span className="text-blue-600 font-semibold">{t('categoryForm.level1')}</span>}
+                      {resultingLevel === 2 && <span className="text-purple-600 font-semibold">{t('categoryForm.level2')}</span>}
+                      {resultingLevel === 3 && <span className="text-emerald-600 font-semibold">{t('categoryForm.level3')}</span>}
                     </span>
                   </div>
 
@@ -181,17 +190,17 @@ export default function CategoryFormDialog({ open, onOpenChange, editing, defaul
                       className="size-4 rounded border-line text-brand accent-brand cursor-pointer"
                     />
                     <label htmlFor="field-isActive" className="text-xs text-ink font-medium cursor-pointer select-none">
-                      Active (visible to buyers in navigation and search)
+                      {t('categoryForm.active')}
                     </label>
                   </div>
 
                   {/* Actions */}
                   <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end pt-2 border-t border-line">
                     <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => onOpenChange(false)}>
-                      Cancel
+                      {t('categoryForm.cancel')}
                     </Button>
                     <Button type="submit" disabled={isSubmitting}>
-                      {isSubmitting ? 'Saving…' : editing ? 'Save Changes' : 'Create Category'}
+                      {isSubmitting ? t('categoryForm.saving') : editing ? t('categoryForm.save') : t('categoryForm.create')}
                     </Button>
                   </div>
                 </Form>

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Ban,
   Loader2,
@@ -99,6 +100,7 @@ function ItemsManager({
   onChanged: () => void
   onRequestCancel: (campaign: AdminFlashDealCampaignDetail) => void
 }) {
+  const { t } = useTranslation('admin')
   const { showToast } = useToast()
   const detailQuery = useAsync(() => adminApi.getAdminFlashDeal(campaignId), [campaignId])
   const detail = detailQuery.data ?? null
@@ -129,7 +131,7 @@ function ItemsManager({
       const page = await catalogApi.searchProducts({ keyword: q || undefined, limit: 8 })
       setSearchResults(page.items)
     } catch (err) {
-      showToast({ type: 'error', title: 'Could not search products', message: toApiError(err).message })
+      showToast({ type: 'error', title: t('flashItems.searchFailed'), message: toApiError(err).message })
     } finally {
       setSearching(false)
     }
@@ -154,7 +156,7 @@ function ItemsManager({
         setQuotaInput('')
       }
     } catch (err) {
-      showToast({ type: 'error', title: 'Could not load product SKUs', message: toApiError(err).message })
+      showToast({ type: 'error', title: t('flashItems.loadFailed'), message: toApiError(err).message })
     } finally {
       setLoadingProduct(false)
     }
@@ -207,8 +209,8 @@ function ItemsManager({
       })
       showToast({
         type: 'success',
-        title: 'SKU added to campaign',
-        message: `${selectedProduct?.name ?? 'Product'} (${selectedSku.skuCode})`,
+        title: t('flashItems.added'),
+        message: `${selectedProduct?.name ?? t('flashItems.productFallback')} (${selectedSku.skuCode})`,
       })
       setSelectedProduct(null)
       setSelectedSkuId('')
@@ -219,7 +221,7 @@ function ItemsManager({
       detailQuery.reload()
       onChanged()
     } catch (err) {
-      showToast({ type: 'error', title: 'Could not add SKU', message: toApiError(err).message })
+      showToast({ type: 'error', title: t('flashItems.addFailed'), message: toApiError(err).message })
     } finally {
       setAddingItem(false)
     }
@@ -231,13 +233,13 @@ function ItemsManager({
       const res = await adminApi.removeAdminFlashDealItem(campaignId, item.id)
       showToast({
         type: 'success',
-        title: res.mode === 'DELETED' ? 'SKU removed from campaign' : 'SKU marked as cancelled',
+        title: res.mode === 'DELETED' ? t('flashItems.removed') : t('flashItems.markedCancelled'),
         message: item.productName,
       })
       detailQuery.reload()
       onChanged()
     } catch (err) {
-      showToast({ type: 'error', title: 'Could not remove SKU', message: toApiError(err).message })
+      showToast({ type: 'error', title: t('flashItems.removeFailed'), message: toApiError(err).message })
     } finally {
       setBusyItemId(null)
     }
@@ -250,13 +252,13 @@ function ItemsManager({
       await adminApi.updateAdminFlashDealItem(campaignId, item.id, { status: nextStatus })
       showToast({
         type: 'success',
-        title: nextStatus === 'PAUSED' ? 'SKU paused' : 'SKU resumed',
+        title: nextStatus === 'PAUSED' ? t('flashItems.paused') : t('flashItems.resumed'),
         message: item.productName,
       })
       detailQuery.reload()
       onChanged()
     } catch (err) {
-      showToast({ type: 'error', title: 'Could not update SKU status', message: toApiError(err).message })
+      showToast({ type: 'error', title: t('flashItems.statusFailed'), message: toApiError(err).message })
     } finally {
       setBusyItemId(null)
     }
@@ -266,7 +268,7 @@ function ItemsManager({
     return (
       <div className="flex flex-col gap-4">
         <DialogHeader>
-          <DialogTitle>Manage campaign SKUs</DialogTitle>
+          <DialogTitle>{t('flashItems.manageTitle')}</DialogTitle>
         </DialogHeader>
         <SectionError error={detailQuery.error} onRetry={detailQuery.reload} />
       </div>
@@ -277,7 +279,7 @@ function ItemsManager({
     return (
       <div className="flex flex-col gap-3 py-6" aria-busy="true">
         <DialogHeader>
-          <DialogTitle>Loading campaign…</DialogTitle>
+          <DialogTitle>{t('flashItems.loading')}</DialogTitle>
         </DialogHeader>
         <div className="skeleton h-14" />
         <div className="skeleton h-32" />
@@ -310,7 +312,7 @@ function ItemsManager({
               onClick={() => onRequestCancel(detail)}
             >
               <Ban className="size-3.5" />
-              Emergency cancel
+              {t('flashItems.emergencyCancel')}
             </Button>
           )}
         </div>
@@ -319,10 +321,10 @@ function ItemsManager({
             {formatOrderDate(detail.startsAt)} → {formatOrderDate(detail.endsAt)}
           </span>
           <span>·</span>
-          <span>Duration: {formatCampaignDuration(detail.startsAt, detail.endsAt)}</span>
+          <span>{t('flashItems.duration', { value: formatCampaignDuration(detail.startsAt, detail.endsAt) })}</span>
           <span>·</span>
           <span className="tabular-nums">
-            {detail.items.length} SKU{detail.items.length === 1 ? '' : 's'} · {detail.totalSold}/{detail.totalQuota} sold
+            {t('flashItems.summary', { count: detail.items.length, sold: detail.totalSold, quota: detail.totalQuota })}
           </span>
         </DialogDescription>
       </DialogHeader>
@@ -333,7 +335,7 @@ function ItemsManager({
           <div className="flex items-center justify-between gap-2">
             <h3 className="m-0 flex items-center gap-1.5 text-sm font-semibold text-ink">
               <Plus className="size-4 text-action" />
-              Add product SKU to campaign
+              {t('flashItems.addTitle')}
             </h3>
             {selectedProduct && (
               <button
@@ -346,14 +348,14 @@ function ItemsManager({
                 className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-muted hover:text-ink"
               >
                 <X className="size-3.5" />
-                Clear selection
+                {t('flashItems.clearSelection')}
               </button>
             )}
           </div>
 
           <form onSubmit={handleSearchProducts} className="flex gap-2">
             <label htmlFor="fd-sku-search" className="sr-only">
-              Search catalog products
+              {t('flashItems.searchLabel')}
             </label>
             <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" />
@@ -361,27 +363,27 @@ function ItemsManager({
                 id="fd-sku-search"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search products by name to pick a SKU…"
+                placeholder={t('flashItems.searchPlaceholder')}
                 className="h-9 pl-8"
               />
             </div>
             <Button type="submit" variant="secondary" size="sm" className="h-9" disabled={searching}>
               {searching ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
-              Find products
+              {t('flashItems.find')}
             </Button>
           </form>
 
           {loadingProduct && (
             <p className="m-0 flex items-center gap-1.5 text-xs text-muted">
               <Loader2 className="size-3.5 animate-spin" />
-              Loading product variants…
+              {t('flashItems.loadingVariants')}
             </p>
           )}
 
           {!selectedProduct && hasSearched && !searching && (
             <div className="max-h-48 overflow-y-auto rounded border border-line bg-surface divide-y divide-line">
               {searchResults.length === 0 ? (
-                <p className="m-0 p-3 text-center text-xs text-muted">No matching products found.</p>
+                <p className="m-0 p-3 text-center text-xs text-muted">{t('flashItems.noResults')}</p>
               ) : (
                 searchResults.map((product) => (
                   <button
@@ -401,10 +403,10 @@ function ItemsManager({
                     <div className="min-w-0 flex-1">
                       <p className="m-0 truncate text-xs font-semibold text-ink">{product.name}</p>
                       <p className="m-0 text-[11px] text-muted tabular-nums">
-                        {formatMoney(product.price)} · Stock: {product.availableQuantity}
+                        {formatMoney(product.price)} · {t('flashItems.stock', { amount: product.availableQuantity })}
                       </p>
                     </div>
-                    <span className="text-xs font-semibold text-action">Select</span>
+                    <span className="text-xs font-semibold text-action">{t('flashItems.select')}</span>
                   </button>
                 ))
               )}
@@ -426,7 +428,7 @@ function ItemsManager({
                   <p className="m-0 truncate text-sm font-semibold text-ink">{selectedProduct.name}</p>
                   {selectedSku && (
                     <p className="m-0 text-xs text-muted tabular-nums">
-                      Regular price: <strong className="text-ink">{formatMoney(selectedRegularPrice)}</strong> · Available stock:{' '}
+                      {t('flashItems.regularPrice')} <strong className="text-ink">{formatMoney(selectedRegularPrice)}</strong> · {t('flashItems.availableStock')}{' '}
                       <strong className="text-ink">{selectedSku.availableQuantity}</strong>
                     </p>
                   )}
@@ -436,7 +438,7 @@ function ItemsManager({
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="flex flex-col gap-1 sm:col-span-2 lg:col-span-4">
                   <label htmlFor="fd-sku-select" className="text-xs font-semibold text-ink">
-                    Variant / SKU
+                    {t('flashItems.variant')}
                   </label>
                   <NativeSelect
                     id="fd-sku-select"
@@ -448,8 +450,7 @@ function ItemsManager({
                       const alreadyIn = existingSkuIds.has(sku.id)
                       return (
                         <option key={sku.id} value={sku.id} disabled={alreadyIn || sku.availableQuantity <= 0}>
-                          {skuLabel(sku)} — {formatMoney(regularPriceOfSku(sku))} (Stock: {sku.availableQuantity}
-                          {alreadyIn ? ', already added' : ''})
+                          {t(alreadyIn ? 'flashItems.skuOptionAdded' : 'flashItems.skuOption', { label: skuLabel(sku), price: formatMoney(regularPriceOfSku(sku)), stock: sku.availableQuantity })}
                         </option>
                       )
                     })}
@@ -459,11 +460,11 @@ function ItemsManager({
                 <div className="flex flex-col gap-1 sm:col-span-2">
                   <div className="flex items-center justify-between gap-2">
                     <label htmlFor="fd-add-price" className="text-xs font-semibold text-ink">
-                      Flash price (₫) <span className="text-danger">*</span>
+                      {t('flashItems.flashPrice')} <span className="text-danger">*</span>
                     </label>
                     {addDiscountPct > 0 && (
                       <span className="inline-flex items-center gap-0.5 rounded bg-danger/10 px-1.5 py-0.5 text-[11px] font-bold text-danger tabular-nums">
-                        <Percent className="size-3" />−{addDiscountPct}% off
+                        <Percent className="size-3" />{t('flashItems.off', { pct: addDiscountPct })}
                       </span>
                     )}
                   </div>
@@ -489,7 +490,7 @@ function ItemsManager({
 
                 <div className="flex flex-col gap-1">
                   <label htmlFor="fd-add-quota" className="text-xs font-semibold text-ink">
-                    Quota (≤ {selectedSku?.availableQuantity ?? 0}) <span className="text-danger">*</span>
+                    {t('flashItems.quota', { max: selectedSku?.availableQuantity ?? 0 })} <span className="text-danger">*</span>
                   </label>
                   <Input
                     id="fd-add-quota"
@@ -514,7 +515,7 @@ function ItemsManager({
 
                 <div className="flex flex-col gap-1">
                   <label htmlFor="fd-add-max-buyer" className="text-xs font-semibold text-ink">
-                    Max per buyer <span className="text-danger">*</span>
+                    {t('flashItems.maxPerBuyer')} <span className="text-danger">*</span>
                   </label>
                   <Input
                     id="fd-add-max-buyer"
@@ -540,10 +541,10 @@ function ItemsManager({
               <div className="flex items-center justify-between gap-2">
                 {productAlreadyInCampaign ? (
                   <p className="m-0 text-[11px] font-medium text-amber-on-white">
-                    Another SKU of this product is already active in this campaign.
+                    {t('flashItems.productAlreadyIn')}
                   </p>
                 ) : (
-                  <span className="text-[11px] text-muted">Minimum discount: 5% or 1,000₫ off regular price.</span>
+                  <span className="text-[11px] text-muted">{t('flashItems.minDiscountHint')}</span>
                 )}
                 <Button
                   type="submit"
@@ -551,7 +552,7 @@ function ItemsManager({
                   disabled={addingItem || !selectedSku || existingSkuIds.has(selectedSku.id) || productAlreadyInCampaign}
                 >
                   {addingItem ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-                  {addingItem ? 'Adding SKU…' : 'Add to campaign'}
+                  {addingItem ? t('flashItems.adding') : t('flashItems.addToCampaign')}
                 </Button>
               </div>
             </form>
@@ -563,23 +564,23 @@ function ItemsManager({
       <section className="space-y-2.5">
         <h3 className="m-0 flex items-center gap-1.5 text-sm font-semibold text-ink">
           <Package className="size-4 text-action" />
-          Campaign SKUs ({detail.items.length})
+          {t('flashItems.listTitle', { count: detail.items.length })}
         </h3>
 
         {detail.items.length === 0 ? (
           <div className="rounded border border-dashed border-line bg-canvas/40 p-6 text-center text-xs text-muted">
-            No SKUs have been added to this campaign yet.
+            {t('flashItems.empty')}
           </div>
         ) : (
           <div className="overflow-x-auto rounded border border-line bg-surface">
             <table className="w-full min-w-[680px] border-collapse text-left text-xs">
               <thead className="bg-canvas text-[11px] tracking-wide text-muted uppercase">
                 <tr>
-                  <th className="px-3 py-2.5 font-semibold">Product / SKU</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">Pricing</th>
-                  <th className="px-3 py-2.5 font-semibold">Sold / Quota</th>
-                  <th className="px-3 py-2.5 text-center font-semibold">Status</th>
-                  {editable && <th className="px-3 py-2.5 text-right font-semibold">Actions</th>}
+                  <th className="px-3 py-2.5 font-semibold">{t('flashItems.colProduct')}</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">{t('flashItems.colPricing')}</th>
+                  <th className="px-3 py-2.5 font-semibold">{t('flashItems.colSold')}</th>
+                  <th className="px-3 py-2.5 text-center font-semibold">{t('flashItems.colStatus')}</th>
+                  {editable && <th className="px-3 py-2.5 text-right font-semibold">{t('flashItems.colActions')}</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -609,7 +610,7 @@ function ItemsManager({
                               {item.variantLabel ? ` · ${item.variantLabel}` : ''}
                             </p>
                             <p className="m-0 mt-0.5 text-[11px] text-muted tabular-nums">
-                              Stock: {item.availableQty} · Max {item.maxPerBuyer} / buyer
+                              {t('flashItems.stockMax', { stock: item.availableQty, max: item.maxPerBuyer })}
                             </p>
                           </div>
                         </div>
@@ -631,9 +632,9 @@ function ItemsManager({
                         <div className="min-w-[130px] space-y-1">
                           <div className="flex items-center justify-between text-[11px] tabular-nums">
                             <span className="font-semibold text-ink">
-                              {item.soldQty} / {item.quotaQty} sold
+                              {t('flashItems.soldQuota', { sold: item.soldQty, quota: item.quotaQty })}
                             </span>
-                            <span className="text-muted">{soldOut ? 'Sold out' : `${soldPct}%`}</span>
+                            <span className="text-muted">{soldOut ? t('flashItems.soldOut') : `${soldPct}%`}</span>
                           </div>
                           <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas">
                             <div
@@ -646,14 +647,14 @@ function ItemsManager({
 
                       <td className="px-3 py-3 text-center whitespace-nowrap">
                         <TonePill tone={item.status === 'ACTIVE' ? 'ok' : item.status === 'PAUSED' ? 'warn' : 'bad'}>
-                          {item.status === 'ACTIVE' ? 'Active' : item.status === 'PAUSED' ? 'Paused' : 'Cancelled'}
+                          {t(`flashItemStatus.${item.status === 'ACTIVE' || item.status === 'PAUSED' ? item.status : 'CANCELLED'}`)}
                         </TonePill>
                       </td>
 
                       {editable && (
                         <td className="px-3 py-3 text-right whitespace-nowrap">
                           {item.status === 'CANCELLED' ? (
-                            <span className="text-[11px] text-muted">Locked</span>
+                            <span className="text-[11px] text-muted">{t('flashItems.locked')}</span>
                           ) : (
                             <div className="inline-flex items-center gap-1">
                               <Button
@@ -667,7 +668,7 @@ function ItemsManager({
                                     : 'text-success hover:border-success/60',
                                 )}
                                 disabled={isBusy || soldOut}
-                                title={soldOut ? 'Sold out: nothing left to pause or resume' : undefined}
+                                title={soldOut ? t('flashItems.soldOutTitle') : undefined}
                                 onClick={() => void toggleItemStatus(item)}
                               >
                                 {isBusy ? (
@@ -677,13 +678,13 @@ function ItemsManager({
                                 ) : (
                                   <Play className="size-3.5" />
                                 )}
-                                {item.status === 'ACTIVE' ? 'Pause' : 'Resume'}
+                                {item.status === 'ACTIVE' ? t('flashItems.pause') : t('flashItems.resume')}
                               </Button>
                               <Button
                                 type="button"
                                 variant="secondary"
                                 size="sm"
-                                aria-label={`Remove ${item.productName}`}
+                                aria-label={t('flashItems.removeAria', { name: item.productName })}
                                 className="h-7 px-2 text-xs text-danger hover:border-danger/60 hover:bg-danger/5"
                                 disabled={isBusy}
                                 onClick={() => void removeItem(item)}

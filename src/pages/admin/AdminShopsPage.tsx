@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { adminApi } from '@/api'
 import ShopDetailDialog from '@/components/admin/ShopDetailDialog'
@@ -14,14 +15,11 @@ import { SHOP_TRUST_LEVELS, shopTrustLevelOf } from '@/constants/shop'
 import { useAsync } from '@/hooks/useAsync'
 import { cn } from '@/lib/utils'
 import type { AdminShopQuery, MyShop, ShopStatus } from '@/types'
+import { currentIntlLocale } from '@/utils/format'
 
 const LIMIT = 20
-const STATUSES: { value: ShopStatus; label: string }[] = [
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'SUSPENDED', label: 'Suspended' },
-  { value: 'CLOSED', label: 'Closed' },
-  { value: 'PENDING', label: 'Pending' },
-]
+const STATUSES: ShopStatus[] = ['ACTIVE', 'SUSPENDED', 'CLOSED', 'PENDING']
+const fmt = (n: number) => n.toLocaleString(currentIntlLocale())
 
 const initialsOf = (name: string) =>
   name
@@ -36,6 +34,7 @@ const initialsOf = (name: string) =>
 // Thứ tự sắp xếp do BE cố định (created_at DESC, mới nhất lên đầu).
 // Bấm Manage trên từng dòng để xem hồ sơ chi tiết và quản lý đình chỉ / kích hoạt lại.
 export default function AdminShopsPage() {
+  const { t } = useTranslation('admin')
   const [params, setParams] = useSearchParams()
   const [openId, setOpenId] = useState<string | null>(null)
   const [brokenLogos, setBrokenLogos] = useState<Record<string, boolean>>({})
@@ -99,43 +98,43 @@ export default function AdminShopsPage() {
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="m-0 text-xs text-muted">Admin console</p>
-          <h1 className="m-0 text-2xl font-semibold">Shops</h1>
+          <p className="m-0 text-xs text-muted">{t('console')}</p>
+          <h1 className="m-0 text-2xl font-semibold">{t('shops.title')}</h1>
         </div>
         {data && (
           <p className="m-0 text-sm text-muted">
-            {data.meta.totalItems.toLocaleString('en-US')} {data.meta.totalItems === 1 ? 'shop' : 'shops'}
+            {t('shops.count', { count: data.meta.totalItems, amount: fmt(data.meta.totalItems) })}
           </p>
         )}
       </header>
 
-      <section aria-label="Filters" className="flex flex-col gap-3 rounded border border-line bg-surface p-4 md:flex-row md:items-center">
+      <section aria-label={t('filtersAria')} className="flex flex-col gap-3 rounded border border-line bg-surface p-4 md:flex-row md:items-center">
         <form role="search" onSubmit={submitSearch} className="flex flex-1 gap-2">
           <Input
             key={query.search ?? ''}
             name="search"
             type="search"
             defaultValue={query.search}
-            placeholder="Search by shop name, slug, email or phone"
-            aria-label="Search shops"
+            placeholder={t('shops.searchPlaceholder')}
+            aria-label={t('shops.searchAria')}
           />
-          <Button type="submit" variant="secondary" aria-label="Search">
+          <Button type="submit" variant="secondary" aria-label={t('searchButton')}>
             <Icon name="search" className="text-[18px]" />
           </Button>
         </form>
         <div className="flex gap-2">
-          <NativeSelect aria-label="Status" value={query.status ?? ''} onChange={(e) => update({ status: e.target.value || undefined })}>
-            <option value="">All statuses</option>
+          <NativeSelect aria-label={t('users.statusAria')} value={query.status ?? ''} onChange={(e) => update({ status: e.target.value || undefined })}>
+            <option value="">{t('users.allStatuses')}</option>
             {STATUSES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
+              <option key={s} value={s}>
+                {t(`shopStatus.${s}`)}
               </option>
             ))}
           </NativeSelect>
         </div>
         {hasFilters && (
           <Button variant="ghost" size="sm" onClick={() => setParams(new URLSearchParams())}>
-            Reset
+            {t('reset')}
           </Button>
         )}
       </section>
@@ -151,12 +150,12 @@ export default function AdminShopsPage() {
       ) : items.length === 0 ? (
         <EmptyState
           icon="storefront"
-          title="No shops found"
-          description={hasFilters ? 'No shop matches these filters.' : 'There are no registered shops on the marketplace yet.'}
+          title={t('shops.emptyTitle')}
+          description={hasFilters ? t('shops.emptyFiltered') : t('shops.emptyNone')}
           action={
             hasFilters ? (
               <Button variant="secondary" onClick={() => setParams(new URLSearchParams())}>
-                Clear filters
+                {t('clearFilters')}
               </Button>
             ) : undefined
           }
@@ -167,19 +166,19 @@ export default function AdminShopsPage() {
             <table className="w-full min-w-[820px] border-collapse text-left text-[13px]">
               <thead className="bg-canvas text-xs tracking-wide text-muted uppercase">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Shop</th>
-                  <th className="px-4 py-3 font-semibold">Contact & Warehouse</th>
-                  <th className="px-4 py-3 font-semibold">Reputation & Rating</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 font-semibold">{t('shops.colShop')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('shops.colContact')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('shops.colReputation')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('users.colStatus')}</th>
                   <th className="px-4 py-3 font-semibold">
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">{t('users.colActions')}</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((shop, idx) => {
                   const trustKey = shopTrustLevelOf(shop.reputationScore)
-                  const trustInfo = SHOP_TRUST_LEVELS.find((t) => t.key === trustKey) ?? SHOP_TRUST_LEVELS[SHOP_TRUST_LEVELS.length - 1]
+                  const trustInfo = SHOP_TRUST_LEVELS.find((level) => level.key === trustKey) ?? SHOP_TRUST_LEVELS[SHOP_TRUST_LEVELS.length - 1]
                   const showLogo = Boolean(shop.logoUrl && !brokenLogos[shop.id])
                   return (
                     <tr
@@ -203,7 +202,7 @@ export default function AdminShopsPage() {
                           <div className="min-w-0">
                             <p className="m-0 truncate text-sm font-semibold text-ink">{shop.name}</p>
                             <p className="m-0 truncate text-xs text-muted">
-                              /shop/{shop.slug} · Opened {new Date(shop.createdAt).toLocaleDateString('en-GB')}
+                              /shop/{shop.slug} · {t('shops.opened', { date: new Date(shop.createdAt).toLocaleDateString(currentIntlLocale()) })}
                             </p>
                           </div>
                         </div>
@@ -222,7 +221,7 @@ export default function AdminShopsPage() {
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className={cn('rounded px-1.5 py-0.5 text-[11px] font-bold', trustInfo.badgeClass)}>
-                            {trustInfo.label}
+                            {t(`shopTrustLevels.${trustInfo.key}`, { ns: 'common' })}
                           </span>
                           <span className="rounded border border-line px-1.5 py-0.5 text-[11px] font-semibold tabular-nums">
                             {shop.reputationScore}/100
@@ -231,12 +230,12 @@ export default function AdminShopsPage() {
                         <p className="m-0 mt-1 text-xs text-muted tabular-nums">
                           {shop.reviewCount > 0 ? (
                             <>
-                              ★ {shop.ratingAvg.toFixed(1)} ({shop.reviewCount.toLocaleString('en-US')}) ·{' '}
+                              ★ {shop.ratingAvg.toFixed(1)} ({fmt(shop.reviewCount)}) ·{' '}
                             </>
                           ) : (
-                            <>No reviews · </>
+                            <>{t('shops.noReviews')} · </>
                           )}
-                          {shop.followerCount.toLocaleString('en-US')} followers
+                          {t('shops.followers', { amount: fmt(shop.followerCount) })}
                         </p>
                       </td>
 
@@ -249,9 +248,9 @@ export default function AdminShopsPage() {
                           variant="secondary"
                           size="sm"
                           onClick={() => setOpenId(shop.id)}
-                          aria-label={`Manage ${shop.name}`}
+                          aria-label={t('shops.manageAria', { name: shop.name })}
                         >
-                          Manage
+                          {t('manage')}
                         </Button>
                       </td>
                     </tr>

@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { adminApi, toApiError } from '@/api'
 import CategoryFormDialog from '@/components/admin/CategoryFormDialog'
 import ConfirmDialog from '@/components/common/ConfirmDialog'
@@ -18,6 +19,7 @@ type FormState = { mode: 'create'; parentId: string | null } | { mode: 'edit'; r
 // /admin/categories (STORY-ADM-02): Quản lý cây danh mục 3 cấp (Root -> Sub -> Leaf).
 // Hỗ trợ thêm, sửa, ẩn/hiện, xoá (chặn xoá khi có danh mục con hoặc sản phẩm), tìm kiếm nhanh.
 export default function AdminCategoriesPage() {
+  const { t } = useTranslation('admin')
   const { showToast } = useToast()
   const tree = useAsync(() => adminApi.getCategoryTree(), [])
   const [togglingId, setTogglingId] = useState<string | null>(null)
@@ -86,7 +88,7 @@ export default function AdminCategoriesPage() {
   const save = async (body: CategoryBody) => {
     const saved = form?.mode === 'edit' ? await adminApi.updateCategory(form.row.node.id, body) : await adminApi.createCategory(body)
     tree.setData((nodes) => nodes && upsertCategoryNode(nodes, saved))
-    showToast({ type: 'success', title: form?.mode === 'edit' ? 'Category updated' : 'Category added', message: body.name })
+    showToast({ type: 'success', title: form?.mode === 'edit' ? t('categories.updated') : t('categories.added'), message: body.name })
   }
 
   // Ẩn danh mục: người mua không thấy nó (và các danh mục con) ở Home / tìm kiếm
@@ -96,9 +98,9 @@ export default function AdminCategoriesPage() {
     try {
       const saved = await adminApi.updateCategory(row.node.id, { isActive: next })
       tree.setData((nodes) => nodes && upsertCategoryNode(nodes, saved))
-      showToast({ type: 'success', title: next ? 'Category is now active' : 'Category hidden from buyers', message: row.node.name })
+      showToast({ type: 'success', title: next ? t('categories.nowActive') : t('categories.nowHidden'), message: row.node.name })
     } catch (e) {
-      showToast({ type: 'error', title: 'Could not change status', message: toApiError(e).message })
+      showToast({ type: 'error', title: t('categories.statusFailed'), message: toApiError(e).message })
     } finally {
       setTogglingId(null)
     }
@@ -110,13 +112,13 @@ export default function AdminCategoriesPage() {
       await adminApi.deleteCategory(deleting.node.id)
       const removedId = deleting.node.id
       tree.setData((nodes) => nodes && removeCategoryNode(nodes, removedId))
-      showToast({ type: 'success', title: 'Category deleted', message: deleting.node.name })
+      showToast({ type: 'success', title: t('categories.deleted'), message: deleting.node.name })
     } catch (e) {
       const err = toApiError(e)
       showToast({
         type: 'error',
-        title: 'Cannot delete category',
-        message: err.message || 'Category still contains products or sub-categories.',
+        title: t('categories.deleteFailed'),
+        message: err.message || t('categories.deleteFailedMsg'),
       })
       throw e
     }
@@ -127,38 +129,38 @@ export default function AdminCategoriesPage() {
       {/* Page Header */}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="m-0 text-xs font-medium text-muted uppercase tracking-wider">Admin console</p>
-          <h1 className="m-0 text-2xl sm:text-3xl font-bold tracking-tight text-ink">Category Hierarchy</h1>
+          <p className="m-0 text-xs font-medium text-muted uppercase tracking-wider">{t('console')}</p>
+          <h1 className="m-0 text-2xl sm:text-3xl font-bold tracking-tight text-ink">{t('categories.title')}</h1>
         </div>
 
         <div className="flex items-center gap-2">
           <Button onClick={() => setForm({ mode: 'create', parentId: null })} className="gap-1.5 shadow-2xs">
             <Icon name="add" className="text-[18px]" />
-            <span>Add Top-Level Category</span>
+            <span>{t('categories.addRoot')}</span>
           </Button>
         </div>
       </header>
 
       {/* 4 Summary Stats Pills */}
-      <section aria-label="Hierarchy Summary" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <section aria-label={t('categories.summaryAria')} className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         <div className="rounded-xl border border-line bg-surface p-3 shadow-2xs">
-          <span className="text-[11px] font-semibold text-muted uppercase tracking-wider block">Total Categories</span>
+          <span className="text-[11px] font-semibold text-muted uppercase tracking-wider block">{t('categories.total')}</span>
           <span className="text-xl font-bold text-ink mt-0.5 block">{summary.total}</span>
         </div>
         <div className="rounded-xl border border-line bg-surface p-3 shadow-2xs">
-          <span className="text-[11px] font-semibold text-blue-600 uppercase tracking-wider block">Level 1 (Root)</span>
+          <span className="text-[11px] font-semibold text-blue-600 uppercase tracking-wider block">{t('categories.level1')}</span>
           <span className="text-xl font-bold text-ink mt-0.5 block">{summary.rootCount}</span>
         </div>
         <div className="rounded-xl border border-line bg-surface p-3 shadow-2xs">
-          <span className="text-[11px] font-semibold text-purple-600 uppercase tracking-wider block">Level 2 (Sub)</span>
+          <span className="text-[11px] font-semibold text-purple-600 uppercase tracking-wider block">{t('categories.level2')}</span>
           <span className="text-xl font-bold text-ink mt-0.5 block">{summary.subCount}</span>
         </div>
         <div className="rounded-xl border border-line bg-surface p-3 shadow-2xs">
-          <span className="text-[11px] font-semibold text-emerald-600 uppercase tracking-wider block">Level 3 (Leaf)</span>
+          <span className="text-[11px] font-semibold text-emerald-600 uppercase tracking-wider block">{t('categories.level3')}</span>
           <span className="text-xl font-bold text-ink mt-0.5 block">{summary.leafCount}</span>
         </div>
         <div className="rounded-xl border border-line bg-surface p-3 shadow-2xs col-span-2 sm:col-span-1">
-          <span className="text-[11px] font-semibold text-amber-600 uppercase tracking-wider block">Hidden</span>
+          <span className="text-[11px] font-semibold text-amber-600 uppercase tracking-wider block">{t('categories.hidden')}</span>
           <span className="text-xl font-bold text-ink mt-0.5 block">{summary.hiddenCount}</span>
         </div>
       </section>
@@ -167,10 +169,9 @@ export default function AdminCategoriesPage() {
       <div className="flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50/60 dark:border-blue-900/40 dark:bg-blue-950/20 px-4 py-3 text-xs text-blue-900 dark:text-blue-200">
         <Icon name="info" className="text-[18px] text-blue-600 shrink-0 mt-0.5" />
         <div className="space-y-0.5">
-          <p className="m-0 font-semibold">Hierarchy Rules (NEX-201 / STORY-ADM-02):</p>
+          <p className="m-0 font-semibold">{t('categories.rulesTitle')}</p>
           <p className="m-0 text-blue-700 dark:text-blue-300">
-            Nexus enforces a maximum depth of <strong>{MAX_CATEGORY_DEPTH} tiers</strong> (Root &rarr; Sub &rarr; Leaf).
-            Categories containing products or sub-categories cannot be deleted to maintain catalog integrity.
+            <Trans t={t} i18nKey="categories.rulesBody" values={{ max: MAX_CATEGORY_DEPTH }} components={{ strong: <strong /> }} />
           </p>
         </div>
       </div>
@@ -183,7 +184,8 @@ export default function AdminCategoriesPage() {
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search categories by name or slug…"
+            placeholder={t('categories.searchPlaceholder')}
+            aria-label={t('categories.searchAria')}
             className="pl-9 h-9 text-xs"
           />
         </div>
@@ -191,11 +193,11 @@ export default function AdminCategoriesPage() {
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" onClick={expandAll} className="text-xs text-muted hover:text-ink">
             <Icon name="expand_more" className="text-[16px]" />
-            Expand All
+            {t('categories.expandAll')}
           </Button>
           <Button variant="ghost" size="sm" onClick={collapseAll} className="text-xs text-muted hover:text-ink">
             <Icon name="chevron_right" className="text-[16px]" />
-            Collapse All
+            {t('categories.collapseAll')}
           </Button>
         </div>
       </div>
@@ -212,20 +214,20 @@ export default function AdminCategoriesPage() {
       ) : filteredRows.length === 0 ? (
         <EmptyState
           icon="category"
-          title={searchQuery ? 'No categories found' : 'No categories yet'}
-          description={searchQuery ? 'Try adjusting your search query.' : 'Add the first top-level category to build the catalog.'}
+          title={searchQuery ? t('categories.emptySearchTitle') : t('categories.emptyNoneTitle')}
+          description={searchQuery ? t('categories.emptySearchDesc') : t('categories.emptyNoneDesc')}
           action={
             searchQuery ? (
-              <Button variant="secondary" onClick={() => setSearchQuery('')}>Clear search</Button>
+              <Button variant="secondary" onClick={() => setSearchQuery('')}>{t('categories.clearSearch')}</Button>
             ) : (
-              <Button onClick={() => setForm({ mode: 'create', parentId: null })}>Add top-level category</Button>
+              <Button onClick={() => setForm({ mode: 'create', parentId: null })}>{t('categories.addRoot')}</Button>
             )
           }
         />
       ) : (
         <ul
           role="tree"
-          aria-label="Category Tree"
+          aria-label={t('categories.treeAria')}
           className={cn(
             'm-0 list-none overflow-hidden rounded-xl border border-line bg-surface p-0 shadow-2xs transition-opacity divide-y divide-line/60',
             tree.loading && 'opacity-60'
@@ -254,7 +256,7 @@ export default function AdminCategoriesPage() {
                     {childCount > 0 ? (
                       <button
                         type="button"
-                        aria-label={`${open ? 'Collapse' : 'Expand'} ${row.node.name}`}
+                        aria-label={t(open ? 'categories.collapseAria' : 'categories.expandAria', { name: row.node.name })}
                         onClick={() => toggle(row.node.id)}
                         className="flex size-7 shrink-0 items-center justify-center rounded-lg text-muted hover:text-ink hover:bg-line transition-colors cursor-pointer"
                       >
@@ -275,28 +277,28 @@ export default function AdminCategoriesPage() {
                         {/* Level Badge (Root / Sub / Leaf) */}
                         {row.depth === 1 && (
                           <span className="rounded bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
-                            L1: Root
+                            {t('categories.badgeL1')}
                           </span>
                         )}
                         {row.depth === 2 && (
                           <span className="rounded bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
-                            L2: Sub
+                            {t('categories.badgeL2')}
                           </span>
                         )}
                         {row.depth === 3 && (
                           <span className="rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
-                            L3: Leaf
+                            {t('categories.badgeL3')}
                           </span>
                         )}
 
                         {/* Status Badge */}
                         {hidden ? (
                           <span className="rounded bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 px-1.5 py-0.5 text-[10px] font-bold">
-                            Hidden
+                            {t('categories.hidden')}
                           </span>
                         ) : (
                           <span className="rounded bg-emerald-100/70 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 px-1.5 py-0.5 text-[10px] font-medium">
-                            Active
+                            {t('categories.active')}
                           </span>
                         )}
                       </div>
@@ -306,7 +308,7 @@ export default function AdminCategoriesPage() {
                         {childCount > 0 && (
                           <span className="font-semibold text-ink/70">
                             {' · '}
-                            {childCount} {childCount === 1 ? 'sub-category' : 'sub-categories'}
+                            {t('categories.subCount', { count: childCount })}
                           </span>
                         )}
                       </p>
@@ -322,23 +324,23 @@ export default function AdminCategoriesPage() {
                         size="sm"
                         onClick={() => setForm({ mode: 'create', parentId: row.node.id })}
                         className="text-xs gap-1 text-action hover:bg-line/50"
-                        title={`Add a sub-category under "${row.node.name}"`}
+                        title={t('categories.addSubTitle', { name: row.node.name })}
                       >
                         <Icon name="add" className="text-[16px]" />
-                        <span className="hidden sm:inline">Sub-category</span>
+                        <span className="hidden sm:inline">{t('categories.addSub')}</span>
                       </Button>
                     ) : (
                       <span
                         className="hidden sm:inline-block text-[11px] font-medium text-muted/60 px-2 py-1 select-none"
-                        title="Maximum depth reached (3 tiers). Leaf categories cannot have children."
+                        title={t('categories.leafTitle')}
                       >
-                        Leaf (No sub)
+                        {t('categories.leaf')}
                       </span>
                     )}
 
                     {/* Edit button */}
                     <Button variant="secondary" size="sm" onClick={() => setForm({ mode: 'edit', row })} className="text-xs">
-                      Edit
+                      {t('categories.edit')}
                     </Button>
 
                     {/* Toggle Active / Hide button */}
@@ -349,7 +351,7 @@ export default function AdminCategoriesPage() {
                       onClick={() => toggleActive(row)}
                       className={cn('text-xs', hidden ? 'text-emerald-600 font-semibold' : 'text-muted')}
                     >
-                      {hidden ? 'Unhide' : 'Hide'}
+                      {hidden ? t('categories.unhide') : t('categories.hide')}
                     </Button>
 
                     {/* Delete button (Protected: Disabled if it has children) */}
@@ -362,12 +364,8 @@ export default function AdminCategoriesPage() {
                         'text-xs text-danger',
                         !canDelete && 'opacity-30 cursor-not-allowed hover:bg-transparent'
                       )}
-                      title={
-                        canDelete
-                          ? `Delete ${row.node.name}`
-                          : 'Cannot delete: this category still contains sub-categories.'
-                      }
-                      aria-label={`Delete ${row.node.name}`}
+                      title={canDelete ? t('categories.deleteAria', { name: row.node.name }) : t('categories.cannotDeleteTitle')}
+                      aria-label={t('categories.deleteAria', { name: row.node.name })}
                     >
                       <Icon name="delete" className="text-[16px]" />
                     </Button>
@@ -392,9 +390,9 @@ export default function AdminCategoriesPage() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title={`Delete category "${deleting?.node.name ?? ''}"?`}
-        description="This action cannot be undone. Categories that are currently assigned to active products or contain sub-categories will be blocked from deletion to maintain catalog integrity."
-        confirmLabel="Delete Category"
+        title={t('categories.deleteConfirmTitle', { name: deleting?.node.name ?? '' })}
+        description={t('categories.deleteConfirmDesc')}
+        confirmLabel={t('categories.deleteConfirmLabel')}
         destructive
         onConfirm={remove}
       />

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { adminApi } from '@/api'
 import type { AdminAuctionDetail } from '@/api/admin.api'
@@ -9,16 +10,16 @@ import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import {
   adminUserLabel,
+  auctionCodeLabel,
   auctionFlagLabel,
   canAdminCancel,
   extensionState,
   formatExtension,
-  humanizeCode,
   reserveState,
   settlementInfo,
 } from '@/utils/adminAuctions'
 import TonePill from './TonePill'
-import { formatDateTime, formatMoney } from '@/utils/format'
+import { currentIntlLocale, formatDateTime, formatMoney } from '@/utils/format'
 
 interface AuctionInspectDialogProps {
   /** Mã hoặc id phiên đang xem; null = đóng */
@@ -31,12 +32,13 @@ interface AuctionInspectDialogProps {
 // Drawer "Inspect" của Admin Auction Monitor (FE-ADM-01): GET /admin/auctions/:idOrCode. Admin xem giá sàn, người đặt giá
 // thật (không che tên), các lần gia hạn, lịch sử trạng thái, kết quả chốt phiên và cờ cảnh báo trước khi quyết định huỷ.
 export default function AuctionInspectDialog({ idOrCode, onClose, onRequestCancel }: AuctionInspectDialogProps) {
+  const { t } = useTranslation('admin')
   return (
     <Dialog open={idOrCode !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Inspect auction</DialogTitle>
-          <DialogDescription>Reserve price, real bidders, anti-sniping and settlement for this auction.</DialogDescription>
+          <DialogTitle>{t('inspect.title')}</DialogTitle>
+          <DialogDescription>{t('inspect.description')}</DialogDescription>
         </DialogHeader>
         {idOrCode && <InspectBody key={idOrCode} idOrCode={idOrCode} onRequestCancel={onRequestCancel} />}
       </DialogContent>
@@ -45,6 +47,7 @@ export default function AuctionInspectDialog({ idOrCode, onClose, onRequestCance
 }
 
 function InspectBody({ idOrCode, onRequestCancel }: { idOrCode: string; onRequestCancel: (auction: AdminAuctionDetail) => void }) {
+  const { t } = useTranslation('admin')
   const result = useAsync(() => adminApi.getMonitorAuction(idOrCode), [idOrCode])
 
   if (result.error) return <SectionError error={result.error} onRetry={result.reload} />
@@ -77,17 +80,17 @@ function InspectBody({ idOrCode, onRequestCancel }: { idOrCode: string; onReques
           <p className="m-0 text-base font-semibold text-ink">{a.product.name}</p>
           <p className="m-0 font-mono text-xs text-muted">{a.code ?? a.id}</p>
           <p className="m-0 mt-1 text-xs text-muted">
-            Seller <span className="font-medium text-ink">{a.seller.shopName || '—'}</span> · Reputation {a.seller.reputationScore}/100
+            {t('inspect.seller')} <span className="font-medium text-ink">{a.seller.shopName || '—'}</span> · {t('inspect.reputation', { score: a.seller.reputationScore })}
           </p>
         </div>
-        <TonePill tone="muted">{humanizeCode(a.status)}</TonePill>
+        <TonePill tone="muted">{auctionCodeLabel('auctionStatus', a.status)}</TonePill>
       </div>
 
       {a.suspiciousFlags.length > 0 && (
         <div className="rounded border border-amber/40 bg-amber/10 p-3 text-sm text-amber-on-white" role="note">
           <p className="m-0 flex items-center gap-1.5 font-semibold">
             <Icon name="warning" className="text-[18px]" />
-            Needs a closer look
+            {t('inspect.closerLook')}
           </p>
           <ul className="m-0 mt-1 list-disc pl-6">
             {a.suspiciousFlags.map((flag) => (
@@ -98,36 +101,36 @@ function InspectBody({ idOrCode, onRequestCancel }: { idOrCode: string; onReques
       )}
 
       <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3 rounded border border-line p-3 text-sm sm:grid-cols-4">
-        <Fact label="Current price">{formatMoney(a.currentPrice)}</Fact>
-        <Fact label="Start price">{formatMoney(a.startPrice)}</Fact>
-        <Fact label="Reserve price">
+        <Fact label={t('inspect.currentPrice')}>{formatMoney(a.currentPrice)}</Fact>
+        <Fact label={t('inspect.startPrice')}>{formatMoney(a.startPrice)}</Fact>
+        <Fact label={t('inspect.reservePrice')}>
           <span className="flex flex-col items-start gap-1">
             {a.reservePrice ? formatMoney(a.reservePrice) : '—'}
             <TonePill tone={reserve.tone}>{reserve.label}</TonePill>
           </span>
         </Fact>
-        <Fact label="Bid step">{formatMoney(a.bidStep)}</Fact>
-        <Fact label="Bids">
-          {a.bidCount.toLocaleString('en-US')} from {a.bidderCount.toLocaleString('en-US')} {a.bidderCount === 1 ? 'bidder' : 'bidders'}
+        <Fact label={t('inspect.bidStep')}>{formatMoney(a.bidStep)}</Fact>
+        <Fact label={t('inspect.bids')}>
+          {t('inspect.bidsFrom', { count: a.bidderCount, bids: a.bidCount.toLocaleString(currentIntlLocale()), amount: a.bidderCount.toLocaleString(currentIntlLocale()) })}
         </Fact>
-        <Fact label="Anti-sniping">
+        <Fact label={t('inspect.antiSniping')}>
           <TonePill tone={extension.tone}>{extension.label}</TonePill>
         </Fact>
-        <Fact label="Starts">{formatDateTime(a.startTime)}</Fact>
-        <Fact label="Ends">{formatDateTime(a.endTime)}</Fact>
+        <Fact label={t('inspect.starts')}>{formatDateTime(a.startTime)}</Fact>
+        <Fact label={t('inspect.ends')}>{formatDateTime(a.endTime)}</Fact>
       </dl>
 
       {a.settlement && settlement && (
-        <Block title="Settlement" icon="emoji_events">
+        <Block title={t('inspect.settlement')} icon="emoji_events">
           <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
-            <Fact label="Winner">{adminUserLabel(a.settlement.winnerFullName, a.settlement.winnerEmail, a.settlement.winnerId)}</Fact>
-            <Fact label="Final price">{formatMoney(a.settlement.finalPrice)}</Fact>
-            <Fact label="Payment">
+            <Fact label={t('inspect.winner')}>{adminUserLabel(a.settlement.winnerFullName, a.settlement.winnerEmail, a.settlement.winnerId)}</Fact>
+            <Fact label={t('inspect.finalPrice')}>{formatMoney(a.settlement.finalPrice)}</Fact>
+            <Fact label={t('inspect.payment')}>
               <TonePill tone={settlement.tone}>{settlement.label}</TonePill>
             </Fact>
-            <Fact label="Pay by">{formatDateTime(a.settlement.paymentDeadlineAt)}</Fact>
-            <Fact label="Settled">{formatDateTime(a.settlement.settledAt)}</Fact>
-            <Fact label="Order">
+            <Fact label={t('inspect.payBy')}>{formatDateTime(a.settlement.paymentDeadlineAt)}</Fact>
+            <Fact label={t('inspect.settled')}>{formatDateTime(a.settlement.settledAt)}</Fact>
+            <Fact label={t('inspect.order')}>
               <span className="font-mono text-xs">{a.settlement.orderId ? a.settlement.orderId.slice(0, 8) : '—'}</span>
             </Fact>
           </dl>
@@ -135,25 +138,25 @@ function InspectBody({ idOrCode, onRequestCancel }: { idOrCode: string; onReques
       )}
 
       {a.cancelReason && (
-        <Block title="Cancellation" icon="cancel">
+        <Block title={t('inspect.cancellation')} icon="cancel">
           <p className="m-0 text-sm">
-            Cancelled by {humanizeCode(a.cancelActorType).toLowerCase()}: <span className="text-ink">{a.cancelReason}</span>
+            {t('inspect.cancelledBy', { actor: auctionCodeLabel('actorType', a.cancelActorType).toLowerCase() })} <span className="text-ink">{a.cancelReason}</span>
           </p>
         </Block>
       )}
 
-      <Block title={`Bids (${a.bids.length})`} icon="gavel">
+      <Block title={t('inspect.bidsTitle', { count: a.bids.length })} icon="gavel">
         {a.bids.length === 0 ? (
-          <p className="m-0 text-sm text-muted">No bids yet.</p>
+          <p className="m-0 text-sm text-muted">{t('inspect.noBids')}</p>
         ) : (
           <div className="max-h-64 overflow-auto rounded border border-line">
             <table className="w-full min-w-[520px] border-collapse text-left text-[13px]">
               <thead className="sticky top-0 bg-canvas text-xs text-muted">
                 <tr>
-                  <th className="px-3 py-2 font-semibold">Time</th>
-                  <th className="px-3 py-2 font-semibold">Bidder</th>
-                  <th className="px-3 py-2 text-right font-semibold">Amount</th>
-                  <th className="px-3 py-2 font-semibold">Status</th>
+                  <th className="px-3 py-2 font-semibold">{t('inspect.colTime')}</th>
+                  <th className="px-3 py-2 font-semibold">{t('inspect.colBidder')}</th>
+                  <th className="px-3 py-2 text-right font-semibold">{t('inspect.colAmount')}</th>
+                  <th className="px-3 py-2 font-semibold">{t('inspect.colStatus')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -161,12 +164,12 @@ function InspectBody({ idOrCode, onRequestCancel }: { idOrCode: string; onReques
                   <tr key={bid.id} className="border-t border-line">
                     <td className="px-3 py-2 whitespace-nowrap text-muted">{formatDateTime(bid.bidTime)}</td>
                     <td className="px-3 py-2">
-                      <p className="m-0 font-medium text-ink">{bid.bidderFullName || `User ${bid.bidderId.slice(0, 8)}`}</p>
+                      <p className="m-0 font-medium text-ink">{bid.bidderFullName || adminUserLabel(null, null, bid.bidderId)}</p>
                       {bid.bidderEmail && <p className="m-0 text-xs text-muted">{bid.bidderEmail}</p>}
                     </td>
                     <td className="px-3 py-2 text-right font-semibold tabular-nums">{formatMoney(bid.amount)}</td>
                     <td className="px-3 py-2">
-                      <TonePill tone={bid.status === 'WINNING' ? 'ok' : 'muted'}>{humanizeCode(bid.status)}</TonePill>
+                      <TonePill tone={bid.status === 'WINNING' ? 'ok' : 'muted'}>{auctionCodeLabel('bidStatus', bid.status)}</TonePill>
                     </td>
                   </tr>
                 ))}
@@ -177,7 +180,7 @@ function InspectBody({ idOrCode, onRequestCancel }: { idOrCode: string; onReques
       </Block>
 
       {a.extensions.length > 0 && (
-        <Block title={`Anti-sniping (${a.extensions.length})`} icon="timer">
+        <Block title={t('inspect.antiSnipingTitle', { count: a.extensions.length })} icon="timer">
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
             {a.extensions.map((ext) => (
               <li key={ext.id} className="flex flex-wrap items-center gap-x-2 text-muted">
@@ -191,19 +194,19 @@ function InspectBody({ idOrCode, onRequestCancel }: { idOrCode: string; onReques
         </Block>
       )}
 
-      <Block title="Status history" icon="history">
+      <Block title={t('inspect.statusHistory')} icon="history">
         {a.statusHistory.length === 0 ? (
-          <p className="m-0 text-sm text-muted">No status changes recorded.</p>
+          <p className="m-0 text-sm text-muted">{t('inspect.noHistory')}</p>
         ) : (
           <ol className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
             {a.statusHistory.map((h) => (
               <li key={h.id} className="flex flex-col gap-0.5 border-l-2 border-line pl-3">
                 <span className="font-medium text-ink">
-                  {h.fromStatus ? `${humanizeCode(h.fromStatus)} → ` : ''}
-                  {humanizeCode(h.toStatus)}
+                  {h.fromStatus ? `${auctionCodeLabel('auctionStatus', h.fromStatus)} → ` : ''}
+                  {auctionCodeLabel('auctionStatus', h.toStatus)}
                 </span>
                 <span className="text-xs text-muted">
-                  {formatDateTime(h.createdAt)} · by {humanizeCode(h.actorType).toLowerCase()}
+                  {formatDateTime(h.createdAt)} · {t('inspect.by', { actor: auctionCodeLabel('actorType', h.actorType).toLowerCase() })}
                   {h.reason ? ` · ${h.reason}` : ''}
                 </span>
               </li>
@@ -214,11 +217,11 @@ function InspectBody({ idOrCode, onRequestCancel }: { idOrCode: string; onReques
 
       <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
         <Button asChild variant="secondary" size="sm">
-          <Link to={ROUTES.auction(a.code ?? a.id)}>Open auction page</Link>
+          <Link to={ROUTES.auction(a.code ?? a.id)}>{t('inspect.openPage')}</Link>
         </Button>
         {canAdminCancel(a.status) && (
           <Button variant="destructive" size="sm" onClick={() => onRequestCancel(a)}>
-            Cancel auction
+            {t('inspect.cancelAuction')}
           </Button>
         )}
       </div>

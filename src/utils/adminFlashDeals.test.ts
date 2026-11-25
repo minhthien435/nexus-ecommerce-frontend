@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import i18n from '@/i18n'
 import {
   ADMIN_FLASH_DEAL_TABS,
   adminFlashDealTabCount,
+  adminFlashDealTabLabel,
   canCancelCampaign,
   canEditCampaign,
   canEditFlashPrice,
@@ -190,5 +192,33 @@ describe('validateFlashDealItem & flashDealDiscountPercent', () => {
     expect(
       validateFlashDealItem({ flashPrice: 100_000, regularPrice: 200_000, quotaQty: 5, availableQty: 10, maxPerBuyer: 6 }).maxPerBuyer,
     ).toContain('cannot exceed the item quota')
+  })
+})
+
+describe('Flash Deal admin theo ngôn ngữ giao diện', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en')
+  })
+
+  it('nhãn tab và trạng thái đợt', async () => {
+    expect(ADMIN_FLASH_DEAL_TABS.map((tab) => adminFlashDealTabLabel(tab.value))).toEqual(['Active', 'Scheduled', 'Draft', 'Ended', 'Cancelled', 'All'])
+    await i18n.changeLanguage('vi')
+    expect(adminFlashDealTabLabel('SCHEDULED')).toBe('Đã lên lịch')
+    expect(flashDealStatusMeta('CANCELLED')).toEqual({ label: 'Đã huỷ', tone: 'bad' })
+  })
+
+  it('thời lượng và câu báo lỗi tiếng Việt', async () => {
+    await i18n.changeLanguage('vi')
+    expect(formatCampaignDuration('2026-11-25T10:00:00Z', '2026-11-25T12:15:00Z')).toBe('2 giờ 15 phút')
+    expect(formatCampaignDuration('2026-11-25T10:00:00Z', '2026-11-25T13:00:00Z')).toBe('3 giờ')
+    expect(formatCampaignDuration('2026-11-25T10:00:00Z', '2026-11-25T10:45:00Z')).toBe('45 phút')
+    expect(validateCampaignSchedule({ title: 'X', startsAt: '', endsAt: '' })).toEqual({
+      title: 'Tên đợt cần ít nhất 2 ký tự.',
+      startsAt: 'Vui lòng chọn giờ bắt đầu.',
+      endsAt: 'Vui lòng chọn giờ kết thúc.',
+    })
+    expect(
+      validateFlashDealItem({ flashPrice: 500, regularPrice: 200_000, quotaQty: 5, availableQty: 10, maxPerBuyer: 1 }).flashPrice,
+    ).toBe('Giá Flash tối thiểu 1.000₫.')
   })
 })
