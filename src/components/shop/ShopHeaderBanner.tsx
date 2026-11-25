@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Share2, UserCheck, UserPlus, Users } from 'lucide-react'
+import { MessageSquare, Share2, UserCheck, UserPlus, Users } from 'lucide-react'
 import { engagementApi, sellerShopApi, toApiError } from '@/api'
 import { useAsync } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
@@ -303,7 +303,7 @@ export default function ShopHeaderBanner({ shop, isOwnShop: isOwnShopProp }: Sho
                 onClick={() => void openShopChat({ shopId: shop.id })}
                 className="h-8 sm:h-9 text-xs font-semibold bg-action text-white hover:bg-action/90 cursor-pointer gap-1.5"
               >
-                <Icon name="chat" className="size-3.5" />
+                <MessageSquare className="size-3.5 shrink-0" />
                 {t('banner.chatWithShop')}
               </Button>
             )}
@@ -316,7 +316,7 @@ export default function ShopHeaderBanner({ shop, isOwnShop: isOwnShopProp }: Sho
               className="h-8 sm:h-9 text-xs font-semibold gap-1.5"
               title={t('banner.shareTitle')}
             >
-              <Share2 className="size-3.5" />
+              <Share2 className="size-3.5 shrink-0" />
               {t('banner.shareBtn')}
             </Button>
           </div>
