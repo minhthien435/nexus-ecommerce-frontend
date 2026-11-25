@@ -39,7 +39,7 @@ export function useLanguage() {
           console.error('[language] Không lưu được preferredLanguage vào tài khoản', error)
           toast?.showToast({
             type: 'warning',
-            icon: 'translate',
+            icon: 'cloud_off',
             title: i18next.t('language.saveFailedTitle'),
             message: i18next.t('language.saveFailed'),
           })
