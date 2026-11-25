@@ -716,6 +716,8 @@
       "DRAFT": "Nháp",
       "HIDDEN": "Đã ẩn",
       "OUT_OF_STOCK": "Hết hàng"
-    }
+    },
+    "productsCount_one": "{{count}} sản phẩm",
+    "productsCount_other": "{{count}} sản phẩm"
   }
 }

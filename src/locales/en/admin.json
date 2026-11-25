@@ -716,6 +716,8 @@
       "DRAFT": "Draft",
       "HIDDEN": "Hidden",
       "OUT_OF_STOCK": "Out of stock"
-    }
+    },
+    "productsCount_one": "{{count}} product",
+    "productsCount_other": "{{count}} products"
   }
 }

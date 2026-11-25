@@ -12,6 +12,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { cn } from '@/lib/utils'
 import type { UserStatus } from '@/types'
 import { currentIntlLocale, formatMoney } from '@/utils/format'
+import { timeAgo } from '@/utils/notifications'
 
 // Nhãn: admin.json dashboard.orderStatus.* / dashboard.productStatus.*; mã lạ thì hiện nguyên mã
 const ORDER_STATUS_CLASS: Record<string, string> = {
@@ -89,26 +90,26 @@ export default function AdminDashboardPage() {
             <div className="skeleton h-4 w-24" />
             <div className="skeleton h-8 w-48" />
           </div>
-          <div className="skeleton h-9 w-28 rounded-lg" />
+          <div className="skeleton h-9 w-28 rounded" />
         </header>
 
         {/* KPI Skeletons */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="skeleton h-32 rounded-xl" />
+            <div key={i} className="skeleton h-32 rounded" />
           ))}
         </div>
 
         {/* Middle row skeleton */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <div className="skeleton h-64 rounded-xl lg:col-span-2" />
-          <div className="skeleton h-64 rounded-xl" />
+          <div className="skeleton h-64 rounded lg:col-span-2" />
+          <div className="skeleton h-64 rounded" />
         </div>
 
         {/* Bottom tables skeleton */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="skeleton h-80 rounded-xl" />
-          <div className="skeleton h-80 rounded-xl" />
+          <div className="skeleton h-80 rounded" />
+          <div className="skeleton h-80 rounded" />
         </div>
       </div>
     )
@@ -169,10 +170,10 @@ export default function AdminDashboardPage() {
       {/* 6 Hero KPI Cards (STORY-ADM-01, S3) */}
       <section aria-label={t('dashboard.kpiAria')} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {/* KPI 1: Gross Revenue */}
-        <div className="relative overflow-hidden rounded-xl border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
+        <div className="relative overflow-hidden rounded border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">{t('dashboard.totalRevenue')}</span>
-            <div className="flex size-9 items-center justify-center rounded-lg bg-brand/10 text-brand">
+            <div className="flex size-9 items-center justify-center rounded bg-brand/10 text-brand">
               <Icon name="payments" className="text-[20px]" />
             </div>
           </div>
@@ -188,10 +189,10 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* KPI 2: Refunded Amount (S3) */}
-        <div className="relative overflow-hidden rounded-xl border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
+        <div className="relative overflow-hidden rounded border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">{t('dashboard.refunded')}</span>
-            <div className="flex size-9 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600">
+            <div className="flex size-9 items-center justify-center rounded bg-rose-500/10 text-rose-600">
               <Icon name="assignment_return" className="text-[20px]" />
             </div>
           </div>
@@ -207,10 +208,10 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* KPI 3: Pending Refunds (S3) */}
-        <div className="relative overflow-hidden rounded-xl border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
+        <div className="relative overflow-hidden rounded border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">{t('dashboard.pendingRefunds')}</span>
-            <div className="flex size-9 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+            <div className="flex size-9 items-center justify-center rounded bg-amber-500/10 text-amber-600">
               <Icon name="pending_actions" className="text-[20px]" />
             </div>
           </div>
@@ -226,10 +227,10 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* KPI 4: Total Orders */}
-        <div className="relative overflow-hidden rounded-xl border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
+        <div className="relative overflow-hidden rounded border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">{t('dashboard.ordersProcessed')}</span>
-            <div className="flex size-9 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600">
+            <div className="flex size-9 items-center justify-center rounded bg-blue-500/10 text-blue-600">
               <Icon name="receipt_long" className="text-[20px]" />
             </div>
           </div>
@@ -254,10 +255,10 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* KPI 5: Total & Active Users */}
-        <div className="relative overflow-hidden rounded-xl border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
+        <div className="relative overflow-hidden rounded border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">{t('dashboard.activeUsers')}</span>
-            <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
+            <div className="flex size-9 items-center justify-center rounded bg-emerald-500/10 text-emerald-600">
               <Icon name="person" className="text-[20px]" />
             </div>
           </div>
@@ -284,10 +285,10 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* KPI 4: Payment Breakdown (COD vs trả trực tuyến) */}
-        <div className="relative overflow-hidden rounded-xl border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
+        <div className="relative overflow-hidden rounded border border-line bg-surface p-5 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">{t('dashboard.paymentShare')}</span>
-            <div className="flex size-9 items-center justify-center rounded-lg bg-purple-500/10 text-purple-600">
+            <div className="flex size-9 items-center justify-center rounded bg-purple-500/10 text-purple-600">
               <Icon name="credit_card" className="text-[20px]" />
             </div>
           </div>
@@ -319,7 +320,7 @@ export default function AdminDashboardPage() {
       {/* Middle Section: Catalog Status & Top Categories */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Category Breakdown (2 Cols) */}
-        <div className="rounded-xl border border-line bg-surface p-5 shadow-2xs lg:col-span-2">
+        <div className="rounded border border-line bg-surface p-5 shadow-2xs lg:col-span-2">
           <div className="flex items-center justify-between pb-3 border-b border-line">
             <div>
               <h2 className="m-0 text-base font-semibold text-ink">{t('dashboard.topCategories')}</h2>
@@ -360,7 +361,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Catalog & Inventory Health (1 Col) */}
-        <div className="flex flex-col justify-between rounded-xl border border-line bg-surface p-5 shadow-2xs">
+        <div className="flex flex-col justify-between rounded border border-line bg-surface p-5 shadow-2xs">
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <h2 className="m-0 text-base font-semibold text-ink">{t('dashboard.catalogHealth')}</h2>
@@ -368,20 +369,20 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="mt-4 flex flex-col gap-3">
-              <div className="flex items-center justify-between rounded-lg bg-canvas p-3">
+              <div className="flex items-center justify-between rounded bg-canvas p-3">
                 <span className="text-xs text-muted">{t('dashboard.totalProducts')}</span>
                 <span className="text-xs font-bold text-ink">
                   {overview.totalProducts} <span className="font-normal text-muted">{t('dashboard.activeProducts', { count: overview.activeProducts })}</span>
                 </span>
               </div>
 
-              <div className="flex items-center justify-between rounded-lg bg-canvas p-3">
+              <div className="flex items-center justify-between rounded bg-canvas p-3">
                 <span className="text-xs text-muted">{t('dashboard.totalSkus')}</span>
                 <span className="text-xs font-bold text-ink">{t('dashboard.items', { count: overview.totalSkus })}</span>
               </div>
 
               {/* Stock Alerts */}
-              <div className={cn('flex items-center justify-between rounded-lg p-3 transition-colors', overview.lowStockCount > 0 ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300' : 'bg-canvas')}>
+              <div className={cn('flex items-center justify-between rounded p-3 transition-colors', overview.lowStockCount > 0 ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300' : 'bg-canvas')}>
                 <span className="text-xs font-medium flex items-center gap-1.5">
                   <Icon name="warning" className="text-[16px]" />
                   {t('dashboard.lowStock')}
@@ -389,7 +390,7 @@ export default function AdminDashboardPage() {
                 <span className="text-xs font-bold">{t('dashboard.skus', { count: overview.lowStockCount })}</span>
               </div>
 
-              <div className={cn('flex items-center justify-between rounded-lg p-3 transition-colors', overview.outOfStockCount > 0 ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300' : 'bg-canvas')}>
+              <div className={cn('flex items-center justify-between rounded p-3 transition-colors', overview.outOfStockCount > 0 ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300' : 'bg-canvas')}>
                 <span className="text-xs font-medium flex items-center gap-1.5">
                   <Icon name="error" className="text-[16px]" />
                   {t('dashboard.outOfStock')}
@@ -411,7 +412,7 @@ export default function AdminDashboardPage() {
       {/* Bottom Section: Recent Orders & Recent Users (2 Columns) */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Table 1: Recent Orders (5 đơn mới nhất) */}
-        <div className="flex flex-col rounded-xl border border-line bg-surface p-5 shadow-2xs">
+        <div className="flex flex-col rounded border border-line bg-surface p-5 shadow-2xs">
           <div className="flex items-center justify-between pb-3 border-b border-line">
             <div>
               <h2 className="m-0 text-base font-semibold text-ink">{t('dashboard.recentOrders')}</h2>
@@ -477,7 +478,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Table 2: Recent Users (5 người dùng mới nhất) */}
-        <div className="flex flex-col rounded-xl border border-line bg-surface p-5 shadow-2xs">
+        <div className="flex flex-col rounded border border-line bg-surface p-5 shadow-2xs">
           <div className="flex items-center justify-between pb-3 border-b border-line">
             <div>
               <h2 className="m-0 text-base font-semibold text-ink">{t('dashboard.recentUsers')}</h2>
@@ -527,35 +528,39 @@ export default function AdminDashboardPage() {
 
       {/* Recent Products (5 sản phẩm mới) */}
       {recentProducts && recentProducts.length > 0 && (
-        <section aria-label={t('dashboard.recentProductsAria')} className="rounded-xl border border-line bg-surface p-5 shadow-2xs">
+        <section aria-label={t('dashboard.recentProductsAria')} className="rounded border border-line bg-surface p-5 shadow-2xs">
           <div className="flex items-center justify-between pb-3 border-b border-line">
             <div>
               <h2 className="m-0 text-base font-semibold text-ink">{t('dashboard.recentProducts')}</h2>
               <p className="m-0 text-xs text-muted">{t('dashboard.recentProductsDesc')}</p>
             </div>
             <span className="rounded bg-canvas px-2 py-0.5 text-xs font-semibold text-muted">
-              {t('dashboard.items', { count: recentProducts.length })}
+              {t('dashboard.productsCount', { count: recentProducts.length })}
             </span>
           </div>
 
-          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {/* Điện thoại 2 thẻ / hàng; thẻ tự cao theo nội dung, không ép ngày xuống đáy */}
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {recentProducts.map((p) => {
               const statusCfg = {
                 label: p.status in PRODUCT_STATUS_CLASS ? t(`dashboard.productStatus.${p.status}` as 'dashboard.productStatus.ACTIVE') : p.status,
                 className: PRODUCT_STATUS_CLASS[p.status] ?? 'bg-stone-100 text-stone-700',
               }
               return (
-                <div key={p.id} className="flex flex-col justify-between rounded-lg border border-line bg-canvas/30 p-3">
-                  <div>
-                    <span className={cn('inline-flex rounded px-1.5 py-0.5 text-[10px] font-bold mb-1.5', statusCfg.className)}>
+                <div key={p.id} className="flex min-w-0 flex-col gap-1 rounded border border-line bg-canvas/30 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={cn('inline-flex shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold', statusCfg.className)}>
                       {statusCfg.label}
                     </span>
-                    <h3 className="m-0 text-xs font-semibold text-ink line-clamp-2">{p.name}</h3>
-                    <p className="mt-1 text-[11px] text-muted">{p.brand || t('dashboard.noBrand')}</p>
+                    {/* Thời gian tương đối dễ so sánh; rê chuột xem ngày giờ đầy đủ */}
+                    <time dateTime={p.createdAt} title={formatDate(p.createdAt)} className="truncate text-[11px] text-muted">
+                      {timeAgo(p.createdAt)}
+                    </time>
                   </div>
-                  <p className="mt-2 text-[10px] text-muted border-t border-line/60 pt-1.5">
-                    {formatDate(p.createdAt)}
-                  </p>
+                  <h3 className="m-0 mt-1 line-clamp-2 text-[13px] font-semibold text-ink" title={p.name}>
+                    {p.name}
+                  </h3>
+                  <p className="m-0 truncate text-[11px] text-muted">{p.brand || t('dashboard.noBrand')}</p>
                 </div>
               )
             })}
