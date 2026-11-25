@@ -14,11 +14,13 @@ export default mergeConfig(
       // Giờ cố định để kết quả định dạng ngày giờ giống nhau trên mọi máy
       env: { TZ: 'UTC' },
       restoreMocks: true,
+      // Mỗi file test bắt đầu ở tiếng Anh (xem src/test/setup.ts)
+      setupFiles: ['src/test/setup.ts'],
       coverage: {
         provider: 'v8',
         // Đo trên toàn bộ code FE (kể cả file chưa có test) để con số phản ánh đúng thực tế
         include: ['src/**/*.{ts,tsx}'],
-        exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/main.tsx', 'src/types/**', 'src/api/mock/**'],
+        exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/main.tsx', 'src/types/**', 'src/api/mock/**', 'src/test/**'],
         reporter: ['text', 'html', 'json-summary'],
       },
     },

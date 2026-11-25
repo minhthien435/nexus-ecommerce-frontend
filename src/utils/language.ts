@@ -2,8 +2,11 @@
 export const LANGUAGES = ['en', 'vi'] as const
 export type AppLanguage = (typeof LANGUAGES)[number]
 
-/** Giao diện gốc viết bằng tiếng Anh: key chưa dịch sẽ hiện tiếng Anh. Đổi sang 'vi' khi từ điển vi đã đủ */
-export const DEFAULT_LANGUAGE: AppLanguage = 'en'
+/** Ngôn ngữ khi máy chưa chọn và tài khoản chưa lưu: tiếng Việt (đổi 25/11 khi cả nhóm đã dịch đủ). vi có đủ key như en */
+export const DEFAULT_LANGUAGE: AppLanguage = 'vi'
+
+/** Key nào thiếu thì lấy từ từ điển gốc tiếng Anh (en là khuôn của mọi ngôn ngữ) */
+export const FALLBACK_LANGUAGE: AppLanguage = 'en'
 export const LANGUAGE_STORAGE_KEY = 'nexus_lang'
 
 /** Tên ngôn ngữ viết bằng chính ngôn ngữ đó, nên không cần dịch */

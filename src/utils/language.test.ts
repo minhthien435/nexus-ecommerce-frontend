@@ -43,7 +43,9 @@ describe('ngôn ngữ giao diện', () => {
     expect(pickInitialLanguage({ account: 'vi', stored: 'en' })).toBe('vi')
     expect(pickInitialLanguage({ account: null, stored: 'vi' })).toBe('vi')
     expect(pickInitialLanguage({ account: 'xx', stored: 'yy' })).toBe(DEFAULT_LANGUAGE)
-    expect(pickInitialLanguage({})).toBe('en')
+    // 25/11: chưa chọn gì thì mở bằng tiếng Việt
+    expect(pickInitialLanguage({})).toBe('vi')
+    expect(DEFAULT_LANGUAGE).toBe('vi')
   })
 
   it('đọc / lưu lựa chọn trên máy, không lỗi khi storage bị chặn', () => {

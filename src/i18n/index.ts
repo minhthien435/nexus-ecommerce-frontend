@@ -5,12 +5,12 @@ import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import { en } from '@/locales/en'
 import { vi } from '@/locales/vi'
-import { DEFAULT_LANGUAGE, pickInitialLanguage, readStoredLanguage } from '@/utils/language'
+import { FALLBACK_LANGUAGE, pickInitialLanguage, readStoredLanguage } from '@/utils/language'
 
 void i18n.use(initReactI18next).init({
   resources: { en, vi },
   lng: pickInitialLanguage({ stored: readStoredLanguage() }),
-  fallbackLng: DEFAULT_LANGUAGE,
+  fallbackLng: FALLBACK_LANGUAGE,
   ns: Object.keys(en),
   defaultNS: 'common',
   // React đã tự escape khi render
