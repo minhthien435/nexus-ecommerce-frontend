@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import Icon from '@/components/common/Icon'
@@ -47,7 +48,15 @@ export function PaymentHoldBanner({ holdExpiresAt, className }: { holdExpiresAt:
   )
 }
 
-export function OrderItemRow({ item, compact = false }: { item: OrderItem; compact?: boolean }) {
+export function OrderItemRow({
+  item,
+  compact = false,
+  action,
+}: {
+  item: OrderItem
+  compact?: boolean
+  action?: ReactNode
+}) {
   const { t } = useTranslation('orders')
   return (
     <li className="flex gap-3 py-3 first:pt-0 last:pb-0">
@@ -67,7 +76,10 @@ export function OrderItemRow({ item, compact = false }: { item: OrderItem; compa
           {t('parts.qtyTimesPrice', { qty: item.quantity, price: formatMoney(item.unitPrice) })}
         </p>
       </div>
-      <p className="m-0 shrink-0 text-sm font-semibold tabular-nums">{formatMoney(item.lineTotal)}</p>
+      <div className="flex shrink-0 flex-col items-end gap-2">
+        <p className="m-0 text-sm font-semibold tabular-nums">{formatMoney(item.lineTotal)}</p>
+        {action}
+      </div>
     </li>
   )
 }

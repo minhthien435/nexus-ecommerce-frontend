@@ -1,7 +1,8 @@
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { shopsApi } from '@/api'
+import { sellerShopApi, shopsApi } from '@/api'
 import { useAsync } from '@/hooks/useAsync'
+import { useAuth } from '@/hooks/useAuth'
 import EmptyState from '@/components/common/EmptyState'
 import Icon from '@/components/common/Icon'
 import NexusLoader from '@/components/common/NexusLoader'
@@ -12,6 +13,7 @@ import ShopProductsTab from '@/components/shop/ShopProductsTab'
 import ShopReviewsTab from '@/components/shop/ShopReviewsTab'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { hasShopReviews } from '@/utils/review'
 
 type ShopTabKey = 'products' | 'auctions' | 'about' | 'reviews'
 
@@ -22,6 +24,9 @@ export default function ShopDetailPage() {
 
   // Fetch shop details via official shopsApi
   const { data: shop, loading, error } = useAsync(() => shopsApi.getShop(idOrSlug), [idOrSlug])
+  const { user } = useAuth()
+  const isSeller = Boolean(user?.roles.includes('SELLER'))
+  const myShop = useAsync(() => (isSeller ? sellerShopApi.getMyShop() : Promise.resolve(null)), [isSeller, user?.id])
 
   // Get active tab from URL search params (defaults to 'products')
   const rawTab = (searchParams.get('tab') || 'products').toLowerCase()
@@ -29,7 +34,15 @@ export default function ShopDetailPage() {
     ? (rawTab as ShopTabKey)
     : 'products'
 
-  const displayRating = !shop || shop.reviewCount === 0 || !shop.ratingAvg ? 5.0 : shop.ratingAvg
+  const hasReviews = Boolean(shop && hasShopReviews(shop.reviewCount))
+  const isOwnShopResolved = Boolean(
+    shop &&
+      isSeller &&
+      !myShop.loading &&
+      (myShop.data?.id === shop.id ||
+        (Boolean(myShop.data?.slug) && myShop.data?.slug === shop.slug)),
+  )
+  const hideBannerBuyerActions = Boolean(shop && isSeller && (myShop.loading || isOwnShopResolved))
 
   const handleTabChange = (nextTab: ShopTabKey) => {
     setSearchParams((prev) => {
@@ -81,7 +94,7 @@ export default function ShopDetailPage() {
   return (
     <main className="container mx-auto px-4 py-4 sm:py-6 max-w-7xl space-y-4 sm:space-y-5">
       {/* 1. Hero Shop Header Banner with Floating Overlay and Stats */}
-      <ShopHeaderBanner shop={shop} />
+      <ShopHeaderBanner shop={shop} isOwnShop={hideBannerBuyerActions} />
 
       {/* 2. Navigation Tabs Bar (Synchronized with ?tab= on URL) */}
       <div className="border-b border-line">
@@ -164,13 +177,13 @@ export default function ShopDetailPage() {
             <span>{t('detail.tabs.reviews')}</span>
             <span
               className={cn(
-                'rounded-full px-2 py-0.5 text-xs',
-                activeTab === 'reviews'
+                'rounded-full px-2 py-0.5 text-xs tabular-nums',
+                activeTab === 'reviews' && hasReviews
                   ? 'bg-amber-500/10 text-amber-600 font-semibold'
                   : 'bg-canvas text-muted',
               )}
             >
-              ★ {displayRating.toFixed(1)}
+              {hasReviews ? `★ ${shop.ratingAvg.toFixed(1)}` : '0'}
             </span>
           </button>
         </nav>
@@ -181,7 +194,7 @@ export default function ShopDetailPage() {
         {activeTab === 'products' && <ShopProductsTab shop={shop} />}
         {activeTab === 'auctions' && <ShopAuctionsTab shop={shop} />}
         {activeTab === 'about' && <ShopAboutTab shop={shop} />}
-        {activeTab === 'reviews' && <ShopReviewsTab shop={shop} />}
+        {activeTab === 'reviews' && <ShopReviewsTab shop={shop} isOwnShop={isOwnShopResolved} />}
       </section>
     </main>
   )

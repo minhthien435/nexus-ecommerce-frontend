@@ -590,6 +590,8 @@ export interface OrderItem {
   unitPrice: number
   quantity: number
   lineTotal: number
+  /** BE-REV-01: id đánh giá của món này trong GET /commerce/orders/:id (null khi chưa đánh giá) */
+  reviewId?: string | null
 }
 
 /** Một dòng trong commerce.order_status_history */
@@ -1402,6 +1404,9 @@ export interface ShopProduct {
   soldCount: number
   /** Số còn bán được của skuId ở kho mặc định; 0 = hết hàng */
   availableQuantity: number
+  /** BE-REV-01 (43ebd0f): điểm trung bình & số lượng đánh giá sản phẩm */
+  ratingAvg?: number
+  reviewCount?: number
 }
 
 /** Trang sản phẩm của shop: meta chỉ có 4 trường (không có hasNextPage / hasPrevPage) */
@@ -2262,3 +2267,6 @@ export interface FlashDealInviteResult {
   invited: number
   invitedAt: string
 }
+
+export * from './review'
+export * from './engagement'

@@ -1,3 +1,4 @@
+import { Heart } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import Icon from '@/components/common/Icon'
@@ -66,6 +67,12 @@ export default function UserMenu({ fullName, email, avatarUrl, roles, onLogout }
           <Link to={ROUTES.account.auctions}>
             <Icon name="gavel" className="text-[20px] text-muted" />
             {t('userMenu.auctions')}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to={ROUTES.wishlist}>
+            <Heart className="size-5 shrink-0 text-muted" />
+            {t('userMenu.wishlist')}
           </Link>
         </DropdownMenuItem>
 

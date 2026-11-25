@@ -19,6 +19,7 @@
     "profile": "Hồ sơ của tôi",
     "orders": "Đơn hàng của tôi",
     "auctions": "Đấu giá của tôi",
+    "wishlist": "Sản phẩm yêu thích",
     "sellOnNexus": "Bán hàng trên Nexus",
     "logOut": "Đăng xuất"
   },
@@ -68,7 +69,7 @@
     "inventory": "Kho hàng",
     "shopProfile": "Hồ sơ shop",
     "auctions": "Đấu giá",
-    "flashDeals": "Flash deal",
+    "flashDeals": "Flash deals",
     "orders": "Đơn hàng",
     "messages": "Tin nhắn",
     "dashboard": "Tổng quan",

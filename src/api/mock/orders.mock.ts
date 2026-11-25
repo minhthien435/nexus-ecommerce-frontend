@@ -27,6 +27,8 @@ function historyUntil(status: OrderStatus, placedMinutesAgo: number, stepMinutes
     steps = [...FLOW, 'REFUND_REQUESTED']
   } else if (status === 'REFUNDED') {
     steps = [...FLOW, 'REFUND_REQUESTED', 'REFUNDED']
+  } else if (status === 'COMPLETED') {
+    steps = [...FLOW, 'COMPLETED']
   } else {
     steps = FLOW.slice(0, FLOW.indexOf(status) + 1)
   }
@@ -53,7 +55,7 @@ function makeOrder(n: number, status: OrderStatus, productIndexes: number[], pla
   const items = productIndexes.map((pi, i) => {
     const p = products[pi % products.length]
     const quantity = i === 0 ? 1 : 2
-    return { id: `oi-${n}-${i}`, skuId: `sku-${p.id}`, productName: p.name, variant: '', imageUrl: p.imageUrl, unitPrice: p.price, quantity, lineTotal: p.price * quantity }
+    return { id: `oi-${n}-${i}`, skuId: `sku-${p.id}`, productName: p.name, variant: '', imageUrl: p.imageUrl, unitPrice: p.price, quantity, lineTotal: p.price * quantity, reviewId: null }
   })
   const subtotal = items.reduce((sum, i) => sum + i.lineTotal, 0)
   const shippingFee = subtotal >= 500_000 ? 0 : 30_000
@@ -110,7 +112,7 @@ function makeOrder(n: number, status: OrderStatus, productIndexes: number[], pla
     payableAmount: totalAmount,
     currency: 'VND',
     shippingAddress: ADDRESS,
-    ...(status === 'SHIPPED' || status === 'DELIVERED' || status === 'REFUND_REQUESTED' || status === 'REFUNDED'
+    ...(status === 'SHIPPED' || status === 'DELIVERED' || status === 'COMPLETED' || status === 'REFUND_REQUESTED' || status === 'REFUNDED'
       ? { carrierName: 'Giao Hàng Nhanh (GHN)', trackingCode: `GHN-VN-${String(987654300 + n)}` }
       : { carrierName: null, trackingCode: null }),
     holdExpiresAt: status === 'PENDING_PAYMENT' ? minutesFromNow(12) : null,
@@ -147,7 +149,28 @@ let orders: Order[] = [
   makeOrder(8, 'REFUND_REQUESTED', [1], 60 * 24 * 3),
   makeOrder(9, 'REFUNDED', [3], 60 * 24 * 5),
   makeCancelledRefundedOrder(10, [4], 60 * 24 * 4),
+  makeOrder(11, 'COMPLETED', [0, 2], 60 * 24 * 6),
 ]
+
+/** Dành cho reviews.mock.ts: tìm món trong đơn mock theo orderItemId và gắn reviewId sau khi người mua đánh giá */
+export function findMockOrderItemForReview(orderItemId: string) {
+  for (const order of orders) {
+    const item = order.items.find((line) => line.id === orderItemId)
+    if (item) return { order, item }
+  }
+  return null
+}
+
+export function markMockOrderItemReviewed(orderItemId: string, reviewId: string) {
+  orders = orders.map((order) =>
+    order.items.some((line) => line.id === orderItemId)
+      ? {
+          ...order,
+          items: order.items.map((line) => (line.id === orderItemId ? { ...line, reviewId } : line)),
+        }
+      : order,
+  )
+}
 
 const notFound = () => new ApiError({ statusCode: 404, errorCode: 'NOT_FOUND', message: 'We could not find this order.' })
 

@@ -7,13 +7,28 @@ import { ENDPOINTS } from './endpoints'
 // GET /catalog/shops/:idOrSlug
 export async function getShop(idOrSlug: string): Promise<ShopProfile> {
   const { data } = await http.get<ShopProfile>(ENDPOINTS.shops.detail(idOrSlug), { auth: false })
-  return data
+  return {
+    ...data,
+    ratingAvg: Number(data.ratingAvg ?? 0),
+    reviewCount: Number(data.reviewCount ?? 0),
+    followerCount: Number(data.followerCount ?? 0),
+    reputationScore: Number(data.reputationScore ?? 0),
+  }
 }
 
 // GET /catalog/shops/:idOrSlug/products?page&limit&keyword&categoryId&brand&minPrice&maxPrice&sort
 export async function getShopProducts(idOrSlug: string, { page = 1, limit = 20, ...filters }: ShopProductQuery = {}): Promise<ShopProductPage> {
   const { data } = await http.get<ShopProductPage>(ENDPOINTS.shops.products(idOrSlug), { params: { page, limit, ...filters }, auth: false })
-  return data
+  return {
+    ...data,
+    items: data.items.map((item) => ({
+      ...item,
+      price: Number(item.price ?? 0),
+      originalPrice: item.originalPrice != null ? Number(item.originalPrice) : null,
+      ratingAvg: Number(item.ratingAvg ?? 0),
+      reviewCount: Number(item.reviewCount ?? 0),
+    })),
+  }
 }
 
 // GET /catalog/shops/:idOrSlug/auctions: phiên đang diễn ra của shop (mảng, không phân trang)

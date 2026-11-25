@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { MessageSquarePlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { coinApi, disputesApi, isApiError, isSampleData, ordersApi, paymentsApi, toApiError } from '@/api'
@@ -11,6 +12,7 @@ import SampleDataNote from '@/components/common/SampleDataNote'
 import { SectionError } from '@/components/common/Section'
 import { OrderItemRow, OrderStatusPill, PaymentHoldBanner, PayNowButton } from '@/components/orders/OrderParts'
 import ShipmentCard from '@/components/orders/ShipmentCard'
+import WriteReviewDialog from '@/components/review/WriteReviewDialog'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -39,12 +41,14 @@ import type {
   CreatedDispute,
   DisputeReason,
   Order,
+  OrderItem,
   OrderStatus,
   OrderStatusChange,
   RefundAccountResult,
 } from '@/types'
 import { resolveOrderShopId } from '@/utils/chat'
 import { applyCoinDiscount, formatCoins, lockedCoins, maxRedeemableCoins } from '@/utils/coin'
+import { canReviewOrderItem } from '@/utils/review'
 import { hasPayosOrderLink, rememberPayosOrder } from '@/utils/payosReturn'
 import {
   describeRefundAccount,
@@ -108,6 +112,7 @@ export default function OrderDetailPage() {
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [confirmComplete, setConfirmComplete] = useState(false)
   const [disputeOpen, setDisputeOpen] = useState(false)
+  const [reviewingItem, setReviewingItem] = useState<OrderItem | null>(null)
   const [fetchedDispute, setFetchedDispute] = useState<{ orderId: string; dispute: BuyerOrderDispute | null } | null>(null)
   const [windowExpiredOrders, setWindowExpiredOrders] = useState<Record<string, boolean>>({})
 
@@ -335,6 +340,17 @@ export default function OrderDetailPage() {
     setDisputeOpen(false)
   }
 
+  const markItemReviewed = (orderItemId: string, reviewId: string) => {
+    order.setData((prev) =>
+      prev
+        ? {
+            ...prev,
+            items: prev.items.map((item) => (item.id === orderItemId ? { ...item, reviewId } : item)),
+          }
+        : prev,
+    )
+  }
+
   const crumbs = [
     { label: t('nav.home', { ns: 'common' }), to: ROUTES.home },
     { label: t('breadcrumb.myAccount', { ns: 'account' }), to: ROUTES.account.profile },
@@ -398,7 +414,7 @@ export default function OrderDetailPage() {
             <StatusTimeline order={data} />
             <div className="flex min-w-0 flex-col gap-4">
               <ShippingCard order={data} />
-              <ItemsCard order={data} />
+              <ItemsCard order={data} onWriteReview={setReviewingItem} />
               <PriceCard
                 order={data}
                 isPendingAuction={isPendingAuction}
@@ -425,6 +441,20 @@ export default function OrderDetailPage() {
             onOpenChange={setDisputeOpen}
             onCreated={handleDisputeCreated}
             onWindowExpired={() => handleDisputeWindowExpired(data.id)}
+          />
+
+          <WriteReviewDialog
+            open={Boolean(reviewingItem)}
+            onOpenChange={(next) => {
+              if (!next) setReviewingItem(null)
+            }}
+            orderCode={data.orderCode}
+            item={reviewingItem}
+            onCreated={(created) => markItemReviewed(created.orderItemId, created.id)}
+            onAlreadyReviewed={(orderItemId) => {
+              markItemReviewed(orderItemId, 'already-reviewed')
+              void order.reload()
+            }}
           />
         </>
       )}
@@ -1556,8 +1586,15 @@ function ShippingCard({ order }: { order: Order }) {
   )
 }
 
-function ItemsCard({ order }: { order: Order }) {
+function ItemsCard({
+  order,
+  onWriteReview,
+}: {
+  order: Order
+  onWriteReview: (item: OrderItem) => void
+}) {
   const { t } = useTranslation('orders')
+  const { t: te } = useTranslation('engagement')
   return (
     <section aria-labelledby="items-title" className={CARD}>
       <h2 id="items-title" className="m-0 flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 text-base font-semibold sm:px-6">
@@ -1568,9 +1605,35 @@ function ItemsCard({ order }: { order: Order }) {
         </span>
       </h2>
       <ul className="m-0 list-none divide-y divide-line p-4 sm:px-6">
-        {order.items.map((item) => (
-          <OrderItemRow key={item.id} item={item} />
-        ))}
+        {order.items.map((item) => {
+          const eligible = canReviewOrderItem(order.status, item.reviewId)
+          const alreadyReviewed = order.status === 'COMPLETED' && Boolean(item.reviewId)
+          return (
+            <OrderItemRow
+              key={item.id}
+              item={item}
+              action={
+                eligible ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => onWriteReview(item)}
+                    className="h-7 border-action px-2.5 text-xs text-action hover:bg-action/10"
+                  >
+                    <MessageSquarePlus className="size-3.5 shrink-0" />
+                    {te('reviews.writeBtn')}
+                  </Button>
+                ) : alreadyReviewed ? (
+                  <span className="inline-flex items-center gap-1 rounded border border-success/30 bg-success/5 px-2 py-0.5 text-xs font-medium text-success">
+                    <Icon name="check_circle" className="text-[14px]" />
+                    {te('reviews.reviewedBadge')}
+                  </span>
+                ) : undefined
+              }
+            />
+          )
+        })}
       </ul>
       <p className="m-0 border-t border-line px-4 py-2.5 text-xs text-muted sm:px-6">{t('detail.pricesSnapshotNote')}</p>
     </section>

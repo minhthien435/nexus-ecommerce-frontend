@@ -66,6 +66,12 @@
     "FLASH_DEAL_SELLER_NOT_ELIGIBLE": "Your shop does not meet the requirements for this flash sale.",
     "FLASH_DEAL_SKU_NOT_OWNED": "This SKU could not be found in your shop.",
     "INVALID_FLASH_DEAL_REGISTRATION_WINDOW": "Registration must open before it closes, and close no later than the sale start time.",
+    "REVIEW_ORDER_ITEM_NOT_FOUND": "We could not find an eligible order item to review.",
+    "REVIEW_ORDER_NOT_COMPLETED": "You can only review items after confirming receipt and completing the order.",
+    "REVIEW_ALREADY_EXISTS": "You have already submitted a review for this item.",
+    "REVIEW_NOT_FOUND": "This review could not be found in your shop.",
+    "REVIEW_ALREADY_REPLIED": "You have already replied to this review.",
+    "CANNOT_FOLLOW_OWN_SHOP": "You cannot follow your own shop.",
     "NETWORK_ERROR": "Could not connect to server"
   }
 }

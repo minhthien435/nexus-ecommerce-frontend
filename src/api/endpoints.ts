@@ -128,6 +128,23 @@ export const ENDPOINTS = {
     detail: (idOrSlug: string) => `/catalog/shops/${idOrSlug}`,
     products: (idOrSlug: string) => `/catalog/shops/${idOrSlug}/products`,
     auctions: (idOrSlug: string) => `/catalog/shops/${idOrSlug}/auctions`,
+    reviews: (idOrSlug: string) => `/catalog/shops/${encodeURIComponent(idOrSlug)}/reviews`,
+    follow: (idOrSlug: string) => `/catalog/shops/${encodeURIComponent(idOrSlug)}/follow`,
+  },
+
+  // Đánh giá sản phẩm & phản hồi của chủ shop (BE-REV-01 Khoa, f88296c / 0adcd56)
+  reviews: {
+    create: '/catalog/reviews',
+    byProduct: (slug: string) => `/catalog/products/${encodeURIComponent(slug)}/reviews`,
+    byShop: (shop: string) => `/catalog/shops/${encodeURIComponent(shop)}/reviews`,
+    sellerReply: (reviewId: string) => `/catalog/seller/reviews/${encodeURIComponent(reviewId)}/reply`,
+  },
+
+  // Tương tác người mua: theo dõi shop & danh sách yêu thích (BE-ENG-01 Hoàng, 17b690a)
+  engagement: {
+    shopFollow: (shop: string) => `/catalog/shops/${encodeURIComponent(shop)}/follow`,
+    wishlist: '/catalog/wishlist',
+    wishlistItem: (productId: string) => `/catalog/wishlist/${encodeURIComponent(productId)}`,
   },
   sellerShop: {
     register: '/identity/seller/register',

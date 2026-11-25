@@ -16,6 +16,7 @@ export const ROUTES = {
   auctions: '/auctions',
   auction: (id: string) => `/auctions/${id}`,
   cart: '/cart',
+  wishlist: '/wishlist',
   shop: (id: string) => `/shop/${id}`,
   checkout: '/checkout',
   // FE-305: trả tiền đơn chờ thanh toán, kết quả (COD đi thẳng tới checkoutResult)

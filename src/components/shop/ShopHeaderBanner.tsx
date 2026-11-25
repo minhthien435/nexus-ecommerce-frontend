@@ -1,20 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Share2 } from 'lucide-react'
-import { sellerShopApi } from '@/api'
+import { Share2, UserCheck, UserPlus, Users } from 'lucide-react'
+import { engagementApi, sellerShopApi, toApiError } from '@/api'
 import { useAsync } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
+import { useAuthModal } from '@/hooks/useAuthModal'
 import { useChat } from '@/hooks/useChat'
 import { useToast } from '@/hooks/useToast'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
 import { DEFAULT_SHOP_BANNER } from '@/constants/shop'
 import { cn } from '@/lib/utils'
+import { applyFollowToggle } from '@/utils/engagement'
 import { currentIntlLocale } from '@/utils/format'
+import { hasShopReviews } from '@/utils/review'
 import type { ShopProfile } from '@/types'
 
 interface ShopHeaderBannerProps {
   shop: ShopProfile
+  isOwnShop?: boolean
 }
 
 type TrustBadgeKey =
@@ -47,25 +51,106 @@ function getJoinedDateDescriptor(isoString: string): {
   }
 }
 
-export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
+export default function ShopHeaderBanner({ shop, isOwnShop: isOwnShopProp }: ShopHeaderBannerProps) {
   const { t } = useTranslation('shop')
-  const { user } = useAuth()
+  const { t: te } = useTranslation('engagement')
+  const { status, user } = useAuth()
+  const { openModal } = useAuthModal()
   const { openShopChat, widgetEnabled } = useChat()
   const { showToast } = useToast()
   const isSeller = Boolean(user?.roles.includes('SELLER'))
-  const myShop = useAsync(() => (isSeller ? sellerShopApi.getMyShop() : Promise.resolve(null)), [isSeller, user?.id])
-  const isOwnShop = Boolean(
-    isSeller &&
-      (myShop.loading ||
-        myShop.data?.id === shop.id ||
-        (Boolean(myShop.data?.slug) && myShop.data?.slug === shop.slug) ||
-        (shop as unknown as { sellerId?: string }).sellerId === user?.id),
+  const shouldFetchMyShop = isOwnShopProp === undefined && isSeller
+  const myShop = useAsync(
+    () => (shouldFetchMyShop ? sellerShopApi.getMyShop() : Promise.resolve(null)),
+    [shouldFetchMyShop, user?.id],
   )
+  const isOwnShop =
+    isOwnShopProp ??
+    Boolean(
+      isSeller &&
+        (myShop.loading ||
+          myShop.data?.id === shop.id ||
+          (Boolean(myShop.data?.slug) && myShop.data?.slug === shop.slug) ||
+          (shop as unknown as { sellerId?: string }).sellerId === user?.id),
+    )
   const [logoError, setLogoError] = useState(false)
+  const [followState, setFollowState] = useState<{
+    shopId: string
+    following: boolean
+    followerCount: number
+  } | null>(null)
+  const [togglingFollow, setTogglingFollow] = useState(false)
+  const togglingFollowRef = useRef(false)
+
+  const isAuthenticated = status === 'authenticated' && Boolean(user?.id)
+  const shopRef = shop.slug || shop.id
+  const following = followState?.shopId === shop.id ? followState.following : false
+  const followerCount =
+    followState?.shopId === shop.id ? followState.followerCount : Math.max(0, shop.followerCount ?? 0)
+
+  useEffect(() => {
+    if (!isAuthenticated || isOwnShop) return
+    let cancelled = false
+
+    engagementApi
+      .getFollowStatus(shopRef)
+      .then((res) => {
+        if (cancelled || togglingFollowRef.current) return
+        setFollowState((prev) => ({
+          shopId: shop.id,
+          following: res.following,
+          followerCount: prev?.shopId === shop.id ? prev.followerCount : Math.max(0, shop.followerCount ?? 0),
+        }))
+      })
+      .catch((error) => {
+        if (import.meta.env.DEV) {
+          console.warn('[follow] Failed to load follow status:', error)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [isAuthenticated, isOwnShop, shop.id, shop.followerCount, shopRef])
+
+  const handleToggleFollow = async () => {
+    if (!isAuthenticated) {
+      const redirectTo = `${window.location.pathname}${window.location.search}`
+      openModal('login', { redirectTo })
+      return
+    }
+    if (isOwnShop || togglingFollowRef.current) return
+
+    const prevSnapshot = { following, followerCount }
+    const optimistic = applyFollowToggle(prevSnapshot, !following)
+
+    togglingFollowRef.current = true
+    setTogglingFollow(true)
+    setFollowState({ shopId: shop.id, ...optimistic })
+
+    try {
+      const res = optimistic.following
+        ? await engagementApi.followShop(shopRef)
+        : await engagementApi.unfollowShop(shopRef)
+      const reconciled = applyFollowToggle(prevSnapshot, res.following)
+      setFollowState({ shopId: shop.id, ...reconciled })
+    } catch (error) {
+      setFollowState({ shopId: shop.id, ...prevSnapshot })
+      showToast({
+        type: 'error',
+        title: te('follow.toastUpdateFailed'),
+        message: toApiError(error).message,
+      })
+    } finally {
+      togglingFollowRef.current = false
+      setTogglingFollow(false)
+    }
+  }
+
   const trustConfig = getTrustLevelConfig(shop.reputationScore)
   const joinedDesc = getJoinedDateDescriptor(shop.createdAt)
   const isVerified = shop.reputationScore >= 75 || shop.trustLevel === 'VIP' || shop.trustLevel === 'GOLD'
-  const displayRating = shop.reviewCount === 0 || !shop.ratingAvg ? 5.0 : shop.ratingAvg
+  const hasReviews = hasShopReviews(shop.reviewCount)
 
   const handleShare = async () => {
     try {
@@ -183,8 +268,33 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
             </div>
           </div>
 
-          {/* Right: Action Buttons (Share link per spec line 62) */}
-          <div className="flex items-center gap-2 shrink-0 pt-1 sm:pt-3 self-end sm:self-auto">
+          {/* Right: Action Buttons (Follow + Chat + Share) */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0 pt-1 sm:pt-3 self-end sm:self-auto">
+            {!isOwnShop && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                aria-label={
+                  following
+                    ? te('follow.unfollowAria', { name: shop.name })
+                    : te('follow.followAria', { name: shop.name })
+                }
+                aria-pressed={following}
+                disabled={togglingFollow}
+                onClick={() => void handleToggleFollow()}
+                className={cn(
+                  'h-8 sm:h-9 text-xs font-semibold cursor-pointer gap-1.5',
+                  following
+                    ? 'border-emerald-300 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100/70 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300'
+                    : 'border-action text-action hover:bg-action/10',
+                )}
+              >
+                {following ? <UserCheck className="size-3.5 shrink-0" /> : <UserPlus className="size-3.5 shrink-0" />}
+                {te(following ? 'follow.following' : 'follow.follow')}
+              </Button>
+            )}
+
             {widgetEnabled && !isOwnShop && (
               <Button
                 type="button"
@@ -212,32 +322,51 @@ export default function ShopHeaderBanner({ shop }: ShopHeaderBannerProps) {
           </div>
         </div>
 
-        {/* 3. Shop Stats (3 chỉ số: Rating, Products, Joined) dạng Shopee Bar tinh gọn */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-line/70 pt-3 mt-3 text-xs sm:text-sm">
+        {/* 3. Shop Stats (4 chỉ số: Rating, Followers, Products, Joined) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 border-t border-line/70 pt-3 mt-3 text-xs sm:text-sm">
           {/* 1. Rating */}
           <div className="flex items-center gap-2 py-1">
-            <span className="text-amber-500 text-base leading-none">⭐️</span>
+            <span className="text-amber-500 text-base leading-none" aria-hidden="true">
+              ★
+            </span>
             <div className="min-w-0">
-              <span className="font-bold text-ink">{displayRating.toFixed(1)}/5.0</span>
-              <span className="text-muted text-xs ml-1">
-                {t('banner.reviewsParens', {
-                  count: shop.reviewCount,
-                  formattedCount: shop.reviewCount.toLocaleString(currentIntlLocale()),
-                })}
-              </span>
+              {hasReviews ? (
+                <>
+                  <span className="font-bold text-ink tabular-nums">{shop.ratingAvg.toFixed(1)}/5.0</span>
+                  <span className="text-muted text-xs ml-1">
+                    {t('banner.reviewsParens', {
+                      count: shop.reviewCount,
+                      formattedCount: shop.reviewCount.toLocaleString(currentIntlLocale()),
+                    })}
+                  </span>
+                </>
+              ) : (
+                <span className="font-medium text-muted">{te('shopRating.noReviewsYet')}</span>
+              )}
             </div>
           </div>
 
-          {/* 2. Products */}
+          {/* 2. Followers */}
+          <div className="flex items-center gap-2 py-1">
+            <Users className="size-4 text-rose-500 shrink-0" />
+            <div className="min-w-0">
+              <span className="font-bold text-ink tabular-nums">
+                {followerCount.toLocaleString(currentIntlLocale())}
+              </span>
+              <span className="text-muted text-xs ml-1">{te('follow.followersLabel')}</span>
+            </div>
+          </div>
+
+          {/* 3. Products */}
           <div className="flex items-center gap-2 py-1">
             <Icon name="inventory_2" className="text-blue-600 text-base leading-none shrink-0" />
             <div className="min-w-0">
-              <span className="font-bold text-ink">{shop.totalProducts}</span>
+              <span className="font-bold text-ink tabular-nums">{shop.totalProducts}</span>
               <span className="text-muted text-xs ml-1">{t('banner.productsLabel')}</span>
             </div>
           </div>
 
-          {/* 3. Joined */}
+          {/* 4. Joined */}
           <div className="flex items-center gap-2 py-1">
             <Icon name="event" className="text-purple-600 text-base leading-none shrink-0" />
             <div className="min-w-0">

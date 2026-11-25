@@ -52,6 +52,7 @@
     "addresses": "Delivery addresses",
     "orders": "My orders",
     "auctions": "My auctions",
+    "wishlist": "My wishlist",
     "notifications": "Notifications",
     "coins": "Nexus Coins",
     "coinsAvailable": "{{coins}} coins available",

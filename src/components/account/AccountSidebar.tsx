@@ -1,3 +1,4 @@
+import { Heart } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { coinApi } from '@/api'
@@ -14,13 +15,14 @@ import { scrollToSection, scrollToTop } from '@/utils/scroll'
 // Thanh bên trái của khu "My account" (hồ sơ, đơn hàng...). Stitch: nexus_buyer_profile_account_settings,
 // nexus_my_orders_tracking_management.
 
-type SidebarKey = 'profile' | 'addresses' | 'orders' | 'auctions' | 'notifications' | 'coins'
+type SidebarKey = 'profile' | 'addresses' | 'orders' | 'auctions' | 'wishlist' | 'notifications' | 'coins'
 
 const MENU: { path: string; hash?: string; icon: string; labelKey: SidebarKey }[] = [
   { path: ROUTES.account.profile, icon: 'person', labelKey: 'profile' },
   { path: ROUTES.account.profile, hash: '#addresses', icon: 'location_on', labelKey: 'addresses' },
   { path: ROUTES.account.orders, icon: 'inventory_2', labelKey: 'orders' },
   { path: ROUTES.account.auctions, icon: 'gavel', labelKey: 'auctions' },
+  { path: ROUTES.wishlist, icon: 'favorite', labelKey: 'wishlist' },
   { path: ROUTES.account.notifications, icon: 'notifications_active', labelKey: 'notifications' },
   { path: ROUTES.account.coins, icon: 'toll', labelKey: 'coins' },
 ]
@@ -69,7 +71,11 @@ export default function AccountSidebar({ user }: { user: User }) {
                     active && 'border-l-[3px] border-action bg-brand-tint pl-[13px] font-semibold text-action',
                   )}
                 >
-                  <Icon name={item.icon} className="text-[20px]" />
+                  {item.labelKey === 'wishlist' ? (
+                    <Heart className="size-5 shrink-0" />
+                  ) : (
+                    <Icon name={item.icon} className="text-[20px]" />
+                  )}
                   {t(`sidebar.${item.labelKey}`)}
                   {item.path === ROUTES.account.coins && wallet.data && (
                     <span className="ml-auto rounded-full bg-canvas px-2 py-0.5 text-xs font-semibold text-ink tabular-nums" aria-label={t('sidebar.coinsAvailable', { coins: formatCoins(wallet.data.availableBalance) })}>

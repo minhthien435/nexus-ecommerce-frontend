@@ -28,6 +28,8 @@ const toShopProduct = (p: Product, categoryName: string, isOutOfStockMock: boole
   currency: 'VND',
   soldCount: p.soldCount,
   availableQuantity: isOutOfStockMock ? 0 : (p.availableQuantity || 99),
+  ratingAvg: p.rating,
+  reviewCount: p.reviewCount,
 })
 
 export async function getShop(idOrSlug: string): Promise<ShopProfile> {

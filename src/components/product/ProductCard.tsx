@@ -9,6 +9,7 @@ import { formatCompact, formatMoney } from '@/utils/format'
 import { isOutOfStock } from '@/utils/product'
 import type { Product } from '@/types'
 import { Button } from '@/components/ui/button'
+import WishlistButton from './WishlistButton'
 
 export const FALLBACK_PRODUCT_IMAGE =
   'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300" fill="%23f3f4f6"><rect width="300" height="300" fill="%23f3f4f6"/><path d="M150 120a20 20 0 100-40 20 20 0 000 40zm-50 80h100l-30-40-20 25-15-18-35 33z" fill="%239ca3af"/><text x="50%" y="235" font-family="sans-serif" font-size="14" fill="%239ca3af" text-anchor="middle">No image</text></svg>'
@@ -41,37 +42,40 @@ export default function ProductCard({
 
   return (
     <article className={CARD}>
-      <Link to={href} className="relative block aspect-square bg-white">
-        <img
-          src={product.imageUrl || FALLBACK_PRODUCT_IMAGE}
-          alt={product.name}
-          loading="lazy"
-          width="300"
-          height="300"
-          className={cn('size-full object-cover', soldOut && 'opacity-50')}
-          onError={(e) => {
-            if (e.currentTarget.src !== FALLBACK_PRODUCT_IMAGE) {
-              e.currentTarget.src = FALLBACK_PRODUCT_IMAGE
-            }
-          }}
-        />
-        {variant === 'new' ? (
-          <Badge variant="new" className="absolute top-2 left-2">
-            {t('card.new')}
-          </Badge>
-        ) : (
-          product.discountPercent > 0 && (
-            <span className="absolute top-2 left-2 rounded bg-price px-1.5 py-0.5 text-xs font-bold text-white">
-              -{product.discountPercent}%
+      <div className="relative">
+        <Link to={href} className="relative block aspect-square bg-white">
+          <img
+            src={product.imageUrl || FALLBACK_PRODUCT_IMAGE}
+            alt={product.name}
+            loading="lazy"
+            width="300"
+            height="300"
+            className={cn('size-full object-cover', soldOut && 'opacity-50')}
+            onError={(e) => {
+              if (e.currentTarget.src !== FALLBACK_PRODUCT_IMAGE) {
+                e.currentTarget.src = FALLBACK_PRODUCT_IMAGE
+              }
+            }}
+          />
+          {variant === 'new' ? (
+            <Badge variant="new" className="absolute top-2 left-2">
+              {t('card.new')}
+            </Badge>
+          ) : (
+            product.discountPercent > 0 && (
+              <span className="absolute top-2 left-2 rounded bg-price px-1.5 py-0.5 text-xs font-bold text-white">
+                -{product.discountPercent}%
+              </span>
+            )
+          )}
+          {soldOut && (
+            <span className="absolute inset-x-0 bottom-0 bg-ink/80 py-1 text-center text-xs font-semibold text-white">
+              {t('card.outOfStock')}
             </span>
-          )
-        )}
-        {soldOut && (
-          <span className="absolute inset-x-0 bottom-0 bg-ink/80 py-1 text-center text-xs font-semibold text-white">
-            {t('card.outOfStock')}
-          </span>
-        )}
-      </Link>
+          )}
+        </Link>
+        <WishlistButton product={product} className="absolute top-2 right-2 z-10" />
+      </div>
 
       <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
         {variant === 'new' && (

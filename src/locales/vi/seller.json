@@ -928,8 +928,8 @@
       "minReputation": "Uy tín shop từ {{min}}+"
     },
     "list": {
-      "breadcrumb": "Flash Deal",
-      "title": "Flash Deal",
+      "breadcrumb": "Flash deals",
+      "title": "Flash deals",
       "subtitle": "Tham gia các đợt Flash Sale của Nexus với sản phẩm của shop. Chọn SKU, đặt giá Flash và số suất mở bán. Nexus sẽ duyệt từng SKU trước giờ chạy và báo kết quả cho bạn.",
       "tabsAria": "Trạng thái đăng ký",
       "tabs": {

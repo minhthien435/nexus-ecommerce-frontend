@@ -28,6 +28,7 @@ import OrdersPage from '@/pages/account/OrdersPage'
 import NotificationsPage from '@/pages/account/NotificationsPage'
 import CoinsPage from '@/pages/account/CoinsPage'
 import ProfilePage from '@/pages/account/ProfilePage'
+import WishlistPage from '@/pages/account/WishlistPage'
 import AuctionListPage from '@/pages/auction/AuctionListPage'
 import AuctionDetailPage from '@/pages/auction/AuctionDetailPage'
 import ProductDetailPage from '@/pages/catalog/ProductDetailPage'
@@ -101,6 +102,7 @@ export const router = createBrowserRouter([
           { path: ROUTES.account.orders, element: <OrdersPage /> },
           { path: ROUTES.account.order(':id'), element: <OrderDetailPage /> },
           { path: ROUTES.account.auctions, element: <MyAuctionsPage /> },
+          { path: ROUTES.wishlist, element: <WishlistPage /> },
           { path: ROUTES.account.notifications, element: <NotificationsPage /> },
           { path: ROUTES.account.coins, element: <CoinsPage /> },
         ],

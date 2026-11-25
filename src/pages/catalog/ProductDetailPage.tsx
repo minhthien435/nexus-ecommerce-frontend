@@ -11,6 +11,8 @@ import Icon from '@/components/common/Icon'
 import Section, { SectionError } from '@/components/common/Section'
 import FlashDealPanel from '@/components/flashDeal/FlashDealPanel'
 import ProductCard from '@/components/product/ProductCard'
+import WishlistButton from '@/components/product/WishlistButton'
+import ProductReviewsSection from '@/components/review/ProductReviewsSection'
 import { Button } from '@/components/ui/button'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
@@ -104,7 +106,10 @@ function ProductView({ product }: { product: ProductDetail }) {
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-col gap-2">
             {product.brand && <p className="m-0 text-xs font-semibold tracking-wide text-action uppercase">{product.brand}</p>}
-            <h1 className="m-0 text-xl leading-snug font-semibold sm:text-2xl">{product.name}</h1>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <h1 className="m-0 min-w-0 flex-1 text-xl leading-snug font-semibold sm:text-2xl">{product.name}</h1>
+              {!isOwnProduct && <WishlistButton product={product} variant="outline" className="shrink-0" />}
+            </div>
             <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
               {product.reviewCount > 0 && (
                 <span className="inline-flex items-center gap-1">
@@ -234,6 +239,14 @@ function ProductView({ product }: { product: ProductDetail }) {
           )}
         </section>
       )}
+
+      <ProductReviewsSection
+        productSlug={product.slug}
+        productRating={product.rating}
+        productReviewCount={product.reviewCount}
+        shopName={product.seller.shopName}
+        canReply={isOwnProduct}
+      />
 
       {similarItems.length > 0 && (
         <Section title={t('product.similar')}>

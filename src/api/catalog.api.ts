@@ -71,6 +71,7 @@ interface RawProduct extends Partial<Omit<ProductDetail, 'images' | 'skus' | 'sh
   minPrice?: number
   minimumPrice?: number | string | null
   primaryImageUrl?: string | null
+  ratingAvg?: number | string | null
   sellerId?: string
   /** Thông số của sản phẩm, ví dụ { "Battery life": "30 hours" } */
   attributes?: Record<string, unknown> | null
@@ -114,8 +115,8 @@ function toProduct(raw: RawProduct): Product {
     originalPrice,
     discountPercent:
       raw.discountPercent ?? (originalPrice && originalPrice > price ? Math.round((1 - price / originalPrice) * 100) : 0),
-    rating: raw.rating ?? 0,
-    reviewCount: raw.reviewCount ?? 0,
+    rating: Number(raw.rating ?? raw.ratingAvg ?? 0),
+    reviewCount: Number(raw.reviewCount ?? 0),
     soldCount: raw.soldCount ?? 0,
     availableQuantity: noSellableSku
       ? 0

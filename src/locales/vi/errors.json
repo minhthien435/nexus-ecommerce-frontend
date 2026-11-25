@@ -66,6 +66,12 @@
     "FLASH_DEAL_SELLER_NOT_ELIGIBLE": "Shop của bạn chưa đủ điều kiện tham gia đợt flash sale này.",
     "FLASH_DEAL_SKU_NOT_OWNED": "Không tìm thấy SKU này trong shop của bạn.",
     "INVALID_FLASH_DEAL_REGISTRATION_WINDOW": "Thời gian mở đăng ký phải trước thời gian đóng, và đóng muộn nhất là lúc flash sale bắt đầu.",
+    "REVIEW_ORDER_ITEM_NOT_FOUND": "Không tìm thấy sản phẩm hợp lệ trong đơn hàng để đánh giá.",
+    "REVIEW_ORDER_NOT_COMPLETED": "Bạn chỉ có thể đánh giá sau khi xác nhận đã nhận hàng và hoàn tất đơn.",
+    "REVIEW_ALREADY_EXISTS": "Bạn đã đánh giá sản phẩm này rồi.",
+    "REVIEW_NOT_FOUND": "Không tìm thấy đánh giá này trong shop của bạn.",
+    "REVIEW_ALREADY_REPLIED": "Bạn đã phản hồi đánh giá này rồi.",
+    "CANNOT_FOLLOW_OWN_SHOP": "Bạn không thể theo dõi shop của chính mình.",
     "NETWORK_ERROR": "Không kết nối được máy chủ"
   }
 }

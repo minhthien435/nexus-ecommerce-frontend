@@ -30,6 +30,8 @@ import * as notificationReal from './notification.api'
 import * as coinReal from './coin.api'
 import * as flashDealReal from './flashDeal.api'
 import * as sellerFlashDealReal from './sellerFlashDeal.api'
+import * as reviewsReal from './reviews.api'
+import * as engagementReal from './engagement.api'
 import * as usersReal from './users.api'
 import { isApiError, isComingSoon } from './client/errors'
 import * as adminMock from './mock/admin.mock'
@@ -57,6 +59,8 @@ import * as notificationMock from './mock/notification.mock'
 import * as coinMock from './mock/coin.mock'
 import * as flashDealMock from './mock/flashDeal.mock'
 import * as sellerFlashDealMock from './mock/sellerFlashDeal.mock'
+import * as reviewsMock from './mock/reviews.mock'
+import * as engagementMock from './mock/engagement.mock'
 import * as usersMock from './mock/users.mock'
 
 export const API_MODE = import.meta.env.VITE_API_MODE === 'real' ? 'real' : 'mock'
@@ -183,6 +187,9 @@ export const coinApi = pick(coinMock, coinReal)
 export const flashDealApi = pick(flashDealMock, flashDealReal)
 // Seller tự đăng ký SKU vào Flash Deal (kế hoạch 23/11, BE a02323f): gọi thẳng BE, lỗi 404 thật không bị thay bằng dữ liệu mẫu
 export const sellerFlashDealApi = pick(sellerFlashDealMock, sellerFlashDealReal)
+// Đánh giá sản phẩm & phản hồi shop (BE-REV-01, f88296c / 0adcd56) + Theo dõi shop & Wishlist (BE-ENG-01, 17b690a)
+export const reviewsApi = pick(reviewsMock, reviewsReal)
+export const engagementApi = pick(engagementMock, engagementReal)
 const adminImpl = pick(adminMock, adminReal)
 export const adminApi = {
   ...adminImpl,

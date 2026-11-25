@@ -32,6 +32,7 @@ interface RawOrderItem {
   unitPrice?: Money
   quantity?: number
   lineTotal?: Money
+  reviewId?: string | null
 }
 
 // commerce.order_status_history: BE trả entity { fromStatus, toStatus, reason, createdAt }
@@ -134,6 +135,7 @@ function toOrderItem(raw: RawOrderItem): OrderItem {
     unitPrice,
     quantity,
     lineTotal: raw.lineTotal != null ? toNumber(raw.lineTotal) : unitPrice * quantity,
+    reviewId: raw.reviewId ?? null,
   }
 }
 

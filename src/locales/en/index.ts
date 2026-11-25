@@ -8,6 +8,7 @@ import catalog from './catalog.json'
 import chat from './chat.json'
 import checkout from './checkout.json'
 import common from './common.json'
+import engagement from './engagement.json'
 import errors from './errors.json'
 import home from './home.json'
 import landing from './landing.json'
@@ -17,7 +18,7 @@ import seller from './seller.json'
 import shop from './shop.json'
 import support from './support.json'
 
-export const en = { common, layout, account, errors, auth, cart, checkout, orders, seller, auction, shop, support, landing, home, catalog, chat }
+export const en = { common, layout, account, errors, auth, cart, checkout, orders, seller, auction, shop, support, landing, home, catalog, chat, engagement }
 
 export type Resources = typeof en
 export type Namespace = keyof Resources
