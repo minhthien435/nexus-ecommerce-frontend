@@ -21,6 +21,7 @@ import { useCountdown } from '@/hooks/useCountdown'
 import { useShopActions } from '@/hooks/useShopActions'
 import NotFoundPage from '@/pages/errors/NotFoundPage'
 import type { ProductDetail } from '@/types'
+import { categoryNameById } from '@/utils/category'
 import { formatCompact, formatMoney } from '@/utils/format'
 import { flashDealQuantityCap, isFlashDealLive } from '@/utils/flashDeal'
 import { defaultSelection, findSku, type SkuSelection } from '@/utils/sku'
@@ -45,10 +46,12 @@ export default function ProductDetailPage() {
 }
 
 function ProductView({ product }: { product: ProductDetail }) {
-  const { t } = useTranslation('catalog')
+  const { t, i18n } = useTranslation('catalog')
   const navigate = useNavigate()
   const { addToCart } = useShopActions()
   const { user } = useAuth()
+  // Cây danh mục để tra tên tiếng Việt (nameVi) theo product.category.id; chưa tải xong thì hiện tên BE trả kèm
+  const categories = useAsync(() => catalogApi.getCategories(), [])
   // Sản phẩm của chính shop mình: người bán không được tự mua (BE 403 CANNOT_BUY_OWN_PRODUCT)
   const isOwnProduct = Boolean(user && product.seller.id === user.id)
   const [selection, setSelection] = useState<SkuSelection>(() => defaultSelection(product.skus))
@@ -90,7 +93,12 @@ function ProductView({ product }: { product: ProductDetail }) {
   const crumbs = [
     { label: t('nav.home', { ns: 'common' }), to: ROUTES.home },
     ...(product.category
-      ? [{ label: product.category.name, to: `${ROUTES.search}?categoryId=${product.category.id}` }]
+      ? [
+          {
+            label: categoryNameById(categories.data ?? [], product.category.id, i18n.language, product.category.name),
+            to: `${ROUTES.search}?categoryId=${product.category.id}`,
+          },
+        ]
       : []),
     { label: product.name },
   ]

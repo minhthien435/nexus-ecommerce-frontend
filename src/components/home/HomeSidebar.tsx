@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { cn } from '@/lib/utils'
-import { formatCategoryName } from '@/utils/category'
+import { localizedCategoryName } from '@/utils/category'
 import { getCategoryLucideIcon } from '@/utils/categoryIcons'
 import { hasSellerReviews } from '@/utils/sellers'
 import { HomeAuctionFiltersContext, isEndingSoon, isVerifiedSeller, NO_AUCTION_FILTERS, type AuctionFilterState } from './auctionFilters'
@@ -64,7 +64,7 @@ const VISIBLE_CATEGORIES = 6
 
 function PopularCategories() {
   const { data, error, reload } = useAsync(() => landingApi.getCategories(), [])
-  const { t } = useTranslation('home')
+  const { t, i18n } = useTranslation('home')
   const [showAll, setShowAll] = useState(false)
   const list = data ?? []
   const shown = showAll ? list : list.slice(0, VISIBLE_CATEGORIES)
@@ -87,7 +87,7 @@ function PopularCategories() {
           <ul id="home-categories" className="m-0 list-none p-0">
             {shown.map((category) => {
               const IconComponent = getCategoryLucideIcon(category.slug || category.name)
-              const displayName = formatCategoryName(category.name)
+              const displayName = localizedCategoryName(category, i18n.language)
               return (
                 <li key={category.id}>
                   <Link

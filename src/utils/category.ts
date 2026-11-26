@@ -46,6 +46,7 @@ export function upsertCategoryNode(tree: Category[], saved: Category & { parentI
     ...existing,
     id: saved.id,
     name: saved.name,
+    nameVi: saved.nameVi ?? null,
     slug: saved.slug,
     isActive: saved.isActive !== false,
     sortOrder: saved.sortOrder,
@@ -87,4 +88,29 @@ export function formatCategoryName(name: string | undefined): string {
     .replace(/\s*,\s*/g, ', ')
     .replace(/\s+/g, ' ')
     .trim()
+}
+
+/**
+ * Tên danh mục theo ngôn ngữ giao diện: giao diện tiếng Việt và danh mục có nameVi thì dùng nameVi,
+ * ngược lại dùng name (tiếng Anh, đã chỉnh chữ dính).
+ */
+export function localizedCategoryName(category: Pick<Category, 'name' | 'nameVi'>, language: string): string {
+  const nameVi = category.nameVi?.trim()
+  if (nameVi && language.toLowerCase().startsWith('vi')) return nameVi
+  return formatCategoryName(category.name)
+}
+
+/**
+ * Tên danh mục theo id: tra trong cây danh mục (GET /catalog/categories) để lấy nameVi, vì category của sản phẩm
+ * và facets của tìm kiếm chỉ có id, name, slug. Không thấy id trong cây thì dùng fallbackName (tên tiếng Anh BE trả kèm).
+ */
+export function categoryNameById(
+  tree: Category[],
+  id: string | undefined,
+  language: string,
+  fallbackName?: string,
+): string {
+  const node = findCategoryPath(tree, id).at(-1)
+  if (node) return localizedCategoryName(node, language)
+  return formatCategoryName(fallbackName)
 }

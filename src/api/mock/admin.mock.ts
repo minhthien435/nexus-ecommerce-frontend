@@ -236,7 +236,7 @@ export async function createCategory(body: CategoryBody): Promise<SavedCategory>
   validateParent(tree, body.parentId, 1)
   const slug = body.slug?.trim() || slugify(name)
   ensureUniqueSlug(tree, slug)
-  const node: Category = { id: `cat-${crypto.randomUUID().slice(0, 8)}`, name, slug, isActive: body.isActive ?? true, sortOrder: body.sortOrder }
+  const node: Category = { id: `cat-${crypto.randomUUID().slice(0, 8)}`, name, nameVi: body.nameVi?.trim() || null, slug, isActive: body.isActive ?? true, sortOrder: body.sortOrder }
   await saveTree(attach(tree, node, body.parentId ?? null))
   return { ...node, parentId: body.parentId ?? null }
 }
@@ -252,6 +252,7 @@ export async function updateCategory(id: string, body: Partial<CategoryBody>): P
   const updated: Category = {
     ...current.node,
     ...(body.name !== undefined && { name: body.name.trim() }),
+    ...(body.nameVi !== undefined && { nameVi: body.nameVi?.trim() || null }),
     ...(body.isActive !== undefined && { isActive: body.isActive }),
     ...(body.sortOrder !== undefined && { sortOrder: body.sortOrder }),
     slug,

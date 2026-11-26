@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Category } from '@/types'
 import {
+  categoryNameById,
   findCategoryPath,
   flattenCategories,
   formatCategoryName,
+  localizedCategoryName,
   removeCategoryNode,
   upsertCategoryNode,
 } from './category'
@@ -78,6 +80,56 @@ describe('formatCategoryName', () => {
 
   it('trống thì chuỗi rỗng', () => {
     expect(formatCategoryName(undefined)).toBe('')
+  })
+})
+
+describe('localizedCategoryName', () => {
+  const withVi = { name: 'Home&Kitchen', nameVi: 'Nhà bếp' }
+
+  it('giao diện tiếng Việt và có nameVi thì dùng nameVi', () => {
+    expect(localizedCategoryName(withVi, 'vi')).toBe('Nhà bếp')
+    expect(localizedCategoryName(withVi, 'vi-VN')).toBe('Nhà bếp')
+  })
+
+  it('giao diện tiếng Anh thì dùng name (đã chỉnh chữ dính)', () => {
+    expect(localizedCategoryName(withVi, 'en')).toBe('Home & Kitchen')
+  })
+
+  it('nameVi null, trống hoặc không có thì dùng name', () => {
+    expect(localizedCategoryName({ name: 'Books', nameVi: null }, 'vi')).toBe('Books')
+    expect(localizedCategoryName({ name: 'Books', nameVi: '   ' }, 'vi')).toBe('Books')
+    expect(localizedCategoryName({ name: 'Books' }, 'vi')).toBe('Books')
+  })
+})
+
+describe('categoryNameById', () => {
+  const viTree = (): Category[] => [
+    { ...cat('elec', 'Electronics', [{ ...cat('audio', 'Audio'), nameVi: 'Âm thanh' }]), nameVi: 'Điện tử' },
+    cat('book', 'Books'),
+  ]
+
+  it('tra theo id ở mọi cấp, lấy nameVi khi giao diện tiếng Việt', () => {
+    expect(categoryNameById(viTree(), 'elec', 'vi')).toBe('Điện tử')
+    expect(categoryNameById(viTree(), 'audio', 'vi')).toBe('Âm thanh')
+    expect(categoryNameById(viTree(), 'audio', 'en')).toBe('Audio')
+  })
+
+  it('danh mục chưa có nameVi thì dùng tên tiếng Anh', () => {
+    expect(categoryNameById(viTree(), 'book', 'vi')).toBe('Books')
+  })
+
+  it('không thấy id trong cây thì dùng tên BE trả kèm, không có nữa thì rỗng', () => {
+    expect(categoryNameById([], 'x', 'vi', 'Home&Kitchen')).toBe('Home & Kitchen')
+    expect(categoryNameById(viTree(), undefined, 'vi')).toBe('')
+  })
+})
+
+describe('upsertCategoryNode giữ nameVi', () => {
+  it('lưu nameVi BE trả về, không có thì null', () => {
+    const withVi = upsertCategoryNode(tree(), { ...cat('toys', 'Toys'), nameVi: 'Đồ chơi', parentId: null })
+    expect(flattenCategories(withVi).find((r) => r.node.id === 'toys')?.node.nameVi).toBe('Đồ chơi')
+    const without = upsertCategoryNode(tree(), { ...cat('toys', 'Toys'), parentId: null })
+    expect(flattenCategories(without).find((r) => r.node.id === 'toys')?.node.nameVi).toBeNull()
   })
 })
 

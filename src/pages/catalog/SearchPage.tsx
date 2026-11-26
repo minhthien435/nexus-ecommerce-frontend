@@ -17,7 +17,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { useProductFilters, type ProductFilters } from '@/hooks/useProductFilters'
 import { useShopActions } from '@/hooks/useShopActions'
 import { cn } from '@/lib/utils'
-import { findCategoryPath } from '@/utils/category'
+import { categoryNameById, findCategoryPath } from '@/utils/category'
 import { currentIntlLocale, formatVND } from '@/utils/format'
 
 const LIMIT = 20
@@ -27,21 +27,22 @@ const GRID = 'grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4'
 // /search: tìm theo từ khóa, lọc danh mục / giá / thương hiệu / đánh giá, sắp xếp và phân trang (FE-205, NEX-202).
 // Bộ lọc nằm trên URL (useProductFilters) nên F5 và nút Back giữ nguyên kết quả.
 export default function SearchPage() {
-  const { t } = useTranslation('catalog')
+  const { t, i18n } = useTranslation('catalog')
   const { filters, setFilters, clearFilters, hasFilters } = useProductFilters()
   const [showFilters, setShowFilters] = useState(false)
   const { addToCart } = useShopActions()
 
-  // Không gọi getCategories() khi có keyword để tránh request thừa (dùng facetCategories từ backend)
-  const categories = useAsync(
-    () => (filters.keyword ? Promise.resolve([]) : catalogApi.getCategories()),
-    [Boolean(filters.keyword)],
-  )
+  // Luôn tải cây danh mục (dùng chung cache BE 30 phút): facets và category của sản phẩm chỉ có id / name / slug,
+  // tên tiếng Việt (nameVi) phải tra theo id trong cây này
+  const categories = useAsync(() => catalogApi.getCategories(), [])
+  const fullTree = categories.data ?? []
   const results = useAsync(() => catalogApi.searchProducts({ ...filters, limit: LIMIT }), [filters])
+  const nameViOf = (id: string) => findCategoryPath(fullTree, id).at(-1)?.nameVi ?? null
 
   const facetCategories: Category[] = (results.data?.facets?.categories ?? []).map((c) => ({
     id: c.id,
     name: c.name,
+    nameVi: nameViOf(c.id),
     slug: c.slug,
     productCount: c.count,
   }))
@@ -62,6 +63,7 @@ export default function SearchPage() {
     return Array.from(catMap.values()).map((c) => ({
       id: c.id,
       name: c.name,
+      nameVi: nameViOf(c.id),
       slug: c.slug,
       productCount: c.count,
     }))
@@ -72,11 +74,18 @@ export default function SearchPage() {
       ? facetCategories
       : itemsCategories.length > 0
         ? itemsCategories
-        : (categories.data ?? [])
+        : fullTree
   const categoryPath = findCategoryPath(tree, filters.categoryId)
   const selectedCategoryName =
     tree.find((c) => c.id === filters.categoryId)?.name ??
     results.data?.items.find((p) => p.categoryId === filters.categoryId)?.category?.name
+  // Tên hiện cho người dùng theo ngôn ngữ giao diện (tra nameVi trong cây đầy đủ, không thấy thì dùng tên BE trả kèm)
+  const labelOf = (id: string, fallbackName?: string) => categoryNameById(fullTree, id, i18n.language, fallbackName)
+  const currentCategoryLabel = categoryPath.length
+    ? labelOf(categoryPath[categoryPath.length - 1].id, categoryPath[categoryPath.length - 1].name)
+    : filters.categoryId && selectedCategoryName
+      ? labelOf(filters.categoryId, selectedCategoryName)
+      : undefined
 
   const data = results.data
   const brands = [...new Set((data?.items ?? []).map((p) => p.brand).filter((b): b is string => Boolean(b)))].sort()
@@ -88,18 +97,16 @@ export default function SearchPage() {
 
   const crumbs: BreadcrumbEntry[] = [
     { label: t('nav.home', { ns: 'common' }), to: ROUTES.home },
-    ...categoryPath.map((c) => ({ label: c.name, to: `${ROUTES.search}?categoryId=${c.id}` })),
-    ...(!categoryPath.length && filters.categoryId && selectedCategoryName
-      ? [{ label: selectedCategoryName, to: `${ROUTES.search}?categoryId=${filters.categoryId}` }]
+    ...categoryPath.map((c) => ({ label: labelOf(c.id, c.name), to: `${ROUTES.search}?categoryId=${c.id}` })),
+    ...(!categoryPath.length && filters.categoryId && currentCategoryLabel
+      ? [{ label: currentCategoryLabel, to: `${ROUTES.search}?categoryId=${filters.categoryId}` }]
       : []),
     ...(filters.keyword ? [{ label: `"${filters.keyword}"` }] : categoryPath.length || filters.categoryId ? [] : [{ label: t('search.allProducts') }]),
   ]
 
   const title = filters.keyword
     ? t('search.resultsFor', { keyword: filters.keyword })
-    : categoryPath.length
-      ? categoryPath[categoryPath.length - 1].name
-      : (selectedCategoryName ?? t('search.allProducts'))
+    : (currentCategoryLabel ?? t('search.allProducts'))
 
   return (
     <main className="page-container flex flex-col gap-4 py-4 sm:py-6">
@@ -143,7 +150,7 @@ export default function SearchPage() {
                 <Icon name="tune" className="text-[16px]" />
                 {showFilters ? t('search.hideFilters') : t('search.showFilters')}
               </Button>
-              <ActiveFilters filters={filters} categoryName={categoryPath.at(-1)?.name ?? selectedCategoryName} onChange={setFilters} />
+              <ActiveFilters filters={filters} categoryName={currentCategoryLabel} onChange={setFilters} />
               {hasFilters && (
                 <button type="button" className="text-[13px] font-semibold text-action hover:underline" onClick={clearFilters}>
                   {t('search.clearAll')}

@@ -183,6 +183,8 @@ export interface AdminUserQuery extends PageParams {
 /** POST /admin/categories, PATCH /admin/categories/:id */
 export interface CategoryBody {
   name: string
+  /** Tên tiếng Việt (không bắt buộc, tối đa 255 ký tự; để trống / null thì BE lưu null) */
+  nameVi?: string | null
   slug?: string
   parentId?: string | null
   sortOrder?: number
@@ -252,6 +254,11 @@ export interface Product {
 export interface Category {
   id: string
   name: string
+  /**
+   * Tên tiếng Việt do admin nhập (BE c630a0e: cột name_vi, null khi chưa nhập). Không có trong
+   * facets của tìm kiếm / category của sản phẩm: các chỗ đó tra theo id trong cây danh mục.
+   */
+  nameVi?: string | null
   slug: string
   /** Tên icon Material Symbols */
   icon?: string

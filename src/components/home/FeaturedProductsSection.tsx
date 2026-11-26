@@ -7,6 +7,7 @@ import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { useShopActions } from '@/hooks/useShopActions'
 import { cn } from '@/lib/utils'
+import { localizedCategoryName } from '@/utils/category'
 
 // 2 hàng × 4 thẻ (cột cạnh thanh bên Home); lưới ẩn hàng chưa đủ thẻ nên xin đúng bội số của 4
 const LIMIT = 8
@@ -14,7 +15,7 @@ const LIMIT = 8
 const MAX_CATEGORY_TABS = 4
 
 export default function FeaturedProductsSection() {
-  const { t } = useTranslation('home')
+  const { t, i18n } = useTranslation('home')
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const { data, error, loading, reload } = useAsync(
     () => landingApi.getFeaturedProducts({ categoryId, limit: LIMIT }),
@@ -25,7 +26,7 @@ export default function FeaturedProductsSection() {
   // Chưa tải xong (hoặc lỗi) danh mục thì chỉ có tab "All"
   const tabs: { id: string | null; label: string }[] = [
     { id: null, label: t('featured.all') },
-    ...(categories.data ?? []).slice(0, MAX_CATEGORY_TABS).map((c) => ({ id: c.id, label: c.name })),
+    ...(categories.data ?? []).slice(0, MAX_CATEGORY_TABS).map((c) => ({ id: c.id, label: localizedCategoryName(c, i18n.language) })),
   ]
 
   return (

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import type { ProductFilters } from '@/hooks/useProductFilters'
 import { cn } from '@/lib/utils'
 import type { Category } from '@/types'
-import { findCategoryPath, formatCategoryName } from '@/utils/category'
+import { findCategoryPath, localizedCategoryName } from '@/utils/category'
 import { currentIntlLocale } from '@/utils/format'
 
 interface SearchFiltersProps {
@@ -190,7 +190,7 @@ interface CategoryTreeProps {
 
 // Cây danh mục 3 cấp (NEX-201). Danh mục đang chọn và các cấp cha của nó được mở sẵn; có số sản phẩm nếu BE trả.
 function CategoryTree({ categories, loading, selectedId, onSelect }: CategoryTreeProps) {
-  const { t } = useTranslation('catalog')
+  const { t, i18n } = useTranslation('catalog')
   const selectedPath = findCategoryPath(categories, selectedId).map((c) => c.id)
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(selectedPath))
   const isOpen = (id: string) => expanded.has(id) || selectedPath.includes(id)
@@ -217,13 +217,13 @@ function CategoryTree({ categories, loading, selectedId, onSelect }: CategoryTre
                 <span className={cn('w-2 shrink-0 text-[10px] text-action', !active && 'invisible')} aria-hidden="true">
                   ▸
                 </span>
-                <span className="truncate">{formatCategoryName(node.name)}</span>
+                <span className="truncate">{localizedCategoryName(node, i18n.language)}</span>
               </button>
               {node.productCount != null && <span className="shrink-0 text-xs text-muted tabular-nums">({node.productCount.toLocaleString(currentIntlLocale())})</span>}
               {hasChildren && (
                 <button
                   type="button"
-                  aria-label={t(isOpen(node.id) ? 'filters.collapse' : 'filters.expand', { name: formatCategoryName(node.name) })}
+                  aria-label={t(isOpen(node.id) ? 'filters.collapse' : 'filters.expand', { name: localizedCategoryName(node, i18n.language) })}
                   aria-expanded={isOpen(node.id)}
                   onClick={() => toggle(node.id)}
                   className="flex size-6 shrink-0 items-center justify-center rounded text-muted hover:text-action"

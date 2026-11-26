@@ -4,13 +4,13 @@ import { landingApi } from '@/api'
 import Section, { SectionEmpty, SectionError } from '@/components/common/Section'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
-import { formatCategoryName } from '@/utils/category'
+import { localizedCategoryName } from '@/utils/category'
 import { getCategoryLucideIcon } from '@/utils/categoryIcons'
 
 const GRID = 'm-0 grid list-none grid-cols-2 gap-2.5 p-0 xs:grid-cols-4 lg:grid-cols-8'
 
 export default function CategoriesSection() {
-  const { t } = useTranslation('home')
+  const { t, i18n } = useTranslation('home')
   const { data, error, reload } = useAsync(() => landingApi.getCategories(), [])
 
   return (
@@ -29,7 +29,7 @@ export default function CategoriesSection() {
         <ul className={GRID}>
           {data.map((category) => {
             const IconComponent = getCategoryLucideIcon(category.slug || category.name)
-            const displayName = formatCategoryName(category.name)
+            const displayName = localizedCategoryName(category, i18n.language)
 
             return (
               <li key={category.id}>

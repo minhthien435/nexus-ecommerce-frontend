@@ -103,9 +103,10 @@ interface AdminCategoryNode extends Category {
 const sortTree = (nodes: AdminCategoryNode[] = []): Category[] =>
   [...nodes]
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name))
-    .map(({ id, name, slug, isActive, sortOrder, children }) => ({
+    .map(({ id, name, nameVi, slug, isActive, sortOrder, children }) => ({
       id,
       name,
+      nameVi: nameVi ?? null,
       slug,
       isActive: isActive !== false,
       sortOrder,

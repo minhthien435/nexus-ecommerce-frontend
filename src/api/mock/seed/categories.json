@@ -2,6 +2,8 @@
   {
     "id": "cat-handicrafts",
     "name": "Handicrafts",
+
+    "nameVi": "Thủ công mỹ nghệ",
     "slug": "handicrafts",
     "icon": "palette",
     "productCount": 1240,
@@ -9,16 +11,22 @@
       {
         "id": "cat-ceramics",
         "name": "Ceramics",
+
+        "nameVi": "Gốm sứ",
         "slug": "ceramics"
       },
       {
         "id": "cat-lacquerware",
         "name": "Lacquerware",
+
+        "nameVi": "Sơn mài",
         "slug": "lacquerware"
       },
       {
         "id": "cat-rattan-bamboo",
         "name": "Rattan & Bamboo",
+
+        "nameVi": "Mây tre đan",
         "slug": "rattan-bamboo"
       }
     ]
@@ -26,6 +34,8 @@
   {
     "id": "cat-electronics",
     "name": "Electronics",
+
+    "nameVi": "Điện tử",
     "slug": "electronics",
     "icon": "devices",
     "productCount": 3580,
@@ -33,16 +43,22 @@
       {
         "id": "cat-headphones",
         "name": "Headphones",
+
+        "nameVi": "Tai nghe",
         "slug": "headphones",
         "children": [
           {
             "id": "cat-over-ear",
             "name": "Over-ear Headphones",
+
+            "nameVi": "Tai nghe chụp tai",
             "slug": "over-ear-headphones"
           },
           {
             "id": "cat-on-ear",
             "name": "On-ear Headphones",
+
+            "nameVi": "Tai nghe áp tai",
             "slug": "on-ear-headphones"
           }
         ]
@@ -50,11 +66,15 @@
       {
         "id": "cat-earbuds",
         "name": "True Wireless Earbuds",
+
+        "nameVi": "Tai nghe không dây",
         "slug": "earbuds"
       },
       {
         "id": "cat-keyboards",
         "name": "Keyboards",
+
+        "nameVi": "Bàn phím",
         "slug": "keyboards"
       }
     ]
@@ -62,6 +82,8 @@
   {
     "id": "cat-watches",
     "name": "Vintage Watches",
+
+    "nameVi": "Đồng hồ cổ",
     "slug": "vintage-watches",
     "icon": "watch",
     "productCount": 860,
@@ -69,11 +91,15 @@
       {
         "id": "cat-mechanical",
         "name": "Mechanical",
+
+        "nameVi": "Đồng hồ cơ",
         "slug": "mechanical"
       },
       {
         "id": "cat-chronograph",
         "name": "Chronograph",
+
+        "nameVi": "Đồng hồ bấm giờ",
         "slug": "chronograph"
       }
     ]
@@ -81,6 +107,8 @@
   {
     "id": "cat-coffee-tea",
     "name": "Coffee & Tea",
+
+    "nameVi": "Cà phê & Trà",
     "slug": "coffee-tea",
     "icon": "coffee",
     "productCount": 2150,
@@ -88,16 +116,22 @@
       {
         "id": "cat-coffee-beans",
         "name": "Coffee Beans",
+
+        "nameVi": "Hạt cà phê",
         "slug": "coffee-beans",
         "children": [
           {
             "id": "cat-robusta",
             "name": "Robusta",
+
+            "nameVi": "Robusta",
             "slug": "robusta"
           },
           {
             "id": "cat-arabica",
             "name": "Arabica",
+
+            "nameVi": "Arabica",
             "slug": "arabica"
           }
         ]
@@ -105,6 +139,8 @@
       {
         "id": "cat-brewing",
         "name": "Brewing Tools",
+
+        "nameVi": "Dụng cụ pha chế",
         "slug": "brewing-tools"
       }
     ]
@@ -112,6 +148,8 @@
   {
     "id": "cat-apparel",
     "name": "Traditional Apparel",
+
+    "nameVi": "Trang phục truyền thống",
     "slug": "traditional-apparel",
     "icon": "checkroom",
     "productCount": 940,
@@ -119,11 +157,15 @@
       {
         "id": "cat-ao-dai",
         "name": "Áo Dài",
+
+        "nameVi": "Áo dài",
         "slug": "ao-dai"
       },
       {
         "id": "cat-hats",
         "name": "Hats & Accessories",
+
+        "nameVi": "Mũ & phụ kiện",
         "slug": "hats-accessories"
       }
     ]
@@ -131,6 +173,8 @@
   {
     "id": "cat-collectibles",
     "name": "Collectibles",
+
+    "nameVi": "Đồ sưu tầm",
     "slug": "collectibles",
     "icon": "diamond",
     "productCount": 510,
@@ -138,11 +182,15 @@
       {
         "id": "cat-cameras",
         "name": "Film Cameras",
+
+        "nameVi": "Máy ảnh phim",
         "slug": "film-cameras"
       },
       {
         "id": "cat-antiques",
         "name": "Antiques",
+
+        "nameVi": "Đồ cổ",
         "slug": "antiques"
       }
     ]
@@ -150,6 +198,8 @@
   {
     "id": "cat-home",
     "name": "Home Goods",
+
+    "nameVi": "Đồ gia dụng",
     "slug": "home-goods",
     "icon": "chair",
     "productCount": 1780,
@@ -157,11 +207,15 @@
       {
         "id": "cat-lighting",
         "name": "Lighting",
+
+        "nameVi": "Đèn chiếu sáng",
         "slug": "lighting"
       },
       {
         "id": "cat-storage",
         "name": "Storage",
+
+        "nameVi": "Đồ lưu trữ",
         "slug": "storage"
       }
     ]
@@ -169,6 +223,8 @@
   {
     "id": "cat-books-art",
     "name": "Books & Art",
+
+    "nameVi": "Sách & Nghệ thuật",
     "slug": "books-art",
     "icon": "auto_stories",
     "productCount": 430,
@@ -176,6 +232,8 @@
       {
         "id": "cat-stationery",
         "name": "Stationery",
+
+        "nameVi": "Văn phòng phẩm",
         "slug": "stationery"
       }
     ]

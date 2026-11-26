@@ -32,9 +32,10 @@ const toCategories = (nodes: CategoryNode[] = []): Category[] =>
   nodes
     .filter((node) => node.isActive !== false)
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-    .map(({ id, name, slug, icon, productCount, children }) => ({
+    .map(({ id, name, nameVi, slug, icon, productCount, children }) => ({
       id,
       name,
+      nameVi: nameVi ?? null,
       slug,
       icon,
       productCount,
