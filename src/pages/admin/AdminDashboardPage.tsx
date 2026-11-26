@@ -12,6 +12,7 @@ import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
 import { cn } from '@/lib/utils'
 import type { UserStatus } from '@/types'
+import { categoryNameById } from '@/utils/category'
 import { currentIntlLocale, formatMoney } from '@/utils/format'
 import { timeAgo } from '@/utils/notifications'
 
@@ -67,8 +68,9 @@ const initialsOf = (name: string) =>
     .toUpperCase()
 
 export default function AdminDashboardPage() {
-  const { t } = useTranslation('admin')
+  const { t, i18n } = useTranslation('admin')
   const query = useAsync(() => adminApi.getDashboardStats(), [])
+  const categoryTreeQuery = useAsync(() => adminApi.getCategoryTree(), [])
   const stats = query.data
 
   if (query.error) {
@@ -345,7 +347,9 @@ export default function AdminDashboardPage() {
                 return (
                   <div key={cat.id} className="flex flex-col gap-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-ink truncate pr-2">{cat.name}</span>
+                      <span className="font-medium text-ink truncate pr-2">
+                        {categoryNameById(categoryTreeQuery.data ?? [], cat.id, i18n.language, cat.name)}
+                      </span>
                       <span className="text-muted shrink-0 font-semibold">{t('dashboard.products', { count: cat.count })}</span>
                     </div>
                     <div className="h-2 w-full rounded-full bg-line overflow-hidden">

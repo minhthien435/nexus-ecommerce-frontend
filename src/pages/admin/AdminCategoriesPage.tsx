@@ -12,14 +12,21 @@ import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { CategoryBody } from '@/types'
-import { flattenCategories, MAX_CATEGORY_DEPTH, removeCategoryNode, upsertCategoryNode, type CategoryRow } from '@/utils/category'
+import {
+  flattenCategories,
+  localizedCategoryName,
+  MAX_CATEGORY_DEPTH,
+  removeCategoryNode,
+  upsertCategoryNode,
+  type CategoryRow,
+} from '@/utils/category'
 
 type FormState = { mode: 'create'; parentId: string | null } | { mode: 'edit'; row: CategoryRow } | null
 
 // /admin/categories (STORY-ADM-02): Quản lý cây danh mục 3 cấp (Root -> Sub -> Leaf).
 // Hỗ trợ thêm, sửa, ẩn/hiện, xoá (chặn xoá khi có danh mục con hoặc sản phẩm), tìm kiếm nhanh.
 export default function AdminCategoriesPage() {
-  const { t } = useTranslation('admin')
+  const { t, i18n } = useTranslation('admin')
   const { showToast } = useToast()
   const tree = useAsync(() => adminApi.getCategoryTree(), [])
   const [togglingId, setTogglingId] = useState<string | null>(null)
@@ -48,7 +55,11 @@ export default function AdminCategoriesPage() {
     // If search active: find matching IDs and their ancestors
     const matchedIds = new Set<string>()
     for (const r of allRows) {
-      if (r.node.name.toLowerCase().includes(q) || r.node.slug.toLowerCase().includes(q)) {
+      if (
+        r.node.name.toLowerCase().includes(q) ||
+        (r.node.nameVi ?? '').toLowerCase().includes(q) ||
+        r.node.slug.toLowerCase().includes(q)
+      ) {
         matchedIds.add(r.node.id)
         // Also add ancestors
         let parentId = r.parentId
@@ -88,7 +99,11 @@ export default function AdminCategoriesPage() {
   const save = async (body: CategoryBody) => {
     const saved = form?.mode === 'edit' ? await adminApi.updateCategory(form.row.node.id, body) : await adminApi.createCategory(body)
     tree.setData((nodes) => nodes && upsertCategoryNode(nodes, saved))
-    showToast({ type: 'success', title: form?.mode === 'edit' ? t('categories.updated') : t('categories.added'), message: body.name })
+    showToast({
+      type: 'success',
+      title: form?.mode === 'edit' ? t('categories.updated') : t('categories.added'),
+      message: localizedCategoryName(saved, i18n.language),
+    })
   }
 
   // Ẩn danh mục: người mua không thấy nó (và các danh mục con) ở Home / tìm kiếm
@@ -98,7 +113,11 @@ export default function AdminCategoriesPage() {
     try {
       const saved = await adminApi.updateCategory(row.node.id, { isActive: next })
       tree.setData((nodes) => nodes && upsertCategoryNode(nodes, saved))
-      showToast({ type: 'success', title: next ? t('categories.nowActive') : t('categories.nowHidden'), message: row.node.name })
+      showToast({
+        type: 'success',
+        title: next ? t('categories.nowActive') : t('categories.nowHidden'),
+        message: localizedCategoryName(saved, i18n.language),
+      })
     } catch (e) {
       showToast({ type: 'error', title: t('categories.statusFailed'), message: toApiError(e).message })
     } finally {
@@ -112,7 +131,7 @@ export default function AdminCategoriesPage() {
       await adminApi.deleteCategory(deleting.node.id)
       const removedId = deleting.node.id
       tree.setData((nodes) => nodes && removeCategoryNode(nodes, removedId))
-      showToast({ type: 'success', title: t('categories.deleted'), message: deleting.node.name })
+      showToast({ type: 'success', title: t('categories.deleted'), message: localizedCategoryName(deleting.node, i18n.language) })
     } catch (e) {
       const err = toApiError(e)
       showToast({
@@ -256,7 +275,9 @@ export default function AdminCategoriesPage() {
                     {childCount > 0 ? (
                       <button
                         type="button"
-                        aria-label={t(open ? 'categories.collapseAria' : 'categories.expandAria', { name: row.node.name })}
+                        aria-label={t(open ? 'categories.collapseAria' : 'categories.expandAria', {
+                          name: localizedCategoryName(row.node, i18n.language),
+                        })}
                         onClick={() => toggle(row.node.id)}
                         className="flex size-7 shrink-0 items-center justify-center rounded-lg text-muted hover:text-ink hover:bg-line transition-colors cursor-pointer"
                       >
@@ -271,8 +292,13 @@ export default function AdminCategoriesPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className={cn('font-semibold text-sm truncate text-ink', hidden && 'text-muted line-through')}>
-                          {row.node.name}
+                          {localizedCategoryName(row.node, i18n.language)}
                         </span>
+                        {row.node.nameVi && (
+                          <span className="truncate text-xs text-muted">
+                            ({i18n.language.startsWith('vi') ? row.node.name : row.node.nameVi})
+                          </span>
+                        )}
 
                         {/* Level Badge (Root / Sub / Leaf) */}
                         {row.depth === 1 && (
@@ -324,7 +350,7 @@ export default function AdminCategoriesPage() {
                         size="sm"
                         onClick={() => setForm({ mode: 'create', parentId: row.node.id })}
                         className="text-xs gap-1 text-action hover:bg-line/50"
-                        title={t('categories.addSubTitle', { name: row.node.name })}
+                        title={t('categories.addSubTitle', { name: localizedCategoryName(row.node, i18n.language) })}
                       >
                         <Icon name="add" className="text-[16px]" />
                         <span className="hidden sm:inline">{t('categories.addSub')}</span>
@@ -364,8 +390,12 @@ export default function AdminCategoriesPage() {
                         'text-xs text-danger',
                         !canDelete && 'opacity-30 cursor-not-allowed hover:bg-transparent'
                       )}
-                      title={canDelete ? t('categories.deleteAria', { name: row.node.name }) : t('categories.cannotDeleteTitle')}
-                      aria-label={t('categories.deleteAria', { name: row.node.name })}
+                      title={
+                        canDelete
+                          ? t('categories.deleteAria', { name: localizedCategoryName(row.node, i18n.language) })
+                          : t('categories.cannotDeleteTitle')
+                      }
+                      aria-label={t('categories.deleteAria', { name: localizedCategoryName(row.node, i18n.language) })}
                     >
                       <Icon name="delete" className="text-[16px]" />
                     </Button>
@@ -390,7 +420,7 @@ export default function AdminCategoriesPage() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title={t('categories.deleteConfirmTitle', { name: deleting?.node.name ?? '' })}
+        title={t('categories.deleteConfirmTitle', { name: deleting ? localizedCategoryName(deleting.node, i18n.language) : '' })}
         description={t('categories.deleteConfirmDesc')}
         confirmLabel={t('categories.deleteConfirmLabel')}
         destructive

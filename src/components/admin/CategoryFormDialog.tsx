@@ -11,10 +11,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { NativeSelect } from '@/components/ui/native-select'
 import { useToast } from '@/hooks/useToast'
 import type { Category, CategoryBody } from '@/types'
-import { MAX_CATEGORY_DEPTH as MAX_DEPTH, type CategoryRow } from '@/utils/category'
+import { localizedCategoryName, MAX_CATEGORY_DEPTH as MAX_DEPTH, type CategoryRow } from '@/utils/category'
 
 interface CategoryValues {
   name: string
+  nameVi: string
   slug: string
   parentId: string
   isActive: boolean
@@ -43,11 +44,13 @@ const toSlug = (text: string) =>
     .replace(/(^-|-$)+/g, '')
 
 const NAME_MAX = 100
+const NAME_VI_MAX = 255
 
 // Câu báo lỗi theo ngôn ngữ đang chọn
 const schemaFor = (t: TFunction<'admin'>) =>
   Yup.object({
     name: Yup.string().trim().required(t('categoryForm.nameRequired')).max(NAME_MAX, t('categoryForm.nameMax', { max: NAME_MAX })),
+    nameVi: Yup.string().trim().max(NAME_VI_MAX, t('categoryForm.nameMax', { max: NAME_VI_MAX })),
     slug: Yup.string()
       .trim()
       .matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { message: t('categoryForm.slugPattern'), excludeEmptyString: true }),
@@ -58,7 +61,7 @@ const schemaFor = (t: TFunction<'admin'>) =>
 // Cha chỉ được chọn sao cho cây không vượt quá 3 cấp (NEX-201: Root -> Sub -> Leaf).
 // Đã bỏ trường sortOrder theo yêu cầu thiết kế mới.
 export default function CategoryFormDialog({ open, onOpenChange, editing, defaultParentId = null, rows, onSubmit }: CategoryFormDialogProps) {
-  const { t } = useTranslation('admin')
+  const { t, i18n } = useTranslation('admin')
   const { showToast } = useToast()
   const schema = useMemo(() => schemaFor(t), [t])
 
@@ -70,12 +73,14 @@ export default function CategoryFormDialog({ open, onOpenChange, editing, defaul
   const initial: CategoryValues = editing
     ? {
         name: editing.node.name,
+        nameVi: editing.node.nameVi ?? '',
         slug: editing.node.slug,
         parentId: editing.parentId ?? '',
         isActive: editing.node.isActive !== false,
       }
     : {
         name: '',
+        nameVi: '',
         slug: '',
         parentId: defaultParentId ?? '',
         isActive: true,
@@ -85,6 +90,12 @@ export default function CategoryFormDialog({ open, onOpenChange, editing, defaul
     const body: CategoryBody = {
       name: values.name.trim(),
       isActive: values.isActive,
+    }
+    const trimmedVi = values.nameVi.trim()
+    if (editing) {
+      if (trimmedVi !== (editing.node.nameVi ?? '')) body.nameVi = trimmedVi || null
+    } else if (trimmedVi) {
+      body.nameVi = trimmedVi
     }
     const finalSlug = values.slug.trim() || toSlug(values.name.trim())
     if (finalSlug) body.slug = finalSlug
@@ -128,6 +139,14 @@ export default function CategoryFormDialog({ open, onOpenChange, editing, defaul
                     required
                   />
 
+                  {/* Optional Vietnamese Name */}
+                  <FormField
+                    name="nameVi"
+                    label={t('categoryForm.nameVi')}
+                    placeholder={t('categoryForm.nameViPlaceholder')}
+                    hint={t('categoryForm.nameViHint')}
+                  />
+
                   {/* Slug field with generate button in hint */}
                   <FormField
                     name="slug"
@@ -159,7 +178,7 @@ export default function CategoryFormDialog({ open, onOpenChange, editing, defaul
                       {parents.map((row) => (
                         <option key={row.node.id} value={row.node.id}>
                           {'— '.repeat(row.depth - 1)}
-                          {row.node.name} (L{row.depth})
+                          {localizedCategoryName(row.node, i18n.language)} (L{row.depth})
                         </option>
                       ))}
                     </NativeSelect>

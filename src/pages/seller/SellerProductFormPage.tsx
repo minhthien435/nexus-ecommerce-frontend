@@ -67,7 +67,7 @@ function ScrollToFirstError() {
 // /seller/products/new và /seller/products/:id/edit (FE-302). Sản phẩm mới luôn lưu ở DRAFT;
 // "Save & publish" lưu xong thì bật ACTIVE luôn (BE kiểm tra đủ ảnh chính, SKU, danh mục lá).
 export default function SellerProductFormPage() {
-  const { t } = useTranslation('seller')
+  const { t, i18n } = useTranslation('seller')
   // :id là slug (link mới) hoặc id cũ: BE cb3a736 nhận cả hai. Lưu / ẩn / xoá dùng product.id của sản phẩm đã tải
   const { id } = useParams()
   const navigate = useNavigate()
@@ -75,7 +75,7 @@ export default function SellerProductFormPage() {
   const categories = useAsync(() => catalogApi.getCategories(), [])
   const productQuery = useAsync(() => (id ? sellerProductsApi.getProduct(id) : Promise.resolve(null)), [id])
   const product = productQuery.data ?? null
-  const leaves = useMemo(() => leafCategories(categories.data ?? []), [categories.data])
+  const leaves = useMemo(() => leafCategories(categories.data ?? [], i18n.language), [categories.data, i18n.language])
   const validationSchema = useMemo(() => productSchemaFor(t), [t])
   // Nút nào được bấm (lưu nháp / lưu và bán) + khoá chống bấm 2 lần trước khi Formik kịp render nút disabled
   const intent = useRef<'save' | 'publish'>('save')

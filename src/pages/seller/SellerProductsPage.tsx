@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
-import { isSampleData, sellerProductsApi, toApiError } from '@/api'
+import { catalogApi, isSampleData, sellerProductsApi, toApiError } from '@/api'
 import EmptyState from '@/components/common/EmptyState'
 import ConfirmDialog from '@/components/common/ConfirmDialog'
 import BulkImportModal from '@/components/seller/BulkImportModal'
@@ -19,6 +19,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/lib/utils'
 import type { SellerProduct, SellerProductQuery, SellerProductStatus } from '@/types'
+import { categoryNameById } from '@/utils/category'
 import { formatVND } from '@/utils/format'
 
 const LIMIT = 20
@@ -38,12 +39,13 @@ function priceOf(product: SellerProduct) {
 // /seller/products (FE-302): sản phẩm của shop, lọc trạng thái, tìm theo tên, phân trang.
 // Bộ lọc nằm trên URL (F5 / Back giữ nguyên), mỗi lần đổi chỉ 1 request.
 export default function SellerProductsPage() {
-  const { t } = useTranslation('seller')
+  const { t, i18n } = useTranslation('seller')
   const { showToast } = useToast()
   const [params, setParams] = useSearchParams()
   const [deleting, setDeleting] = useState<SellerProduct | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
+  const categories = useAsync(() => catalogApi.getCategories(), [])
 
   const query: SellerProductQuery = {
     status: (params.get('status') as SellerProductStatus) || undefined,
@@ -242,8 +244,11 @@ export default function SellerProductsPage() {
                       </p>
                     </div>
                   </div>
-                  <p className="m-0 hidden truncate text-sm text-muted lg:block" title={product.categoryName}>
-                    {product.categoryName || '—'}
+                  <p
+                    className="m-0 hidden truncate text-sm text-muted lg:block"
+                    title={categoryNameById(categories.data ?? [], product.categoryId, i18n.language, product.categoryName)}
+                  >
+                    {categoryNameById(categories.data ?? [], product.categoryId, i18n.language, product.categoryName) || '—'}
                   </p>
                   <div className="flex items-baseline gap-2 pl-[68px] lg:block lg:pl-0 lg:text-right">
                     <p className="m-0 text-sm font-semibold text-price-red tabular-nums">{price.label}</p>

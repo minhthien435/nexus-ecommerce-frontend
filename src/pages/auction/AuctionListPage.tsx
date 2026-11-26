@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router'
 import { auctionApi, catalogApi } from '@/api'
 import { useAsync } from '@/hooks/useAsync'
 import type { Category } from '@/types'
+import { localizedCategoryName } from '@/utils/category'
 import AuctionCard from '@/components/auction/AuctionCard'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
@@ -27,7 +28,7 @@ const SORT_OPTIONS: Array<{
 ]
 
 export default function AuctionListPage() {
-  const { t } = useTranslation('auction')
+  const { t, i18n } = useTranslation('auction')
   const [searchParams, setSearchParams] = useSearchParams()
   const [, startTransition] = useTransition()
   const categorySelectId = useId()
@@ -159,7 +160,7 @@ export default function AuctionListPage() {
               <option value="">{t('list.filters.allCategories')}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name}
+                  {localizedCategoryName(c, i18n.language)}
                 </option>
               ))}
             </select>

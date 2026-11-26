@@ -1,5 +1,6 @@
 import { BULK_IMPORT_COLUMNS } from '@/constants/shop'
 import type { Category } from '@/types'
+import { localizedCategoryName } from './category'
 
 // BOM ở đầu file để Excel mở đúng tiếng Việt (UTF-8)
 const BOM = '﻿'
@@ -22,13 +23,16 @@ export function buildImportTemplate(categoryId = ''): string {
 }
 
 /** Danh mục lá (không có danh mục con), kèm đường dẫn "Cha › Con" để seller dễ tìm */
-export function leafCategories(nodes: Category[], parents: string[] = []): { id: string; path: string }[] {
-  return nodes.flatMap((c) => (c.children?.length ? leafCategories(c.children, [...parents, c.name]) : [{ id: c.id, path: [...parents, c.name].join(' › ') }]))
+export function leafCategories(nodes: Category[], language = 'en', parents: string[] = []): { id: string; path: string }[] {
+  return nodes.flatMap((c) => {
+    const name = localizedCategoryName(c, language)
+    return c.children?.length ? leafCategories(c.children, language, [...parents, name]) : [{ id: c.id, path: [...parents, name].join(' › ') }]
+  })
 }
 
 /** File tra mã danh mục: BE chỉ nhận category_id là danh mục lá đang bật */
-export function buildCategoryList(nodes: Category[]): string {
-  return toCsv([['category_id', 'category'], ...leafCategories(nodes).map((c) => [c.id, c.path])])
+export function buildCategoryList(nodes: Category[], language = 'en'): string {
+  return toCsv([['category_id', 'category'], ...leafCategories(nodes, language).map((c) => [c.id, c.path])])
 }
 
 /**

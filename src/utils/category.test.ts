@@ -173,6 +173,18 @@ describe('CSV nhập hàng loạt', () => {
     expect(buildCategoryList(nodes)).toBe('﻿category_id,category\r\nb,"Home, Garden › Tools"\r\nc,Books\r\n')
   })
 
+  it('danh sách danh mục lá dùng nameVi khi chọn tiếng Việt', () => {
+    const nodes = [
+      { ...cat('a', 'Electronics', [{ ...cat('b', 'Audio'), nameVi: 'Âm thanh' }]), nameVi: 'Điện tử' },
+      cat('c', 'Books'),
+    ]
+    expect(leafCategories(nodes, 'vi')).toEqual([
+      { id: 'b', path: 'Điện tử › Âm thanh' },
+      { id: 'c', path: 'Books' },
+    ])
+    expect(buildCategoryList(nodes, 'vi')).toBe('﻿category_id,category\r\nb,Điện tử › Âm thanh\r\nc,Books\r\n')
+  })
+
   it('tải file: tạo link tạm rồi bấm', () => {
     const createObjectURL = vi.fn(() => 'blob:fake')
     const revokeObjectURL = vi.fn()

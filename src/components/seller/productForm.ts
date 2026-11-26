@@ -6,6 +6,7 @@ import * as Yup from 'yup'
 import { MIN_SKU_PRICE } from '@/constants/business'
 import { MAX_PRODUCT_IMAGES, MAX_SKU_DIMENSION_CM, MAX_SKU_PRICE, MAX_SKU_WEIGHT_GRAMS } from '@/constants/seller'
 import type { Category, SellerProduct, SellerProductBody, SellerSku, SellerSkuBody } from '@/types'
+import { localizedCategoryName } from '@/utils/category'
 import { formatVND } from '@/utils/format'
 import { IMAGE_LINK_MESSAGE, isImageLink } from '@/utils/imageLink'
 import { numberField } from '@/utils/numberField'
@@ -116,10 +117,11 @@ export function toProductBody(values: ProductFormValues): SellerProductBody {
 }
 
 /** Danh mục chọn được: chỉ danh mục lá (BE chặn danh mục còn con), kèm đường dẫn "Cha › Con" */
-export function leafCategories(tree: Category[], path: string[] = []): { id: string; label: string }[] {
-  return tree.flatMap((c) =>
-    c.children?.length ? leafCategories(c.children, [...path, c.name]) : [{ id: c.id, label: [...path, c.name].join(' › ') }],
-  )
+export function leafCategories(tree: Category[], language = 'en', path: string[] = []): { id: string; label: string }[] {
+  return tree.flatMap((c) => {
+    const name = localizedCategoryName(c, language)
+    return c.children?.length ? leafCategories(c.children, language, [...path, name]) : [{ id: c.id, label: [...path, name].join(' › ') }]
+  })
 }
 
 const money = (label: string) => numberField(label, MAX_SKU_PRICE, { decimals: true, unit: '₫' })

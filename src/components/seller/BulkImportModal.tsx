@@ -29,7 +29,7 @@ const FILE_ERROR_KEYS = new Set(['INVALID_CSV', 'EMPTY_CSV', 'ACTIVE_SHOP_REQUIR
 // Seller nhập nhiều sản phẩm bằng file CSV (kế hoạch Seller Shop, giai đoạn 6):
 // tải file mẫu → chọn / kéo thả file → xem trước 5 dòng → nhập → báo dòng thành công và dòng lỗi.
 export default function BulkImportModal({ open, onOpenChange, onImported }: BulkImportModalProps) {
-  const { t } = useTranslation('seller')
+  const { t, i18n } = useTranslation('seller')
   const { showToast } = useToast()
   const inputRef = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
@@ -43,7 +43,7 @@ export default function BulkImportModal({ open, onOpenChange, onImported }: Bulk
 
   // Chỉ tải danh mục khi mở khung: lấy mã danh mục lá cho file mẫu và file tra mã
   const categories = useAsync(() => (open ? catalogApi.getCategories() : Promise.resolve(null)), [open])
-  const leaves = categories.data ? leafCategories(categories.data) : []
+  const leaves = categories.data ? leafCategories(categories.data, i18n.language) : []
 
   // BE nhận đúng 14 cột theo đúng thứ tự, khác 1 chút là từ chối cả file
   const missing = preview ? COLUMNS.filter((column) => !preview.header.includes(column)) : []
@@ -142,7 +142,7 @@ export default function BulkImportModal({ open, onOpenChange, onImported }: Bulk
                   variant="secondary"
                   size="sm"
                   disabled={!categories.data}
-                  onClick={() => categories.data && downloadText(buildCategoryList(categories.data), 'nexus-category-ids.csv')}
+                  onClick={() => categories.data && downloadText(buildCategoryList(categories.data, i18n.language), 'nexus-category-ids.csv')}
                 >
                   <Icon name="download" className="text-[18px]" />
                   {t('products.bulkImport.categoryIds')}

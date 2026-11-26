@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import type { Product, ShopProduct, ShopProfile, ShopProductSort } from '@/types'
+import { categoryNameById, localizedCategoryName } from '@/utils/category'
 
 interface ShopProductsTabProps {
   shop: ShopProfile
@@ -53,7 +54,7 @@ const toCardProduct = (sp: ShopProduct): Product => {
 }
 
 export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
-  const { t } = useTranslation('shop')
+  const { t, i18n } = useTranslation('shop')
   const [searchParams, setSearchParams] = useSearchParams()
 
   // Read state from URL search params
@@ -202,7 +203,7 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
               <option value="">{t('products.allCategories')}</option>
               {categories.map((cat) => (
                 <option key={cat.id} value={cat.id}>
-                  {cat.name}
+                  {localizedCategoryName(cat, i18n.language)}
                 </option>
               ))}
             </NativeSelect>
@@ -256,7 +257,7 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
           )}
           {categoryId && (
             <span className="inline-flex items-center gap-1 rounded bg-canvas border border-line px-2 py-0.5 text-ink">
-              {t('products.categoryTag', { name: categories.find((c) => c.id === categoryId)?.name || categoryId })}
+              {t('products.categoryTag', { name: categoryNameById(categories, categoryId, i18n.language) || categoryId })}
               <button
                 type="button"
                 onClick={() => updateParams({ categoryId: '' })}
