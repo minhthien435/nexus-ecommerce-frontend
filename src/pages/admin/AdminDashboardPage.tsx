@@ -6,6 +6,7 @@ import UserStatusBadge from '@/components/admin/UserStatusBadge'
 import EmptyState from '@/components/common/EmptyState'
 import Icon from '@/components/common/Icon'
 import { SectionError } from '@/components/common/Section'
+import { FALLBACK_PRODUCT_IMAGE } from '@/components/product/ProductCard'
 import { Button } from '@/components/ui/button'
 import { ROUTES } from '@/constants/routes'
 import { useAsync } from '@/hooks/useAsync'
@@ -546,9 +547,21 @@ export default function AdminDashboardPage() {
                 label: p.status in PRODUCT_STATUS_CLASS ? t(`dashboard.productStatus.${p.status}` as 'dashboard.productStatus.ACTIVE') : p.status,
                 className: PRODUCT_STATUS_CLASS[p.status] ?? 'bg-stone-100 text-stone-700',
               }
-              return (
-                <div key={p.id} className="flex min-w-0 flex-col gap-1 rounded border border-line bg-canvas/30 p-3">
-                  <div className="flex items-center justify-between gap-2">
+              // Chỉ sản phẩm đang bán mới có trang công khai để mở; ảnh chính lỗi / chưa có thì ảnh mặc định
+              const href = p.status === 'ACTIVE' && p.slug ? ROUTES.product(p.slug) : null
+              const body = (
+                <>
+                  {/* Ảnh rộng hết thẻ để tên sản phẩm có trọn chiều ngang (thẻ hẹp ở điện thoại / 5 cột) */}
+                  <img
+                    src={p.imageUrl || FALLBACK_PRODUCT_IMAGE}
+                    alt=""
+                    loading="lazy"
+                    className="aspect-[4/3] w-full rounded border border-line bg-white object-cover"
+                    onError={(e) => {
+                      if (e.currentTarget.src !== FALLBACK_PRODUCT_IMAGE) e.currentTarget.src = FALLBACK_PRODUCT_IMAGE
+                    }}
+                  />
+                  <div className="mt-1 flex items-center justify-between gap-2">
                     <span className={cn('inline-flex shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold', statusCfg.className)}>
                       {statusCfg.label}
                     </span>
@@ -557,10 +570,23 @@ export default function AdminDashboardPage() {
                       {timeAgo(p.createdAt)}
                     </time>
                   </div>
-                  <h3 className="m-0 mt-1 line-clamp-2 text-[13px] font-semibold text-ink" title={p.name}>
+                  <h3 className={cn('m-0 line-clamp-2 text-[13px] font-semibold text-ink', href && 'group-hover:text-action')} title={p.name}>
                     {p.name}
                   </h3>
-                  <p className="m-0 truncate text-[11px] text-muted">{p.brand || t('dashboard.noBrand')}</p>
+                  <p className="m-0 truncate text-[11px] text-muted" title={p.shopName ?? undefined}>
+                    {p.brand || t('dashboard.noBrand')}
+                    {p.shopName && ` · ${p.shopName}`}
+                  </p>
+                </>
+              )
+              const cardClass = 'group flex min-w-0 flex-col gap-1 rounded border border-line bg-canvas/30 p-3'
+              return href ? (
+                <Link key={p.id} to={href} className={cn(cardClass, 'transition-colors hover:border-action')}>
+                  {body}
+                </Link>
+              ) : (
+                <div key={p.id} className={cardClass}>
+                  {body}
                 </div>
               )
             })}

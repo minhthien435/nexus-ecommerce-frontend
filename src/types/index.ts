@@ -1645,8 +1645,12 @@ export interface AdminRecentUser {
 export interface AdminRecentProduct {
   id: string
   name: string
+  /** BE 73c13fa: slug / ảnh chính / tên shop, có thể null */
+  slug: string | null
   status: string
   brand: string | null
+  imageUrl: string | null
+  shopName: string | null
   createdAt: string
 }
 
