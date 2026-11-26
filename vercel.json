@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/api/v1/:path*",
+      "destination": "https://nexus-ecommerce-backend-production.up.railway.app/api/v1/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://nexus-ecommerce-backend-production.up.railway.app/health"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
