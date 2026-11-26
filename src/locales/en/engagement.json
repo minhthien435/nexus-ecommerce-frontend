@@ -12,7 +12,9 @@
     "emptyTitle": "Your wishlist is empty",
     "emptyDesc": "Tap the heart icon on any product to save it here for later.",
     "exploreCta": "Explore products",
-    "toastUpdateFailed": "Could not update wishlist"
+    "toastUpdateFailed": "Could not update wishlist",
+    "toastAdded": "Added to your wishlist",
+    "toastRemoved": "Removed from your wishlist"
   },
   "follow": {
     "follow": "Follow",

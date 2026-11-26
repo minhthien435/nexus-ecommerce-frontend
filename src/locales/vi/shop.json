@@ -20,11 +20,11 @@
       "silver": "GIAN HÀNG BẠC",
       "standard": "GIAN HÀNG TIÊU CHUẨN"
     },
-    "joinedYearsAgo_one": "Tham gia {{count}} năm trước",
-    "joinedYearsAgo_other": "Tham gia {{count}} năm trước",
-    "joinedMonthsAgo_one": "Tham gia {{count}} tháng trước",
-    "joinedMonthsAgo_other": "Tham gia {{count}} tháng trước",
-    "joinedRecently": "Mới tham gia gần đây",
+    "joinedYearsAgo_one": "{{count}} năm trước",
+    "joinedYearsAgo_other": "{{count}} năm trước",
+    "joinedMonthsAgo_one": "{{count}} tháng trước",
+    "joinedMonthsAgo_other": "{{count}} tháng trước",
+    "joinedRecently": "Gần đây",
     "toast": {
       "copiedTitle": "Đã sao chép liên kết",
       "copiedDesc": "Bạn có thể chia sẻ đường dẫn cửa hàng này với mọi người.",

@@ -20,11 +20,11 @@
       "silver": "SILVER STORE",
       "standard": "STANDARD STORE"
     },
-    "joinedYearsAgo_one": "Joined {{count}} year ago",
-    "joinedYearsAgo_other": "Joined {{count}} years ago",
-    "joinedMonthsAgo_one": "Joined {{count}} month ago",
-    "joinedMonthsAgo_other": "Joined {{count}} months ago",
-    "joinedRecently": "Joined recently",
+    "joinedYearsAgo_one": "{{count}} year ago",
+    "joinedYearsAgo_other": "{{count}} years ago",
+    "joinedMonthsAgo_one": "{{count}} month ago",
+    "joinedMonthsAgo_other": "{{count}} months ago",
+    "joinedRecently": "Recently",
     "toast": {
       "copiedTitle": "Link copied",
       "copiedDesc": "You can now share this shop URL with others.",

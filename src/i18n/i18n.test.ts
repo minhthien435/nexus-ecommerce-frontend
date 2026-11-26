@@ -74,3 +74,14 @@ describe('từ điển i18n', () => {
     expect(formatCoins(12990)).toBe('12,990')
   })
 })
+
+describe('trang Shop: dòng "Tham gia" không lặp chữ (góp ý test 25/11)', () => {
+  it('nhãn đã có "Tham gia:" / "Joined:" nên giá trị chỉ còn thời gian', async () => {
+    await i18n.changeLanguage('vi')
+    expect(i18n.t('banner.joinedLabel', { ns: 'shop' })).toBe('Tham gia:')
+    expect(i18n.t('banner.joinedMonthsAgo', { ns: 'shop', count: 1 })).toBe('1 tháng trước')
+    expect(i18n.t('banner.joinedRecently', { ns: 'shop' })).toBe('Gần đây')
+    await i18n.changeLanguage('en')
+    expect(i18n.t('banner.joinedYearsAgo', { ns: 'shop', count: 2 })).toBe('2 years ago')
+  })
+})

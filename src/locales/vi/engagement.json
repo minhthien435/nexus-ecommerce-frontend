@@ -12,7 +12,9 @@
     "emptyTitle": "Danh sách yêu thích đang trống",
     "emptyDesc": "Bấm biểu tượng trái tim trên sản phẩm bất kỳ để lưu lại xem sau.",
     "exploreCta": "Khám phá sản phẩm",
-    "toastUpdateFailed": "Chưa cập nhật được danh sách yêu thích"
+    "toastUpdateFailed": "Chưa cập nhật được danh sách yêu thích",
+    "toastAdded": "Đã thêm vào danh sách yêu thích",
+    "toastRemoved": "Đã bỏ khỏi danh sách yêu thích"
   },
   "follow": {
     "follow": "Theo dõi",

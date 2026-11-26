@@ -109,6 +109,12 @@ export default function WishlistProvider({ children }: { children: ReactNode }) 
           const synced = toggleWishlistSet(prev.ids, id, res.wishlisted)
           return { ownerId: userId, ids: synced.nextIds }
         })
+        // Góp ý test 25/11: bấm tim xong phải thấy phản hồi (thêm / bỏ đều báo, kèm tên sản phẩm nếu có)
+        showToast({
+          type: 'success',
+          title: i18n.t(res.wishlisted ? 'wishlist.toastAdded' : 'wishlist.toastRemoved', { ns: 'engagement' }),
+          message: product.name || undefined,
+        })
         return res.wishlisted
       } catch (error) {
         setStore((prev) => {
