@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/useToast'
 import { formatVND, formatCountdown, formatDateTime, formatMoney } from '@/utils/format'
 import type { Auction } from '@/types'
 import type { AuctionRoomState } from '@/hooks/useAuctionRoom'
+import { canBidWithScore, MIN_BID_REPUTATION } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import Badge from '@/components/common/Badge'
 import Icon from '@/components/common/Icon'
@@ -131,9 +132,9 @@ export default function BiddingConsole({ auction, roomState }: BiddingConsolePro
     )
   )
 
-  // 2. Minimum reputation check (requires >= 50 score)
-  const userRep = typeof user?.reputationScore === 'number' ? user.reputationScore : 100
-  const isLowRep = Boolean(user && userRep < 50)
+  // 2. Minimum reputation check (cùng luật BE qua constants/business: từ MIN_BID_REPUTATION điểm)
+  const userRep = user?.reputationScore ?? MIN_BID_REPUTATION
+  const isLowRep = Boolean(user && !canBidWithScore(user.reputationScore))
 
   // 3. Minimum bid validation (>= minNextBid)
   const isInvalidAmount = activeBidAmount < minNextBid
