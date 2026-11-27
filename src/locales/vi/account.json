@@ -32,11 +32,10 @@
   },
   "reputation": {
     "title": "Điểm uy tín & cấp độ tin cậy",
-    "subtitle": "Cấp độ tin cậy quyết định mức giá bạn được đặt trong các phiên đấu giá.",
+    "subtitle": "Điểm uy tín quyết định bạn có được đặt giá trong các phiên đấu giá hay không (từ 50 điểm).",
     "score": "Điểm uy tín",
-    "cannotBid": "Cấp độ này chưa được tham gia đấu giá.",
+    "cannotBid": "Bạn được tham gia đấu giá khi điểm uy tín từ {{min}} trở lên.",
     "anyValue": "Bạn được đặt giá ở phiên đấu giá với mọi mức giá trị.",
-    "upTo": "Bạn được đặt giá ở phiên đấu giá có giá trị đến {{amount}}.",
     "bonusTitle": "Hoàn thiện họ tên, số điện thoại và ảnh đại diện để nhận +{{points}} điểm uy tín",
     "missing": "Còn thiếu: {{fields}}.",
     "fullName": "họ tên",

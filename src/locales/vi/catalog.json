@@ -149,8 +149,7 @@
     "loginToBid": "Đăng nhập để đặt giá",
     "buyerOnly": "Chỉ tài khoản người mua mới đặt giá được",
     "cannotBid": "Bạn chưa thể đặt giá cho phiên này",
-    "reasonBelowThreshold": "Điểm uy tín của bạn hiện chưa đủ để đặt giá (dưới 30 điểm).",
-    "reasonMaxBidExceeded": "Tài khoản cấp {{level}} chỉ được đặt tối đa {{max}} mỗi phiên đấu giá.",
+    "reasonBelowThreshold": "Điểm uy tín của bạn dưới {{min}} nên chưa đặt giá được.",
     "nextBid": "{{reason}} Giá đặt tiếp theo: {{amount}}."
   }
 }

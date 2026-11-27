@@ -8,7 +8,7 @@ import ProfileForm from '@/components/account/ProfileForm'
 import Breadcrumb from '@/components/common/Breadcrumb'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
-import { PROFILE_COMPLETION_REWARD_POINTS, TRUST_LEVELS } from '@/constants/business'
+import { canBidWithScore, MIN_BID_REPUTATION, PROFILE_COMPLETION_REWARD_POINTS, TRUST_LEVELS } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { canOpenShop } from '@/constants/staff'
 import { useAuth } from '@/hooks/useAuth'
@@ -166,11 +166,7 @@ function ReputationCard({ user }: { user: User }) {
             </div>
           )}
           <p className="m-0 text-[13px] text-muted">
-            {!trust.canBid
-              ? t('reputation.cannotBid')
-              : trust.maxBidAmount == null
-                ? t('reputation.anyValue')
-                : t('reputation.upTo', { amount: `${trust.maxBidAmount.toLocaleString('vi-VN')}₫` })}
+            {canBidWithScore(user.reputationScore) ? t('reputation.anyValue') : t('reputation.cannotBid', { min: MIN_BID_REPUTATION })}
           </p>
         </div>
       </div>

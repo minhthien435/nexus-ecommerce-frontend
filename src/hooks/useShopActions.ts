@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { catalogApi, toApiError } from '@/api'
 import i18n from '@/i18n'
-import { checkBidEligibility, ROLES } from '@/constants/business'
+import { checkBidEligibility, MIN_BID_REPUTATION, ROLES } from '@/constants/business'
 import type { Auction, Product, ProductSku } from '@/types'
 import { variantLabel } from '@/utils/sku'
 import { ROUTES } from '@/constants/routes'
@@ -77,21 +77,10 @@ export function useShopActions() {
         showToast({ type: 'error', title: ta('buyerOnly') })
         return
       }
-      const eligibility = checkBidEligibility(user, auction.minNextBid ?? auction.currentPrice)
+      // Cùng luật với BE: điểm uy tín dưới MIN_BID_REPUTATION thì không đặt giá được (BE không có hạn mức theo cấp)
+      const eligibility = checkBidEligibility(user)
       if (!eligibility.allowed) {
-        const levelLabel = i18n.t(`trustLevels.${eligibility.levelKey ?? 'STANDARD'}` as 'trustLevels.STANDARD', {
-          ns: 'common',
-        })
-        const localizedReason =
-          eligibility.reasonKey === 'belowThreshold'
-            ? i18n.t('shopActions.reasonBelowThreshold', { ns: 'catalog' })
-            : eligibility.reasonKey === 'maxBidExceeded'
-              ? i18n.t('shopActions.reasonMaxBidExceeded', {
-                  ns: 'catalog',
-                  level: levelLabel,
-                  max: formatVND(eligibility.maxBidAmount ?? 0),
-                })
-              : eligibility.reason
+        const localizedReason = i18n.t('shopActions.reasonBelowThreshold', { ns: 'catalog', min: MIN_BID_REPUTATION })
         showToast({
           type: 'error',
           title: ta('cannotBid'),

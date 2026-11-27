@@ -18,53 +18,31 @@ export const ROLE_LABELS: Record<Role, string> = {
   ADMIN: 'Admin',
 }
 
-// BR-02.1: cấp uy tín theo điểm (0–100, tài khoản mới 50 điểm).
-// maxBidAmount: hạn mức giá thầu mỗi phiên (null = không giới hạn ở FE), canBid: có được đấu giá không.
+// BR-02.1: cấp uy tín theo điểm (0–100, tài khoản mới 50 điểm). Đây là thang HIỂN THỊ của FE (huy hiệu);
+// cấp BE gửi về được đổi sang thang này ở utils/trustLevel.ts. Được đặt giá hay không KHÔNG theo cấp mà theo
+// điểm, đúng luật BE (MIN_BID_REPUTATION); BE không có hạn mức giá thầu theo cấp nên FE cũng không chặn.
 export interface TrustLevel {
   label: string
   minScore: number
-  canBid: boolean
-  maxBidAmount: number | null
   /** Class Tailwind cho huy hiệu cấp uy tín */
   badgeClass: string
 }
 
+/**
+ * BE auction.service placeBid: điểm uy tín < 50 (hoặc tài khoản đang bị hạn chế) → 403 REPUTATION_TOO_LOW.
+ * BE coi người chưa có điểm là 50. Trạng thái "bị hạn chế" FE không biết trước: BE vẫn là nơi chặn cuối.
+ */
+export const MIN_BID_REPUTATION = 50
+
+/** Điểm này có được đặt giá không (cùng luật với BE) */
+export const canBidWithScore = (score: number | null | undefined) => (score ?? 50) >= MIN_BID_REPUTATION
+
 export const TRUST_LEVELS: Record<TrustLevelKey, TrustLevel> = {
-  VIP: {
-    label: 'VIP',
-    minScore: 90,
-    canBid: true,
-    maxBidAmount: null,
-    badgeClass: 'bg-amber-100 text-amber-800',
-  },
-  TRUSTED: {
-    label: 'Trusted',
-    minScore: 80,
-    canBid: true,
-    maxBidAmount: null,
-    badgeClass: 'bg-green-100 text-green-700',
-  },
-  STANDARD: {
-    label: 'Standard',
-    minScore: 50,
-    canBid: true,
-    maxBidAmount: 20_000_000,
-    badgeClass: 'bg-canvas text-muted',
-  },
-  RESTRICTED: {
-    label: 'Restricted',
-    minScore: 30,
-    canBid: true,
-    maxBidAmount: 5_000_000, // kèm đặt cọc trước 20%
-    badgeClass: 'bg-orange-100 text-orange-700',
-  },
-  UNTRUSTED: {
-    label: 'Untrusted',
-    minScore: 0,
-    canBid: false,
-    maxBidAmount: 0,
-    badgeClass: 'bg-red-100 text-red-700',
-  },
+  VIP: { label: 'VIP', minScore: 90, badgeClass: 'bg-amber-100 text-amber-800' },
+  TRUSTED: { label: 'Trusted', minScore: 80, badgeClass: 'bg-green-100 text-green-700' },
+  STANDARD: { label: 'Standard', minScore: 50, badgeClass: 'bg-canvas text-muted' },
+  RESTRICTED: { label: 'Restricted', minScore: 30, badgeClass: 'bg-orange-100 text-orange-700' },
+  UNTRUSTED: { label: 'Untrusted', minScore: 0, badgeClass: 'bg-red-100 text-red-700' },
 }
 
 // Điểm uy tín -> mã cấp (VIP, TRUSTED, ...)
@@ -73,39 +51,14 @@ export function trustLevelOf(score: number): TrustLevelKey {
   return entries.find(([, level]) => score >= level.minScore)?.[0] ?? 'UNTRUSTED'
 }
 
-export type BidEligibilityReasonKey = 'belowThreshold' | 'maxBidExceeded'
+export type BidEligibilityReasonKey = 'belowThreshold'
 
-// BR-02.1: người dùng có được đặt giá ở mức `amount` không. Trả về key dịch + tham số để caller gọi t().
-export function checkBidEligibility(
-  user: Pick<User, 'trustLevel' | 'reputationScore'> | null | undefined,
-  amount: number,
-): {
+// Người dùng có được đặt giá không: cùng luật với BE (điểm từ MIN_BID_REPUTATION). Trả key dịch để caller gọi t().
+export function checkBidEligibility(user: Pick<User, 'reputationScore'> | null | undefined): {
   allowed: boolean
-  reason: string | null
   reasonKey?: BidEligibilityReasonKey
-  levelKey?: TrustLevelKey
-  maxBidAmount?: number
 } {
-  const levelKey = user?.trustLevel ?? trustLevelOf(user?.reputationScore ?? 0)
-  const level = TRUST_LEVELS[levelKey] ?? TRUST_LEVELS.UNTRUSTED
-  if (!level.canBid) {
-    return {
-      allowed: false,
-      reason: 'catalog:shopActions.reasonBelowThreshold',
-      reasonKey: 'belowThreshold',
-      levelKey,
-    }
-  }
-  if (level.maxBidAmount != null && amount > level.maxBidAmount) {
-    return {
-      allowed: false,
-      reason: 'catalog:shopActions.reasonMaxBidExceeded',
-      reasonKey: 'maxBidExceeded',
-      levelKey,
-      maxBidAmount: level.maxBidAmount,
-    }
-  }
-  return { allowed: true, reason: null }
+  return canBidWithScore(user?.reputationScore) ? { allowed: true } : { allowed: false, reasonKey: 'belowThreshold' }
 }
 
 /** Tên cách thanh toán hiện cho người dùng (đơn cũ trước khi đổi sang PayOS vẫn là STRIPE) */

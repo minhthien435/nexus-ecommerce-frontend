@@ -13,6 +13,7 @@ import type {
 } from '@/types'
 import { ApiError } from './client/errors'
 import { http, refreshSession } from './client/http'
+import { toTrustLevelKey } from '@/utils/trustLevel'
 import { tokenStore } from './client/tokenStore'
 import { ENDPOINTS } from './endpoints'
 import { guestCartItemsForLogin, rememberCartMerge } from './guestCart'
@@ -72,10 +73,16 @@ export async function logout() {
   return null
 }
 
-// GET /auth/me và PATCH /users/profile trả số điện thoại tên `phone`; FE dùng `phoneNumber` (giống form đăng ký)
-export function toUser(raw: User & { phone?: string | null }): User {
+// GET /auth/me và PATCH /users/profile trả số điện thoại tên `phone`; FE dùng `phoneNumber` (giống form đăng ký).
+// trustLevel BE dùng thang VERIFIED_ELITE / TRUSTED / STANDARD / UNTRUSTED: đổi sang thang hiển thị của FE
+export function toUser(raw: Omit<User, 'trustLevel'> & { phone?: string | null; trustLevel?: string | null }): User {
   const { phone, ...user } = raw
-  return { ...user, phoneNumber: user.phoneNumber ?? phone ?? '', avatarUrl: user.avatarUrl ?? null }
+  return {
+    ...user,
+    phoneNumber: user.phoneNumber ?? phone ?? '',
+    avatarUrl: user.avatarUrl ?? null,
+    trustLevel: toTrustLevelKey(user.trustLevel),
+  }
 }
 
 export async function getMe() {

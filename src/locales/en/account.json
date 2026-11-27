@@ -32,11 +32,10 @@
   },
   "reputation": {
     "title": "Reputation & trust level",
-    "subtitle": "Your trust level decides how much you can bid in live auctions.",
+    "subtitle": "Your reputation decides whether you can bid in live auctions (at least 50 points).",
     "score": "Reputation score",
-    "cannotBid": "Bidding is not available at this trust level.",
+    "cannotBid": "You can bid once your reputation is at least {{min}} points.",
     "anyValue": "You can bid on auctions of any value.",
-    "upTo": "You can bid on auctions up to {{amount}}.",
     "bonusTitle": "Complete your name, phone and avatar to earn +{{points}} reputation",
     "missing": "Missing: {{fields}}.",
     "fullName": "full name",
