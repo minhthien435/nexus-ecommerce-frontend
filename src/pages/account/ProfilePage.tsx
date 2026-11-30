@@ -5,6 +5,7 @@ import AccountSidebar from '@/components/account/AccountSidebar'
 import AddressBook from '@/components/account/AddressBook'
 import ChangePasswordForm from '@/components/account/ChangePasswordForm'
 import ProfileForm from '@/components/account/ProfileForm'
+import ShopReputationCard from '@/components/account/ShopReputationCard'
 import Breadcrumb from '@/components/common/Breadcrumb'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
@@ -77,6 +78,8 @@ export default function ProfilePage() {
           )}
           {/* Điểm uy tín là của người mua (xét quyền đặt giá); tài khoản không còn role BUYER thì không hiện */}
           {user.roles.includes(ROLES.BUYER) && <ReputationCard user={user} />}
+          {/* Điểm uy tín của shop (quyết định quyền tạo đấu giá): chỉ tài khoản SELLER */}
+          {user.roles.includes(ROLES.SELLER) && <ShopReputationCard />}
           <Panel id="personal" title={t('profile.personal.title')} description={t('profile.personal.description')}>
             <ProfileForm user={user} />
           </Panel>

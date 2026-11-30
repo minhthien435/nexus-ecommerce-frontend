@@ -44,6 +44,16 @@
     "claimBonus": "Save your personal information below to claim your bonus.",
     "updateProfile": "Update profile"
   },
+  "shopReputation": {
+    "title": "Shop reputation",
+    "subtitle": "Your shop's reputation decides whether it can create auctions.",
+    "score": "Shop reputation score",
+    "eligible": "Your shop can create auctions (at least {{threshold}} points).",
+    "notEligible": "Your shop needs at least {{threshold}} points to create auctions.",
+    "recent": "Recent changes",
+    "empty": "No reputation changes yet.",
+    "viewAll": "View full history"
+  },
   "sidebar": {
     "label": "My account",
     "workAreas": "Work areas",

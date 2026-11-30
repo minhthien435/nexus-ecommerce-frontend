@@ -44,6 +44,16 @@
     "claimBonus": "Lưu thông tin cá nhân bên dưới để nhận điểm thưởng.",
     "updateProfile": "Cập nhật hồ sơ"
   },
+  "shopReputation": {
+    "title": "Uy tín shop",
+    "subtitle": "Điểm uy tín của shop quyết định shop có được tạo phiên đấu giá hay không.",
+    "score": "Điểm uy tín shop",
+    "eligible": "Shop đủ điều kiện tạo phiên đấu giá (từ {{threshold}} điểm).",
+    "notEligible": "Shop cần từ {{threshold}} điểm để tạo phiên đấu giá.",
+    "recent": "Thay đổi gần đây",
+    "empty": "Chưa có lần cộng / trừ điểm nào.",
+    "viewAll": "Xem toàn bộ lịch sử"
+  },
   "sidebar": {
     "label": "Tài khoản của tôi",
     "workAreas": "Khu làm việc",
