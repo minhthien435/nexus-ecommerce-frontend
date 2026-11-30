@@ -8,7 +8,7 @@ import ProfileForm from '@/components/account/ProfileForm'
 import Breadcrumb from '@/components/common/Breadcrumb'
 import Icon from '@/components/common/Icon'
 import { Button } from '@/components/ui/button'
-import { canBidWithScore, MIN_BID_REPUTATION, PROFILE_COMPLETION_REWARD_POINTS, TRUST_LEVELS } from '@/constants/business'
+import { canBidWithScore, MIN_BID_REPUTATION, PROFILE_COMPLETION_REWARD_POINTS, ROLES, TRUST_LEVELS } from '@/constants/business'
 import { ROUTES } from '@/constants/routes'
 import { canOpenShop } from '@/constants/staff'
 import { useAuth } from '@/hooks/useAuth'
@@ -75,7 +75,8 @@ export default function ProfilePage() {
               </div>
             </section>
           )}
-          <ReputationCard user={user} />
+          {/* Điểm uy tín là của người mua (xét quyền đặt giá); tài khoản không còn role BUYER thì không hiện */}
+          {user.roles.includes(ROLES.BUYER) && <ReputationCard user={user} />}
           <Panel id="personal" title={t('profile.personal.title')} description={t('profile.personal.description')}>
             <ProfileForm user={user} />
           </Panel>
