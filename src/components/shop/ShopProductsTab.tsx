@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { catalogApi, shopsApi } from '@/api'
 import { useAsync } from '@/hooks/useAsync'
+import { useShopActions } from '@/hooks/useShopActions'
 import ProductCard from '@/components/product/ProductCard'
 import EmptyState from '@/components/common/EmptyState'
 import Icon from '@/components/common/Icon'
@@ -68,6 +69,9 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
 
   // Local state for search input to prevent jumpy typing
   const [searchInput, setSearchInput] = useState(keyword)
+
+  // Nút "Thêm vào giỏ" trên thẻ: dùng chung hành động với trang Search/Home (thêm thẳng SKU mặc định vào giỏ)
+  const { addToCart } = useShopActions()
 
   // Categories available in platform
   const { data: categories = [] } = useAsync(() => catalogApi.getCategories(), [])
@@ -313,7 +317,7 @@ export default function ShopProductsTab({ shop }: ShopProductsTabProps) {
         <>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4">
             {items.map((product) => (
-              <ProductCard key={product.id} product={product} showRating={false} />
+              <ProductCard key={product.id} product={product} showRating={false} onAddToCart={addToCart} />
             ))}
           </div>
 
